@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-11-28T12:30:00.000000+01:00",
+  "repo": "bookvie",
+  "target": {
+    "type": "epic",
+    "id": "17",
+    "label": "Epic 17: See the Books behind the numbers"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "Trace at 7617f3e, which includes retro item 112's fix, review and automate, item 113's gate amendment, items 116-118 and item 114's spine reconciliation; this session's full npm run check on a clean tree exited 0 (469 unit, 2538 pytest with the coverage gate: domain 100.00%, intents+store 97.33%; 989 e2e, none flaky or skipped; smoke). P0 coverage is 100% (9/9), P1 100% (17/17; TR7 requires 95%), P2 3/3, overall 100% (29/29) of the Story 17.1 and 17.2 ACs. Workflow rule 4 gives PASS. Every gate P0 risk is green: the list adds up for every preset and a mid-month Custom, with a re-read twice, a back-fill in and a side read out (test_stats_finishes.py:162; stats-finished.spec.ts:46), and with a bar it equals the bar's books (stats-bars-select.spec.ts:217); Back restores Custom 1 Feb - 15 Apr with March and its rows, and Back again leaves Stats (stats-bars-select.spec.ts:496); the bars are buttons with names, aria-pressed, one Tab stop, skipping arrows, Home and End, and widen by the bar or Show the whole range (stats-bars-select.spec.ts:70, :149, :217, :280, :318). Epic 17 adds no error code. Every existing test changed by the epic is one the gate names (epics.md:3960-3964, as amended by item 113), a helper, or a unit file that only gains cases, closing E17-P2. The retro's E17-R1 is fixed by item 112 and pinned by 10 leaves, all green. No retro item before Epic 18 is open once this trace lands; origin/master stays red until Oleg pushes.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/epic-17-traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 11-28-2026 11:23
+last_updated: 11-28-2026 12:30
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -1466,7 +1466,7 @@ action_items:
       `_bmad-output/test-artifacts/traceability/epic-17-traceability-matrix.md`, `_bmad-output/test-artifacts/traceability/epic-17-gate-decision.json`.
       Due: before Epic 18."
     owner: "Murat (TEA)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-17-retro-2026-11-27.md"
   - id: "epic-17-retro-item-116-check-accessible-names-against-axe-at-planning"
     epic: 17
