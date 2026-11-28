@@ -6,7 +6,12 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- See which Books you finished in a range: Stats lists them under the chart, newest first, each with its author, rating and finish date, and links to the Book (Epic 17).
+- Choose a month or year by its bar: pressing a bar on the Stats chart narrows the list to that period under "Finished in March 2026", and pressing it again or Show the whole range widens it. The bars are one Tab stop, moved with the arrow keys, Home and End (Epic 17).
+- Stats keeps the range and the chosen bar in the address, so Back from a Book returns to the same list, and a Stats link opens that range (Epic 17).
+- The `get_stats` agent tool returns the Books finished in the range too (Epic 17).
 
 ## [2.3.0] - 2026-11-26
 
