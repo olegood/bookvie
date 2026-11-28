@@ -6,6 +6,10 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.4.0] - 2026-11-28
+
 ### Added
 
 - See which Books you finished in a range: Stats lists them under the chart, newest first, each with its author, rating and finish date, and links to the Book (Epic 17).
@@ -172,7 +176,8 @@ The first complete version: all seven v1 epics (41 stories) are done.
 - The Change color refusal is still announced after its popover closes.
 - The pace calculator agrees with Home's days-left figure.
 
-[Unreleased]: https://github.com/olegood/bookvie/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/olegood/bookvie/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/olegood/bookvie/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/olegood/bookvie/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/olegood/bookvie/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/olegood/bookvie/compare/v2.0.1...v2.1.0
