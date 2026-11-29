@@ -184,22 +184,3 @@ export function packRun(run: string[], k: number): string[][] {
   for (let start = 0; start < run.length && rows.length < 3; start += k) rows.push(run.slice(start, start + k))
   return rows
 }
-
-/**
- * The test's oracle for UX-DR31: pack `titles` (bookcase order) into rows of
- * `k`, choose up to 3 rows (Main's, Up next's, then the finishes' in the
- * server's priority order, else the first rows), display Main's row first and
- * the rest in bookcase order.
- */
-export function expectedSlice(titles: string[], k: number, priority: string[], hasMain: boolean): string[][] {
-  const rows = Array.from({ length: Math.ceil(titles.length / k) }, (_, r) => titles.slice(r * k, (r + 1) * k))
-  const chosen: number[] = []
-  for (const title of priority) {
-    const row = Math.floor(titles.indexOf(title) / k)
-    if (!chosen.includes(row) && chosen.length < 3) chosen.push(row)
-  }
-  for (let row = 0; row < rows.length && chosen.length < 3; row++) if (!chosen.includes(row)) chosen.push(row)
-  const [first, ...rest] = chosen
-  const order = hasMain ? [first, ...rest.sort((a, b) => a - b)] : [...chosen].sort((a, b) => a - b)
-  return order.map((row) => rows[row])
-}

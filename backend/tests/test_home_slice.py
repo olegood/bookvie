@@ -1,28 +1,32 @@
 """Story 3.5 See my reading on Home's shelf: the slice priority (ATDD).
 
 The ATDD test for the criterion whose promise lives on the server (numbered
-in the order of epics.md, Story 3.5):
+in the order of epics.md, Story 3.5, as Story 18.1 changed it):
 
 - AC-1: the home view supplies the slice priority: the Main book, then the
-  Up next Book (when one exists), then Books by most recent finish, newest
-  first (AD-6, UX-DR31, PRG-API-003).
+  Up next Book (when one exists), then every other Book by its last touch,
+  newest first (AD-6, AR80, UX-DR31, PRG-API-003).
 
-Packing the bookcase into rows, choosing up to 3 of them, their display
-order, the Main spine's fill and the slice header are read in the browser
-(``frontend/e2e/home-slice.spec.ts``).
+Packing the run into rows, keeping the first 3, the Main spine's fill and the
+slice header are read in the browser (``frontend/e2e/home-slice.spec.ts``).
 
-The test pins this name:
+The test pins these names:
 
-- ``HomeView.slicePriority: list[str]`` in ``GET /api/views/home``: Book ids,
-  each at most once, in priority order. The Main book first, then Up next,
-  then every other Book with a finished Reading by its latest ``finishDate``,
-  newest first; ties by the server's title ordering key, then Book id
-  (ARCHITECTURE-SPINE "Title ordering"). A Book that is Main or Up next and
-  also finished appears once, at its role's place. A Book with no finished
-  Reading and no role is not listed. Back-filled finishes count: they have a
-  ``finishDate``. The client turns the ids into rows; it never sorts finishes.
+- ``HomeView.slicePriority: list[str]`` in ``GET /api/views/home``: every
+  Book id once, in priority order. The Main book first, then Up next, then
+  every other Book by its last touch, newest first: the latest of every
+  Reading's ``lastProgressUpdate``, ``startDate``, ``pausedAt`` and
+  ``finishDate``, every Card note's ``createdAt`` and the Book's
+  ``createdAt``, a date counting as 00:00 that day in the server's zone. Ties
+  go by the server's title ordering key, then the Books' stored order
+  (ARCHITECTURE-SPINE AD-6, Home slice order). A Book that is Main or Up next
+  appears once, at its role's place. Back-filled finishes count: they have a
+  ``finishDate``.
+- ``HomeView.lastTouched: dict[str, datetime]``: each id after the head and
+  its last touch, so ``slicePriority`` is the head followed by its keys.
 """
 
+from datetime import datetime
 from pathlib import Path
 
 from bookvie.views import home
@@ -35,7 +39,7 @@ def _finish(builder: LibraryBuilder, book: str, on: str, start: str | None = "20
     builder.reading(book, start_date=start, finish_date=on, finished_pages=300, current_page=300)
 
 
-def test_ac1_p1_the_home_view_supplies_main_then_up_next_then_most_recent_finishes(
+def test_ac1_p1_the_home_view_supplies_main_then_up_next_then_every_other_book_by_last_touch(
     tmp_path: Path,
 ) -> None:
     builder = LibraryBuilder()
@@ -62,38 +66,58 @@ def test_ac1_p1_the_home_view_supplies_main_then_up_next_then_most_recent_finish
     _finish(builder, beloved, "2026-09-15")
     austerlitz = builder.book(title="Austerlitz", authors=["W. G. Sebald"], pages=300)
     _finish(builder, austerlitz, "2026-09-15")  # same day as Beloved: by title
-    # Neither finished nor in a role: not listed.
-    builder.book(title="Never Read", authors=["Nobody"], pages=300)
+    # Neither finished nor in a role: listed by their own touches.
+    never = builder.book(title="Never Read", authors=["Nobody"], pages=300)
     paused = builder.book(title="Paused Book", authors=["Someone"], pages=300)
     builder.reading(paused, start_date="2026-09-01", current_page=40, paused_at="2026-10-11")
     builder.write(tmp_path)
 
     body = api_client(tmp_path, raise_server_exceptions=True).get("/api/views/home").json()
 
-    # The criterion: Main, Up next, then finishes newest first.
+    # The criterion: Main, Up next, then every other Book by its last touch.
     assert body.get("slicePriority") == [
         left_hand,
         kindred,
-        dune,  # 2026-10-20
-        emma,  # 2026-10-10
-        austerlitz,  # 2026-09-15, "Austerlitz" before "Beloved"
-        beloved,  # 2026-09-15
-        middlemarch,  # 2026-09-01
+        dune,  # finished 2026-10-20
+        paused,  # paused 2026-10-11
+        emma,  # finished 2026-10-10
+        austerlitz,  # finished 2026-09-15, "Austerlitz" before "Beloved"
+        beloved,  # finished 2026-09-15
+        middlemarch,  # finished 2026-09-01
+        never,  # only its createdAt
     ]
+    assert list(body["lastTouched"]) == body["slicePriority"][2:]
+    assert datetime.fromisoformat(body["lastTouched"][paused]) == datetime.fromisoformat(
+        "2026-10-11T00:00:00+02:00"
+    )
 
-    # Without a Main book, Up next leads; without either, finishes alone.
+    # Without a Main book, Up next leads; the re-read stands where its start puts it.
     builder.main(None)
     no_main = home(builder.build()).slice_priority
-    assert no_main == [kindred, dune, emma, austerlitz, beloved, middlemarch, left_hand]
-    builder.up_next(None)
-    assert home(builder.build()).slice_priority == [
+    # The re-read started 2026-10-11, the same day Paused Book paused: by title.
+    assert no_main == [
         kindred,
         dune,
+        paused,
+        left_hand,
         emma,
         austerlitz,
         beloved,
         middlemarch,
+        never,
+    ]
+    # Without either, Kindred's finish (2026-10-25) is the newest touch.
+    builder.up_next(None)
+    assert home(builder.build()).slice_priority == [
+        kindred,
+        dune,
+        paused,
         left_hand,
+        emma,
+        austerlitz,
+        beloved,
+        middlemarch,
+        never,
     ]
 
     # A library with only a Main book (and none at all) still answers.
@@ -117,14 +141,14 @@ def test_slice_priority_ties_on_the_title_key_ignore_diacritics_and_case() -> No
     assert home(builder.build()).slice_priority == [emile, emma, zola]
 
 
-def test_slice_priority_ties_on_the_title_key_then_by_book_id() -> None:
-    """Same finish day and the same title key ("Émile" == "emile"): by Book id."""
+def test_slice_priority_ties_on_the_title_key_then_by_stored_order() -> None:
+    """Same finish day and the same title key ("Émile" == "emile"): by stored order."""
     builder = LibraryBuilder()
     later_id = builder.book(title="Émile", id="book-b", pages=300)
     _finish(builder, later_id, "2026-09-15")
     earlier_id = builder.book(title="emile", id="book-a", pages=300)
     _finish(builder, earlier_id, "2026-09-15")
-    assert home(builder.build()).slice_priority == ["book-a", "book-b"]
+    assert home(builder.build()).slice_priority == ["book-b", "book-a"]
 
 
 def test_slice_priority_lists_up_next_once_when_it_is_also_the_main_book() -> None:

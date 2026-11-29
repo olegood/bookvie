@@ -6,7 +6,9 @@
 // closes it and opens the Start dialog; cancelling that returns focus to the
 // spine once the dialog has unmounted, or to the shelf or `main` when the
 // spine is gone. Confirming navigates to a new history entry, which closes it
-// where the Bookcase stays mounted (Home's slice).
+// where the Bookcase stays mounted (Home's slice). On Home, a refetch that
+// pushes the open spine out of the slice closes its popover, and focus goes
+// to the spine now at its index, else the slice's last (UX-DR118).
 
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 import { useLocation } from 'react-router'
@@ -29,6 +31,8 @@ type Options = {
   ids: readonly string[]
   /** The slice's rows: a repack remounts the spines and renews `anchor`. */
   rows: readonly (readonly string[])[]
+  /** Home's slice: `ids` is the slice's display order. */
+  sliceMode: boolean
   /** The spine buttons, by Book id. */
   buttons: RefObject<Map<string, HTMLButtonElement>>
   shelfRef: RefObject<HTMLUListElement | null>
@@ -52,7 +56,7 @@ type SpinePopover = {
   clickSpine: (id: string, event: MouseEvent<HTMLButtonElement>) => void
 }
 
-export function useSpinePopover({ books, visible, ids, rows, buttons, shelfRef }: Options): SpinePopover {
+export function useSpinePopover({ books, visible, ids, rows, sliceMode, buttons, shelfRef }: Options): SpinePopover {
   // The Book whose Spine popover is open: at most one.
   const [openId, setOpenId] = useState<string | null>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -119,11 +123,24 @@ export function useSpinePopover({ books, visible, ids, rows, buttons, shelfRef }
     ;(buttons.current.get(refocusId.id) ?? fallbackTarget())?.focus()
   }, [refocusId, fallbackTarget, buttons])
 
-  // The open spine went (a delete in another tab): focus fell with the
-  // popover. A search that hides it keeps focus in Search titles.
+  // The open spine's index in `ids` while its popover is open, for the
+  // slice's fallback once it has gone.
+  const openIndex = useRef(-1)
+  useEffect(() => {
+    if (openId !== null && ids.includes(openId)) openIndex.current = ids.indexOf(openId)
+  }, [openId, ids])
+
+  // The open spine went (a delete in another tab, or on Home pushed out of
+  // the slice): focus fell with the popover. In the slice it goes to the
+  // spine now at the open spine's index, else the last; on Catalog to the
+  // shelf or `main`. A search that hides it keeps focus in Search titles.
   useEffect(() => {
     if (vanished === 0) return
-    if (document.activeElement === null || document.activeElement === document.body) fallbackTarget()?.focus()
+    if (document.activeElement !== null && document.activeElement !== document.body) return
+    const inPlace = sliceMode && ids.length > 0 ? ids[Math.min(Math.max(openIndex.current, 0), ids.length - 1)] : null
+    ;((inPlace === null ? undefined : buttons.current.get(inPlace)) ?? fallbackTarget())?.focus()
+    // Only a new vanish moves focus; `ids` is read as it is then.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [vanished, fallbackTarget])
 
   // The Book was deleted elsewhere: its `book` view went missing first, so

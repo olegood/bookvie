@@ -24,6 +24,7 @@ HOME_EMPTY = {
     "sideReads": [],
     "lastExportAt": None,
     "slicePriority": [],
+    "lastTouched": {},
 }
 CATALOG_EMPTY = {**SHELF_EMPTY, "tags": [], "pagesLeft": 0, "measuredPace": None}
 EMPTY = {"home": HOME_EMPTY, "catalog": CATALOG_EMPTY}

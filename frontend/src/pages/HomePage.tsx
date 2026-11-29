@@ -11,12 +11,12 @@ import StartDialog, { type StartedState } from '../components/StartDialog.tsx'
 import UpNextPane from '../components/UpNextPane.tsx'
 import WaitingPane from '../components/WaitingPane.tsx'
 import { announce, clearAnnouncements } from '../lib/announce.ts'
-import { finishStatus, sortBooks } from '../lib/catalog.ts'
-import { readCatalogSort, readCatalogSortReversed } from '../lib/catalogSort.ts'
+import { finishStatus } from '../lib/catalog.ts'
 import { COULDNT_LOAD } from '../lib/copy.ts'
 import { usePageTitle } from '../lib/page.ts'
 import { pausedStatus } from '../lib/pause.ts'
 import { lastExportLine, useNow } from '../lib/relativeDay.ts'
+import { homeRun } from '../lib/slice.ts'
 import { formatToday } from '../lib/today.ts'
 import { usePauseFlow, type PauseBook } from '../lib/usePauseFlow.tsx'
 import Bookcase, { type FinishMoment } from './Bookcase.tsx'
@@ -65,15 +65,22 @@ function clearHandOffState(): void {
   window.history.replaceState({ ...rest, usr: null }, '')
 }
 
-/** The bookcase slice below the grid, in Catalog's remembered sort and direction (read once per visit). */
+/** No recently viewed times yet: Story 18.3 adds them. */
+const NOT_VIEWED: Readonly<Record<string, string>> = {}
+
+/**
+ * The bookcase slice below the grid: the view's Books in Home's run (AR81),
+ * the head (Main, then Up next) then every other Book by its last touch,
+ * newest first. It never reads Catalog's sort.
+ */
 function HomeSlice({ view, finishing }: { view: HomeView; finishing: FinishMoment | null }) {
-  const [sortKey] = useState(readCatalogSort)
-  const [reversed] = useState(readCatalogSortReversed)
-  const sorted = useMemo(() => sortBooks(view.books, sortKey, reversed), [view.books, sortKey, reversed])
-  const slice = useMemo(() => ({ priority: view.slicePriority }), [view.slicePriority])
+  const run = useMemo(() => {
+    const byId = new Map(view.books.map((book) => [book.id, book]))
+    return homeRun(view.slicePriority, view.lastTouched, NOT_VIEWED, (id) => byId.has(id)).map((id) => byId.get(id)!)
+  }, [view.books, view.slicePriority, view.lastTouched])
   return (
     <div className={styles.slice}>
-      <Bookcase books={sorted} meter={view.meter} slice={slice} finishing={finishing} />
+      <Bookcase books={run} meter={view.meter} slice finishing={finishing} />
     </div>
   )
 }
@@ -93,8 +100,9 @@ function HomeSlice({ view, finishing }: { view: HomeView; finishing: FinishMomen
  * **Resume** and each On the side row's **Start reading** open; Cancel or
  * Esc returns focus to the button that opened it while it is still on the
  * page, else to the Up next pane's or the suggestion's button, the "No Main
- * book." heading or `main`. The bookcase slice below is the full bookcase
- * in Catalog's remembered sort and direction, up to 3 rows chosen by the view's `slicePriority`.
+ * book." heading or `main`. The bookcase slice below is Home's run (the
+ * view's `slicePriority` merged by `lastTouched`, `homeRun`) packed into rows,
+ * the first 3 kept; it never follows Catalog's sort.
  * "Last export" sits at the right end of the header line only while there is
  * no Main book; with one it sits in the card's re-entry line, which reads the
  * same `now`.

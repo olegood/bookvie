@@ -1062,6 +1062,10 @@ export interface components {
             lastExportAt: string | null;
             /** Slicepriority */
             slicePriority: string[];
+            /** Lasttouched */
+            lastTouched: {
+                [key: string]: string;
+            };
         };
         /**
          * HomeWaiting

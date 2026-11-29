@@ -8,7 +8,7 @@
 import { bookcase, bookRows, shelfOf, tabIntoBookcase, viewToggle } from './bookcase.ts'
 import { boxOf, recordStatus, statusTexts } from './card-note-add-another.ts'
 import { expect, test } from './fixtures.ts'
-import { expectedSlice, rowCapacity, slice, sliceRows } from './home.ts'
+import { packRun, rowCapacity, slice, sliceRows } from './home.ts'
 import {
   ACCENT,
   AUTHOR_Z_A,
@@ -267,7 +267,7 @@ test.describe('Story 10.1 Reverse the catalog order (ATDD)', () => {
     await expect.poll(() => stored(page, REVERSED_KEY)).not.toBe(REVERSED)
   })
 
-  test('[P1] AC-6 the reversal survives a reload, Home packs its slice rows in the reversed order before choosing them, and the sort key keeps its format', async ({
+  test('[P1] AC-6 the reversal survives a reload, Home packs its slice from its own run, not the reversed order, and the sort key keeps its format', async ({
     page,
     seededServer,
   }) => {
@@ -298,17 +298,20 @@ test.describe('Story 10.1 Reverse the catalog order (ATDD)', () => {
     expect(await stored(page, REVERSED_KEY)).toBe(REVERSED)
     expect(await stored(page, SORT_KEY)).toBe('pages')
 
-    // Home, reached in the app: rows packed most first, then chosen by priority.
-    const priority = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    // Home, reached in the app: its run (Story 18.1), the head, the finishes,
+    // then the rest newest added first, whatever the direction.
+    const front = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    const newestAdded = books.map((book) => book.title).reverse() // seeded in order, each added after the last
+    const run = [...front, ...newestAdded.filter((title) => !front.includes(title))]
     const nav = page.getByRole('navigation', { name: 'Main', exact: true })
     await nav.getByRole('link', { name: 'Home', exact: true }).click()
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 3 rows')
     const k = await rowCapacity(page)
     expect(k).toBeGreaterThanOrEqual(10)
-    const expected = expectedSlice(mostFirst, k, priority, true)
-    // The oracle can tell the two directions apart at this width.
-    expect(expected).not.toEqual(expectedSlice(fewestFirst, k, priority, true))
-    expect(expected[0]).toContain('Book 170')
+    const expected = packRun(run, k)
+    // The oracle can tell the run from the reversed order at this width.
+    expect(expected).not.toEqual(packRun(mostFirst, k))
+    expect(expected[0][0]).toBe('Book 170')
     await expect.poll(() => sliceRows(page)).toEqual(expected)
     // And on a fresh load of Home.
     await page.goto(server.url)

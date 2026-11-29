@@ -3,7 +3,7 @@
 :func:`cover_path` is the lookup behind ``/media/covers/<name>``.
 """
 
-from datetime import date, datetime
+from datetime import date, datetime, time
 from pathlib import Path
 
 from bookvie.domain import (
@@ -154,26 +154,48 @@ def _up_next(library: Library) -> HomeUpNext | None:
     )
 
 
-def _slice_priority(library: Library) -> list[str]:
-    """Book ids in slice priority order: Main, Up next, then finishes newest first (AD-6).
+def _midnight(day: date) -> datetime:
+    """00:00 on ``day`` in the server's local zone, with that moment's own offset."""
+    return datetime.combine(day, time()).astimezone()
 
-    Finishes tie by :func:`title_key`, then Book id. Each id appears once, at
-    its first place; a role naming a missing Book is skipped.
+
+def _last_touch(book: Book) -> datetime:
+    """The Book's derived last touch (AR80): the latest of its recorded times.
+
+    Every Reading's ``lastProgressUpdate``, ``startDate``, ``pausedAt`` and
+    ``finishDate``, every Card note's ``createdAt``, and the Book's
+    ``createdAt``. A date counts as 00:00 that day in the server's zone.
     """
-    priority: list[str] = []
+    touches: list[datetime] = [book.created_at]
+    for reading in book.readings:
+        if reading.last_progress_update is not None:
+            touches.append(reading.last_progress_update)
+        for day in (reading.start_date, reading.paused_at, reading.finish_date):
+            if day is not None:
+                touches.append(_midnight(day))
+    touches.extend(note.created_at for note in book.card_notes)
+    return max(touches)
+
+
+def _slice_priority(library: Library) -> tuple[list[str], dict[str, datetime]]:
+    """Home's slice priority and its run's last touches (AD-6, AR80).
+
+    The head is the Main book, then Up next, each once; a role naming a
+    missing Book is skipped. Every other Book follows by :func:`_last_touch`,
+    newest first; ties by :func:`title_key`, then stored order in ``books``.
+    The map holds exactly the run's ids, in run order.
+    """
+    head: list[str] = []
     for role_id in (library.main_book_id, library.up_next_book_id):
-        if role_id is not None and role_id not in priority and library.book(role_id):
-            priority.append(role_id)
-    finishes: list[tuple[date, Book]] = []
-    for book in library.books:
-        latest = book.latest_finished()
-        if book.id not in priority and latest is not None and latest.finish_date is not None:
-            finishes.append((latest.finish_date, book))
-    # Newest first, then title key and id ascending: sort ascending by the
-    # tie-breakers, then stably by date descending.
-    finishes.sort(key=lambda item: (title_key(item[1].title), item[1].id))
-    finishes.sort(key=lambda item: item[0], reverse=True)
-    return priority + [book.id for _, book in finishes]
+        if role_id is not None and role_id not in head and library.book(role_id):
+            head.append(role_id)
+    run = [(_last_touch(book), book) for book in library.books if book.id not in head]
+    # Newest first, then title key, then stored order: sort stably by the
+    # title key (stored order kept), then stably by the instant descending.
+    run.sort(key=lambda item: title_key(item[1].title))
+    run.sort(key=lambda item: item[0], reverse=True)
+    last_touched = {book.id: touched for touched, book in run}
+    return head + list(last_touched), last_touched
 
 
 def _waiting(library: Library) -> list[HomeWaiting]:
@@ -222,10 +244,11 @@ def home(library: Library, last_export_at: datetime | None = None) -> HomeView:
     """Home's view of the committed library.
 
     The Main book, Up next, Waiting for you, On the side, "Last export", the Catalog's
-    books and meter, and the slice priority. The client packs ``books`` into
-    the bookcase slice's rows; ``slice_priority`` chooses them.
+    books and meter, the slice priority and its run's last touches. The client
+    orders ``books`` into the slice's run and packs its first 3 rows.
     """
     view = catalog(library)
+    slice_priority, last_touched = _slice_priority(library)
     return HomeView(
         meter=view.meter,
         books=view.books,
@@ -234,7 +257,8 @@ def home(library: Library, last_export_at: datetime | None = None) -> HomeView:
         waiting=_waiting(library),
         side_reads=_side_reads(library),
         last_export_at=last_export_at,
-        slice_priority=_slice_priority(library),
+        slice_priority=slice_priority,
+        last_touched=last_touched,
     )
 
 

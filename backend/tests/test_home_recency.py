@@ -148,9 +148,6 @@ SOURCES: dict[str, Callable[[LibraryBuilder, str], None]] = {
 }
 
 
-@pytest.mark.skip(
-    reason="red phase: Story 18.1 orders every Book after the head by its derived last touch"
-)
 def test_ac1_p0_the_home_view_orders_main_then_up_next_then_every_other_book_by_its_last_touch(
     tmp_path: Path,
 ) -> None:
@@ -196,13 +193,37 @@ def test_ac1_p0_the_home_view_orders_main_then_up_next_then_every_other_book_by_
     latest = newest.book(title="Just Added", created_at="2026-11-02T09:00:00+01:00")
     assert home(newest.build()).slice_priority[2] == latest
 
+    # The newest touch counts wherever it is stored: a recent page on the first
+    # Reading before a back-filled older finish, and Card notes stored newest first.
+    stored = LibraryBuilder()
+    fresh = _one_touch_each(stored)
+    backfilled = stored.book(title="Backfilled", created_at=OLD)
+    stored.reading(
+        backfilled,
+        start_date="2026-01-05",
+        current_page=80,
+        last_progress_update="2026-11-03T09:00:00+01:00",
+    )
+    stored.reading(
+        backfilled,
+        start_date=None,
+        finish_date="2026-03-01",
+        finished_pages=300,
+        current_page=300,
+        last_progress_update=OLD,
+    )
+    notes = stored.book(title="Two Notes", created_at=OLD)
+    stored.card_note(notes, created_at="2026-11-04T10:00:00+01:00")
+    stored.card_note(notes, created_at="2026-02-01T10:00:00+01:00")
+    view = home(stored.build())
+    assert view.slice_priority[2:5] == [notes, backfilled, fresh["paged"]]
+    assert view.last_touched[notes] == datetime.fromisoformat("2026-11-04T10:00:00+01:00")
+    assert view.last_touched[backfilled] == datetime.fromisoformat("2026-11-03T09:00:00+01:00")
+
 
 # --- AC-2: dates count from 00:00 that day ---------------------------------
 
 
-@pytest.mark.skip(
-    reason="red phase: Story 18.1 counts a date-only touch from 00:00 in the server zone"
-)
 def test_ac2_p0_a_date_only_touch_counts_from_midnight_in_the_servers_zone_across_dst(
     tmp_path: Path,
 ) -> None:
@@ -323,7 +344,6 @@ def _with_roles(main: bool, up_next: bool) -> tuple[LibraryBuilder, dict[str, st
     ],
     ids=["no Main book", "no Up next", "neither"],
 )
-@pytest.mark.skip(reason="red phase: Story 18.1 orders every Book after the head by its last touch")
 def test_ac3_p1_without_a_main_book_or_up_next_the_head_holds_only_the_roles_that_exist(
     tmp_path: Path, main: bool, up_next: bool, expected: list[str], head_size: int
 ) -> None:
@@ -344,9 +364,6 @@ def test_ac3_p1_without_a_main_book_or_up_next_the_head_holds_only_the_roles_tha
 # --- AC-4: ties --------------------------------------------------------------
 
 
-@pytest.mark.skip(
-    reason="red phase: Story 18.1 breaks equal touches by title key, then stored order"
-)
 def test_ac4_p1_equal_instants_go_by_the_title_key_then_stored_order_never_book_id(
     tmp_path: Path,
 ) -> None:
@@ -370,7 +387,6 @@ def test_ac4_p1_equal_instants_go_by_the_title_key_then_stored_order_never_book_
 # --- AC-5: the schema api:gen reads -----------------------------------------
 
 
-@pytest.mark.skip(reason="red phase: Story 18.1 adds HomeView.lastTouched")
 def test_ac5_p1_the_openapi_schema_gives_home_view_a_required_last_touched_map() -> None:
     """[P1] AC-5 what api:gen reads: HomeView.lastTouched, required, id -> date-time."""
     schemas = create_app().openapi()["components"]["schemas"]
@@ -388,7 +404,6 @@ def test_ac5_p1_the_openapi_schema_gives_home_view_a_required_last_touched_map()
 # --- AC-6: get_home ----------------------------------------------------------
 
 
-@pytest.mark.skip(reason="red phase: Story 18.1 adds lastTouched to the home view get_home returns")
 def test_ac6_p1_get_home_returns_the_routes_order_and_last_touched_with_tools_unchanged(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:

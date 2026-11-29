@@ -22,11 +22,11 @@ import { expect, test } from './fixtures.ts'
 import {
   DUNE,
   DUNE_ID,
-  expectedSlice,
   LEFT_HAND,
   LEFT_HAND_ID,
   mainAt,
   mainBookCard,
+  packRun,
   rowCapacity,
   slice,
   sliceRows,
@@ -152,7 +152,7 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test('[P1] AC-2 the slice shows the Main book’s row first, then the other chosen rows in bookcase order, follows resizes, and keys move through the rows as displayed', async ({
+  test('[P1] AC-2 the slice shows the run (Main, Up next, then newest touch first) in its first 3 rows, follows resizes, and keys move through the rows as displayed', async ({
     page,
     seededServer,
   }) => {
@@ -167,18 +167,23 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
       readings: [{ startDate: null, finishDate: '2026-03-20', finishedPages: 300, currentPage: 300 }],
     })
     const server = await seededServer({ mainBookId: bookId(170), upNextBookId: bookId(90), books })
-    const titles = books.map((book) => book.title)
-    const priority = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    // The run: Main, Up next, the finishes (newer first), then the rest newest added first.
+    const front = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    const rest = books
+      .map((book) => book.title)
+      .filter((title) => !front.includes(title))
+      .reverse()
+    const run = [...front, ...rest]
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto(server.url)
 
-    // The criterion: 3 rows, Main's first, then Up next's and the newest finish's in bookcase order.
+    // The criterion: 3 rows of the run, the Main book first, then Up next and the finishes.
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 3 rows')
     const k = await rowCapacity(page)
     expect(k).toBeGreaterThanOrEqual(10)
-    const wide = expectedSlice(titles, k, priority, true)
-    expect(wide[0]).toContain('Book 170')
-    expect(wide.flat()).not.toContain('Book 010') // the older finish lost its place
+    const wide = packRun(run, k)
+    expect(wide[0].slice(0, 5)).toEqual([...front, 'Book 180'])
+    expect(wide.flat()).not.toContain('Book 001') // the oldest touch lost its place
     expect(await sliceRows(page)).toEqual(wide)
 
     // It never scrolls internally.
@@ -191,10 +196,10 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
       expect(scroll.hidden).toBeLessThanOrEqual(1)
     }
 
-    // Resizing re-packs the bookcase and chooses again.
+    // Resizing re-packs the run.
     await page.setViewportSize({ width: 900, height: 900 })
     await expect.poll(() => rowCapacity(page)).toBeLessThan(k)
-    const narrow = expectedSlice(titles, await rowCapacity(page), priority, true)
+    const narrow = packRun(run, await rowCapacity(page))
     await expect.poll(() => sliceRows(page)).toEqual(narrow)
     await page.setViewportSize({ width: 1280, height: 900 })
     await expect.poll(() => sliceRows(page)).toEqual(wide)
@@ -208,7 +213,7 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
 
     // Keys follow the rows as displayed: Home is the Main row's first spine,
     // End the last row's last, and Right from the end of the Main row goes to
-    // the next displayed row, not the next row of the bookcase.
+    // the next displayed row.
     await sliceSpine(page, 'Book 170').focus()
     await page.keyboard.press('Home')
     await expect(sliceSpine(page, wide[0][0])).toBeFocused()
@@ -361,12 +366,12 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await page.goto(server.url)
 
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    expect(await sliceRows(page)).toEqual([['Dune', 'Emma', 'Kindred']]) // by first author, as Catalog sorts
+    expect(await sliceRows(page)).toEqual([['Emma', 'Dune', 'Kindred']]) // newest createdAt first
     await expect(slice(page).getByRole('listitem')).toHaveCount(1)
     await expect(homeBookcase(page).getByText(LEGEND_MAIN, { exact: true })).toBeVisible()
   })
 
-  test('[P2] AC-2 without a Main book the chosen rows are all in bookcase order', async ({ page, seededServer }) => {
+  test('[P2] AC-2 without a Main book Up next leads the run', async ({ page, seededServer }) => {
     // Up next: Book 170; newest finish: Book 090; then Book 010.
     const books = bigShelf()
     const at = (n: number) => books[n - 1]
@@ -382,13 +387,13 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
 
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 3 rows')
     const k = await rowCapacity(page)
-    const expected = expectedSlice(
-      books.map((book) => book.title),
-      k,
-      ['Book 170', 'Book 090', 'Book 010'],
-      false,
-    )
-    expect(expected.at(-1)).toContain('Book 170') // Up next's row is last: bookcase order
+    const front = ['Book 170', 'Book 090', 'Book 010']
+    const rest = books
+      .map((book) => book.title)
+      .filter((title) => !front.includes(title))
+      .reverse()
+    const expected = packRun([...front, ...rest], k)
+    expect(expected[0][0]).toBe('Book 170') // Up next is first, not last
     expect(await sliceRows(page)).toEqual(expected)
   })
 
@@ -443,8 +448,13 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await page.setViewportSize({ width: 900, height: 900 })
     await expect.poll(() => rowCapacity(page)).toBeLessThan(k)
     // Wait for the repack itself, not only the new width.
-    const titles = books.map((book) => book.title)
-    const narrow = expectedSlice(titles, await rowCapacity(page), ['Book 170'], true)
+    // The run: the Main book, then the rest newest added first.
+    const rest = books
+      .map((book) => book.title)
+      .filter((title) => title !== 'Book 170')
+      .reverse()
+    const run = ['Book 170', ...rest]
+    const narrow = packRun(run, await rowCapacity(page))
     await expect.poll(() => sliceRows(page)).toEqual(narrow)
     await expect(sliceSpine(page, 'Book 170')).toBeFocused()
   })
@@ -503,8 +513,13 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await expect.poll(() => rowCapacity(page)).toBeLessThan(k)
     // Wait for the repack itself, not only the new width: the width changes at
     // once, and the rows (and the popover with them) follow a frame later.
-    const titles = books.map((book) => book.title)
-    const narrow = expectedSlice(titles, await rowCapacity(page), ['Book 170'], true)
+    // The run: the Main book, then the rest newest added first.
+    const rest = books
+      .map((book) => book.title)
+      .filter((title) => title !== 'Book 170')
+      .reverse()
+    const run = ['Book 170', ...rest]
+    const narrow = packRun(run, await rowCapacity(page))
     await expect.poll(() => sliceRows(page)).toEqual(narrow)
     await expect(dialog).toBeVisible()
 

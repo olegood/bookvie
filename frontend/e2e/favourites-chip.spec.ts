@@ -51,6 +51,7 @@ import {
   AUSTERLITZ,
   BLEAK_HOUSE,
   BY_AUTHOR,
+  CANDIDE,
   DUBLINERS,
   EMMA,
   FAVOURITES_SHELF,
@@ -350,11 +351,14 @@ test.describe('Story 16.2 Show only my favourites (ATDD)', () => {
     await expect(favourites).toHaveAttribute('aria-pressed', 'false')
     expect(await storageKeys(page)).toEqual(before)
 
-    // Home's slice shows every Book while the chip was on in Catalog.
+    // Home's slice shows every Book while the chip was on in Catalog, by last touch
+    // (Story 18.1): the 20 March finishes by title, then the rest newest added first.
     await favourites.click()
     await expect.poll(() => spineNames(bookcase(page))).toEqual(STARRED)
     await home.click()
-    await expect.poll(() => spineNames(slice(page))).toEqual(BY_AUTHOR)
+    await expect
+      .poll(() => spineNames(slice(page)))
+      .toEqual([AUSTERLITZ, CANDIDE, FLIGHTS, EMMA, DUBLINERS, BLEAK_HOUSE])
 
     // An add turns it off (Swing Time isn't starred, so the chip would hide it).
     await catalog.click()

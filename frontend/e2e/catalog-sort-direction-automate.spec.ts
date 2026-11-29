@@ -58,6 +58,9 @@ import { AXE_TAGS } from './stats.ts'
 
 const RESTORED = 'Restored.'
 
+// Home's slice (Story 18.1), whatever the sort or direction: SORT_SHELF newest touch first.
+const BY_TOUCH = [BELOVED, DUNE_FINISHED, EMMA, DUNE_UNREAD, KINDRED]
+
 function mainNav(page: Page) {
   return page.getByRole('navigation', { name: 'Main', exact: true })
 }
@@ -131,7 +134,7 @@ test.describe('Story 10.1 Reverse the catalog order (automate)', () => {
     expect(sent.filter((request) => /catalogSort/i.test(request))).toEqual([])
   })
 
-  test('[P1] AC-6 Home’s one-row slice follows Author reversed, on a fresh load and after a press made moments ago in the app', async ({
+  test('[P1] AC-6 Home’s one-row slice doesn’t follow Author reversed, on a fresh load and after a press made moments ago in the app', async ({
     page,
     seededServer,
   }) => {
@@ -139,9 +142,10 @@ test.describe('Story 10.1 Reverse the catalog order (automate)', () => {
     await storeOnce(page, { [SORT_KEY]: 'author', [REVERSED_KEY]: REVERSED })
     await page.goto(server.url)
 
-    // A fresh load of Home: no Main book, so one row in bookcase order, Z–A.
+    // A fresh load of Home: no Main book, so one row by last touch, not Z–A.
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineOrder(slice(page))).toEqual(AUTHOR_Z_A)
+    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_TOUCH)
+    expect(await spineOrder(slice(page))).not.toEqual(AUTHOR_Z_A)
 
     // Through the nav, no reload: back to A–Z, then Z–A again.
     await mainNav(page).getByRole('link', { name: 'Catalog', exact: true }).click()
@@ -150,7 +154,8 @@ test.describe('Story 10.1 Reverse the catalog order (automate)', () => {
     await expect(sortToggle(page)).toHaveAccessibleName('A–Z')
     await mainNav(page).getByRole('link', { name: 'Home', exact: true }).click()
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_AUTHOR)
+    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_TOUCH)
+    expect(await spineOrder(slice(page))).not.toEqual(BY_AUTHOR)
 
     await mainNav(page).getByRole('link', { name: 'Catalog', exact: true }).click()
     await expect(sortToggle(page)).toHaveAccessibleName('A–Z')
@@ -159,10 +164,10 @@ test.describe('Story 10.1 Reverse the catalog order (automate)', () => {
     await mainNav(page).getByRole('link', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL(`${server.url}/`)
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineOrder(slice(page))).toEqual(AUTHOR_Z_A)
+    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_TOUCH)
   })
 
-  test('[P1] AC-7 Home with storage that throws after Author reversed was stored shows the slice Author A–Z', async ({
+  test('[P1] AC-7 Home with storage that throws after Author reversed was stored shows the slice by last touch', async ({
     page,
     seededServer,
   }) => {
@@ -185,7 +190,7 @@ test.describe('Story 10.1 Reverse the catalog order (automate)', () => {
     await page.goto(server.url)
 
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_AUTHOR)
+    await expect.poll(() => spineOrder(slice(page))).toEqual(BY_TOUCH)
     await expect(page.getByRole('alert')).toHaveText('')
     expect(errors.map(String)).toEqual([])
   })

@@ -475,11 +475,12 @@ test.describe('Story 15.2 Filter the catalog by publisher (ATDD)', () => {
     await page.reload()
     await publisherOff()
 
-    // Leaving Catalog: Home's slice shows every Book, and coming back the chip is off.
+    // Leaving Catalog: Home's slice shows every Book, by last touch (Story 18.1): the
+    // 20 March finishes by title, then the rest newest added first; coming back the chip is off.
     await manningOn()
     await nav.getByRole('link', { name: 'Home', exact: true }).click()
     const slice = main(page).getByRole('list', { name: /^Bookcase slice, \d+ rows?$/ })
-    await expect.poll(() => spineNames(slice)).toEqual(BY_AUTHOR)
+    await expect.poll(() => spineNames(slice)).toEqual([KUBERNETES, LEARNING_GO, JOY, CLEAN, PRO_GIT, DDIA, GROKKING])
     await nav.getByRole('link', { name: 'Catalog', exact: true }).click()
     await publisherOff()
 

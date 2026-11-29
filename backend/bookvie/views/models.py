@@ -154,13 +154,22 @@ class HomeView(_View):
     last_export_at: AwareDatetime | None
     """When the last complete export finished (``local-state.json``); ``None`` before the first."""
     slice_priority: list[str]
-    """Book ids for Home's bookcase slice, each at most once, in priority order (AD-6).
+    """Every Book id once, for Home's bookcase slice, in priority order (AD-6, AR80).
 
-    The Main book, then Up next (when it isn't the Main book), then every other
-    Book with a finished Reading by its latest ``finishDate``, newest first;
-    ties by the title key, then Book id. Back-filled finishes count. A Book with
-    no role and no finish is not listed. The client packs ``books`` into rows
-    and chooses rows in this order; it never sorts finishes.
+    The head (the Main book, then Up next when it isn't the Main book; a role
+    naming a missing Book is skipped), then every other Book by its last
+    touch, newest first; ties by the title key, then the Books' stored order.
+    A Book's last touch is the latest of every Reading's ``lastProgressUpdate``,
+    ``startDate``, ``pausedAt`` and ``finishDate``, every Card note's
+    ``createdAt`` and the Book's ``createdAt``; a date counts as 00:00 that
+    day in the server's zone. ``slicePriority`` is the head followed by exactly
+    ``lastTouched``'s keys.
+    """
+    last_touched: dict[str, AwareDatetime]
+    """The last touch of every Book after the head, by Book id (AR80, AR81).
+
+    The client sorts the run by these instants, newest first, keeping the
+    server's order on a tie; head ids are never listed.
     """
 
 

@@ -140,7 +140,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test.skip('[P0] AC-7 the slice packs the run into rows and keeps the first 3, Main first, at 1280 and 900px, and filters never apply', async ({
+  test('[P0] AC-7 the slice packs the run into rows and keeps the first 3, Main first, at 1280 and 900px, and filters never apply', async ({
     page,
     seededServer,
   }) => {
@@ -166,6 +166,19 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect.poll(() => sliceRows(page)).toEqual(packRun(run, narrow))
     await page.setViewportSize({ width: 1280, height: 900 })
     await expect.poll(() => sliceRows(page)).toEqual(packRun(run, k))
+    // The other widths the bookcase tests use (bookcase-details.spec.ts) repack the same run.
+    for (const width of [1024, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect
+        .poll(async () => {
+          const rows = await sliceRows(page)
+          return JSON.stringify(rows) === JSON.stringify(packRun(run, await rowCapacity(page)))
+        })
+        .toBe(true)
+      expect(await sliceRows(page)).toEqual(packRun(run, await rowCapacity(page)))
+    }
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await expect.poll(() => sliceRows(page)).toEqual(packRun(run, k))
     // Catalog's search never reaches the slice.
     await page.goto(`${server.url}/catalog`)
     await page.getByRole('searchbox', { name: 'Search titles', exact: true }).fill('Book 01')
@@ -177,7 +190,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect(homeBookcase(page).getByText('Main book, filled to its %', { exact: true })).toBeVisible()
   })
 
-  test.skip('[P0] AC-8 with Catalog sorted Title reversed, then Pages, then Author, Catalog keeps its order and Home’s slice is the same recency order, never reading the sort keys', async ({
+  test('[P0] AC-8 with Catalog sorted Title reversed, then Pages, then Author, Catalog keeps its order and Home’s slice is the same recency order, never reading the sort keys', async ({
     page,
     seededServer,
   }) => {
@@ -215,7 +228,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     }
   })
 
-  test.skip('[P1] AC-9 the client keeps the head and orders the rest by instant, not by string, keeping the server’s order for equal times and ignoring unknown ids', async ({
+  test('[P1] AC-9 the client keeps the head and orders the rest by instant, not by string, keeping the server’s order for equal times and ignoring unknown ids', async ({
     page,
     seededServer,
   }) => {
@@ -255,7 +268,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect(sliceSpines(page)).toHaveCount(5)
   })
 
-  test.skip('[P1] AC-10 Set as Up next on a never-read Book behind Up next puts it second once the refetch renders, the old Up next goes back by its touch, and focus follows the spine', async ({
+  test('[P1] AC-10 Set as Up next on a never-read Book behind Up next puts it second once the refetch renders, the old Up next goes back by its touch, and focus follows the spine', async ({
     page,
     seededServer,
   }) => {
@@ -307,7 +320,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect(sliceSpine(page, 'New Idea')).toHaveAccessibleName(/, Up next$/)
   })
 
-  test.skip('[P1] AC-11 when an agent adds a Card note to a Book whose popover is open, the refetch on focus moves the popover with its spine and focus stays inside it', async ({
+  test('[P1] AC-11 when an agent adds a Card note to a Book whose popover is open, the refetch on focus moves the popover with its spine and focus stays inside it', async ({
     page,
     seededServer,
   }) => {
@@ -338,7 +351,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     expect(await dialog.boundingBox()).toEqual(placed)
   })
 
-  test.skip('[P1] AC-12 when an agent’s new Books push a focused spine past row 3, focus goes to the spine now in its old place; with its popover open, the popover closes and focus goes the same way', async ({
+  test('[P1] AC-12 when an agent’s new Books push a focused spine past row 3, focus goes to the spine now in its old place; with its popover open, the popover closes and focus goes the same way', async ({
     page,
     seededServer,
   }) => {
@@ -384,9 +397,41 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect(sliceSpine(page, 'The Lathe of Heaven')).toBeVisible()
     await expect(popover(page, beforeLast)).toHaveCount(0)
     await expect(sliceSpine(page, thirdLast)).toBeFocused()
+
+    // A spine that isn't the last, pushed out by two adds: focus goes to the
+    // spine now at its old index, not to the slice's last.
+    const addTwo = async (titles: [string, string]) => {
+      for (const title of titles) {
+        await callTool(page.request, server, 'add_book', {
+          title,
+          pages: '200',
+          authors: 'Ursula K. Le Guin',
+          language: 'English',
+          publisher: 'Harper',
+          type: 'paperback',
+        })
+      }
+      await focusWindow(page)
+      await expect(sliceSpine(page, titles[1])).toBeVisible()
+    }
+    let current = await sliceTitles(page)
+    await sliceSpine(page, current.at(-2)!).focus()
+    await addTwo(['The Word for World Is Forest', 'Always Coming Home'])
+    await expect(sliceSpine(page, current.at(-2)!)).toHaveCount(0)
+    await expect(sliceSpine(page, current.at(-4)!)).toBeFocused()
+    expect((await sliceTitles(page)).at(-1)).toBe(current.at(-3))
+
+    // The same with that spine's popover open: it closes, and focus goes to the old index.
+    current = await sliceTitles(page)
+    await sliceSpine(page, current.at(-2)!).click()
+    await expect(popover(page, current.at(-2)!)).toBeVisible()
+    await addTwo(['Four Ways to Forgiveness', 'The Telling'])
+    await expect(popover(page, current.at(-2)!)).toHaveCount(0)
+    await expect(sliceSpine(page, current.at(-4)!)).toBeFocused()
+    expect((await sliceTitles(page)).at(-1)).toBe(current.at(-3))
   })
 
-  test.skip('[P1] AC-13 Left, Right, Home and End follow the slice’s own order, not Catalog’s sort, and Up and Down keep the nearest-center rule', async ({
+  test('[P1] AC-13 Left, Right, Home and End follow the slice’s own order, not Catalog’s sort, and Up and Down keep the nearest-center rule', async ({
     page,
     seededServer,
   }) => {
@@ -419,7 +464,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect.poll(() => focusedSliceTitle(page)).toMatch(new RegExp(`^(${rows[0].join('|')})$`))
   })
 
-  test.skip('[P1] AC-14 after Done from the page field, the slice is redrawn with the finished Book right after Up next, scrolled into view, with the header line and status as before', async ({
+  test('[P1] AC-14 after Done from the page field, the slice is redrawn with the finished Book right after Up next, scrolled into view, with the header line and status as before', async ({
     page,
   }) => {
     const title = LEFT_HAND.title
@@ -473,7 +518,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     }
   })
 
-  test.skip('[P1] AC-15 Flow 17 without the Monday view: the slice starts Atomic Habits, DDIA, A Philosophy of Software Design, Thinking in Systems on row 1, Refactoring where its pause puts it, and Catalog stays by Author', async ({
+  test('[P1] AC-15 Flow 17 without the Monday view: the slice starts Atomic Habits, DDIA, A Philosophy of Software Design, Thinking in Systems on row 1, Refactoring where its pause puts it, and Catalog stays by Author', async ({
     page,
     seededServer,
   }) => {
@@ -491,7 +536,7 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
       .toEqual(FLOW_17_BY_AUTHOR)
   })
 
-  test.skip('[P2] AC-16 the changed Home has no axe violation', async ({ page, seededServer }) => {
+  test('[P2] AC-16 the changed Home has no axe violation', async ({ page, seededServer }) => {
     const server = await seededServer({ ...FLOW_17 })
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.goto(server.url)

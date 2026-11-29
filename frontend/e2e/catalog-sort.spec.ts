@@ -18,7 +18,7 @@ import {
   viewToggle,
 } from './bookcase.ts'
 import { expect, test } from './fixtures.ts'
-import { expectedSlice, rowCapacity, slice, sliceRows } from './home.ts'
+import { packRun, rowCapacity, slice, sliceRows } from './home.ts'
 import { bookId, sortSelect } from './library.ts'
 
 /**
@@ -62,6 +62,9 @@ const BY_TITLE = [BELOVED, DUNE_UNREAD, DUNE_FINISHED, EMMA, KINDRED]
 const BY_DATE_ADDED = [BELOVED, EMMA, DUNE_UNREAD, DUNE_FINISHED, KINDRED]
 // Fewest pages first.
 const BY_PAGES = [KINDRED, BELOVED, DUNE_UNREAD, DUNE_FINISHED, EMMA]
+// Home's slice (Story 18.1), whatever the sort: newest touch first, Dune id 4's
+// finish (20 Mar) after Beloved's add (15 Apr) and before Emma's (1 Mar).
+const BY_TOUCH = [BELOVED, DUNE_FINISHED, EMMA, DUNE_UNREAD, KINDRED]
 
 /** The spine names in `list` (the Catalog bookcase or Home's slice), in DOM order, visible ones only. */
 function spineNames(list: Locator): Promise<(string | null)[]> {
@@ -131,7 +134,7 @@ test.describe('Story 7.1 Sort my catalog (ATDD)', () => {
     await expect(page.getByRole('button', { name: EMMA, exact: true })).toBeFocused()
   })
 
-  test('[P1] AC-3 the chosen sort is remembered on the next visit and Home’s slice uses the same order', async ({
+  test('[P1] AC-3 the chosen sort is remembered on the next visit and Home’s slice doesn’t follow it', async ({
     page,
     seededServer,
   }) => {
@@ -145,10 +148,11 @@ test.describe('Story 7.1 Sort my catalog (ATDD)', () => {
     await expect(sortSelect(page).locator('option:checked')).toHaveText('Title')
     await expect.poll(() => spineNames(bookcase(page))).toEqual(BY_TITLE)
 
-    // Home: one row holds all five Books, and with no Main book it is in bookcase order.
+    // Home: one row holds all five Books, by last touch, not by Title (Story 18.1).
     await page.goto(server.url)
     await expect(homeSlice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_TITLE)
+    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_TOUCH)
+    expect(await spineNames(homeSlice(page))).not.toEqual(BY_TITLE)
   })
 
   test('[P1] AC-4 Search titles still applies after the sort changes', async ({ page, seededServer }) => {
@@ -198,7 +202,7 @@ test.describe('Story 7.1 Sort my catalog (ATDD)', () => {
     await expect.poll(() => spineNames(bookcase(page))).toEqual(BY_PAGES)
   })
 
-  test('[P1] AC-3 Home’s slice follows a sort chosen moments ago, reached in the app without a reload', async ({
+  test('[P1] AC-3 Home’s slice doesn’t follow a sort chosen moments ago, reached in the app without a reload', async ({
     page,
     seededServer,
   }) => {
@@ -212,7 +216,8 @@ test.describe('Story 7.1 Sort my catalog (ATDD)', () => {
     await nav.getByRole('link', { name: 'Home', exact: true }).click()
     await expect(page).toHaveURL(`${server.url}/`)
     await expect(homeSlice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_PAGES)
+    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_TOUCH)
+    expect(await spineNames(homeSlice(page))).not.toEqual(BY_PAGES)
   })
 })
 
@@ -234,7 +239,7 @@ async function storedSort(page: Page, sort: string): Promise<void> {
 }
 
 test.describe('Story 7.1 Sort my catalog (automate)', () => {
-  test('[P1] AC-3 Home packs a several-row slice in the remembered Pages order, the Main book’s row first', async ({
+  test('[P1] AC-3 Home packs a several-row slice in its run, not the remembered Pages order, the Main book first', async ({
     page,
     seededServer,
   }) => {
@@ -253,7 +258,10 @@ test.describe('Story 7.1 Sort my catalog (automate)', () => {
     const server = await seededServer({ mainBookId: bookId(170), upNextBookId: bookId(90), books })
     const byAuthor = books.map((book) => book.title)
     const byPages = [...byAuthor].reverse()
-    const priority = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    // Home's run (Story 18.1): the head, the finishes, then the rest newest added first.
+    const front = ['Book 170', 'Book 090', 'Book 130', 'Book 010']
+    const newestAdded = books.map((book) => book.title).reverse() // seeded in order, each added after the last
+    const run = [...front, ...newestAdded.filter((title) => !front.includes(title))]
     await page.setViewportSize({ width: 1280, height: 900 })
     await storedSort(page, 'pages')
     await page.goto(server.url)
@@ -261,14 +269,14 @@ test.describe('Story 7.1 Sort my catalog (automate)', () => {
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 3 rows')
     const k = await rowCapacity(page)
     expect(k).toBeGreaterThanOrEqual(10)
-    const expected = expectedSlice(byPages, k, priority, true)
-    // The oracle can tell the two sorts apart at this width.
-    expect(expected).not.toEqual(expectedSlice(byAuthor, k, priority, true))
-    expect(expected[0]).toContain('Book 170')
+    const expected = packRun(run, k)
+    // The oracle can tell the run from the Pages order at this width.
+    expect(expected).not.toEqual(packRun(byPages, k))
+    expect(expected[0][0]).toBe('Book 170')
     await expect.poll(() => sliceRows(page)).toEqual(expected)
   })
 
-  test('[P2] AC-3 Home with storage that throws shows the slice in Author order', async ({ page, seededServer }) => {
+  test('[P2] AC-3 Home with storage that throws shows the slice by last touch', async ({ page, seededServer }) => {
     const server = await seededServer({ books: SORT_SHELF })
     await page.setViewportSize({ width: 1280, height: 900 })
     // Pages was stored before storage started throwing: Home can't read it.
@@ -276,7 +284,7 @@ test.describe('Story 7.1 Sort my catalog (automate)', () => {
     await page.goto(server.url)
 
     await expect(homeSlice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
-    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_AUTHOR)
+    await expect.poll(() => spineNames(homeSlice(page))).toEqual(BY_TOUCH)
   })
 
   test('[P2] AC-2 the bookcase Tab stop stays on the last-focused Book across a sort change', async ({

@@ -1,7 +1,8 @@
-// Home's bookcase slice (EXPERIENCE.md → Bookcase → Home slice, UX-DR31):
-// the full bookcase packed into rows at the current width, up to 3 rows
-// chosen in the server's priority order (AD-6). Pure functions, so they can
-// be unit-tested; the e2e spec's `expectedSlice` is the same rule.
+// Home's bookcase slice (EXPERIENCE.md → Bookcase → Home slice, UX-DR115):
+// a run of Books, the head (Main, then Up next) then every other Book by its
+// last touch, newest first (AR81), packed into rows at the current width,
+// the first 3 rows kept. Pure functions, so they can be unit-tested; the e2e
+// spec's `packRun` is the same rule.
 
 /** The most rows the slice shows. */
 export const SLICE_ROWS = 3
@@ -11,34 +12,46 @@ export function rowCapacity(width: number, spine: number, gap: number): number {
   return Math.max(1, Math.floor((width + gap) / (spine + gap)))
 }
 
+/** An ISO 8601 time's instant in milliseconds; one `Date.parse` can't read sorts last. */
+function instant(value: string | undefined): number {
+  const ms = value === undefined ? NaN : Date.parse(value)
+  return Number.isNaN(ms) ? -Infinity : ms
+}
+
 /**
- * The slice's rows as displayed. `ids` (bookcase order) are packed into rows
- * of `k`; rows are chosen by `priority` (each row once, at most 3), then
- * filled from the first bookcase rows. The Main book's row comes first and
- * the rest follow in bookcase order; with no Main book, all are in bookcase
- * order. Ids in `priority` that aren't on the shelf are ignored.
+ * Home's run (AR81): the server's `priority` merged with the recently viewed
+ * times. The head (the priority ids not in `lastTouched`) keeps its places,
+ * first; every other id is placed by the later of its `lastTouched` and
+ * `viewed` times, compared as instants, newest first, with a stable sort, so
+ * equal times keep the server's order. Ids `inView` rejects are ignored, and
+ * no touch is derived here. `viewed` is empty until Story 18.3.
  */
-export function sliceRows(
-  ids: readonly string[],
-  k: number,
+export function homeRun(
   priority: readonly string[],
-  mainId: string | null,
-): string[][] {
+  lastTouched: Readonly<Record<string, string>>,
+  viewed: Readonly<Record<string, string>>,
+  inView: (id: string) => boolean,
+): string[] {
+  const touched = (id: string) => Object.hasOwn(lastTouched, id)
+  const shown = priority.filter(inView)
+  const head = shown.filter((id) => !touched(id))
+  const rest = shown
+    .filter(touched)
+    .map((id) => ({ id, at: Math.max(instant(lastTouched[id]), instant(viewed[id])) }))
+    .sort((a, b) => (a.at === b.at ? 0 : b.at > a.at ? 1 : -1))
+  return [...head, ...rest.map((item) => item.id)]
+}
+
+/**
+ * The slice's rows as displayed: `run` packed into rows of `k` (a capacity
+ * under 1 counts as 1), the first `SLICE_ROWS` kept. A run that fills fewer
+ * rows shows fewer.
+ */
+export function sliceRows(run: readonly string[], k: number): string[][] {
   const size = Math.max(1, Math.floor(k))
   const rows: string[][] = []
-  for (let start = 0; start < ids.length; start += size) rows.push(ids.slice(start, start + size))
-  const rowOf = new Map(ids.map((id, index) => [id, Math.floor(index / size)]))
-  const chosen: number[] = []
-  for (const id of priority) {
-    if (chosen.length === SLICE_ROWS) break
-    const row = rowOf.get(id)
-    if (row !== undefined && !chosen.includes(row)) chosen.push(row)
+  for (let start = 0; start < run.length && rows.length < SLICE_ROWS; start += size) {
+    rows.push(run.slice(start, start + size))
   }
-  for (let row = 0; row < rows.length && chosen.length < SLICE_ROWS; row++) {
-    if (!chosen.includes(row)) chosen.push(row)
-  }
-  const mainRow = mainId === null ? undefined : rowOf.get(mainId)
-  const rest = chosen.filter((row) => row !== mainRow).sort((a, b) => a - b)
-  const order = mainRow === undefined ? rest : [mainRow, ...rest]
-  return order.map((row) => rows[row])
+  return rows
 }

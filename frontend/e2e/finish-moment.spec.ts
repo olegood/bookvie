@@ -31,7 +31,17 @@
 import type { Locator, Page } from '@playwright/test'
 import { ACCENT, shelfOf } from './bookcase.ts'
 import { expect, test } from './fixtures.ts'
-import { DUNE, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard, serverAtFakeToday, stopAndRemove } from './home.ts'
+import {
+  DUNE,
+  LEFT_HAND,
+  LEFT_HAND_ID,
+  mainAt,
+  mainBookCard,
+  serverAtFakeToday,
+  slice,
+  sliceSpines,
+  stopAndRemove,
+} from './home.ts'
 
 const TITLE = LEFT_HAND.title
 const PURPOSE = 'To see how Le Guin builds a world'
@@ -56,11 +66,13 @@ const MAIN_AT_300 = mainAt(300, {
 })
 
 /**
- * The same Main book among 120 Books by "Author": Le Guin sorts last, so with
- * no Main book its row is the slice's third (filled from the first rows), below
- * the fold of a short window. 0 of 121 finished.
+ * The same Main book among 120 Books by "Author", with no Up next. A finish
+ * from the page field is a page logged at the server's now, its newest touch,
+ * so after it the finished Book stands first in the slice (Story 18.1); a
+ * window of `BELOW_THE_FOLD` keeps the slice itself below the fold. 0 of 121
+ * finished.
  */
-const MAIN_AT_300_LAST_ROW = mainAt(300, {
+const MAIN_AT_300_AMONG_120 = mainAt(300, {
   book: { spineColorUser: SPINE_COLOR.hex },
   reading: { startDate: '2026-10-01', lastProgressUpdate: EARLIER },
   others: shelfOf(120).map((book, n) => ({
@@ -69,6 +81,14 @@ const MAIN_AT_300_LAST_ROW = mainAt(300, {
     pages: 300,
   })),
 })
+
+/**
+ * A window height (probed for Story 18.1) with the slice's top below the fold
+ * before the finish and the finished spine not wholly in view after it, so the
+ * moment scrolls; the page field stays in view, so the finish itself never
+ * scrolls the page.
+ */
+const BELOW_THE_FOLD = 480
 
 /** A re-read: finished in April with 5 stars, now the Main book again at p.300. 1 of 2 finished. */
 const REREAD_AT_300 = {
@@ -261,14 +281,17 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
   test('[P1] AC-1 Done for the Main book scrolls the finished spine into view, fills it to full over about 600 ms ease-out with the highlight ring, shows "Finished X." in the header, updates the meter, and status reads "Finished X. 1 of 121 finished."', async ({
     page,
   }) => {
-    // A short window: after the finish, Le Guin's row is the slice's third, below the fold.
-    await page.setViewportSize({ width: 1280, height: 480 })
-    const server = await serverAtFakeToday(page, 'finish-moment', MAIN_AT_300_LAST_ROW)
+    // A short window: the slice itself is below the fold.
+    await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+    const server = await serverAtFakeToday(page, 'finish-moment', MAIN_AT_300_AMONG_120)
     try {
       await page.goto(server.url)
+      await expect(slice(page)).not.toBeInViewport()
       await finishFromPageField(page)
 
       await expect(homeBookcase(page).getByText(`Finished ${TITLE}.`, { exact: true })).toBeVisible()
+      // Redrawn in its new order: with no Up next, the finished Book stands first (UX-DR120).
+      await expect(sliceSpines(page).first()).toHaveAccessibleName(`${TITLE} by Ursula K. Le Guin, finished`)
 
       // The spine was brought into view, then filled from 100% of its body (the page field saved p.330 first) to the whole spine: one fill motion of about 600 ms, ease-out.
       const spine = finishedSpine(page)
@@ -395,10 +418,11 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
     page,
   }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 1280, height: 480 })
-    const server = await serverAtFakeToday(page, 'finish-reduced', MAIN_AT_300_LAST_ROW)
+    await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+    const server = await serverAtFakeToday(page, 'finish-reduced', MAIN_AT_300_AMONG_120)
     try {
       await page.goto(server.url)
+      await expect(slice(page)).not.toBeInViewport()
       await finishFromPageField(page)
 
       await expect
@@ -560,10 +584,11 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
         true,
       )
     }, `${TITLE} by Ursula K. Le Guin, finished`)
-    await page.setViewportSize({ width: 1280, height: 480 })
-    const server = await serverAtFakeToday(page, 'finish-scroll-order', MAIN_AT_300_LAST_ROW)
+    await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+    const server = await serverAtFakeToday(page, 'finish-scroll-order', MAIN_AT_300_AMONG_120)
     try {
       await page.goto(server.url)
+      await expect(slice(page)).not.toBeInViewport()
       await finishFromPageField(page)
 
       // One scroll call on the finished spine: `nearest`, and smooth when motion is allowed.

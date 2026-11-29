@@ -25,7 +25,7 @@ import styles from './Bookcase.module.css'
 export type { FinishMoment }
 
 type Shared = {
-  /** Already in display order (the bookcase order). */
+  /** Already in display order: the bookcase order, or on Home the slice's run (AR81). */
   books: readonly ShelfBook[]
   /**
    * The Spine popover star's flow. Catalog passes its own, shared with Tiles
@@ -50,9 +50,9 @@ type CatalogProps = Shared & {
   searchRef: RefObject<HTMLInputElement | null>
 }
 
-/** Home's slice: up to 3 rows of the full bookcase, chosen by the server's priority (AD-6). */
+/** Home's slice: `books` (Home's run) packed into rows, the first 3 kept (AR81). */
 type SliceProps = Shared & {
-  slice: { priority: readonly string[] }
+  slice: true
   /** The library meter, in the slice's header. Catalog shows it above the bookcase instead. */
   meter: LibraryMeter
   /** This Home visit's finish moment: played once, its header line kept while it is passed. */
@@ -129,10 +129,12 @@ export function MeterBar({ meter }: { meter: LibraryMeter }) {
  *
  * On Catalog, Search titles and the filter chips hide spines (`shown`) and
  * the shelf closes up. With
- * `slice` (Home), the bookcase is packed into rows at the list's measured
- * width and up to 3 are shown (`sliceRows`), one `li` per row; it recomputes
- * on resize, never filters and never scrolls, and the keys follow the rows as
- * displayed.
+ * `slice` (Home), `books` arrive in Home's run and are packed into rows at
+ * the list's measured width, the first 3 shown (`sliceRows`), one `li` per
+ * row; it recomputes on resize, never filters and never scrolls, and the keys
+ * follow the rows as displayed. The Tab stop and focus follow their Book
+ * across a refetch; when that Book leaves the slice, the stop goes to the
+ * spine now at its index, else the slice's last.
  *
  * A starred Book's spine carries the favourite mark at its foot, a paper
  * square with the gold star (not a control), and its name ends with
@@ -148,7 +150,6 @@ export default function Bookcase(props: Props) {
   const sliceMode = props.slice !== undefined
   const shown = props.slice === undefined ? props.shown : null
   const highlightId = props.slice === undefined ? props.highlightId : null
-  const priority = props.slice?.priority
   const finishing = props.slice === undefined ? null : (props.finishing ?? null)
   const ownTargets = useRef(new Map<string, HTMLElement>())
   const noSearch = useRef<HTMLInputElement | null>(null)
@@ -158,12 +159,13 @@ export default function Bookcase(props: Props) {
   const buttons = useRef(new Map<string, HTMLButtonElement>())
   const labels = useRef(new Map<string, HTMLElement>())
   const [measured, setMeasured] = useState<Measured>({})
-  const [stopId, setStopId] = useState<string | null>(null)
+  // The Tab stop's Book and its index in `ids` when last seen there.
+  const [stopAt, setStopAt] = useState<{ id: string; index: number } | null>(null)
   const shelfRef = useRef<HTMLUListElement>(null)
   const ownFavourite = useFavourite()
   const favourite = props.favourite ?? ownFavourite
 
-  const { rows, ids, byId } = useSliceRows({ books, priority, sliceMode, shelfRef })
+  const { rows, ids, byId } = useSliceRows({ books, sliceMode, shelfRef })
   const visibleIds = useMemo(
     () => (shown === null ? ids : books.filter((book) => shown.has(book.id)).map((book) => book.id)),
     [shown, ids, books],
@@ -180,16 +182,24 @@ export default function Bookcase(props: Props) {
   })
 
   // The Tab stop: the last focused spine, else the nearest visible one in
-  // sort order (the previous on a tie), else the first.
-  const fromIndex = stopId === null ? -1 : ids.indexOf(stopId)
-  const stop = fromIndex === -1 ? (visibleIds[0] ?? null) : nearestVisible(ids, fromIndex, (id) => visible.has(id))
+  // sort order (the previous on a tie), else the first. In the slice, a stop
+  // whose Book left it falls to the spine now at its index, else the last.
+  const fromIndex = stopAt === null ? -1 : ids.indexOf(stopAt.id)
+  let stop: string | null
+  if (fromIndex !== -1) stop = nearestVisible(ids, fromIndex, (id) => visible.has(id))
+  else if (sliceMode && stopAt !== null) stop = ids[Math.min(stopAt.index, ids.length - 1)] ?? null
+  else stop = visibleIds[0] ?? null
 
   // Keep a moved stop, so clearing the search leaves it where it went; with
   // no spine focused yet, the stop starts on the first spine.
-  if (stop !== null && stop !== (stopId ?? ids[0])) setStopId(stop)
+  const stopMoved =
+    stopAt === null ? stop !== ids[0] : stop !== stopAt.id || (sliceMode && ids.indexOf(stop) !== stopAt.index)
+  if (stop !== null && stopMoved) {
+    setStopAt({ id: stop, index: ids.indexOf(stop) })
+  }
 
   const { openId, openBook, popoverRef, anchor, shelf, closePopover, openStart, startingId, cancelStart, clickSpine } =
-    useSpinePopover({ books, visible, ids, rows, buttons, shelfRef })
+    useSpinePopover({ books, visible, ids, rows, sliceMode, buttons, shelfRef })
 
   // Real focus follows only when a spine that had it is now hidden; with no
   // spine left it goes to Search titles. Runs before the measuring below
@@ -280,7 +290,7 @@ export default function Bookcase(props: Props) {
         aria-expanded={book.id === openId ? 'true' : 'false'}
         onFocus={() => {
           sliceFocused.current = true
-          setStopId(book.id)
+          setStopAt({ id: book.id, index: ids.indexOf(book.id) })
         }}
         onBlur={(event) => {
           // Focus left for another element, or the user dropped it (the spine is

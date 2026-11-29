@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 11-29-2026 20:20
+last_updated: 11-29-2026 22:43
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -164,8 +164,8 @@ development_status:
   17-2-choose-a-month-or-year-by-its-bar: done
   epic-17-retrospective: done
 
-  epic-18: backlog
-  18-1-home-puts-the-recently-used-books-first: backlog
+  epic-18: in-progress
+  18-1-home-puts-the-recently-used-books-first: review
   18-2-edits-count-as-use: backlog
   18-3-viewing-a-book-counts-as-use-in-this-browser: backlog
   epic-18-retrospective: optional

@@ -327,10 +327,11 @@ test.describe('Story 7.2 Filter my catalog (ATDD)', () => {
     await expect.poll(() => spineNames(bookcase(page))).toEqual([BLEAK_HOUSE, DUBLINERS, EMMA])
     await expect(meter).toHaveAttribute('aria-valuetext', '3 of 6 finished')
 
-    // Home's slice shows every Book: one row, no Main book, in sort order.
+    // Home's slice shows every Book: one row, no Main book, by last touch (Story 18.1):
+    // the 20 March finishes by title, then the rest newest added first.
     await nav.getByRole('link', { name: 'Home', exact: true }).click()
     const slice = main(page).getByRole('list', { name: /^Bookcase slice, \d+ rows?$/ })
-    await expect.poll(() => spineNames(slice)).toEqual(BY_AUTHOR)
+    await expect.poll(() => spineNames(slice)).toEqual([AUSTERLITZ, CANDIDE, FLIGHTS, EMMA, DUBLINERS, BLEAK_HOUSE])
   })
 
   test('[P1] AC-8 adding a Book the filters would hide clears them, so the new spine is focused and announced', async ({
