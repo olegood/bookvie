@@ -2,7 +2,7 @@
 title: bookvie PRD
 status: final
 created: 2026-10-28
-updated: 2026-11-27
+updated: 2026-11-29
 inputs:
   - _bmad-output/brainstorming/brainstorm-personal-library-tracker-2026-10-27/brainstorm-intent.md
   - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/prd-deltas.md
@@ -11,6 +11,7 @@ inputs:
   - _bmad-output/planning-artifacts/card-note-boxes-plan-2026-11-23.md
   - _bmad-output/planning-artifacts/favourite-books-plan-2026-11-25.md
   - _bmad-output/planning-artifacts/stats-finished-books-plan-2026-11-27.md
+  - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
 assumptions: all confirmed by the user on 2026-10-28
 ---
 
@@ -164,9 +165,12 @@ On the next visit, bookvie shows the Main book's current page on the gauge ("p.N
   - Days left = pages left ÷ Measured pace, rounded up to whole days, and at least "~1 day left". It's hidden when there's no Measured pace (no finished Reading with a start date yet) or no pages left.
 
 #### FR-24: Bookcase
-The main screen shows a slice of the bookcase, and the catalog shows the full bookcase: one spine per Book, in the catalog sort order (FR-20; Author by default).
+Both screens show the bookcase, one spine per Book. The catalog shows all of it, in the catalog sort order (FR-20; Author by default). The main screen shows a slice that keeps the Books in use right now at hand.
 - **Consequences:**
-  - The slice is up to 3 shelf rows, chosen in this priority: the Main book's row, then the Up next Book's, then rows with the most recent finishes. The Main book's row is displayed first, the others in bookcase order. Filters never apply to it.
+  - **The slice:** the Main book first, then the Up next Book, then every other Book by its last touch, most recent first. When there is no Main book or no Up next Book, the next Book in that order starts the run. Books touched at the same moment go by title A–Z, then in the order they're stored. The run fills shelf rows as the catalog does, and the slice shows the first 3 rows. The catalog's sort never orders it, and filters never apply to it. It looks like the catalog's bookcase and carries no label about its order.
+  - **Touch:** a Book is touched when a page is logged; a Reading is started, resumed, paused or finished; a Card note is added, edited or deleted; the Book is added or edited (its details, cover, spine color, star, Purpose, Side read mark, or set as Up next); or its page is opened. A change an agent makes counts the same (FR-28), but an agent only reading a Book doesn't, and neither does a restore or an export. A change counts from the moment it was made; where only a date is known, from the start of that day.
+  - **Kept outside the library:** when each Book was last edited is kept on this computer, and when it was last opened stays in this browser. Neither is part of an export (FR-22). After a restore (FR-23), the slice orders by what the library records: Readings, Card notes and when each Book was added. Another browser has no views, so the other touches alone order the slice.
+  - **Moves when Home refreshes:** a touch moves its Book the next time Home shows the library again, after a save in the app or when the user comes back to the window after an agent's change. A Book pushed past the 3rd row leaves the slice.
   - Unread Books are outlined; read Books show their spine color (FR-1), stored exactly as chosen.
   - Up next and Waiting for you Books carry their own markers, so a paused Book that was never finished stays visible even though it's outlined.
   - The Main book's spine is filled to its reading percentage. A re-read of a finished Book keeps its full-color spine and gets the Main-book marker instead.
@@ -249,7 +253,7 @@ The user can open a separate Card notes view that shows all Card notes, grouped 
 The user can filter and sort the catalog.
 - **Consequences:**
   - **Sort:** Author (default), Title, Date added, or Pages. The bookcase (FR-24) reorders its spines and the tiles (FR-25) reorder to match.
-  - **Sort direction:** each sort has a natural direction (Author and Title A–Z, Date added newest first, Pages fewest first), and the user can reverse it. The catalog shows which order is in effect. Books that tie keep the same order either way. The direction is remembered on this computer with the sort and isn't part of an export; choosing another sort goes back to that sort's natural direction. Home's bookcase slice follows the same order.
+  - **Sort direction:** each sort has a natural direction (Author and Title A–Z, Date added newest first, Pages fewest first), and the user can reverse it. The catalog shows which order is in effect. Books that tie keep the same order either way. The direction is remembered on this computer with the sort and isn't part of an export; choosing another sort goes back to that sort's natural direction.
   - **Filter chips:** Favourites (FR-31), Read / Unread, Type, Language, Tag, and Publisher. Books that don't match are hidden and the bookcase or the tiles close up; they aren't dimmed.
   - **Publisher:** the user can pick one or more publishers to see only their Books, such as everything from Manning. The publishers are listed by how many Books each has, most first, with that count across the whole library, so the list keeps its order while other filters change.
 
@@ -268,7 +272,7 @@ The user can star a Book to remember that it had an impact on them, and the cata
 - **Consequences:**
   - **Any Book:** unread, being read, paused, a Side read or finished. Starring and unstarring are one action each, from the Book's page and from the catalog in every view.
   - **Seen everywhere in the catalog:** a starred Book shows its star in the bookcase, the list and the tiles, and on its page. In the list and the tiles an unstarred Book shows an empty star only while the user points at it or reaches it with the keyboard, so 500 empty stars never crowd the catalog. The star never depends on color alone.
-  - **Only favourites:** one filter chip, Favourites, shows only starred Books. It combines with search (FR-4) and every other filter (FR-20), and like them it isn't remembered between visits. It never changes Home's bookcase slice or the "X of Y finished" count.
+  - **Only favourites:** one filter chip, Favourites, shows only starred Books. It combines with search (FR-4) and every other filter (FR-20), and like them it isn't remembered between visits. The chip never changes Home's bookcase slice or the "X of Y finished" count, though starring or unstarring a Book is a touch that moves it forward in the slice (FR-24).
   - **Edits keep the star:** editing a Book, in the UI or through the agent tools, never stars or unstars it. Only the star action does.
   - **Agents can read it, not set it:** an agent sees whether a Book is starred (FR-28) but can't star or unstar it: the verdict stays the user's.
   - **Backups:** the star is part of an export and comes back with a restore (FR-22, FR-23). A backup from before favourites restores with no Book starred.
