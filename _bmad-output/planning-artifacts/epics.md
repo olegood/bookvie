@@ -19,13 +19,14 @@ inputDocuments:
   - _bmad-output/planning-artifacts/catalog-publisher-filter-plan-2026-11-25.md
   - _bmad-output/planning-artifacts/favourite-books-plan-2026-11-25.md
   - _bmad-output/planning-artifacts/stats-finished-books-plan-2026-11-27.md
+  - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
 ---
 
 # bookvie - Epic Breakdown
 
 ## Overview
 
-This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into seventeen epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
+This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into eighteen epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
 
 **How to read it.** The Epic List gives the build order and what each epic delivers. Each epic section starts with its gate. Every story follows the conventions in "Conventions for every story", just before Epic 1. The Requirements Inventory is a lookup table; the source documents stay authoritative.
 
@@ -60,6 +61,7 @@ Gates are in each epic's section.
 | 15. See one publisher's shelf | A Publisher ▾ filter chip after Tag shows only the Books from the publishers picked, such as everything from Manning, in the bookcase, the list and the tiles. Its list puts the biggest publishers first, each with its Book count in the whole library, so the list keeps its order while other filters change. | FR-20 (Publisher filter) |
 | 16. Remember the Books that mattered | Star any Book, read or not, to remember that it had an impact: on its page, on its cover in Tiles, in its List row, and in the Bookcase's spine popover. A starred Book shows its star everywhere, with a small mark on its spine. A one-click ★ Favourites chip, first in the filter row, shows only the starred Books, with the search and every other chip. Edits never touch the star, a backup carries it, and agents can see it but not set it. | FR-31, FR-20 (Favourites chip), FR-28 (read-only star) |
 | 17. See the Books behind the numbers | Under the Stats chart, a list of every finish in the chosen range, Custom included: one row per finish, newest first, with its cover, title, author, date, pages and rating, each opening its Book. A month's or year's bar narrows the list to that period, and Show the whole range widens it. The range and the bar are in the address, so Back from a Book returns to the same list; agents get the same finishes from `get_stats`. | FR-16 (the Books behind the numbers), FR-28 (`finishes` in `get_stats`) |
+| 18. Keep the Books in use at hand | Home's bookcase slice shows the Main book, then Up next, then the Books touched most recently, in its first 3 rows, whatever the Catalog's sort. A page logged, a Reading started, paused or finished, a Card note, a new Book and, from 18.2, any edit made in the app or by an agent count as touches, and from 18.3 so does opening a Book's page in this browser. Catalog keeps its own sort; the slice looks the same and carries no label. | FR-24 (Home slice by recent use), FR-20 (the slice no longer follows the sort), FR-31 (starring is a touch) |
 
 ## Requirements Inventory
 
@@ -101,7 +103,7 @@ FR-18 [Must]: Review a Book's Card notes as a pile, one at a time: page order or
 
 FR-19 [Must]: Card notes view and quick search. A separate Card notes view shows all Card notes grouped by Book, either as a list or as one box per Book, with a quick search that finds notes containing the typed text. Boxes or list: across all Books the view shows the Books as boxes (default) or as the list of Card notes grouped by Book; the last choice is remembered on this computer and isn't part of an export; the view scoped to one Book has no choice. Boxes: each Book that has Card notes gets one box in its spine color, read or not, with its title, how many Card notes it holds and a pile of cards that grows with that number, in the same Book order as the list; opening a box opens the view scoped to that Book, which shows the Book's spine color too. Search across all Books keeps the list's results grouped by Book; in boxes, each Book with a match shows how many of its Card notes match ("3 of 12") and the other boxes fall back but can still be opened, and which Books match never depends on color or fading alone. Opening a box during a search keeps the search text, so the Book's view shows only its matches; going back to the boxes keeps the text as it was when the user left; switching between boxes and the list keeps it too; every other way into the view starts with an empty search. The view scoped to one Book searches only that Book's notes; the pile itself has no search. Results update while typing, case-insensitive; each result shows the page or range and the matching text highlighted (plus the Book title in all-Books search). Opening a result shows that note in its Book's pile.
 
-FR-20 [Should]: Filter and sort. Sort: Author (default), Title, Date added, Pages; the bookcase reorders to match. Each sort has a natural direction (Author and Title A–Z, Date added newest first, Pages fewest first) that the user can reverse; the catalog shows which order is in effect, ties keep their order either way, the direction is remembered on this computer with the sort and not exported, choosing another sort goes back to its natural direction, and Home's bookcase slice follows the same order. Filter chips: Favourites (FR-31), Read / Unread, Type, Language, Tag, Publisher; non-matching Books are hidden and the bookcase closes up (not dimmed). Publisher lets the user pick one or more publishers; the publishers are listed by how many Books each has, most first, with that count across the whole library, so the list keeps its order while other filters change.
+FR-20 [Should]: Filter and sort. Sort: Author (default), Title, Date added, Pages; the bookcase reorders to match. Each sort has a natural direction (Author and Title A–Z, Date added newest first, Pages fewest first) that the user can reverse; the catalog shows which order is in effect, ties keep their order either way, the direction is remembered on this computer with the sort and not exported, and choosing another sort goes back to its natural direction. Filter chips: Favourites (FR-31), Read / Unread, Type, Language, Tag, Publisher; non-matching Books are hidden and the bookcase closes up (not dimmed). Publisher lets the user pick one or more publishers; the publishers are listed by how many Books each has, most first, with that count across the whole library, so the list keeps its order while other filters change.
 
 FR-21 [Should]: Cover on the main screen. The main screen shows the Main book's uploaded cover, or the placeholder.
 
@@ -109,7 +111,7 @@ FR-22 [Must]: One-click export. One action exports all data to a single file: Bo
 
 FR-23 [Must]: Restore from export. The user can restore bookvie from an export file. Restore replaces current data after explicit confirmation. Export then restore reproduces identical data. This is the only way to import data.
 
-FR-24 [Must]: Bookcase. The main screen shows a slice of the bookcase and the catalog shows the full bookcase: one spine per Book, in catalog sort order (Author by default). The slice is up to 3 shelf rows: the Main book's row, then the Up next Book's, then rows with the most recent finishes; filters never apply to it. Unread Books are outlined; read Books show their spine color exactly as stored. Up next and Waiting for you Books carry markers. The Main book's spine is filled to its reading percentage; a re-read keeps its full-color spine and gets the Main-book marker. An overall meter shows "X of Y finished". Not ordered by physical location.
+FR-24 [Must]: Bookcase. Both screens show the bookcase, one spine per Book; the catalog shows all of it in catalog sort order (Author by default), and the main screen shows a slice that keeps the Books in use right now at hand. The slice: the Main book, then the Up next Book, then every other Book by its last touch, newest first; ties by title A–Z, then the order stored; the run fills shelf rows and the slice shows the first 3; the catalog's sort and filters never apply, and it carries no label about its order. A touch: a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, spine color, star, Purpose, Side read mark, set as Up next); or its page opened. An agent's change counts; an agent only reading, a restore and an export don't; a change counts from its moment, a date-only one from the start of that day. When each Book was last edited is kept on this computer and when it was last opened stays in this browser, neither exported: after a restore on another computer the slice orders by the library's history, and another browser has no views. A touch moves its Book the next time Home refreshes; a Book pushed past the 3rd row leaves the slice. Unread Books are outlined; read Books show their spine color exactly as stored. Up next and Waiting for you Books carry markers. The Main book's spine is filled to its reading percentage; a re-read keeps its full-color spine and gets the Main-book marker. An overall meter shows "X of Y finished". Not ordered by physical location.
 
 FR-25 [Should]: Catalog tiles. The user can see the catalog as tiles: one tile per Book with its cover, title and author, as a third view next to the bookcase and the list. Bookcase (default) · List · Tiles; the last choice is remembered on this computer and isn't exported. The cover keeps its own shape and the covers in a row share a bottom line; under it the title and first author, one line each, cut short when too long. A read Book carries a bookmark ribbon in its spine color; a Book with an unfinished Reading shows a progress bar for its current page; a re-read shows both; an unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it. A Book without a cover shows a typeset cover (on its spine color if read, outlined if unread). Search by title, sort and filters apply; opening a tile opens the Book. With 500 Books that have covers, the first screen of tiles appears in about 1 second and the grid doesn't jump while covers load.
 
@@ -119,7 +121,7 @@ FR-27 [Must]: The version is visible. The Backup page shows the version and the 
 
 FR-28 [Should]: Agents read and update the library through MCP. An AI agent in Claude Code can read the library and record reading through bookvie's agent tools, under the same rules as the UI and with no way to delete a Book or a Card note (uses: "I'm on page X of Y", the bookvie skills, reading lists, time-boxed plans, reading order). The tools are on whenever bookvie runs, with nothing extra to start; a Development server offers its own against its own library, so an agent trying something out never writes to the real library. Claude Code is the only supported client; the README gives the setup. A request from another site or host is refused. A write follows the same rules as the same action in the UI and is refused with the same reason and fields; adding a likely duplicate is refused until the agent confirms it. A free-text search (abbreviation, author, part of a title) returns every likely match with edition and type, or an empty list; every other tool names the Book by id, so a page is never logged on the wrong edition. Agents can read the catalog, a Book, Home, Card notes and Stats, with the finishes behind the numbers; start, update, pause and finish a Reading, choose Up next, edit a Purpose; add and edit Card notes; mark and unmark Side reads; add and edit Books; export a backup; upload it to Dropbox (FR-29); restore a backup, with two confirmations (FR-30). They can't delete a Book or a Card note, or star or unstar a Book (FR-31), though they can see whether it is starred. Adding or editing a Book can take a cover's web address, which bookvie downloads; only an image from a public address is accepted, and a failed download saves nothing. An agent's export writes a dated backup file to a fixed folder (separate for a Development server), says where, replaces a same-day file, and counts as the last export, except the daily backup run's export, which never moves it (FR-29). Each tool's description says what it does and how to use it; a refusal gives the same reason and fields as the UI. There are no planning tools: the agent answers from titles, tags, Purposes, Card notes, pages left and measured pace. (Amended 2026-11-21: restore is no longer banned. Amended 2026-11-25: agents can't set the favourite star. Amended 2026-11-27: Stats carries its finishes.)
 
-FR-31 [Should]: Favourite Books. The user can star a Book to remember that it had an impact on them, and the catalog can show only the starred Books. Any Book can be starred: unread, being read, paused, a Side read or finished. Starring and unstarring are one action each, from the Book's page and from the catalog in every view. A starred Book shows its star in the bookcase, the list and the tiles, and on its page; in the list and the tiles an unstarred Book shows an empty star only while the user points at it or reaches it with the keyboard. The star never depends on color alone. One filter chip, Favourites, shows only starred Books; it combines with search (FR-4) and every other filter (FR-20), isn't remembered between visits, and never changes Home's bookcase slice or the "X of Y finished" count. Editing a Book, in the UI or through the agent tools, never stars or unstars it. An agent sees whether a Book is starred (FR-28) but can't star or unstar it. The star is part of an export and comes back with a restore (FR-22, FR-23); a backup from before favourites restores with no Book starred. Not included: a favourites filter on Card notes, sort by favourite, a count of favourites in Stats, a separate favourites page.
+FR-31 [Should]: Favourite Books. The user can star a Book to remember that it had an impact on them, and the catalog can show only the starred Books. Any Book can be starred: unread, being read, paused, a Side read or finished. Starring and unstarring are one action each, from the Book's page and from the catalog in every view. A starred Book shows its star in the bookcase, the list and the tiles, and on its page; in the list and the tiles an unstarred Book shows an empty star only while the user points at it or reaches it with the keyboard. The star never depends on color alone. One filter chip, Favourites, shows only starred Books; it combines with search (FR-4) and every other filter (FR-20), isn't remembered between visits, and never changes Home's bookcase slice or the "X of Y finished" count, though starring or unstarring a Book is a touch that moves it forward in the slice (FR-24). Editing a Book, in the UI or through the agent tools, never stars or unstars it. An agent sees whether a Book is starred (FR-28) but can't star or unstar it. The star is part of an export and comes back with a restore (FR-22, FR-23); a backup from before favourites restores with no Book starred. Not included: a favourites filter on Card notes, sort by favourite, a count of favourites in Stats, a separate favourites page.
 
 FR-29 [Should]: Off-machine backup to Dropbox. When the user asks, an agent backs up the library and uploads it to the user's Dropbox, so a copy exists off this computer without exporting by hand. Run by hand: the user starts a backup run from Claude Code whenever they want; there is no schedule, because the user's managed Mac doesn't allow a scheduled background job (2026-11-23). Three copies, deleted only after a checked upload: Dropbox keeps the last 3; the oldest is deleted only after the new one has uploaded and been checked against the local file; a failed or mismatched upload deletes no older backup, though a mismatch found after the upload has already replaced that day's copy, and the failure says so; a deleting of older copies that doesn't finish after a checked upload still counts as the upload, with the older copies left until a later upload (Epic 13 retro item 91, 2026-11-23). Unchanged library, no upload: the run uploads nothing and reports a skip, so the 3 copies cover the last 3 changes, not the last 3 days. bookvie's folder only: the backup reaches nothing in Dropbox outside bookvie's own folder and deletes nothing there except bookvie's older backups; the sign-in lives in the computer's keychain, never in the library, an export or the repository, and renews itself; an expired sign-in fails with the command that fixes it. Never from development (FR-26). Status on the Backup page: next to "Last export", in words, how the last Dropbox backup went: when the last upload was and how many copies Dropbox keeps, that the last run found nothing new, that it failed (the reason and the fix), or that there hasn't been one yet; on a Development server, that a development library is never uploaded. Uploads aren't exports: a manual export doesn't count as an upload, an upload doesn't change "Last export" (FR-22); the upload status belongs to this computer, isn't exported, and a restore leaves it as it was. Documented: setup, how it works, and a fix for each known failure ship with the feature. Dropbox is the only provider; the folder and the number of copies can't be changed in the UI.
 
@@ -249,6 +251,14 @@ From ARCHITECTURE-SPINE.md and the TEA handoff. Each line names the source decis
 - AR77 (AD-7): Same-page address replace. A page that keeps its state in the address replaces it with a router-state marker from `lib/page`; only Stats does. A change is a same-page replace only when its navigation type is REPLACE and it carries the marker (ignored on mount, PUSH and POP); one `lib/page` function decides it, and `PageHeading`, `StatsPage`'s page key and scroll all call it. For a same-page replace `PageHeading` doesn't take focus and the page doesn't scroll; the `main.tsx` subscription stays subscribed and calls `markNavigated` only on a change that isn't one. Every other change is a route change: `StatsPage`'s body gets a new key (fresh roving Tab stop, no announcement) and scrolls to the top (`behavior: 'auto'`) before the `h1` takes focus, Back from a Book included. The Stats nav link (`components/AppShell.tsx`) replaces while the path is `/stats`, so from any Stats address it resets to a plain `/stats` without adding a history entry.
 - AR78 (AD-6): Stats bars from story 17.2 (`components/StatsBars.tsx`). The chart is a `group` named "Finished by month" or "Finished by year", no longer `aria-hidden`; each bucket with at least one book is a toggle button with `aria-pressed`, named from the bucket in `lib/stats` ("March 2026, 3 books, 912 pages"), and the chart is one roving Tab stop. An empty bucket is drawn but isn't a button. At most one bar is selected; changing the range releases it and forgets the last focused bar. The visually hidden table (Period, Books, Pages) stays, with every bucket.
 - AR79 (AD-21): `get_stats` returns the stats view as is, `finishes` included. Epic 17 changes only `get_stats`'s description, whose text is then Epic 17's in this file (Story 17.1); `backend/tests/agent_client.py` `_parse_descriptions` learns to read it there, as Story 13.3's `export_backup` replaced its Epic 12 line. `AGENT_TOOL_NAMES` doesn't change; no tool is added.
+
+**Recent use (Epic 18).** From AD-4, AD-6, AD-8, AD-15, AD-20 and AD-21 as updated on 2026-11-29 (`6c75615`); where `home-recent-use-plan-2026-11-29.md` and the spine differ, the spine wins.
+- AR80 (AD-6, AD-8): `views/shelf` `_slice_priority`. `HomeView.slicePriority` lists every Book: its head (the Main book if any, then Up next if any, so 0 to 2 ids) followed by every other Book by its last touch, newest first, ties by the server title key, then the Books' stored order in `books` (today's finishes tie by Book id; 18.1 replaces that). A Book's last touch is the latest of every Reading's `lastProgressUpdate`, `startDate`, `pausedAt` and `finishDate`, every Card note's `createdAt`, the Book's `createdAt` and, from story 18.2, its `recentEdits` stamp; a date-only value is 00:00 that day in the server's local zone, and times compare as instants. `HomeView.lastTouched` is `{"<bookId>": "<ISO-8601 with offset>"}` for exactly the ids after the head, so `slicePriority` = head + `lastTouched`'s keys, each id once. A stamp naming an id not in the library, or one that isn't a valid time, is ignored. Both fields go into Python first, then `api:gen`. In 18.1 a finish made from Book detail has only its `finishDate`, so it counts from 00:00 until 18.2 stamps it.
+- AR81 (AD-6): Home's run (`lib/slice`, `pages/HomePage`, `pages/Bookcase` slice mode). The head (the ids not in `lastTouched`) keeps its places; every other Book gets the later of its `lastTouched` and, from story 18.3, its recently viewed time, and those are sorted newest first with a stable sort, so equal times keep the server's order. Times are parsed with `Date.parse` and compared in milliseconds, never as strings. The client never derives a touch. It packs the run into rows as the bookcase does and keeps the first 3 rows; ids not in the view are ignored. Home no longer reads `bookvie.catalogSort` or `bookvie.catalogSortReversed`, and filters never apply. The arrow keys follow the run; focus when a refetch moves or drops a spine follows EXPERIENCE.md (UX-DR118), in `pages/Bookcase` and `lib/useSpinePopover`.
+- AR82 (AD-15, AD-4, AD-20): Edit stamps, story 18.2. A third `local-state.json` group, `recentEdits`, `{"<bookId>": "<ISO-8601 with offset>"}`. `intents/commit` is the one place that stamps: `commit(store, change, new_files, *, touch, clock)` takes the acted-on Book's id (the intent's `bookId`; `add_book` passes the id it mints; `delete_book` passes none; a start that pauses the previous Main book stamps only the started one) and the request's Clock; intents that take no Clock today get the app's Clock through their route and tool, never a `SystemClock` of their own. `Store.apply` reports whether it committed; a change returning `UNCHANGED`, or whose result equals the current library, writes nothing and stamps nothing. The stamp is written after the commit and before the intent answers, outside `commit`'s error mapping and the AD-4 lock, through `LocalStateWriter`; any failure is only logged. The writer keeps the later of the stored and new time per id, drops ids not in `store.library` on each write, and never replaces a malformed or unreadable file (it logs and skips, so `lastExportAt` and `autoBackup` survive). Export and restore never write the group; restore leaves it as is. `views/shelf` reads it once per view with `read_group`; a missing or damaged group reads as empty. The AD-15 test that records an upload, an export and an upload also records a stamp, and all three groups survive.
+- AR83 (AD-15): Recently viewed, story 18.3. Browser `localStorage` `bookvie.recentlyViewed`, `{"<bookId>": "<ISO-8601>"}`, written as `new Date().toISOString()` through `lib/recentlyViewed.ts`, in `lib/catalogView.ts`'s try/catch style. `pages/BookDetailPage` records a view once per page key (AD-7's `useNavigatedHere`) when it shows a loaded Book: each navigation, Back and Forward included, and a reload; never a refetch on the same key, never a Book that can't load. No server call; not library data, not exported, never seen by an agent. A read that throws, a value that isn't an object, or an entry whose value `Date.parse` can't read as a finite time is ignored entry by entry. Home rewrites the key without ids not in its view, only from a view fetched since it mounted, and only when it actually drops an id: a missing key or one with nothing to drop is never written, so the storage-key leaves that visit Home keep their before-and-after reads.
+- AR84 (AD-20): Recency tests. `FakeClock.now()` stays local noon on the fake day, so touches made inside one test tie. Tests that assert recency seed the earlier touches with explicit times (in the `LibraryBuilder` library or a seeded `local-state.json`), and a test comparing a browser view with a server touch sets `page.clock` to an explicit instant on the fake day, before or after noon on purpose.
+- AR85 (AD-21): `get_home` returns the home view as is, so an agent sees `slicePriority` and `lastTouched` but never a browser's views. No tool is added, `AGENT_TOOL_NAMES` doesn't change, and every tool description stays as it is. Tests that an agent's change moves a Book use tools that exist; starring, Spine color and deleting a Card note have none and are tested through their UI routes.
 
 **Test harness and quality gates (TEA handoff).**
 - TR1 (TC-1): `LibraryBuilder` fixture and pre-start seeding of a data folder.
@@ -412,6 +422,15 @@ Each line names the UX section that holds the full requirement. D = DESIGN.md, E
 - UX-DR113: Stats address: `/stats?range=thisMonth|thisYear|lastYear|allTime|custom`, Custom adding `from` and `to` (`YYYY-MM-DD`, in order), a selected bar adding `period=YYYY-MM` or `YYYY`; a preset kept by name. Every change replaces the history entry and never adds one: Back from Stats leaves Stats in one step; Back from a Book returns to the same range, bar and list. Nothing in `localStorage`. A replace on Stats doesn't move focus to the `h1` or scroll; arriving on Stats, Back from a Book included, focuses the `h1` and opens at the top. A plain `/stats` opens on This year with no bar and isn't rewritten until the first change; the Stats nav link opens a plain `/stats`, even from Stats. A bad address (an unknown `range`, a Custom without two valid dates, a `period` that isn't a bar with finishes in the shown range or is the wrong kind) falls back quietly with no message, and the address is replaced with what the page shows (E → Stats → Address; State Patterns → Stats, bad address).
 - UX-DR114: Stats layout: one left-aligned column, `{spacing.5}` between blocks: `h1` "Stats"; the range picker (From and To under it for Custom); the two big numbers; the monthly bars at full width; the finished list's `h2` with Show the whole range; the list at full width. Mock `epic17-options.html`, row R2 and bar B2; where the mock and the spines differ, the spines win (D → Layout & Spacing → Stats).
 
+**Home slice by recent use (FR-24, Epic 18)**
+- UX-DR115: Home slice order (EXPERIENCE.md → Bookcase → Home slice): a run of Books, not rows cut from the bookcase: the Main book, then Up next, then every other Book by last touch, newest first; with no Main book or no Up next the run starts with the next Book; same-moment ties by title A–Z ignoring case and accents, then stored order. Packed into rows left to right as on Catalog; the first 3 rows (fewer when the library fills fewer). Filters never apply. Spines, markers, the star mark, the legend and the meter look as on Catalog; no label or help text about the order; the header keeps the meter and "See all in Catalog". Recomputes on resize, never scrolls internally. The `list` keeps its name "Bookcase slice, N rows". The key-home mock predates the order; the text wins. No new copy string, color or token.
+- UX-DR116: Touch (EXPERIENCE.md → Home slice → Touch): a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, Spine color, favourite star, Purpose, a Side read mark added or removed, set as Up next); its Book detail opened. An agent's changes count as the app's; an agent only reading a Book, a restore and an export touch nothing. Each change counts from its moment; where only a date is known (start, pause or finish dates from before Epic 18, a restored file, a back-dated **Finished on**) from 00:00 that day, so any timed touch that day is more recent.
+- UX-DR117: Recently viewed (EXPERIENCE.md → Home slice → Recently viewed): remembered on this computer, in this browser only, like the Catalog's chosen view; not in the library, an export or a restore; another browser or cleared site data starts with none, and the slice orders by the other touches alone; unreadable stored values are ignored. Recorded when Book detail shows the Book: each navigation to it, Back and Forward included, and a reload; not a window-focus refetch; nothing when the page can't load the Book.
+- UX-DR118: Live reorder (EXPERIENCE.md → Home slice → Live reorder; Focus after close): the slice reorders once the refetch renders: after a save in this tab (e.g. **Set as Up next** or the favourite star in the Spine popover) or, for a change made elsewhere (an agent's included), when the window regains focus; nothing moves before that. Focus on a spine, the Tab stop and the focus a closing popover returns to follow the Book. An open Spine popover stays open and moves with its spine, focus staying inside it. A Book pushed past row 3 leaves the slice; if its spine held focus or its popover was open (the popover closes), focus goes to the spine now standing in its old place, else the slice's last spine.
+- UX-DR119: Slice keyboard (EXPERIENCE.md → Bookcase → Keyboard): the same roving model as Catalog, with Left/Right and Home/End following the slice's own order, not Catalog's sort.
+- UX-DR120: Finish moment in the new order (EXPERIENCE.md → State Patterns → Finish moment): after **Done** for the Main book the slice is redrawn in its new order; the finished Book stands right after Up next (first if there is none) and the moment plays there, scrolling the spine into view if needed; re-read and the header line, meter and announcement as today. Until 18.2 a finish from Book detail counts from 00:00 (AR80), so 18.1 asserts the placement only on the page-field path.
+- UX-DR121: Flow 17 "The Books at hand" (EXPERIENCE.md → Key Flows): Tuesday's Home after Monday's view of *Refactoring*, an agent's Card note on *Thinking in Systems* and an agent-added *A Philosophy of Software Design*: *Atomic Habits*, *DDIA*, *Philosophy*, *Thinking in Systems*, *Refactoring*, all on row 1; **Set as Up next** on *Philosophy* puts it second with focus on its spine; Catalog is still by Author; in another browser only the view is missing.
+
 ### FR Coverage Map
 
 FR-1: Epic 1 - Book fields, create/edit/delete, Finished on back-fill, tags field, spine color
@@ -431,18 +450,18 @@ FR-16: Epic 6 - Stats; Epic 17 - The finished list (`StatsView.finishes`), the b
 FR-17: Epic 5 - Add/edit/delete Card notes; Epic 9 - Keyboard save and Add another
 FR-18: Epic 5 - Card notes pile
 FR-19: Epic 5 - Card notes view and search; Epic 14 - Boxes · List, the Card note boxes and the open box strip, the shelf search, and the search carried into a box and back
-FR-20: Epic 7 - Filter and sort; Epic 10 - Sort direction; Epic 15 - Publisher filter; Epic 16 - Favourites chip
+FR-20: Epic 7 - Filter and sort; Epic 10 - Sort direction; Epic 15 - Publisher filter; Epic 16 - Favourites chip; Epic 18 - Home's slice no longer follows the sort
 FR-21: Epic 3 - Cover on the main screen
 FR-22: Epic 2 - Export; Epic 3 - Last export on Home
 FR-23: Epic 2 - Restore
-FR-24: Epic 1 - Catalog bookcase (spines, colors, meter, popover, keyboard); Epic 3 - Home slice and Main-book fill; Epic 4 - Up next / Waiting markers
+FR-24: Epic 1 - Catalog bookcase (spines, colors, meter, popover, keyboard); Epic 3 - Home slice and Main-book fill; Epic 4 - Up next / Waiting markers; Epic 18 - Home slice by recent use: the run, `lastTouched`, the `recentEdits` stamps and recently viewed
 FR-25: Epic 8 - Tiles view: grid, covers, ribbon, reading bar, typeset covers
 FR-26: Epic 11 - Dev defaults and the real-library refusal, `app-info` mode, the amber favicon, the DEV pill and the `DEV · ` title
 FR-27: Epic 11 - About this copy on Backup, the update notice and the one version
 FR-28: Epic 12 - The agent tools at `/mcp`: read tools and `find_book`, daily-loop write tools, add and edit a Book with a cover URL, `export_backup`, and the two bookvie skills moved onto them; Epic 13 - restore through `restore_backup`, and `export_backup`'s `forUpload`; Epic 16 - `favourite` in `get_book`, `list_catalog` and `get_home`, with no tool to set it; Epic 17 - `finishes` in `get_stats`, with its new description
 FR-29: Epic 13 - The `bookvie-dropbox` server and `upload_backup`, `record_backup_upload` and the upload state, the `bookvie-backup` skill (run by hand), the Dropbox backup line, and the guide
 FR-30: Epic 13 - `list_local_backups`, `preview_restore`, `restore_backup` with its two gates and the safety copy, `list_backups` and `download_backup`, and the `bookvie-restore` skill
-FR-31: Epic 16 - The `favourite` field and its migration, the `set-favourite` intent, the star on Book detail, the Spine popover, tiles and List rows, the spine mark, and the Favourites chip
+FR-31: Epic 16 - The `favourite` field and its migration, the `set-favourite` intent, the star on Book detail, the Spine popover, tiles and List rows, the spine mark, and the Favourites chip; Epic 18 - starring or unstarring is a touch that moves the Book in Home's slice
 
 ## Conventions for every story
 
@@ -4143,3 +4162,220 @@ So that a tall bar tells me which Books made it tall, and Back brings me to the 
 **When** they run
 **Then** they pass, except the `stats-bars.spec.ts` leaves the Epic 17 gate names for Story 17.2, which find the chart by another locator and keep what they assert
 **And** `copy.test.mjs` and the axe checks on Stats pass with a bar selected, in both themes; `label-content-name-mismatch` is excluded for the chart's bar buttons alone, whose names spell out their short labels (UX-DR109's accepted exception; Oleg, 2026-11-27).
+
+## Epic 18: Keep the Books in use at hand
+
+Oleg finds the Books he is using right now on Home, not where Author order happens to put them: "the home bookcase should show the books I used recently" (issue #5). The slice keeps the Main book first and Up next second, then every other Book by its last touch, newest first, packed into its first 3 rows; the Catalog keeps its own sort, and the slice looks the same, with no label. Story 18.1 orders the slice by what the library already records (pages logged, Readings started, paused and finished, Card notes, Books added). Story 18.2 makes every change count, from the app or an agent, through edit stamps the server keeps outside the library. Story 18.3 makes opening a Book's page count, remembered in this browser only. Each story stands alone and ships on its own (plan D14); 18.2 and 18.3 only add inputs to 18.1's merge.
+
+**Gate:** per-epic quality gates (TR7), plus the plan's P0 risks green: the order (with a seeded library and the fixed clock, Main, then Up next, then newest touch first; each derived source moves a Book to the front on its own: a page logged, a start, a pause, a finish, a Card note and a newly added Book); dates vs timestamps (a page logged at 09:00 beats a pause dated that day; a finish dated yesterday loses to a Card note from this morning); three rows (the slice ends after row 3 at every viewport width the bookcase tests use, the Main book always first); Catalog untouched (with any remembered sort and direction, Catalog's order is as before and Home's doesn't depend on it); stamps (18.2: an edit, a star, a Spine color change and a Card note delete each move the Book to the front, through the UI and, where a tool exists, the agent; a start that pauses another Book moves only the started one; an edit that changes nothing moves nothing); viewing (18.3: opening a Book's page moves it to the front of Home after Back; a refetch of the same page records nothing; `get_book` moves nothing; a Book viewed before a newer edit to another Book stands behind it). Recency tests follow AR84. Existing tests pass unchanged except these leaves, which pin what the epic changes (grepped and opened on 2026-11-29, Epic 15 retro item 104, Epic 16 retro item 110 and Epic 17 retro item 113):
+- **Story 18.1, the server's order:** `backend/tests/test_home_slice.py:1–24` (the module docstring states the old rule), `:38` (AC-1: the expected `slicePriority` at `:74` gains the paused and never-read Books by their touches, and the no-Main and no-roles cases at `:86–97` move a re-read Book to its touch; `lastTouched` is asserted), `:120` (the second tie-break is stored order, so `["book-a","book-b"]` becomes `["book-b","book-a"]`); `backend/tests/test_views.py:18–27` (`HOME_EMPTY` gains `"lastTouched": {}`, read by `:45` and `:52`).
+- **Story 18.1, the client:** `frontend/src/api/views.test.ts:28–37` (the `HomeView` literal gains `lastTouched: {}`); `frontend/src/lib/slice.test.ts:22–88` (every `sliceRows` case, `:25` to `:85`, is rewritten for "pack the run, keep the first 3 rows"); `frontend/src/api/generated/schema.d.ts` is regenerated, never edited.
+- **Story 18.1, e2e:** the fixture `frontend/e2e/home.ts:176–195` (`expectedSlice` becomes "pack the priority run into rows, keep 3"); `frontend/e2e/home-slice.spec.ts:155` (AC-2, rewritten, its "older finish lost its place" at `:180` included), `:350` (`[['Dune','Emma','Kindred']]` by first author at `:364` becomes newest `createdAt` first, `[['Emma','Dune','Kindred']]`), `:369` (no Main book, rewritten: Up next is now first, not last), `:432` and `:488` (only the `expectedSlice` oracle at `:447` and `:507`; focus and popover placement stay); the Home halves of `frontend/e2e/catalog-sort.spec.ts:134`, `:201`, `:237` and `:271`, of `catalog-sort-direction.spec.ts:270` (`:300–316`) and of `catalog-sort-direction-automate.spec.ts:134` and `:165` are reversed, not deleted: Home's order no longer follows the sort, while the Catalog halves, `SORT_SHELF` and `:165`'s no-errors and no-alert checks stay; the Home slice `toEqual(BY_AUTHOR)` in `catalog-filter.spec.ts:309` (`:333`), `catalog-publisher-filter.spec.ts:444` (`:482`) and `favourites-chip.spec.ts:311` (`:357`) becomes the recency order; `frontend/e2e/finish-moment.spec.ts:57–70` (`MAIN_AT_300_LAST_ROW` assumes the finished spine in row 3 below the fold, and it now stands in row 1), so `:261` (AC-1), `:394` (AC-4) and `:545` (below the fold, `scrollY > 0`) use a window short enough that the slice itself is below the fold, and AC-1 also asserts the place right after Up next on the page-field path (UX-DR120).
+- **Story 18.2:** `backend/tests/test_agent_backup_upload.py:365` (AD-15's groups test records a stamp between the writes, and `keys_after` at `:393` holds three groups; its malformed-file replace at `:428–440` is an upload write and stays); `backend/tests/test_agent_book_write.py:185` (`unchanged-fault-at-write`: an equal result now writes nothing, so the fault is never reached and it answers ok; re-expected) and `:183` with `test_agent_write.py:168` (the assertion holds; the label and the word "committed" are updated); `backend/tests/test_edit_card_note.py:293` (the comment "commits as normal" becomes "writes nothing, stamps nothing", asserted); `backend/tests/test_contract.py:83` (the probe route's `commit` passes `touch=None` and the app's Clock); `backend/tests/test_reading_state_machine.py:387`, `:417`, `:438` and `:459` (`set_up_next`, `mark_side_read`, `unmark_side_read` and `edit_purpose` take the Clock they now need), and `:743` only if `delete_book` gains one; `backend/tests/test_store_commits.py:29`, `:41`, `:48`, `:72` and `:150` only if reporting "committed" changes `Store.apply`'s return type (`:288`'s edit-nothing change becomes a no-op and still passes); `frontend/e2e/favourite-star.spec.ts:586` (AC-14: starring Book 150 now moves it right after Main, so `rowsBefore` at `:616` and the names at `:619` are re-expected; starring the Main book moves nothing).
+- **Story 18.3:** no existing leaf opens a Book page and then checks Home's slice in the same test (`finish-moment.spec.ts:296` and `:472` do with two Books and assert only visibility and motion).
+
+Checked and unchanged: `test_home_slice.py:108`, `:130`, `:138`, `:146`; `test_views.py:59` and `:393`; `test_agent_read.py:288` and `:726` (`get_home` equals the route, `lastTouched` included) and `:696`; `test_agent_backup_upload.py:732` (a home view with no `recentEdits` logs nothing, which 18.2's reader keeps); every local-state byte and malformed-file leaf around exports and uploads (`test_agent_backup_upload.py`, `test_agent_backup_upload_follow_ups.py:160–230`, `test_export.py:254–565`, `test_store.py:244–300`), since replacing a malformed file stays the rule for an export or an upload; every "local-state.json byte-identical across a restore" leaf (`test_restore.py:428`, `test_agent_restore.py:577` and `:584`, `test_agent_restore_follow_ups.py:260`, `restore_scene.py:133`, e2e `restore.spec.ts:104`, `dropbox-backup-line.spec.ts:339`); `test_agent_edit_form.py:42`; `test_agent_write.py:236–307`, `:473`; `test_cover.py:321` and `:727`; `test_favourite.py:216` and `:356`; `home-slice.spec.ts`'s Main-spine, header, popover and focus leaves (`:228` to `:541`, `:577–675`, `:678`); `bookcase.spec.ts:556`; `finish-moment.spec.ts:368`, `:425`, `:499`, `:598`; `favourite-star.spec.ts:367`; `spine-popover.spec.ts` (Catalog only: `useSpinePopover`'s Catalog fallback doesn't change, and no existing test drives a spine leaving the slice); `pause`, `side-reads`, `book-states`, `home`, `set-up-next`, `start-reading` and `finish-any-book` specs (panes, the Main card or Catalog, never slice order); the specs that delay, abort or fail `/api/views/home` without mocking a body; the fixtures `home.ts:139–175`, `library.ts`, `sort-direction.ts`, `bookcase.ts`; and the storage-key leaves that visit Home (`catalog-filter.spec.ts:601`, `favourites-chip.spec.ts:318–351`, `catalog-publisher-filter.spec.ts:451–493`, `restore.spec.ts:104`, `stats-finished.spec.ts:272`, `carried-search.spec.ts:171`), which stay green because Home writes `bookvie.recentlyViewed` only when it drops an id (AR83). Guards: no color, token, copy string or library field, so `frontend/scripts/copy.test.mjs`, `boundaries.test.mjs` (recently viewed is storage, not network), `api-contract.test.mjs`, `app-shell.spec.ts:38`'s token comparison, the golden bytes and Hypothesis strategies (`test_store.py:33`, `:37`, `:205`), `test_model.py:23`'s field order, the schema version 4 pins (`helpers.py:405`, `test_cli.py:697`), the round trips (`test_full_data_round_trip.py:181`, `test_restore.py:315`), `test_layers.py`, `test_clock.py:91`, `test_stack_pins.py` and `agent_client.py`'s `AGENT_TOOL_NAMES` and `DESCRIPTIONS` don't change. Plan: `home-recent-use-plan-2026-11-29.md`.
+
+**Before Story 18.1:** plan step 0, the spine reconciliation of any unresolved "spine drift" entry in `deferred-work.md` (AGENTS.md → Architecture spine). Epic 17's landed with retro item 114 (resolved 2026-11-28), and none was open on 2026-11-29.
+
+**Mac checks:** none. Epic 18 is web UI in desktop Chrome, two fields on an existing view, a new group in the `local-state.json` bookvie already writes, and a browser storage key; it needs nothing from the Mac itself (no scheduler, system service, Keychain, fixed port, client feature or OS permission), so no story has a Mac check line (Epic 13 retro item 93; Oleg, 2026-11-29).
+
+**Out of scope:** a label, help text or setting for the order; an option to sort Home by Catalog's sort; syncing recently viewed between browsers or putting it in an export; a "recent" list or page of its own; counting an agent's reads as touches (plan D7, D13); a new agent tool or description; and behavior only Safari or Firefox shows (AGENTS.md → Supported browser).
+
+### Story 18.1: Home puts the recently used Books first
+
+As Oleg,
+I want Home's bookcase slice to show the Main book, then Up next, then the Books I've touched most recently, whatever the Catalog is sorted by,
+So that the Books I'm using right now are at hand without a search.
+
+**Requirements:** FR-24, FR-20, AR80, AR81, AR84, AR85, UX-DR115, UX-DR116, UX-DR118, UX-DR119, UX-DR120, UX-DR121
+
+**Accessible names (Epic 17 retro item 116):** none new. The spines keep their names ("*Title* by *First author*, *status*"), the slice keeps "Bookcase slice, N rows", and no control is added, so there is nothing to probe.
+
+**Acceptance Criteria:**
+
+**Given** a seeded library with a Main book, an Up next Book and Books whose only recent touch is, one per Book, a page logged, a Reading started, a pause, a finish, a Card note and the Book's being added, each seeded with its own time (AR84)
+**When** `GET /api/views/home` is fetched
+**Then** `slicePriority` is the Main book, then Up next, then every other Book newest touch first, and each of those sources alone moves its Book to the front of the others (AR80)
+**And** `lastTouched` holds, for exactly the ids after the head, the latest of the Book's derived times as ISO 8601 with an offset, and `slicePriority` is the head followed by exactly `lastTouched`'s keys, each id once.
+
+**Given** a page logged at 09:00 on one Book and a pause dated the same day on another, and a finish dated yesterday on one Book and a Card note from 08:00 this morning on another
+**When** the home view is fetched
+**Then** the page logged stands before the pause and the Card note before the finish, because a date-only value counts as 00:00 that day in the server's zone, including on the last Sundays of March and October (AR80, UX-DR116).
+
+**Given** no Main book, no Up next, or neither
+**When** the home view is fetched
+**Then** the head holds only the roles that exist (0, 1 or 2 ids), none of them in `lastTouched`, and the run starts with the next Book (UX-DR115).
+
+**Given** two Books touched at the same instant whose titles differ only in case or accents, and two with the same title key
+**When** the home view is fetched
+**Then** they go by the server title key, then by their stored order in `books`, never by Book id (AR80).
+
+**Given** `HomeView.lastTouched` added in Python
+**When** `npm --prefix frontend run api:gen` runs
+**Then** `schema.d.ts` gives `HomeView` a required `lastTouched`, `check:api` passes, and the frontend fixtures carry it
+**And** the existing tests the Epic 18 gate names for Story 18.1 are updated as it says, and no others change.
+
+**Given** an agent in Claude Code
+**When** it calls `get_home`
+**Then** it returns the home view as the route does, `slicePriority` and `lastTouched` included, and the tool list and every description are unchanged (AR85).
+
+**Given** Home with more Books than three rows hold
+**When** it renders at every viewport width the bookcase tests already use
+**Then** `lib/slice` packs the run into rows as the bookcase does and the slice shows the first 3 rows, the Main book's spine first; a library that fills fewer rows shows fewer, and filters never apply (AR81, UX-DR115)
+**And** spines, markers, the star mark, the legend and the meter look as on Catalog, there is no label about the order, and the list is still named "Bookcase slice, N rows".
+
+**Given** Catalog's sort remembered as Title reversed, then Pages, then Author
+**When** Oleg opens Catalog and then Home under each
+**Then** Catalog's order is exactly as before Epic 18, and Home's slice is the same recency order every time: Home never reads `bookvie.catalogSort` or `bookvie.catalogSortReversed` (AR81, FR-20).
+
+**Given** `lib/slice`'s merge, with no recently viewed input yet
+**When** its unit tests give it `lastTouched` times with different offsets and two equal times
+**Then** it keeps the head, orders the rest by the instant (compared with `Date.parse` in milliseconds, never as strings), keeps the server's order for equal times, and ignores ids not in the view; it takes recently viewed times as an input that is empty in 18.1, so 18.3 only adds it (AR81).
+
+**Given** Home with a never-read Book in the slice behind Up next
+**When** Oleg presses **Set as Up next** in its Spine popover
+**Then** once the refetch renders it stands second, the previous Up next moves back to where its last touch puts it, nothing moved before the refetch, and focus follows the moved spine (UX-DR118).
+
+**Given** Home open with a Spine popover open, and an agent then adds a Card note to that Book through `add_card_note`
+**When** the window regains focus and the refetch renders
+**Then** the popover stays open and moves with its spine to its new place, and focus stays where it was inside it (UX-DR118).
+
+**Given** Home whose slice is full, with focus on a spine in row 3, and an agent then adds enough Books to push that Book past row 3
+**When** the window regains focus and the refetch renders
+**Then** the Book leaves the slice, and focus goes to the spine that now stands in its old place, else the slice's last spine; with its popover open instead, the popover closes and focus goes the same way (`lib/useSpinePopover`; UX-DR118).
+
+**Given** focus on a spine in the slice
+**When** Oleg presses Left, Right, Home and End
+**Then** they follow the slice's own order, not Catalog's sort, and Up and Down keep the nearest-center rule (UX-DR119).
+
+**Given** a Main book one page from its end, an Up next Book, and other Books touched later, in a window short enough that the slice is below the fold
+**When** Oleg logs the last page on the Main book card and presses **Done** in the Finish dialog
+**Then** the slice is redrawn in its new order with the finished Book right after Up next, the slice scrolls it into view, and the finish moment plays there, with the header line, meter and announcement as before (UX-DR120)
+**And** with no Up next it stands first, and a re-read's moment plays only the ring there
+**And** this story doesn't assert where a finish made from Book detail stands, since it counts from 00:00 until Story 18.2 stamps it (AR80).
+
+**Given** Flow 17's library seeded without the Monday view: *Atomic Habits* Main, *Designing Data-Intensive Applications* Up next, *Refactoring* paused in September, a Card note on *Thinking in Systems* and *A Philosophy of Software Design* added after it
+**When** Oleg opens Home
+**Then** the slice starts *Atomic Habits*, *Designing Data-Intensive Applications*, *A Philosophy of Software Design*, *Thinking in Systems*, all on the first row, with *Refactoring* where its pause puts it, while Catalog stays by Author (UX-DR121).
+
+**Given** the changed Home
+**When** axe runs on Home and `npm run check` runs
+**Then** axe reports no violation, and the guards the Epic 18 gate lists pass with no edit: no copy string, color, token or library field is added.
+
+### Story 18.2: Edits count as use
+
+As Oleg,
+I want any change to a Book, made in bookvie or by Claude, to move it forward on Home,
+So that a Book I just edited, starred or wrote a note on is at hand too, not only one I read.
+
+**Requirements:** FR-24, FR-28, FR-31, AR82, AR84, AR85, UX-DR116, UX-DR118, UX-DR120
+
+**Accessible names (Epic 17 retro item 116):** none new; no control is added.
+
+**Acceptance Criteria:**
+
+**Given** a seeded library and the fixed clock
+**When** each of these succeeds on a Book through its route: add, edit (details), cover, Spine color, star, update page, start, pause, finish, set Up next, mark and unmark Side read, edit Purpose, and add, edit and delete a Card note
+**Then** `local-state.json`'s `recentEdits` holds that Book's id with the Clock's now as ISO 8601 with an offset, and Home's next view puts the Book right after the head (AR82)
+**And** the same holds for each of these through its agent tool: `add_book`, `edit_book`, `update_page`, `start_reading`, `pause`, `finish_reading`, `set_up_next`, `mark_side_read`, `unmark_side_read`, `edit_purpose`, `add_card_note` and `edit_card_note`; starring, Spine color and deleting a Card note have no tool and are covered by their routes (AR85).
+
+**Given** a start that pauses the previous Main book, and `delete_book`
+**When** each succeeds
+**Then** the start stamps only the started Book, and the delete stamps nothing; the deleted Book's stamp is dropped on the next write (AR82).
+
+**Given** an edit that changes nothing (the same details, Purpose, Card note text or Spine color), a star set to its current value, and Up next set to the Book already Up next
+**When** each is sent through its route or tool
+**Then** it answers success as today, `library.json` isn't written (no temp file, no rename, through the filesystem seam), and nothing is stamped (AR82)
+**And** a refusal (`invalid_fields`, `book_not_found`, a conflict) and a `couldnt_save` stamp nothing.
+
+**Given** an intent that succeeds
+**When** Home's view is fetched right after the response
+**Then** it already reflects the stamp: the stamp is written before the intent answers (AR82).
+
+**Given** a fault injected into the `local-state.json` write, or into the stamp itself
+**When** an intent succeeds
+**Then** it answers exactly as it would without the fault, the library change is committed, one `bookvie: …` line is logged, and the Book keeps its derived touch (AR82).
+
+**Given** a stored stamp later than the Clock's now for a Book
+**When** an intent stamps that Book
+**Then** the stored later time is kept: a stamp never goes backwards (AR82).
+
+**Given** a malformed `local-state.json`, then an unreadable one
+**When** an intent succeeds
+**Then** the stamp is skipped and logged and the file is left byte-identical, so `lastExportAt` and `autoBackup` survive; an export or an upload report still replaces a malformed file as AD-15 says (AR82).
+
+**Given** an upload report, a stamp, an export and another upload, in that order
+**When** `local-state.json` is read after each
+**Then** all three groups survive every write (AR82; the gate's AD-15 test).
+
+**Given** a restore and an export
+**When** each runs
+**Then** neither writes `recentEdits`; after a restore the group is byte-identical, and stamps for Books not in the restored library are ignored by the view (AR82).
+
+**Given** no `local-state.json`, a file with no `recentEdits`, a malformed timestamp in the group and a stamp for an id not in the library
+**When** the home view is fetched
+**Then** each gives the derived order with no error, a missing group logs nothing, and the other stamps still count (AR82).
+
+**Given** the intents that took no Clock before this story
+**When** they run under `--fake-today`
+**Then** they stamp with the app's fake noon, never the system time, because their routes and tools pass the app's Clock (AR82, AR84).
+
+**Given** Home with a Book in row 2 and its Spine popover open
+**When** Oleg presses the favourite star in the popover
+**Then** once the refetch renders the Book stands right after the head, the popover stays open and moves with its spine, and focus stays on the star (UX-DR118, FR-31)
+**And** starring the Main book moves nothing.
+
+**Given** a Main book finished from Book detail (**Mark finished**, then **Done**) while another Book was touched earlier that day
+**When** Oleg goes to Home
+**Then** the finished Book stands right after Up next, ahead of the earlier touch, because the finish is stamped (UX-DR120).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** the existing tests the Epic 18 gate names for Story 18.2 are updated as it says, and no others change.
+
+### Story 18.3: Viewing a Book counts as use, in this browser
+
+As Oleg,
+I want a Book I opened to move forward on Home, remembered in this browser only,
+So that a Book I looked something up in yesterday is at hand today, without that ever reaching a backup.
+
+**Requirements:** FR-24, AR81, AR83, AR84, UX-DR116, UX-DR117, UX-DR121
+
+**Accessible names (Epic 17 retro item 116):** none new; no control is added.
+
+**Acceptance Criteria:**
+
+**Given** Home in a browser with `page.clock` set to an explicit instant after the server's noon (AR84), and a Book behind several others in the slice
+**When** Oleg opens that Book's page from Catalog and goes Back to Home
+**Then** the Book stands right after the head, and `bookvie.recentlyViewed` holds its id with that instant from `new Date().toISOString()` (AR83).
+
+**Given** Book detail
+**When** Oleg navigates to it, goes Back and Forward onto it, and reloads it
+**Then** each records a view; a window-focus refetch on the same page records nothing, and a Book page that can't load (a deleted Book, a failed view) records nothing (AR83, UX-DR117).
+
+**Given** a Book viewed at 10:00 and another Book edited at the server's noon, then a view at 13:00
+**When** Home renders after each
+**Then** the 10:00 view stands behind the noon edit and the 13:00 view ahead of it: the merge compares instants (AR81).
+
+**Given** an agent calling `get_book` on a Book
+**When** Home is fetched
+**Then** the Book doesn't move: an agent's read isn't a view (AR83).
+
+**Given** `bookvie.recentlyViewed` empty, storage that throws, a value that isn't an object, one bad entry among good ones, and an id not in the library
+**When** Home renders
+**Then** each gives the server's order plus the readable entries with no error and no alert, the bad entry alone is ignored, and the unknown id is pruned from the key (AR83)
+**And** a missing key, or one with nothing to drop, is never written, and Home prunes only from a view fetched since it mounted, so a Book added a moment ago keeps its view.
+
+**Given** a view recorded
+**When** the network is watched and an export is made
+**Then** recording sends no request, and the export holds no view; a second browser context sees no views and orders the slice by the other touches alone (UX-DR117).
+
+**Given** Flow 17's library and a view of *Refactoring* seeded on Monday evening
+**When** Oleg opens Home on Tuesday
+**Then** the slice is *Atomic Habits*, *Designing Data-Intensive Applications*, *A Philosophy of Software Design*, *Thinking in Systems*, *Refactoring*, all on the first row
+**And** **Set as Up next** on *A Philosophy of Software Design* puts it second with focus on its spine, Catalog is still by Author, and in a fresh browser context only *Refactoring* moves, back to where its pause puts it (UX-DR121).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** no existing test changes (the Epic 18 gate names none for Story 18.3), and the storage-key leaves that visit Home keep their before-and-after reads.
