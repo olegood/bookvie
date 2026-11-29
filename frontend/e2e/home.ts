@@ -176,6 +176,16 @@ export async function rowCapacity(page: Page): Promise<number> {
 }
 
 /**
+ * Story 18.1's oracle (AR81, UX-DR115): pack the run (the head, then every
+ * other Book newest touch first) into rows of `k` and keep the first 3.
+ */
+export function packRun(run: string[], k: number): string[][] {
+  const rows: string[][] = []
+  for (let start = 0; start < run.length && rows.length < 3; start += k) rows.push(run.slice(start, start + k))
+  return rows
+}
+
+/**
  * The test's oracle for UX-DR31: pack `titles` (bookcase order) into rows of
  * `k`, choose up to 3 rows (Main's, Up next's, then the finishes' in the
  * server's priority order, else the first rows), display Main's row first and
