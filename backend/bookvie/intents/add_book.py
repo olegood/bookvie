@@ -96,5 +96,5 @@ def add_book(
             )
         )
 
-    commit(store, change, new_files)
+    commit(store, change, new_files, touch=book_id, clock=clock)
     return book_id

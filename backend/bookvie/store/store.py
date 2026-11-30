@@ -19,7 +19,7 @@ from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
 from enum import Enum
 from pathlib import Path
-from typing import Final, Literal
+from typing import Final, Literal, NamedTuple
 
 from pydantic import ValidationError
 
@@ -46,11 +46,18 @@ UNCHANGED: Final = _Unchanged.UNCHANGED
 The decision is made under the store lock, inside the one locked change, so
 a check like "already Up next" can't race another commit. The store then
 removes any ``new_files`` it wrote, skips the commit and returns the current
-library.
+library. A change whose result equals the current library is the same no-op.
 """
 
 Unchanged = Literal[_Unchanged.UNCHANGED]
 """The type of :data:`UNCHANGED`, for a change's return annotation."""
+
+
+class Applied(NamedTuple):
+    """What :meth:`Store.apply_reporting` did: the library now, and whether it committed."""
+
+    library: Library
+    committed: bool
 
 
 def _log(message: str) -> None:
@@ -430,7 +437,21 @@ class Store:
 
         ``change`` may instead return :data:`UNCHANGED` (AD-9's no-op): the new
         files are removed again, nothing is committed (no write, no rename)
-        and the current library is returned.
+        and the current library is returned. So does a result equal to the
+        current library (after re-validation): an edit that changes nothing
+        is a no-op too.
+        """
+        return self.apply_reporting(change, new_files).library
+
+    def apply_reporting(
+        self,
+        change: Callable[[Library], Library | Unchanged | None],
+        new_files: Mapping[str, bytes] | None = None,
+    ) -> Applied:
+        """:meth:`apply`, also reporting whether it committed (Story 18.2's edit stamps).
+
+        ``committed`` is false for :data:`UNCHANGED` and for a result equal
+        to the current library; in both, nothing was written.
         """
         with self.lock:
             return self._apply_locked(change, new_files)
@@ -439,7 +460,7 @@ class Store:
         self,
         change: Callable[[Library], Library | Unchanged | None],
         new_files: Mapping[str, bytes] | None,
-    ) -> Library:
+    ) -> Applied:
         written: list[Path] = []
 
         def undo() -> None:
@@ -454,17 +475,21 @@ class Store:
             result = change(draft)
             if result is UNCHANGED:
                 undo()
-                return self._library
+                return Applied(self._library, committed=False)
             new = draft if result is None else result
             # Assignment isn't validated; re-check so the next start can load it.
             new = Library.model_validate(new.model_dump(warnings=False))
+            if new == self._library:
+                # An edit that changes nothing: the same no-op as UNCHANGED.
+                undo()
+                return Applied(self._library, committed=False)
         except BaseException:
             undo()
             raise
         old = self._commit_and_swap(new, undo)
         unreferenced = referenced_covers(old) - referenced_covers(new)
         self._remove_covers(self.data_dir / COVERS_DIR / name for name in sorted(unreferenced))
-        return new
+        return Applied(new, committed=True)
 
     def _commit_and_swap(self, new: Library, undo: Callable[[], None]) -> Library:
         """The locked core :meth:`apply` and :meth:`replace_all` share; returns the old library.

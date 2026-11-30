@@ -9,7 +9,7 @@ when the Book is gone, then 409 ``card_note_not_found`` when the Book has no
 note with that id (another Book's note id included).
 """
 
-from bookvie.domain import Library
+from bookvie.domain import Clock, Library
 from bookvie.store import Store
 
 from .commit import commit
@@ -29,7 +29,7 @@ def parse_delete_card_note_intent(raw: str | None) -> DeleteCardNoteIntent:
     return parse_form_intent(DeleteCardNoteIntent, raw)
 
 
-def delete_card_note(store: Store, intent: DeleteCardNoteIntent) -> None:
+def delete_card_note(store: Store, clock: Clock, intent: DeleteCardNoteIntent) -> None:
     """Remove the note from its Book, in one commit."""
     book_id = intent.book_id
     note_id = intent.card_note_id
@@ -43,4 +43,4 @@ def delete_card_note(store: Store, intent: DeleteCardNoteIntent) -> None:
             raise card_note_not_found()
         library.replace_book(book.model_copy(update={"card_notes": notes}))
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

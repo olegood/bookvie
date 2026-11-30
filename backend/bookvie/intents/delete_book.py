@@ -47,4 +47,4 @@ def delete_book(store: Store, intent: DeleteBookIntent) -> None:
             other for other in library.side_read_book_ids if other != book_id
         ]
 
-    commit(store, change)
+    commit(store, change, touch=None, clock=None)

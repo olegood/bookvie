@@ -5,19 +5,24 @@ It holds top-level groups, each owned by one writer:
 - ``lastExportAt``, the ISO-8601 time (with offset) of the last complete
   export, written by :meth:`Store.record_export`;
 - ``autoBackup``, how the Dropbox backup runs went (AD-22, Story 13.3), written
-  by ``record_backup_upload``.
+  by ``record_backup_upload``;
+- ``recentEdits``, ``{"<bookId>": "<ISO-8601 with offset>"}``, when each Book
+  was last changed (Story 18.2, AR82), stamped by ``intents/commit`` after a
+  real commit and read by Home's view.
 
-Both go through one :class:`LocalStateWriter`, which read-modify-writes only
-the group it is given under its own lock (never the AD-4 store lock), so a
-write keeps every other key as it read it. Restore never touches the file. A
-missing file means no export and no upload yet; a malformed one is logged and
-read as empty, and the next write replaces it with the written group alone.
+All three go through one :class:`LocalStateWriter`, which read-modify-writes
+only the group it is given under its own lock (never the AD-4 store lock), so
+a write keeps every other key as it read it. Restore never touches the file. A
+missing file means no export, no upload and no stamp yet. A malformed one is
+logged and read as empty, and the next export or upload replaces it with the
+written group alone; a stamp never replaces it (:meth:`LocalStateWriter.stamp`
+skips instead), so ``lastExportAt`` and ``autoBackup`` survive.
 """
 
 import json
 import sys
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -32,6 +37,7 @@ def _log(message: str) -> None:
 
 
 AUTO_BACKUP_KEY = "autoBackup"
+RECENT_EDITS_KEY = "recentEdits"
 
 
 class LocalStateWriter:
@@ -70,6 +76,54 @@ class LocalStateWriter:
             doc[key] = change(doc.get(key))
             self._write(self.path, (json.dumps(doc) + "\n").encode("utf-8"))
 
+    def stamp(self, book_id: str, when: datetime, keep: Collection[str]) -> None:
+        """Stamp ``book_id`` in ``recentEdits`` with ``when`` (Story 18.2, AR82).
+
+        Per id the later of the stored and the new time is kept (a stored
+        value that can't be read as a time with an offset loses), and every
+        id not in ``keep`` (the Book ids in the library) is dropped. Unlike
+        :meth:`update`, the file is read strictly: a missing file is ``{}``,
+        but one that can't be read or isn't a JSON object is
+        :class:`~bookvie.store.CouldntSave` with nothing written, so the
+        other groups survive a damaged file.
+        """
+        from .store import CouldntSave
+
+        with self._lock:
+            try:
+                raw = self.path.read_bytes()
+            except FileNotFoundError:
+                doc: dict[str, Any] = {}
+            except OSError as exc:
+                raise CouldntSave(f"can't read {LOCAL_STATE_NAME}: {exc}") from exc
+            else:
+                try:
+                    doc = json.loads(raw.decode("utf-8"))
+                except ValueError as exc:
+                    raise CouldntSave(f"{LOCAL_STATE_NAME} is not valid JSON ({exc})") from exc
+                if not isinstance(doc, dict):
+                    raise CouldntSave(f"{LOCAL_STATE_NAME} is not a JSON object")
+            group = doc.get(RECENT_EDITS_KEY)
+            stamps: dict[str, Any] = dict(group) if isinstance(group, dict) else {}
+            stored = _instant(stamps.get(book_id))
+            if stored is None or stored < when:
+                stamps[book_id] = when.isoformat()
+            doc[RECENT_EDITS_KEY] = {key: value for key, value in stamps.items() if key in keep}
+            self._write(self.path, (json.dumps(doc) + "\n").encode("utf-8"))
+
+
+def _instant(value: Any) -> datetime | None:
+    """``value`` as an ISO-8601 time with an offset, or ``None``."""
+    if not isinstance(value, str):
+        return None
+    try:
+        when = datetime.fromisoformat(value)
+    except ValueError:
+        return None
+    if when.tzinfo is None or when.utcoffset() is None:
+        return None
+    return when
+
 
 def _parse_or_empty(raw: bytes) -> dict[str, Any]:
     try:
@@ -97,6 +151,24 @@ def read_group(data_dir: Path, key: str) -> Any:
         _log(f"couldn't read {key} from {LOCAL_STATE_NAME}: {exc}")
         return None
     return doc.get(key) if isinstance(doc, dict) else None
+
+
+def read_recent_edits(data_dir: Path) -> dict[str, datetime]:
+    """``recentEdits`` as instants: ``{}`` when the file or the group is missing.
+
+    Never raises. A group that isn't an object reads as ``{}``, and an entry
+    whose time isn't an ISO-8601 string with an offset is ignored. Unknown
+    ids are kept here; the view ignores them.
+    """
+    group = read_group(data_dir, RECENT_EDITS_KEY)
+    if not isinstance(group, dict):
+        return {}
+    stamps: dict[str, datetime] = {}
+    for book_id, value in group.items():
+        when = _instant(value)
+        if when is not None:
+            stamps[book_id] = when
+    return stamps
 
 
 def read_last_export(data_dir: Path) -> datetime | None:

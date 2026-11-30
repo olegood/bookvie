@@ -166,7 +166,7 @@ development_status:
 
   epic-18: in-progress
   18-1-home-puts-the-recently-used-books-first: done
-  18-2-edits-count-as-use: backlog
+  18-2-edits-count-as-use: review
   18-3-viewing-a-book-counts-as-use-in-this-browser: backlog
   epic-18-retrospective: optional
 action_items:

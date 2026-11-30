@@ -290,10 +290,14 @@ def test_edit_card_note_changes_the_note_in_place_and_nothing_else(tmp_path: Pat
     assert stored_book(tmp_path, neuromancer) == neuromancer_before
     assert_invariants(tmp_path)
 
-    # An unchanged edit commits as normal: 200, and the note reads the same.
+    # An unchanged edit writes nothing, stamps nothing (Story 18.2): 200, and the note reads the same.
+    stamps_before = (tmp_path / "local-state.json").read_bytes()
+    inode_before = (tmp_path / "library.json").stat().st_ino
     response = _edit_card_note(client, dune, target, "New.\nLine two.", "300–301")
     assert response.status_code == 200
     assert stored_book(tmp_path, dune) == dune_after
+    assert (tmp_path / "library.json").stat().st_ino == inode_before
+    assert (tmp_path / "local-state.json").read_bytes() == stamps_before
 
 
 def test_delete_card_note_removes_only_that_note(tmp_path: Path) -> None:

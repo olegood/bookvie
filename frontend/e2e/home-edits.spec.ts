@@ -35,11 +35,10 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test.skip('[P1] AC-12 starring a row-2 Book in its Spine popover moves it right after the head once the refetch renders, the popover moves with it and focus stays on the star; starring the Main book moves nothing', async ({
+  test('[P1] AC-12 starring a row-2 Book in its Spine popover moves it right after the head once the refetch renders, the popover moves with it and focus stays on the star; starring the Main book moves nothing', async ({
     page,
     seededServer,
   }) => {
-    // RED: Story 18.2 not built: set-favourite stamps nothing, so the starred Book keeps its place.
     // Main: Book 001; the rest by when each was added, newest first (Book 180 … Book 002).
     const books = recentShelf(180)
     Object.assign(books[0], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
@@ -79,10 +78,9 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
     expect(await sliceTitles(page)).toEqual(packRun(moved, k).flat())
   })
 
-  test.skip('[P1] AC-13 a Main book finished from Book detail stands right after Up next on Home, ahead of a Book touched earlier that day', async ({
+  test('[P1] AC-13 a Main book finished from Book detail stands right after Up next on Home, ahead of a Book touched earlier that day', async ({
     page,
   }) => {
-    // RED: Story 18.2 not built: a Book-detail finish counts from 00:00, behind this morning's Card note.
     const title = LEFT_HAND.title
     const server = await serverAtFakeToday(page, 'edits-finish-detail', {
       mainBookId: LEFT_HAND_ID,

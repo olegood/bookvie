@@ -80,7 +80,7 @@ def _app(data_dir: Path) -> FastAPI:
 
     @app.post("/api/intents/probe")
     def probe(body: Probe) -> dict:
-        commit(app.state.store, _change(body.mode))
+        commit(app.state.store, _change(body.mode), touch=None, clock=app.state.clock)
         return OkResponse(ok=True, ids={"probe": "x"}).model_dump(by_alias=True, exclude_none=True)
 
     @app.post("/api/intents/boom")

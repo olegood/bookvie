@@ -153,5 +153,5 @@ def start_reading(store: Store, clock: Clock, intent: StartReadingIntent) -> boo
         library.side_read_book_ids = [i for i in library.side_read_book_ids if i != book_id]
         reached_last_page = page is not None and page == book.pages
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)
     return reached_last_page

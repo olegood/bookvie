@@ -484,7 +484,7 @@ def set_spine_color_intent(
 ) -> OkResponse:
     """Set or clear a Book's own spine color and re-resolve its spine color (FR-24)."""
     parsed = parse_set_spine_color_intent(intent)
-    set_spine_color(request.app.state.store, parsed)
+    set_spine_color(request.app.state.store, request.app.state.clock, parsed)
     return OkResponse(ok=True)
 
 
@@ -507,7 +507,7 @@ def set_favourite_intent(
 ) -> OkResponse:
     """Star or unstar a Book (FR-31); the value it already has writes nothing."""
     parsed = parse_set_favourite_intent(intent)
-    set_favourite(request.app.state.store, parsed)
+    set_favourite(request.app.state.store, request.app.state.clock, parsed)
     return OkResponse(ok=True)
 
 
@@ -553,7 +553,7 @@ def edit_purpose_intent(
 ) -> OkResponse:
     """Change the Purpose of a Book's current Reading, active or paused (FR-9)."""
     parsed = parse_edit_purpose_intent(intent)
-    edit_purpose(request.app.state.store, parsed)
+    edit_purpose(request.app.state.store, request.app.state.clock, parsed)
     return ok()
 
 
@@ -632,7 +632,7 @@ def set_up_next_intent(
 ) -> OkResponse:
     """Make a Book Up next, displacing any earlier one (FR-7); a no-op for the current Up next."""
     parsed = parse_set_up_next_intent(intent)
-    set_up_next(request.app.state.store, parsed)
+    set_up_next(request.app.state.store, request.app.state.clock, parsed)
     return ok()
 
 
@@ -672,7 +672,7 @@ def edit_card_note_intent(
 ) -> OkResponse:
     """Change a Card note's text and page in place, keeping its id and createdAt (FR-17)."""
     parsed = parse_edit_card_note_intent(intent)
-    edit_card_note(request.app.state.store, parsed)
+    edit_card_note(request.app.state.store, request.app.state.clock, parsed)
     return ok()
 
 
@@ -691,7 +691,7 @@ def delete_card_note_intent(
 ) -> OkResponse:
     """Delete one Card note from its Book (FR-17)."""
     parsed = parse_delete_card_note_intent(intent)
-    delete_card_note(request.app.state.store, parsed)
+    delete_card_note(request.app.state.store, request.app.state.clock, parsed)
     return OkResponse(ok=True)
 
 
@@ -708,7 +708,7 @@ def mark_side_read_intent(
 ) -> OkResponse:
     """Make a Book a Side read, at most 3 and never the Main book (FR-8); a no-op for a Side read."""
     parsed = parse_mark_side_read_intent(intent)
-    mark_side_read(request.app.state.store, parsed)
+    mark_side_read(request.app.state.store, request.app.state.clock, parsed)
     return ok()
 
 
@@ -727,7 +727,7 @@ def unmark_side_read_intent(
 ) -> OkResponse:
     """Take a Book out of the Side reads (FR-8); a no-op for a Book that isn't one."""
     parsed = parse_unmark_side_read_intent(intent)
-    unmark_side_read(request.app.state.store, parsed)
+    unmark_side_read(request.app.state.store, request.app.state.clock, parsed)
     return ok()
 
 

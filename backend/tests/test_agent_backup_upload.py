@@ -367,8 +367,8 @@ def test_last_export_and_the_upload_state_survive_each_others_writes(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    # [P0] AC-6. An export (setup), then an upload, an export, an upload, and a download of
-    # the Backup page's Export, the clock moving between each.
+    # [P0] AC-6. An export (setup), then an upload, an edit stamp (Story 18.2), an export, an
+    # upload, and a download of the Backup page's Export, the clock moving between each.
     client, folder, backups, clock = _connect(connect_mcp, tmp_path)
     client.call_tool(EXPORT_BACKUP)
     written = backups / TODAY_BACKUP
@@ -376,6 +376,11 @@ def test_last_export_and_the_upload_state_survive_each_others_writes(
 
     clock.advance(STEP)
     client.answer(RECORD_BACKUP_UPLOAD, _uploaded(written))
+    keys_after.append(sorted(_state(folder)))
+    clock.advance(STEP)
+    stamped_at = clock.now()
+    stamped = client.call_tool("update_page", UPDATE)
+    assert stamped.get("isError") is not True, stamped
     keys_after.append(sorted(_state(folder)))
     clock.advance(STEP)
     client.call_tool(EXPORT_BACKUP)
@@ -390,13 +395,17 @@ def test_last_export_and_the_upload_state_survive_each_others_writes(
     download = client.http.get("/api/export", headers=EXPORT_HEADERS)
     keys_after.append(sorted(_state(folder)))
 
-    assert keys_after == [["autoBackup", "lastExportAt"]] * 4, keys_after
+    groups = ["autoBackup", "lastExportAt", "recentEdits"]
+    assert keys_after == [["autoBackup", "lastExportAt"], *[groups] * 4], keys_after
 
     assert download.status_code == 200
     doc = _state(folder)
     assert _when(doc["lastExportAt"]) == downloaded_at
     assert _when(doc["autoBackup"]["lastUpload"]["at"]) == uploaded_at
     assert _when(doc["autoBackup"]["lastReport"]["at"]) == uploaded_at
+    assert {book: _when(at) for book, at in doc["recentEdits"].items()} == {
+        UPDATE["bookId"]: stamped_at
+    }
     assert downloaded_at != exported_at
     # The whole-file writer is gone: Store.record_export goes through the group writer.
     assert not hasattr(local_state, "local_state_bytes")
@@ -409,7 +418,7 @@ def test_last_export_and_the_upload_state_survive_each_others_writes(
     assert held.get("isError") is not True, held
     assert _when(_state(folder)["autoBackup"]["lastOk"]["at"]) == clock.now()
 
-    # A restore (the route) touches neither group.
+    # A restore (the route) touches no group.
     kept = (folder / LOCAL_STATE).read_bytes()
     restored = post_restore(client.http, backup_zip(folder, NOW))
     assert restored.status_code == 200, restored.text

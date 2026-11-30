@@ -165,7 +165,7 @@ class Case:
     """One input for one tool, and what the route answers it (checked after the comparison).
 
     ``expect`` is ``"ok"``, ``"noop"`` (ok and nothing written), ``"lastPage"`` (ok with
-    ``reachedLastPage``), ``"unchanged"`` (Story 12.4: ok, committed, the same bytes) or the
+    ``reachedLastPage``), ``"unchanged"`` (Story 12.4: ok, the same bytes; Story 18.2: nothing written) or the
     error ``code``; ``fields`` names an ``invalid_fields``
     refusal's fields in order. ``fault`` is the filesystem step that fails at write.
     ``cover`` seeds the unread Book with a cover file.

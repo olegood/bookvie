@@ -64,4 +64,4 @@ def pause(store: Store, clock: Clock, intent: PauseIntent) -> None:
         library.main_book_id = None
         library.up_next_book_id = book_id
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

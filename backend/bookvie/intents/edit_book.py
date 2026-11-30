@@ -245,4 +245,4 @@ def edit_book(
                 other for other in library.side_read_book_ids if other != book.id
             ]
 
-    commit(store, change, new_files)
+    commit(store, change, new_files, touch=intent.book_id, clock=clock)

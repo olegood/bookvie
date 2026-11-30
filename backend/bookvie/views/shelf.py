@@ -3,6 +3,7 @@
 :func:`cover_path` is the lookup behind ``/media/covers/<name>``.
 """
 
+from collections.abc import Mapping
 from datetime import date, datetime, time
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from bookvie.domain import (
 )
 from bookvie.domain.book_fields import merge_tags
 from bookvie.intents.contract import book_not_found
-from bookvie.store import COVERS_DIR, Store, read_last_export, referenced_covers
+from bookvie.store import COVERS_DIR, Store, read_last_export, read_recent_edits, referenced_covers
 
 from .models import (
     BookCardNote,
@@ -177,19 +178,33 @@ def _last_touch(book: Book) -> datetime:
     return max(touches)
 
 
-def _slice_priority(library: Library) -> tuple[list[str], dict[str, datetime]]:
-    """Home's slice priority and its run's last touches (AD-6, AR80).
+def _touch(derived: datetime, stamp: datetime | None) -> datetime:
+    """The later of a Book's derived touch and its edit stamp, compared as instants."""
+    return derived if stamp is None or stamp <= derived else stamp
+
+
+def _slice_priority(
+    library: Library, recent_edits: Mapping[str, datetime] | None = None
+) -> tuple[list[str], dict[str, datetime]]:
+    """Home's slice priority and its run's last touches (AD-6, AR80, AR82).
 
     The head is the Main book, then Up next, each once; a role naming a
-    missing Book is skipped. Every other Book follows by :func:`_last_touch`,
-    newest first; ties by :func:`title_key`, then stored order in ``books``.
-    The map holds exactly the run's ids, in run order.
+    missing Book is skipped. Every other Book follows by its touch, newest
+    first: the later of :func:`_last_touch` and its ``recent_edits`` stamp
+    (an id not in the library is ignored); ties by :func:`title_key`, then
+    stored order in ``books``. The map holds exactly the run's ids, in run
+    order.
     """
+    stamps = recent_edits or {}
     head: list[str] = []
     for role_id in (library.main_book_id, library.up_next_book_id):
         if role_id is not None and role_id not in head and library.book(role_id):
             head.append(role_id)
-    run = [(_last_touch(book), book) for book in library.books if book.id not in head]
+    run = [
+        (_touch(_last_touch(book), stamps.get(book.id)), book)
+        for book in library.books
+        if book.id not in head
+    ]
     # Newest first, then title key, then stored order: sort stably by the
     # title key (stored order kept), then stably by the instant descending.
     run.sort(key=lambda item: title_key(item[1].title))
@@ -240,15 +255,20 @@ def _side_reads(library: Library) -> list[HomeSideRead]:
     return rows
 
 
-def home(library: Library, last_export_at: datetime | None = None) -> HomeView:
+def home(
+    library: Library,
+    last_export_at: datetime | None = None,
+    recent_edits: Mapping[str, datetime] | None = None,
+) -> HomeView:
     """Home's view of the committed library.
 
     The Main book, Up next, Waiting for you, On the side, "Last export", the Catalog's
-    books and meter, the slice priority and its run's last touches. The client
-    orders ``books`` into the slice's run and packs its first 3 rows.
+    books and meter, the slice priority and its run's last touches (with the
+    ``recentEdits`` stamps, Story 18.2). The client orders ``books`` into the
+    slice's run and packs its first 3 rows.
     """
     view = catalog(library)
-    slice_priority, last_touched = _slice_priority(library)
+    slice_priority, last_touched = _slice_priority(library, recent_edits)
     return HomeView(
         meter=view.meter,
         books=view.books,
@@ -263,8 +283,10 @@ def home(library: Library, last_export_at: datetime | None = None) -> HomeView:
 
 
 def home_for(store: Store) -> HomeView:
-    """:func:`home` of the committed library, with "Last export" from ``local-state.json``."""
-    return home(store.library, read_last_export(store.data_dir))
+    """:func:`home` of the committed library, with "Last export" and the edit stamps
+    from ``local-state.json``."""
+    data_dir = store.data_dir
+    return home(store.library, read_last_export(data_dir), read_recent_edits(data_dir))
 
 
 def _role_reading(library: Library, book: Book) -> tuple[Role, Reading | None]:

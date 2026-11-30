@@ -2,7 +2,7 @@
 
 from . import migrations
 from .fs import FileSystem, OsFileSystem
-from .local_state import LOCAL_STATE_NAME, read_last_export
+from .local_state import LOCAL_STATE_NAME, read_last_export, read_recent_edits
 from .restore import ArchiveRefused, ArchiveUnsafe, StagedArchive, stage_archive
 from .store import (
     COVERS_DIR,
@@ -10,6 +10,7 @@ from .store import (
     STAGING_DIR,
     TEMP_PREFIX,
     UNCHANGED,
+    Applied,
     CouldntSave,
     LibraryNewer,
     LibraryRefused,
@@ -30,6 +31,7 @@ __all__ = [
     "STAGING_DIR",
     "TEMP_PREFIX",
     "UNCHANGED",
+    "Applied",
     "ArchiveRefused",
     "ArchiveUnsafe",
     "CouldntSave",
@@ -46,6 +48,7 @@ __all__ = [
     "load_library",
     "migrations",
     "read_last_export",
+    "read_recent_edits",
     "referenced_covers",
     "serialize",
     "stage_archive",

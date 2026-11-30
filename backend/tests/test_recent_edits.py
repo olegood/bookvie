@@ -327,7 +327,6 @@ IN_THE_HEAD = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: no intent stamps recentEdits (AR82)")
 @pytest.mark.parametrize("case", list(ACTIONS))
 def test_ac1_every_intent_stamps_its_book_with_the_clocks_now_and_home_puts_it_right_after_the_head(
     connect_mcp: Callable[..., McpClient], tmp_path: Path, case: str
@@ -357,7 +356,6 @@ def test_ac1_every_intent_stamps_its_book_with_the_clocks_now_and_home_puts_it_r
 # --- AC-2: a start stamps only the started Book; a delete stamps nothing ------
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: a start writes no recentEdits (AR82)")
 def test_ac2_a_start_stamps_only_the_started_book_and_a_delete_stamps_nothing_then_drops_its_stamp(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -416,7 +414,6 @@ NO_OPS: dict[str, Action] = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: a no-op edit still commits library.json")
 def test_ac3_an_edit_that_changes_nothing_writes_no_library_and_stamps_nothing_nor_does_a_refusal(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -455,7 +452,6 @@ def test_ac3_an_edit_that_changes_nothing_writes_no_library_and_stamps_nothing_n
 # --- AC-4: the stamp is written before the intent answers ---------------------
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: the view reads no stamp (AR82)")
 def test_ac4_the_home_view_fetched_right_after_an_answer_already_reflects_its_stamp(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -493,7 +489,6 @@ class _BreakingClock(SetClock):
         return super().today()
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: no stamp is attempted, so nothing is logged")
 @pytest.mark.parametrize("fault", ["local-state write", "stamp itself"])
 def test_ac5_a_fault_in_the_stamp_is_logged_once_and_the_intent_answers_and_commits_as_usual(
     connect_mcp: Callable[..., McpClient],
@@ -530,7 +525,6 @@ def test_ac5_a_fault_in_the_stamp_is_logged_once_and_the_intent_answers_and_comm
 # --- AC-6: a stamp never goes backwards ---------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: no intent stamps recentEdits (AR82)")
 def test_ac6_a_stored_stamp_later_than_the_clocks_now_is_kept(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -553,7 +547,6 @@ def test_ac6_a_stored_stamp_later_than_the_clocks_now_is_kept(
 # --- AC-7: a malformed or unreadable local-state.json is left alone -----------
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: no stamp is attempted, so nothing is logged")
 def test_ac7_a_malformed_then_an_unreadable_local_state_is_left_as_it_is_and_the_skip_is_logged(
     connect_mcp: Callable[..., McpClient],
     tmp_path: Path,
@@ -594,7 +587,6 @@ def test_ac7_a_malformed_then_an_unreadable_local_state_is_left_as_it_is_and_the
 # --- AC-8: an upload report, a stamp, an export and an upload keep all three groups
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: a stamp writes no recentEdits group (AR82)")
 def test_ac8_an_upload_report_a_stamp_an_export_and_an_upload_keep_all_three_groups(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -633,7 +625,6 @@ OTHER_TOUCH = "2026-10-20T10:00:00+02:00"
 KEPT_STAMP = "2026-10-29T20:00:00+01:00"
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: the view reads no stamp (AR82)")
 def test_ac9_a_restore_and_an_export_never_write_recent_edits_and_the_view_ignores_unknown_stamps(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -689,7 +680,6 @@ DERIVED = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: the view reads no stamp (AR82)")
 def test_ac10_no_file_no_group_a_damaged_group_a_bad_time_and_an_unknown_id_give_the_derived_order(
     connect_mcp: Callable[..., McpClient],
     tmp_path: Path,
@@ -725,9 +715,46 @@ def test_ac10_no_file_no_group_a_damaged_group_a_bad_time_and_an_unknown_id_give
         assert _instants(body["lastTouched"]) == derived, state
         assert _bookvie_lines(capsys.readouterr().err) == [], state
     # A damaged group reads as empty.
-    for damaged in ([1, 2], "x", {GOOD: 42}):
+    for damaged in ([1, 2], "x", {GOOD: 42}, {GOOD: "2026-10-29T20:00:00"}):
         _write_state(folder, {"recentEdits": damaged})
         assert _home(client)["slicePriority"] == derived_order, damaged
+
+
+def test_ac10_a_stamp_older_than_the_derived_touch_loses_to_it(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-10 (review follow-up). Plain, first by its derived touch, carries a stamp
+    # older than it: the later of the two, the derived touch, still places it.
+    folder = tmp_path / "library"
+    builder = LibraryBuilder()
+    for book, added in DERIVED.items():
+        builder.book(id=book, created_at=added)
+    builder.write(folder)
+    _write_state(folder, {"recentEdits": {PLAIN: "2026-09-15T10:00:00+02:00"}})
+    client = connect_mcp(data_dir=folder)
+    body = _home(client)
+
+    # The criterion: the older stamp changes nothing.
+    assert _instants(body["lastTouched"]) == {
+        book: datetime.fromisoformat(added) for book, added in DERIVED.items()
+    }
+
+    assert body["slicePriority"] == [PLAIN, BAD, GOOD]
+
+
+def test_ac6_a_stored_stamp_without_an_offset_loses_to_the_clocks_now(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-6 (review follow-up). Dune's stored stamp has no offset, so it can't be
+    # compared as an instant: the writer replaces it with the Clock's now.
+    folder = tmp_path / "library"
+    _seed(folder)
+    _write_state(folder, {"recentEdits": {TARGET: "2026-11-15T08:00:00"}})
+    client = connect_mcp(data_dir=folder)
+    _ok(post_set_favourite(client.http, TARGET, True))
+
+    # The criterion: the stamp is the Clock's now.
+    assert _stamps(folder) == {TARGET: NOON}
 
 
 # --- AC-11: intents that took no Clock stamp with --fake-today's noon ---------
@@ -760,7 +787,6 @@ def _seed_fake_day(folder: Path) -> None:
     builder.write(folder)
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: no intent stamps recentEdits (AR82)")
 def test_ac11_intents_that_took_no_clock_stamp_with_the_fake_todays_noon(tmp_path: Path) -> None:
     # [P1] AC-11. A real `bookvie --fake-today 2026-11-03` process, each Clock-less
     # intent once through its route and, where one exists, its tool.
@@ -803,7 +829,6 @@ def test_ac11_intents_that_took_no_clock_stamp_with_the_fake_todays_noon(tmp_pat
 # --- AC-14: commit takes touch and clock as keyword-only arguments ------------
 
 
-@pytest.mark.skip(reason="RED: Story 18.2 not built: commit takes no touch or clock (AR82)")
 def test_ac14_commit_takes_the_acted_on_book_and_the_clock_as_keyword_only_arguments() -> None:
     # [P2] AC-14. AR82: commit(store, change, new_files, *, touch, clock). The gate's
     # test_contract.py:83 probe route passes touch=None and the app's Clock.

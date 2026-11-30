@@ -168,4 +168,4 @@ def finish_reading(store: Store, clock: Clock, intent: FinishReadingIntent) -> N
             other for other in library.side_read_book_ids if other != book_id
         ]
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

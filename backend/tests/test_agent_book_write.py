@@ -180,9 +180,9 @@ BOOK_CASES: list[Case] = [
     # edit_book: every key sent, as the tool requires.
     Case("edit_book", "success", EDIT, "ok"),
     Case("edit_book", "success-back-filled", {**UNREAD_FORM, "finishedOn": "2026-01-15"}, "ok"),
-    Case("edit_book", "unchanged-still-commits", FINISHED_FORM, "unchanged"),
-    # The same unchanged edit reaches the commit: a fault at write refuses it.
-    Case("edit_book", "unchanged-fault-at-write", FINISHED_FORM, "couldnt_save", fault="write"),
+    Case("edit_book", "unchanged-writes-nothing", FINISHED_FORM, "unchanged"),
+    # The same unchanged edit writes nothing (Story 18.2): the fault at write is never reached.
+    Case("edit_book", "unchanged-fault-at-write", FINISHED_FORM, "unchanged", fault="write"),
     Case("edit_book", "every-field-invalid", {**PAUSED_FORM, **BAD_FIELDS}, "invalid_fields", BAD_FIELD_ORDER),
     Case("edit_book", "pages-below-current-page", {**PAUSED_FORM, "pages": "150"}, "pages_below_current_page", ("pages",)),
     Case("edit_book", "duplicate-book", {**PAUSED_FORM, "title": "Dune", "authors": "Frank Herbert"}, "duplicate_book"),

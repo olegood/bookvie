@@ -384,7 +384,8 @@ class ReadingPlan(RuleBasedStateMachine):
         no_op = book_id == library.up_next_book_id
         bytes_before = self._bytes()
         intent = parse_set_up_next_intent(_intent(book_id, with_purpose=False))
-        if not self._send(lambda: set_up_next(self.store, intent), expected):
+        clock = FakeClock(self.today)
+        if not self._send(lambda: set_up_next(self.store, clock, intent), expected):
             return
 
         if no_op:
@@ -414,7 +415,8 @@ class ReadingPlan(RuleBasedStateMachine):
         no_op = book_id in self.side_reads
         bytes_before = self._bytes()
         intent = parse_mark_side_read_intent(_intent(book_id, with_purpose=False))
-        if not self._send(lambda: mark_side_read(self.store, intent), expected):
+        clock = FakeClock(self.today)
+        if not self._send(lambda: mark_side_read(self.store, clock, intent), expected):
             return
 
         if no_op:
@@ -435,7 +437,8 @@ class ReadingPlan(RuleBasedStateMachine):
         no_op = book_id not in self.side_reads
         bytes_before = self._bytes()
         intent = parse_unmark_side_read_intent(_intent(book_id, with_purpose=False))
-        if not self._send(lambda: unmark_side_read(self.store, intent), expected):
+        clock = FakeClock(self.today)
+        if not self._send(lambda: unmark_side_read(self.store, clock, intent), expected):
             return
 
         if no_op:
@@ -456,7 +459,8 @@ class ReadingPlan(RuleBasedStateMachine):
         else:
             expected = None
         intent = parse_edit_purpose_intent(_intent(book_id, purpose))
-        if not self._send(lambda: edit_purpose(self.store, intent), expected):
+        clock = FakeClock(self.today)
+        if not self._send(lambda: edit_purpose(self.store, clock, intent), expected):
             return
 
         after = _books(self.store.library)

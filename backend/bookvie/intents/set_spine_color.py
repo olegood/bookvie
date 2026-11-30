@@ -12,7 +12,7 @@ commits.
 ``book_not_found`` when the Book is gone, checked inside the commit.
 """
 
-from bookvie.domain import Library
+from bookvie.domain import Clock, Library
 from bookvie.domain.spine_color import (
     SPINE_COLOR_MESSAGE,
     is_hex_color,
@@ -48,7 +48,7 @@ def parse_set_spine_color_intent(raw: str | None) -> SetSpineColorIntent:
     return intent
 
 
-def set_spine_color(store: Store, intent: SetSpineColorIntent) -> None:
+def set_spine_color(store: Store, clock: Clock, intent: SetSpineColorIntent) -> None:
     """Set or clear the user color and re-resolve the spine color, in one commit."""
     book_id = intent.book_id
     user = intent.spine_color
@@ -68,4 +68,4 @@ def set_spine_color(store: Store, intent: SetSpineColorIntent) -> None:
             )
         )
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

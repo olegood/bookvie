@@ -85,5 +85,5 @@ def update_page(store: Store, clock: Clock, intent: UpdatePageIntent) -> bool:
         )
         reached_last_page = page == book.pages
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)
     return reached_last_page

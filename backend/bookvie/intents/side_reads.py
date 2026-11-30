@@ -17,7 +17,7 @@ stale "Mark" on one of 3 Side reads doesn't claim the list is full.
 that isn't a Side read it is a 200 no-op with no write.
 """
 
-from bookvie.domain import MAX_SIDE_READS, Library
+from bookvie.domain import MAX_SIDE_READS, Clock, Library
 from bookvie.store import UNCHANGED, Store, Unchanged
 
 from .commit import commit
@@ -47,7 +47,7 @@ def parse_unmark_side_read_intent(raw: str | None) -> UnmarkSideReadIntent:
     return parse_form_intent(UnmarkSideReadIntent, raw)
 
 
-def mark_side_read(store: Store, intent: MarkSideReadIntent) -> None:
+def mark_side_read(store: Store, clock: Clock, intent: MarkSideReadIntent) -> None:
     """Append the Book to the Side reads in one commit, or commit nothing when it is one."""
     book_id = intent.book_id
 
@@ -63,10 +63,10 @@ def mark_side_read(store: Store, intent: MarkSideReadIntent) -> None:
         library.side_read_book_ids = [*library.side_read_book_ids, book_id]
         return None
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)
 
 
-def unmark_side_read(store: Store, intent: UnmarkSideReadIntent) -> None:
+def unmark_side_read(store: Store, clock: Clock, intent: UnmarkSideReadIntent) -> None:
     """Remove the Book from the Side reads in one commit, or commit nothing when it isn't one."""
     book_id = intent.book_id
 
@@ -78,4 +78,4 @@ def unmark_side_read(store: Store, intent: UnmarkSideReadIntent) -> None:
         library.side_read_book_ids = [i for i in library.side_read_book_ids if i != book_id]
         return None
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

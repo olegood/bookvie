@@ -5,7 +5,7 @@ in a JSON part named ``intent``, with ``page`` the Page field's text as typed,
 parsed on the server exactly as ``add-card-note`` parses it. In one commit the
 note's ``text``, ``pageStart`` and ``pageEnd`` are replaced in place: its
 ``id``, ``createdAt`` and position in ``cardNotes`` are kept, and nothing else
-changes. An unchanged edit commits as normal (no AD-9 no-op).
+changes. An unchanged edit writes nothing and stamps nothing (Story 18.2).
 
 Refusals, checked inside the commit in this order: 409 ``book_not_found``
 when the Book is gone, 409 ``card_note_not_found`` when the Book has no note
@@ -13,7 +13,7 @@ with that id (another Book's note id included), then 422 ``invalid_fields``
 as ``add-card-note`` refuses them: ``text`` (Note) before ``page`` (Page).
 """
 
-from bookvie.domain import Library
+from bookvie.domain import Clock, Library
 from bookvie.store import Store
 
 from .add_card_note import check_card_note_fields
@@ -36,7 +36,7 @@ def parse_edit_card_note_intent(raw: str | None) -> EditCardNoteIntent:
     return parse_form_intent(EditCardNoteIntent, raw)
 
 
-def edit_card_note(store: Store, intent: EditCardNoteIntent) -> None:
+def edit_card_note(store: Store, clock: Clock, intent: EditCardNoteIntent) -> None:
     """Replace the note's text and pages in place, in one commit."""
     book_id = intent.book_id
     note_id = intent.card_note_id
@@ -56,4 +56,4 @@ def edit_card_note(store: Store, intent: EditCardNoteIntent) -> None:
         )
         library.replace_book(book.model_copy(update={"card_notes": notes}))
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

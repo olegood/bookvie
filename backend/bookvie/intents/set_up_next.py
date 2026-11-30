@@ -14,7 +14,7 @@ Book is already Up next the change returns :data:`~bookvie.store.UNCHANGED`,
 so the answer is 200 with no write at all (AD-9).
 """
 
-from bookvie.domain import Library
+from bookvie.domain import Clock, Library
 from bookvie.store import UNCHANGED, Store, Unchanged
 
 from .commit import commit
@@ -33,7 +33,7 @@ def parse_set_up_next_intent(raw: str | None) -> SetUpNextIntent:
     return parse_form_intent(SetUpNextIntent, raw)
 
 
-def set_up_next(store: Store, intent: SetUpNextIntent) -> None:
+def set_up_next(store: Store, clock: Clock, intent: SetUpNextIntent) -> None:
     """Make the Book Up next in one commit, or commit nothing when it already is."""
     book_id = intent.book_id
 
@@ -47,4 +47,4 @@ def set_up_next(store: Store, intent: SetUpNextIntent) -> None:
         library.up_next_book_id = book_id
         return None
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

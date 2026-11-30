@@ -141,7 +141,7 @@ PAUSE = _write_tool(
 
 
 def _set_up_next(state: Any, intent: SetUpNextIntent) -> OkResponse:
-    set_up_next(state.store, intent)
+    set_up_next(state.store, state.clock, intent)
     return ok()
 
 
@@ -158,7 +158,7 @@ SET_UP_NEXT = _write_tool(
 
 
 def _edit_purpose(state: Any, intent: EditPurposeIntent) -> OkResponse:
-    edit_purpose(state.store, intent)
+    edit_purpose(state.store, state.clock, intent)
     return ok()
 
 
@@ -187,7 +187,7 @@ ADD_CARD_NOTE = _write_tool(
 
 
 def _edit_card_note(state: Any, intent: EditCardNoteIntent) -> OkResponse:
-    edit_card_note(state.store, intent)
+    edit_card_note(state.store, state.clock, intent)
     return ok()
 
 
@@ -204,7 +204,7 @@ EDIT_CARD_NOTE = _write_tool(
 
 
 def _mark_side_read(state: Any, intent: MarkSideReadIntent) -> OkResponse:
-    mark_side_read(state.store, intent)
+    mark_side_read(state.store, state.clock, intent)
     return ok()
 
 
@@ -221,7 +221,7 @@ MARK_SIDE_READ = _write_tool(
 
 
 def _unmark_side_read(state: Any, intent: UnmarkSideReadIntent) -> OkResponse:
-    unmark_side_read(state.store, intent)
+    unmark_side_read(state.store, state.clock, intent)
     return ok()
 
 

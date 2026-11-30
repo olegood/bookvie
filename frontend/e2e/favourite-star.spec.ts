@@ -583,7 +583,7 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
     expect(darkMark!.background).toBe(SPINE_LABEL_STRIP)
   })
 
-  test('[P2] AC-14 starring Books leaves Home’s slice rows and the "X of Y finished" meter as they were; only the spine mark and name are new', async ({
+  test('[P2] AC-14 starring Books leaves Home’s "X of Y finished" meter as it was; a starred Book moves right after the Main book (Story 18.2), and starring the Main book moves nothing', async ({
     page,
     seededServer,
   }) => {
@@ -613,11 +613,23 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
     // The criterion (the witness that the stars landed).
     await expect(slice(page).getByRole('button', { name: `${mainName}, favourite`, exact: true })).toBeVisible()
 
-    expect(await sliceRows(page)).toEqual(rowsBefore)
-    const starred = (name: string | null) =>
-      name !== null && (name.startsWith('The Left Hand of Darkness by ') || name.startsWith('Book 150 by '))
-    expect(await spineNames(slice(page))).toEqual(
-      namesBefore.map((name) => (starred(name) ? `${name}, favourite` : name)),
+    // Story 18.2: the star stamps Book 150, so it moves right after the Main book and the Books
+    // it passed move one place on, in rows of the same sizes; the starred Main book keeps its place.
+    const book150 = (name: string | null) => name?.startsWith('Book 150 by ') ?? false
+    const movedRun = [
+      rowsBefore[0][0],
+      'Book 150',
+      ...rowsBefore.flat().filter((title, i) => i > 0 && title !== 'Book 150'),
+    ]
+    let taken = 0
+    expect(await sliceRows(page)).toEqual(rowsBefore.map((row) => movedRun.slice(taken, (taken += row.length))))
+    const namesAfter = await spineNames(slice(page))
+    expect(namesAfter[1]).toMatch(/^Book 150 by .*, favourite$/)
+    expect([namesAfter[0], ...namesAfter.slice(2)]).toEqual(
+      [`${mainName}, favourite`, ...namesBefore.slice(1).filter((name) => !book150(name))].slice(
+        0,
+        namesAfter.length - 1,
+      ),
     )
     await expect(meter).toHaveAttribute('aria-valuetext', meterBefore[0]!)
     expect(await meterOf()).toEqual(meterBefore)

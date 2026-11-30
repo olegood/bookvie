@@ -14,7 +14,7 @@ answer is 200 with no write at all.
 
 from typing import Any
 
-from bookvie.domain import Library
+from bookvie.domain import Clock, Library
 from bookvie.store import UNCHANGED, Store, Unchanged
 
 from .commit import commit
@@ -53,7 +53,7 @@ def parse_set_favourite_intent(raw: str | None) -> SetFavouriteIntent:
     return SetFavouriteIntent.model_validate({"bookId": part.book_id, "favourite": part.favourite})
 
 
-def set_favourite(store: Store, intent: SetFavouriteIntent) -> None:
+def set_favourite(store: Store, clock: Clock, intent: SetFavouriteIntent) -> None:
     """Store the Book's ``favourite`` in one commit, or commit nothing when it already has it."""
     book_id = intent.book_id
     favourite = intent.favourite
@@ -67,4 +67,4 @@ def set_favourite(store: Store, intent: SetFavouriteIntent) -> None:
         library.replace_book(book.model_copy(update={"favourite": favourite}))
         return None
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

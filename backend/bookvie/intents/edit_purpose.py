@@ -11,7 +11,7 @@ when it has no unfinished Reading (the UI never offers that), both checked
 inside the commit.
 """
 
-from bookvie.domain import Library, current_reading, normalize_purpose
+from bookvie.domain import Clock, Library, current_reading, normalize_purpose
 from bookvie.store import Store
 
 from .commit import commit
@@ -33,7 +33,7 @@ def parse_edit_purpose_intent(raw: str | None) -> EditPurposeIntent:
     return parse_form_intent(EditPurposeIntent, raw)
 
 
-def edit_purpose(store: Store, intent: EditPurposeIntent) -> None:
+def edit_purpose(store: Store, clock: Clock, intent: EditPurposeIntent) -> None:
     """Store the trimmed Purpose on the Book's current Reading, in one commit."""
     book_id = intent.book_id
     purpose = normalize_purpose(intent.purpose)
@@ -52,4 +52,4 @@ def edit_purpose(store: Store, intent: EditPurposeIntent) -> None:
             )
         )
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)

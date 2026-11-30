@@ -79,5 +79,5 @@ def add_card_note(store: Store, clock: Clock, intent: AddCardNoteIntent) -> str:
         )
         library.replace_book(book.model_copy(update={"card_notes": [*book.card_notes, note]}))
 
-    commit(store, change)
+    commit(store, change, touch=book_id, clock=clock)
     return note_id
