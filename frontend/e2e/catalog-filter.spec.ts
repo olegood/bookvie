@@ -43,7 +43,7 @@ const ACCENT_SOFT = 'rgb(227, 235, 226)'
 const ACCENT_SOFT_DARK = 'rgb(44, 58, 46)'
 
 // The only keys the app keeps in localStorage (lib/catalogSort's key and its reversal, catalogView, theme, cardNoteAddAnother,
-// cardNotesView). fixtures.ts stores cardNotesView = "list" before each test.
+// cardNotesView, and lib/recentlyViewed's key, Story 18.3). fixtures.ts stores cardNotesView = "list" before each test.
 const APP_STORAGE_KEYS = [
   'bookvie.catalogSort',
   'bookvie.catalogSortReversed',
@@ -51,6 +51,7 @@ const APP_STORAGE_KEYS = [
   'bookvie.theme',
   'bookvie.cardNoteAddAnother',
   'bookvie.cardNotesView',
+  'bookvie.recentlyViewed',
 ]
 
 /**

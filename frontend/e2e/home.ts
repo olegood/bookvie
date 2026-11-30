@@ -216,3 +216,121 @@ export function runAfter(count: number, head: string[]): string[] {
 export async function sliceTitles(page: Page): Promise<string[]> {
   return (await sliceRows(page)).flat()
 }
+
+// Flow 17, shared by Stories 18.1 and 18.3 (moved from home-recency.spec.ts).
+
+/**
+ * Flow 17 (EXPERIENCE.md → Key Flows), seeded without Monday's view of
+ * Refactoring (that's Story 18.3), on 28 October 2026: Atomic Habits is Main,
+ * DDIA Up next; an agent's Card note on Thinking in Systems (finished in
+ * September) on the 27th at 21:00, then A Philosophy of Software Design added
+ * at 21:30; Refactoring paused on 15 September; three more Books touched in
+ * between, so Refactoring isn't on the run's edge.
+ */
+export const FLOW_17 = {
+  mainBookId: bookId(1),
+  upNextBookId: bookId(2),
+  books: [
+    {
+      id: bookId(1),
+      title: 'Atomic Habits',
+      authors: ['James Clear'],
+      createdAt: '2026-01-02T10:00:00+01:00',
+      readings: [{ startDate: '2026-10-01', currentPage: 120, lastProgressUpdate: '2026-10-27T08:00:00+01:00' }],
+    },
+    {
+      id: bookId(2),
+      title: 'Designing Data-Intensive Applications',
+      authors: ['Martin Kleppmann'],
+      createdAt: '2026-01-03T10:00:00+01:00',
+    },
+    {
+      id: bookId(3),
+      title: 'Refactoring',
+      authors: ['Martin Fowler'],
+      createdAt: '2026-01-04T10:00:00+01:00',
+      readings: [
+        {
+          startDate: '2026-08-01',
+          currentPage: 140,
+          pausedAt: '2026-09-15',
+          lastProgressUpdate: '2026-09-14T21:00:00+02:00',
+        },
+      ],
+    },
+    {
+      id: bookId(4),
+      title: 'Thinking in Systems',
+      authors: ['Donella H. Meadows'],
+      createdAt: '2026-01-05T10:00:00+01:00',
+      readings: [
+        {
+          startDate: '2026-08-20',
+          finishDate: '2026-09-20',
+          finishedPages: 240,
+          currentPage: 240,
+          lastProgressUpdate: '2026-09-20T20:00:00+02:00',
+        },
+      ],
+      cardNotes: [{ text: 'Stocks and flows', pageStart: 17, createdAt: '2026-10-27T21:00:00+01:00' }],
+    },
+    {
+      id: bookId(5),
+      title: 'A Philosophy of Software Design',
+      authors: ['John Ousterhout'],
+      createdAt: '2026-10-27T21:30:00+01:00',
+    },
+    {
+      id: bookId(6),
+      title: 'The Pragmatic Programmer',
+      authors: ['Andrew Hunt', 'David Thomas'],
+      createdAt: '2026-01-06T10:00:00+01:00',
+      readings: [
+        {
+          startDate: '2026-09-01',
+          finishDate: '2026-10-10',
+          finishedPages: 352,
+          currentPage: 352,
+          lastProgressUpdate: '2026-10-10T19:00:00+02:00',
+        },
+      ],
+    },
+    {
+      id: bookId(7),
+      title: 'Clean Code',
+      authors: ['Robert C. Martin'],
+      createdAt: '2026-01-07T10:00:00+01:00',
+      cardNotes: [{ text: 'Names', pageStart: 17, createdAt: '2026-10-05T19:00:00+02:00' }],
+    },
+    {
+      id: bookId(8),
+      title: 'Sapiens',
+      authors: ['Yuval Noah Harari'],
+      createdAt: '2026-06-01T10:00:00+02:00',
+    },
+  ],
+}
+
+/** Flow 17's run: the head, then newest touch first. */
+export const FLOW_17_RUN = [
+  'Atomic Habits',
+  'Designing Data-Intensive Applications',
+  'A Philosophy of Software Design', // added 27 Oct, 21:30
+  'Thinking in Systems', // Card note 27 Oct, 21:00
+  'The Pragmatic Programmer', // last page logged 10 Oct, 19:00
+  'Clean Code', // Card note 5 Oct
+  'Refactoring', // paused 15 Sep
+  'Sapiens', // added 1 Jun
+]
+
+/** Flow 17's Catalog titles, by first author A–Z. */
+export const FLOW_17_BY_AUTHOR = [
+  'The Pragmatic Programmer', // Andrew Hunt
+  'Thinking in Systems', // Donella H. Meadows
+  'Atomic Habits', // James Clear
+  'A Philosophy of Software Design', // John Ousterhout
+  'Refactoring', // Martin Fowler
+  'Designing Data-Intensive Applications', // Martin Kleppmann
+  'Clean Code', // Robert C. Martin
+  'Sapiens', // Yuval Noah Harari
+]
