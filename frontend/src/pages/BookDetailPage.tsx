@@ -463,7 +463,8 @@ export default function BookDetailPage() {
   // its refetch may still turn it `missing`. A navigation, Back, Forward, a
   // first load and a reload each bring a page key; a refetch on the same key
   // (window focus, after an edit, Try again after a failed load) doesn't
-  // record, and `missing` or `failed` never does.
+  // record, and `missing` or `failed` never does. Nor does a cached copy whose
+  // refetch failed: the Book couldn't load (AD-7, AD-15).
   const { key: pageKey } = useNavigatedHere()
   const settledOn = useRef<string | null>(null)
   useEffect(() => {
@@ -471,8 +472,8 @@ export default function BookDetailPage() {
     const visit = `${pageKey}\n${bookId}`
     if (settledOn.current === visit) return
     settledOn.current = visit
-    if (view.status === 'ready') recordView(bookId)
-  }, [view.status, view.fetching, pageKey, bookId])
+    if (view.status === 'ready' && !view.fetchFailed) recordView(bookId)
+  }, [view.status, view.fetching, view.fetchFailed, pageKey, bookId])
 
   // The Book was deleted in another tab while this page showed it: focus fell
   // with the page. After a client-side navigation the `h1` has already taken it.

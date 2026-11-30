@@ -2,7 +2,7 @@
 title: 'Story 18.3: Viewing a Book counts as use, in this browser'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-review'
+status: 'done'
 baseline_revision: '885522891233655a486bf55b91d1a3cbf23290f4'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -71,6 +71,29 @@ deferred: []
 
 **Acceptance Criteria:** Story 18.3's AC-1 to AC-8 in `_bmad-output/planning-artifacts/epics.md` (numbered in the ATDD checklist), each pinned by its leaf in `home-views.spec.ts`. In addition:
 - Given the full suite, when `npm run check` runs, then it passes and no existing test has changed.
+
+### Review Findings
+
+Code review, 2026-11-30 (bmad-code-review, new session; layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check). 19 findings: 0 decision-needed, 1 patch (3 findings), 1 defer (3 findings), 13 rejected (groups: B = Blind, E = Edge, V = Verification Gap, A = Acceptance, S = Spine). No AC needs a manual run by Oleg.
+
+- [x] [Review][Patch] A cached Book whose refetch fails records a view (B1+A1+S1, medium) [frontend/src/pages/BookDetailPage.tsx:475] — `toViewState` keeps a cached copy `ready` after its refetch errors (`views.ts:66`; `retry: false`), so on Back/Forward onto a Book page whose `book` refetch fails, the effect sees `ready` and not fetching and calls `recordView`. This breaks AC-2 / AR83 ("a Book page that can't load … records nothing"), AD-15 ("nothing is recorded when the Book can't load") and AD-7 ("a later view whose one-shot read can't accept [a failed refetch's kept copy] should wait for a fetch made after it arrived instead"). The build named it only under Residual risks. Fix: `useBookView` reports whether the last fetch failed, and the effect records only when it didn't; add a leaf that routes the Book's view to 500 before Forward and expects no new entry. Fixed: `useBookView` reports `fetchFailed` (`query.status === 'error'`, `frontend/src/api/views.ts:145`) and the effect records only `ready && !fetchFailed`; new leaf `frontend/e2e/home-views.spec.ts:212` "AC-2 Forward onto a cached Book whose refetch fails records nothing" (the 500 lands, then opening Book 001 is the settle point). With the guard removed (`if (view.status === 'ready') recordView(bookId)`) it failed, and the edit was reverted by hand.
+- [x] [Review][Defer] No leaf fails Home's refetch and checks that a just-added Book's view survives (V1+B3+A4) [frontend/src/api/views.ts:98] — deferred: the `status === 'success'` clause of `useHomeViewFetchedAfterMount` is the only guard (TanStack sets `isFetchedAfterMount` on an error update too); dropping it passes the suite. Handed to `bmad-testarch-automate` (the spec's Residual risks); `deferred-work.md` entry under "code review of spec-18-3-viewing-a-book-counts-as-use-in-this-browser (2026-11-30)".
+
+Full check after the patch: 2026-11-30, `npm run check` from the repo root, exit 0 — pytest 2601 passed, unit 486 passed, e2e 1019 passed, smoke ok.
+
+Rejected:
+- B2 `low` the Auto Run Result's residual risks never reached `deferred-work.md` — this review settles both: the failed `book` refetch is the patch above, the home refetch leaf is the defer above.
+- B4 `false` the "other tab" docblock claims a mechanism that doesn't exist — the docblock says a view from another tab counts "on the next render", which holds: `HomeSlice` reads the key on every render; it claims no `storage` listener (as the build review found).
+- B5 `low` `useHomeViewFetchedAfterMount` repeats the `home` query's key and function in a second observer — both observers share `viewKey('home')` and `fetchView('home')` today; drift needs a future `useView` option; a shared options factory is more than a direct correction.
+- B6 `low` `useBookView`'s return type is an inline intersection, and `useFreshBookView`/`useOptionalBookView` lack `fetching` — `BookDetailPage` is its only consumer (V layer's search); no one-shot reader uses the other two.
+- B7 `low` the "Forward onto a Book deleted elsewhere" leaf doesn't assert the cached copy showed first — the build's mutation (gate removed) failed it; holding the route would make it stricter, more than a direct correction.
+- B8 `low` the Try-again negative read can run before the passive effect — a false pass would need the effect to lag the `h1`'s visibility plus a `localStorage` round trip; no flake seen.
+- B9 `reject` the Spec Change Log is empty though the build went beyond the plan — the fix edits the spec under review; the build logged its red-leaf corrections in the Auto Run Result.
+- B10 `false` the storage key is spelled in three places — the tests pin the literal key on purpose (AR83 names it); importing it would let a rename pass unseen.
+- B11 `low` no unit cases pin a non-ISO `Date.parse` string or a future time — AR83's rule is "a finite time"; both were accepted by the build review.
+- A2+E2 `low` leaving a cached Book before its refetch settles records nothing — the AD-7 gate's trade-off; the local server answers in milliseconds; recording on unmount or a timeout adds branches.
+- A3 `false` the red leaves changed beyond removing the skips — logged as red-leaf corrections in the Auto Run Result; no pre-ATDD test changed, and the AC-5 leaf still fails with the freshness guard removed (build).
+- E1 `low` Back from another document restores Book detail from Chrome's bfcache without a new page key — bookvie's Book page has no link to another document that a person follows and comes Back from in everyday use; a `pageshow` listener adds a second record path.
 
 ## Spec Change Log
 

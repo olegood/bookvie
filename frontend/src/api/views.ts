@@ -137,11 +137,15 @@ export function toBookViewState(query: ViewQuery<BookDetailView | null>): BookVi
   return toViewState<BookDetailView>({ ...query, data: query.data })
 }
 
-/** The `book` view, plus `fetching` (the query's `isFetching`) so a one-shot read on arrival can wait for a settled view (AD-7). */
-export function useBookView(id: string): BookViewState & { fetching: boolean } {
+/**
+ * The `book` view, plus `fetching` (the query's `isFetching`) so a one-shot
+ * read on arrival can wait for a settled view (AD-7), and `fetchFailed`: the
+ * last fetch failed, so a `ready` view is a cached copy kept after it.
+ */
+export function useBookView(id: string): BookViewState & { fetching: boolean; fetchFailed: boolean } {
   const query = useQuery({ queryKey: bookViewKey(id), queryFn: () => fetchBookView(id) })
   // The optimistic result already reports fetching on a mount (or key change) that will refetch.
-  return { ...toBookViewState(query), fetching: query.isFetching }
+  return { ...toBookViewState(query), fetching: query.isFetching, fetchFailed: query.status === 'error' }
 }
 
 /**

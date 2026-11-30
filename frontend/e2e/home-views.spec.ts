@@ -209,6 +209,41 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     expect(await storedViews(page)).toEqual({ [bookId(2)]: viewed.toISOString() })
   })
 
+  test('[P1] AC-2 Forward onto a cached Book whose refetch fails records nothing: the cached copy shows, but the Book couldn’t load', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: recentShelf(3) })
+    const viewed = at('13:00:00')
+    await page.clock.setFixedTime(viewed)
+    await page.goto(`${server.url}/catalog`)
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 3 books')
+    await openFromCatalog(page, 'Book 002')
+    await expect.poll(() => storedViews(page)).toEqual({ [bookId(2)]: viewed.toISOString() })
+    await page.goBack()
+    await expect(bookcase(page)).toBeVisible()
+
+    // Its view now fails; Forward shows the cached copy while the refetch fails.
+    const bookTwoView = (url: URL) => url.pathname === '/api/views/book' && url.searchParams.get('id') === bookId(2)
+    await page.route(bookTwoView, (route) => route.fulfill({ status: 500, body: '' }))
+    const failed = page.waitForResponse((response) => bookTwoView(new URL(response.url())))
+    await page.clock.setFixedTime(at('13:05:00'))
+    await page.goForward()
+    await expect(bookHeading(page, 'Book 002')).toBeVisible()
+    expect((await failed).status()).toBe(500)
+
+    // Then a Book that loads: its recorded view is the settle point for Book 002's decision.
+    const later = at('13:10:00')
+    await page.clock.setFixedTime(later)
+    await page.goBack()
+    await expect(bookcase(page)).toBeVisible()
+    await openFromCatalog(page, 'Book 001')
+    await expect.poll(async () => (await storedViews(page))?.[bookId(1)]).toBe(later.toISOString())
+
+    // The criterion: the failed load neither added nor refreshed Book 002's view.
+    expect(await storedViews(page)).toEqual({ [bookId(2)]: viewed.toISOString(), [bookId(1)]: later.toISOString() })
+  })
+
   test('[P1] AC-3 a 10:00 view stands behind another Book’s noon edit and a 13:00 view ahead of it: the merge compares instants', async ({
     page,
   }) => {
