@@ -223,6 +223,12 @@ export async function sliceTitles(page: Page): Promise<string[]> {
 /** lib/recentlyViewed's localStorage key (AR83). */
 export const VIEWED_KEY = 'bookvie.recentlyViewed'
 
+/** What `bookvie.recentlyViewed` holds, parsed; `null` when the key is absent. */
+export async function storedViews(page: Page): Promise<Record<string, string> | null> {
+  const raw = await stored(page, VIEWED_KEY)
+  return raw === null ? null : (JSON.parse(raw) as Record<string, string>)
+}
+
 /**
  * Waits until Book detail has recorded its view, then removes every stored
  * view, so Home places the Book by its server touch alone (Epic 18 retro item 119).

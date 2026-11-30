@@ -31,6 +31,7 @@ import {
   sliceSpine,
   sliceTitles,
   stopAndRemove,
+  storedViews,
 } from './home.ts'
 import { bookId, openEdit } from './library.ts'
 
@@ -232,5 +233,42 @@ test.describe('Story 18.2 Edits count as use (automate)', () => {
     await expect(star).toHaveAttribute('aria-pressed', 'true')
     // The popover stays open (its move with the spine is AC-12's leaf above: row 2 to row 1).
     await expect(dialog).toBeVisible()
+  })
+
+  // The premise of the two gate leaves above that call forgetViews (Epic 18 retro item 119): Book detail records
+  // its view once per page key, so the refetch after an edit on that page records no second view, which could
+  // land after forgetViews and move the Book without the stamp.
+  test('[P2] gate: a details edit saved and a Card note deleted on Book detail record no second view: the visit’s view keeps its time', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: GATE_SHELF })
+    const visited = new Date(`${FAKE_TODAY}T13:00:00+01:00`)
+    await page.clock.setFixedTime(visited)
+    await page.goto(`${server.url}/book/${bookId(1)}`)
+    await expect.poll(() => storedViews(page)).toEqual({ [bookId(1)]: visited.toISOString() })
+
+    // Later, on the same page: a recorded view would now carry 13:05.
+    await page.clock.setFixedTime(new Date(`${FAKE_TODAY}T13:05:00+01:00`))
+    const panel = await openEdit(page)
+    await panel.getByLabel('Subtitle', { exact: true }).fill('Revised')
+    await panel.getByRole('button', { name: 'Save changes', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Saved Book 001.')
+    // The subtitle renders from the refetch: the intent only invalidates the views.
+    await expect(page.getByRole('main').getByText('Revised', { exact: true })).toBeVisible()
+    expect(await storedViews(page)).toEqual({ [bookId(1)]: visited.toISOString() })
+
+    await editOf(noteItem(cardNotesBlock(page, 1), NOTE_TEXT)).click()
+    const notePanel = cardNoteEditPanel(page)
+    await notePanel.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page
+      .getByRole('alertdialog', { name: 'Delete this card note?', exact: true })
+      .getByRole('button', { name: 'Delete card note', exact: true })
+      .click()
+    await expect(notePanel).toBeHidden()
+    await expect(page.getByRole('main').getByText(NOTE_TEXT, { exact: true })).toHaveCount(0)
+
+    // The criterion: both refetches have rendered, and the stored view still carries the visit's 13:00.
+    expect(await storedViews(page)).toEqual({ [bookId(1)]: visited.toISOString() })
   })
 })

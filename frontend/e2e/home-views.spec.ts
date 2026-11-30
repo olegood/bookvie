@@ -38,6 +38,7 @@ import {
   sliceSpines,
   sliceTitles,
   stopAndRemove,
+  storedViews,
   VIEWED_KEY,
 } from './home.ts'
 import { DELETE_BOOK, editBook } from './intents.ts'
@@ -53,12 +54,6 @@ function at(time: string): Date {
 
 /** `recentShelf(4)` with no head: the server's run, newest add first. */
 const SERVER_RUN_4 = ['Book 004', 'Book 003', 'Book 002', 'Book 001']
-
-/** What `bookvie.recentlyViewed` holds, parsed; `null` when the key is absent. */
-async function storedViews(page: Page): Promise<Record<string, string> | null> {
-  const raw = await stored(page, VIEWED_KEY)
-  return raw === null ? null : (JSON.parse(raw) as Record<string, string>)
-}
 
 /** The Book page's `h1`, its title. */
 function bookHeading(page: Page, title: string) {
