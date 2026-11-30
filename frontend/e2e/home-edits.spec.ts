@@ -1,8 +1,9 @@
 // Story 18.2 Edits count as use (ATDD). The server stamps the Book every
 // successful intent acts on, so a star, an edit or a finish from Book detail
 // moves that Book forward on Home's slice. This spec reads what the browser
-// shows: a star pressed in a Spine popover on Home (AC-12) and a Main book
-// finished from Book detail (AC-13). The stamps themselves, their writer and
+// shows: a star pressed in a Spine popover on Home (AC-12), a Main book
+// finished from Book detail (AC-13), and the Epic 18 gate's other UI edits (a
+// details edit, a Spine color change, a Card-note delete; code review). The stamps themselves, their writer and
 // their reader (AC-1 to AC-11, AC-14) are proven at API level in
 // backend/tests/test_recent_edits.py.
 //
@@ -12,6 +13,7 @@
 // on 28 October 2026.
 
 import { popover } from './bookcase.ts'
+import { cardNotesBlock, editOf, editPanel as cardNoteEditPanel, noteItem } from './card-note-keys.ts'
 import { favouriteStar } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import {
@@ -28,7 +30,20 @@ import {
   sliceTitles,
   stopAndRemove,
 } from './home.ts'
-import { bookId } from './library.ts'
+import { bookId, openEdit } from './library.ts'
+
+// The Epic 18 gate's UI edits: five Books, no head, Book 005 … Book 001 by when each
+// was added; Book 001, the oldest, carries one Card note from a few seconds after it.
+const NOTE_TEXT = 'An early note'
+const GATE_SHELF = recentShelf(5).map((book, index) =>
+  index === 0 ? { ...book, cardNotes: [{ text: NOTE_TEXT, pageStart: 12, createdAt: '2026-01-02T09:01:30Z' }] } : book,
+)
+const GATE_RUN = ['Book 005', 'Book 004', 'Book 003', 'Book 002', 'Book 001']
+
+/** GATE_RUN with `title` moved to the front. */
+function toFront(title: string): string[] {
+  return [title, ...GATE_RUN.filter((other) => other !== title)]
+}
 
 test.describe('Story 18.2 Edits count as use (ATDD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -120,5 +135,63 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
     } finally {
       await stopAndRemove(server)
     }
+  })
+  test('[P0] gate: a details edit saved in the Edit book panel moves the Book to the front of Home', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: GATE_SHELF })
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(GATE_RUN)
+
+    await page.goto(`${server.url}/book/${bookId(1)}`)
+    const panel = await openEdit(page)
+    await panel.getByLabel('Subtitle', { exact: true }).fill('Revised')
+    await panel.getByRole('button', { name: 'Save changes', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Saved Book 001.')
+
+    // The criterion: the edited Book stands first on Home.
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(toFront('Book 001'))
+  })
+
+  test('[P0] gate: a Spine color picked in the Spine popover on Home moves the Book to the front once the refetch renders', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: GATE_SHELF })
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(GATE_RUN)
+
+    await sliceSpine(page, 'Book 002').click()
+    await popover(page, 'Book 002').getByRole('button', { name: 'Teal', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Color set to Teal.')
+
+    // The criterion: the recolored Book stands first.
+    await expect.poll(() => sliceTitles(page)).toEqual(toFront('Book 002'))
+  })
+
+  test('[P0] gate: a Card note deleted from Book detail moves its Book to the front of Home', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: GATE_SHELF })
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(GATE_RUN)
+
+    await page.goto(`${server.url}/book/${bookId(1)}`)
+    await editOf(noteItem(cardNotesBlock(page, 1), NOTE_TEXT)).click()
+    const panel = cardNoteEditPanel(page)
+    await panel.getByRole('button', { name: 'Delete', exact: true }).click()
+    await page
+      .getByRole('alertdialog', { name: 'Delete this card note?', exact: true })
+      .getByRole('button', { name: 'Delete card note', exact: true })
+      .click()
+    await expect(panel).toBeHidden()
+    await expect(page.getByRole('main').getByText(NOTE_TEXT, { exact: true })).toHaveCount(0)
+
+    // The criterion: the Book whose note was deleted stands first on Home.
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(toFront('Book 001'))
   })
 })

@@ -1985,3 +1985,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md`
   summary: Spine drift (AD-15, Edit stamps), reconciled before the next epic. The spine says `Store.apply` reports whether it committed and `views/shelf` reads the group with `read_group`; the code keeps `apply`'s return type and adds `Store.apply_reporting` (`Applied`), and the view reads through `local_state.read_recent_edits`, built on `read_group`.
   evidence: Blind Hunter and Intent Alignment, bmad-build-auto review of Story 18.2; `backend/bookvie/store/store.py` `apply_reporting`, `backend/bookvie/store/local_state.py` `read_recent_edits`, `backend/bookvie/views/shelf.py` `home_for`. The gate allowed keeping `apply`'s return type.
+
+## Deferred from: code review of spec-18-2-edits-count-as-use (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md`
+  summary: Spine drift (Structural Seed, AD-15), reconciled before the next epic. The seed's `store/` line lists `local_state.py` as `LocalStateWriter`, `read_last_export` and `read_group` only, and `store.py` without `Applied` or `apply_reporting`; Story 18.2 added `RECENT_EDITS_KEY`, `LocalStateWriter.stamp`, `read_recent_edits`, `Applied` and `Store.apply_reporting` (exported from `store/__init__.py`). The build-auto review's AD-15 entry above names these symbols but cites only AD-15, so the reconciliation pass should edit the Structural Seed too.
+  evidence: Spine Check, bmad-code-review of Story 18.2; `backend/bookvie/store/local_state.py`, `backend/bookvie/store/store.py`, `backend/bookvie/store/__init__.py`; ARCHITECTURE-SPINE.md Structural Seed (`store/` line). The code follows AD-15; stories don't edit the spine.

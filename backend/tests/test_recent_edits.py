@@ -757,6 +757,25 @@ def test_ac6_a_stored_stamp_without_an_offset_loses_to_the_clocks_now(
     assert _stamps(folder) == {TARGET: NOON}
 
 
+def test_ac6_a_stored_stamp_earlier_than_the_clocks_now_is_replaced_by_it(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-1, AC-6 (code review). Dune was stamped on 15 Oct, Sapiens on 20 Oct: a
+    # repeat edit of Dune takes the Clock's now, so Dune passes Sapiens again.
+    folder = tmp_path / "library"
+    _seed(folder)
+    earlier, sapiens = "2026-10-15T08:00:00+02:00", "2026-10-20T08:00:00+02:00"
+    _write_state(folder, {"recentEdits": {TARGET: earlier, SIDE: sapiens}})
+    client = connect_mcp(data_dir=folder)
+    assert _home(client)["slicePriority"][2:5] == [RECENT, SIDE, TARGET]
+    _ok(post_set_favourite(client.http, TARGET, True))
+
+    # The criterion: Dune's earlier stamp is replaced by the Clock's now; Sapiens keeps its own.
+    assert _stamps(folder) == {TARGET: NOON, SIDE: datetime.fromisoformat(sapiens)}
+
+    assert _home(client)["slicePriority"][:3] == [MAIN, UPNEXT, TARGET]
+
+
 # --- AC-11: intents that took no Clock stamp with --fake-today's noon ---------
 
 FAKE_TODAY = "2026-11-03"

@@ -2,10 +2,10 @@
 title: 'Story 18.2: Edits count as use'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-review'
+status: 'done'
 baseline_revision: '1e42c967181728653a27536481f57f865b3a0e93'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-18-context.md'
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-18-2-edits-count-as-use.md'
@@ -88,6 +88,40 @@ deferred:
 
 **Acceptance Criteria:** Story 18.2's AC-1 to AC-14 in `_bmad-output/planning-artifacts/epics.md` (numbered in the ATDD checklist), each pinned by its leaf. In addition:
 - Given the full suite, when `npm run check` runs, then it passes and no test outside the gate's list has changed.
+
+### Review Findings
+
+Code review, 2026-11-30 (bmad-code-review, new session; layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check). 22 findings: 1 decision-needed, 1 patch, 3 defer (2 already recorded by the build), 13 rejected (groups: B = Blind, E = Edge, V = Verification Gap, A = Acceptance, S = Spine).
+
+- [x] [Review][Patch] The gate's P0 "through the UI" stamps are browser-tested only for the star (B1+A1, medium; decision 2026-11-30: Oleg chose to add browser leaves for a details edit, a Spine color change and a Card-note delete in `frontend/e2e/home-edits.spec.ts`) [frontend/e2e/home-edits.spec.ts] — epics.md Epic 18 Gate: "an edit, a star, a Spine color change and a Card note delete each move the Book to the front, through the UI and, where a tool exists, the agent". Only the star (`favourite-star.spec.ts` AC-14, `home-edits.spec.ts` AC-12) and the Book-detail finish (AC-13) have browser leaves; a details edit, a Spine color change and a Card-note delete are pinned at the route (`test_recent_edits.py` AC-1). ARCHITECTURE-SPINE.md AD-21 reads it as "their stamps are tested through the UI routes". The build review rejected it and handed it to automate. Fixed: three browser leaves in `frontend/e2e/home-edits.spec.ts:139` (details edit in the Edit book panel), `:158` (a swatch in the Spine popover on Home) and `:174` (a Card-note delete from Book detail); with the stamp disabled in `intents/commit.py` (`if False:`) all three failed, and the edit was reverted by hand.
+- [x] [Review][Patch] No leaf re-stamps a Book whose stored stamp is earlier than the Clock's now (V1, medium) [backend/bookvie/store/local_state.py:109] — mutating `if stored is None or stored < when:` to `if stored is None:` passed the whole backend suite (2589), so a repeat edit could keep the old stamp unnoticed. Fixed: `backend/tests/test_recent_edits.py:760` `test_ac6_a_stored_stamp_earlier_than_the_clocks_now_is_replaced_by_it` (Dune's 15 Oct stamp becomes the Clock's now and Dune passes Sapiens' 20 Oct stamp); with line 109 mutated to `if stored is None:` it failed, and the edit was reverted by hand.
+- [x] [Review][Defer] Spine drift (AD-2, AD-3, AD-9): equal-result no-op (S1+S2+S3) [backend/bookvie/store/store.py] — deferred: already recorded by the build-auto review in `deferred-work.md` (spine drift, reconciled before the next epic).
+- [x] [Review][Defer] Spine drift (AD-15 Edit stamps): `apply_reporting` and `read_recent_edits` (S4+A3) [backend/bookvie/store/store.py, backend/bookvie/store/local_state.py] — deferred: already recorded by the build-auto review in `deferred-work.md`.
+- [x] [Review][Defer] Spine drift (Structural Seed, AD-15): the seed's `store/` line lacks the new symbols (S5) [backend/bookvie/store/__init__.py] — deferred: new `deferred-work.md` entry under "code review of spec-18-2-edits-count-as-use (2026-11-30)".
+
+Follow-up risk: the view's merge (`shelf._touch`) and the writer's time parsing (`local_state._instant`); covered by existing leaves, each run in this session with its guard removed and the edit reverted by hand:
+- `_touch` made stamp-always-wins (`return derived if stamp is None else stamp`) → `backend/tests/test_recent_edits.py:723` `test_ac10_a_stamp_older_than_the_derived_touch_loses_to_it` failed.
+- `_touch` made stamp-ignored (`return derived`) → 19 leaves in `test_recent_edits.py` failed (AC-1 and others).
+- `_instant`'s offset check removed (`if False:`) → `test_recent_edits.py:683` (AC-10 damaged inputs) and `:745` `test_ac6_a_stored_stamp_without_an_offset_loses_to_the_clocks_now` failed.
+
+Rejected:
+- B2 `low` `commit`'s `clock: Clock | None` lets `touch` with no Clock type-check — the spec has `delete_book` pass `clock=None`; a missing Clock with a `touch` is logged as one `bookvie:` line; an overload adds surface for a case no caller has.
+- B3 `false` `stamp` doesn't check that `when` is aware — the `Clock` protocol returns an aware time (`domain/clock.py`: `SystemClock.now()` and `FakeClock.now()` both `.astimezone()`), and `commit` is the only caller.
+- B4 `low` `keep` read outside the writer lock; an add committing between could have its stamp pruned — needs two intents racing within microseconds; the proposed `applied.library` snapshot has the same window; the real fix adds a callable parameter.
+- B5 `low` `stamp` rewrites the file when nothing changes — one small atomic write per commit; no user-visible gain (as the build review found).
+- B6 `low` `Store.apply` has no production caller — the spec's Always list keeps `apply` returning the `Library`; tests use it; folding it in is the spine reconciliation's call (AD-15 drift entry).
+- B7 `false` no store-level test of the equal-result no-op — the Verification Gap layer ran the matching mutation and a leaf failed (AC-3 through `commit`: no write, no stamp).
+- B8 `low` under `--fake-today` every stamp is the same noon, so two edited Books tie — AC-11 requires the fake noon; ties fall to the title key deterministically, so nothing flakes.
+- B9 `false` favourite-star AC-14 trims the expected names to the actual length — the `sliceRows` equality just above pins every row's size, so the trim only drops the name pushed out of row 3; JS evaluates `slice(taken, (taken += n))` left to right by spec.
+- B10 `reject` stale verification evidence and `review_loop_iteration: 0` — the fix edits the spec under review; this review re-runs its own evidence.
+- B11 `low` docstring gaps (`home_for`'s two-line summary, `commit` not naming the missing-Clock log, two log lines for a malformed file) — cosmetic.
+- E1 `false` a restore keeps stamps for edits it undid — AD-15 Edit stamps accepts it ("keeps stamps for edits the restore undid, which can leave those Books further forward (accepted)"), and AC-9 requires the group byte-identical after a restore.
+- A2 `low` favourite-star AC-14's title changed beyond the gate's lines — the old title ("leaves Home's slice rows … as they were") is false once the gate re-expects `rowsBefore`; renaming is part of that re-expectation.
+- A4 `low` `home_for` opens `local-state.json` twice per view — `recentEdits` is read once, as AR82 says; the two groups are independent, and the double log needs a hand-damaged file.
+
+Full check after the patches, 2026-11-30: `npm run check` exit 0 — pytest 2590 passed, unit 474 passed, e2e 1007 passed, smoke ok.
+
+Follow-up risk: the view's merge (`shelf._touch`) and the writer's time parsing (`local_state._instant`); covered by `backend/tests/test_recent_edits.py:723` and `:683`/`:745`; existing, failed with `_touch`'s `stamp <= derived` guard removed and with `_instant`'s offset check removed.
 
 ## Spec Change Log
 
