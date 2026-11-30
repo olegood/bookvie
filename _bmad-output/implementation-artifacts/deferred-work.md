@@ -1966,6 +1966,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-1-home-puts-the-recently-used-books-first.md`
   summary: Spine drift (Consistency Conventions "Title ordering (server)"; AD-6 Home slice order), reconciled before the next epic. The row says server title orderings tie by Book id and names only `find_book` as an exception, while AD-6 and the code tie Home's slice by the Books' stored order.
   evidence: Spine Check, bmad-build-auto review of Story 18.1; `backend/bookvie/views/shelf.py` `_slice_priority` (stable sort by `title_key`, then by instant), `backend/tests/test_home_slice.py` (stored-order tie, `["book-b", "book-a"]`). The code follows AD-6; stories don't edit the spine.
+  resolved: 2026-11-30, spine reconciliation before Epic 19 (Epic 18 retro item 121, `_bmad-output/implementation-artifacts/spec-epic-18-retro-item-121-reconcile-the-spine-with-epic-18.md`). The Consistency Conventions row now says Home's slice orders by last touch and, within a touch, ties by the title key, then the Books' stored order in `books`, not Book id (AD-6).
 
 ## Deferred from: code review of spec-18-1-home-puts-the-recently-used-books-first (2026-11-29)
 
@@ -1982,15 +1983,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md`
   summary: Spine drift (AD-2, AD-3, AD-9), reconciled before the next epic. The spine still says only a change returning `store.UNCHANGED` is a no-op, and that `edit-book` and `edit-card-note` commit an unchanged edit; the code now treats a result equal to the current library as the same no-op, as AD-15's "Only a real change" says.
   evidence: Spine Check, bmad-build-auto review of Story 18.2; `backend/bookvie/store/store.py` `_apply_locked` (`new == self._library` returns `Applied(..., committed=False)`), `backend/tests/test_agent_book_write.py` (`unchanged-writes-nothing`), `backend/tests/test_edit_card_note.py:293`. The code follows AD-15; stories don't edit the spine.
+  resolved: 2026-11-30, spine reconciliation before Epic 19 (Epic 18 retro item 121, `_bmad-output/implementation-artifacts/spec-epic-18-retro-item-121-reconcile-the-spine-with-epic-18.md`). AD-2 says a change returning a library equal to the current one writes nothing, like `UNCHANGED`; AD-3 and AD-9 say `edit-book` and `edit-card-note` with nothing changed are 200 no-ops that commit nothing and run no `check_invariants()`, replacing story 5.2's commit.
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md`
   summary: Spine drift (AD-15, Edit stamps), reconciled before the next epic. The spine says `Store.apply` reports whether it committed and `views/shelf` reads the group with `read_group`; the code keeps `apply`'s return type and adds `Store.apply_reporting` (`Applied`), and the view reads through `local_state.read_recent_edits`, built on `read_group`.
   evidence: Blind Hunter and Intent Alignment, bmad-build-auto review of Story 18.2; `backend/bookvie/store/store.py` `apply_reporting`, `backend/bookvie/store/local_state.py` `read_recent_edits`, `backend/bookvie/views/shelf.py` `home_for`. The gate allowed keeping `apply`'s return type.
+  resolved: 2026-11-30, spine reconciliation before Epic 19 (Epic 18 retro item 121, `_bmad-output/implementation-artifacts/spec-epic-18-retro-item-121-reconcile-the-spine-with-epic-18.md`). AD-15's Edit stamps now say `Store.apply_reporting` returns `Applied(library, committed)`, `commit` stamps only when `committed` is true, and `Store.apply` keeps its return type; `views/shelf` `home_for` reads the group through `local_state.read_recent_edits`, built on `read_group`.
 
 ## Deferred from: code review of spec-18-2-edits-count-as-use (2026-11-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md`
   summary: Spine drift (Structural Seed, AD-15), reconciled before the next epic. The seed's `store/` line lists `local_state.py` as `LocalStateWriter`, `read_last_export` and `read_group` only, and `store.py` without `Applied` or `apply_reporting`; Story 18.2 added `RECENT_EDITS_KEY`, `LocalStateWriter.stamp`, `read_recent_edits`, `Applied` and `Store.apply_reporting` (exported from `store/__init__.py`). The build-auto review's AD-15 entry above names these symbols but cites only AD-15, so the reconciliation pass should edit the Structural Seed too.
   evidence: Spine Check, bmad-code-review of Story 18.2; `backend/bookvie/store/local_state.py`, `backend/bookvie/store/store.py`, `backend/bookvie/store/__init__.py`; ARCHITECTURE-SPINE.md Structural Seed (`store/` line). The code follows AD-15; stories don't edit the spine.
+  resolved: 2026-11-30, spine reconciliation before Epic 19 (Epic 18 retro item 121, `_bmad-output/implementation-artifacts/spec-epic-18-retro-item-121-reconcile-the-spine-with-epic-18.md`). The Seed's `store/` line names `apply` and `apply_reporting` with `Applied` in `store.py`, and `LocalStateWriter.stamp` for `RECENT_EDITS_KEY` and `read_recent_edits` in `local_state.py`.
 
 ## Deferred from: code review of spec-18-3-viewing-a-book-counts-as-use-in-this-browser (2026-11-30)
 
