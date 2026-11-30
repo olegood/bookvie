@@ -2,65 +2,86 @@
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-11-30'
-storyId: '18.1'
-storyKey: '18-1-home-puts-the-recently-used-books-first'
+storyId: '18.2'
+storyKey: '18-2-edits-count-as-use'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-18-1-home-puts-the-recently-used-books-first.md (Intent, Always/Never, I/O matrix, Review Triage Log, Review Findings)
-  - _bmad-output/implementation-artifacts/epic-18-context.md
-  - _bmad-output/test-artifacts/atdd-checklist-18-1-home-puts-the-recently-used-books-first.md (green-phase follow-ups)
+  - _bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md (Intent, Always/Never, I/O matrix, Review Findings, Review Triage Log)
+  - _bmad-output/test-artifacts/atdd-checklist-18-2-edits-count-as-use.md (green-phase follow-ups, implementation checklist)
   - _bmad/tea/config.yaml
-  - frontend/playwright.config.ts
-  - frontend/src/pages/Bookcase.tsx, frontend/src/lib/useSpinePopover.ts, frontend/src/lib/slice.ts, frontend/src/components/Button.module.css
-  - frontend/e2e/home-recency.spec.ts, home.ts, home-slice.spec.ts, finish-moment.spec.ts, book-states.spec.ts; backend/tests/test_home_recency.py, test_home_slice.py
+  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
+  - backend/bookvie/intents/commit.py, store/local_state.py, store/store.py (apply_reporting, lock), intents/restore.py
+  - backend/tests/test_recent_edits.py, helpers.py, restore_scene.py, agent_client.py, conftest.py, test_cover_fetch.py, test_agent_backup_upload.py
+  - frontend/e2e/home-edits.spec.ts, finish-moment.spec.ts, home.ts, bookcase.ts, favourite.ts, library.ts
   - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md, fixture-architecture.md, network-first.md, playwright-cli.md (core and Traditional Patterns; no Playwright Utils, no Pact)
 ---
 
-# Automation Summary: Story 18.1, Home puts the recently used Books first
+# Automation Summary: Story 18.2, Edits count as use
 
 ## Preflight
 
-- **Done at HEAD:** `sprint-status.yaml` at HEAD (`dd5e50f`, the code review's commit) reads `18-1-home-puts-the-recently-used-books-first: done`; the tree was clean.
-- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`). The story touches both.
-- **Framework:** Playwright, Chromium only (`testDir: 'e2e'`); pytest (`tests/conftest.py`, `TZ=Europe/Madrid`); `node --test` for `frontend/src/**/*.test.ts`.
+- **Done at HEAD:** `sprint-status.yaml` at HEAD (`5da7f3c`, the code review's commit) reads `18-2-edits-count-as-use: done`; the tree was clean.
+- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`).
+- **Framework:** Playwright, Chromium only; pytest (`tests/conftest.py`, `TZ=Europe/Madrid`).
 - **Mode:** BMad-Integrated, from the spec and the ATDD checklist.
 - **Config:** `tea_use_playwright_utils: false`, `tea_use_pactjs_utils: false`, `tea_browser_automation: auto`, `test_stack_type: auto`.
 
 ## Coverage plan
 
-**Already covered** (re-read this run): AC-1 to AC-6 at API level (`test_home_recency.py`), AC-7 to AC-16 in `home-recency.spec.ts`, the merge in `slice.test.ts`, and the review's two leaves: AC-10's held refetch (`home-recency.spec.ts:272`) and AC-12's "else the slice's last spine" (`:449`).
+**Already covered** (re-read this run): AC-1 to AC-11 and AC-14 in `backend/tests/test_recent_edits.py`, with the review's leaves (an earlier stored stamp, an offset-less one, a stamp older than the derived touch); AC-12, AC-13 and the gate's three UI edits in `frontend/e2e/home-edits.spec.ts`; favourite-star AC-14.
 
-**Targets** (the ATDD checklist's open green-phase follow-ups):
+**Targets:** the ATDD checklist's nine open green-phase follow-ups.
 
-| # | Target | Level | Priority | Why | Leaf |
-|---|---|---|---|---|---|
-| 1 | The roving Tab stop follows its Book when a refetch reorders the slice | E2E | P1 | UX-DR118's keyboard half; only focus was pinned across a reorder | `home-recency.spec.ts:729` |
-| 2 | Home's Bookcase has no axe violation under forced colors, light and dark | E2E | P2 | AC-16's forced-colors follow-up | `home-recency.spec.ts:758` |
-| 3 | A role naming a missing Book is skipped and kept out of `lastTouched` | API (view) | P2 | `test_home_slice.py:146` pins the head only | `test_home_recency.py:435` |
+| # | Target | Level | Priority | Leaf |
+|---|---|---|---|---|
+| 1 | A cover fetched from `coverUrl` (`add_book`, `edit_book`) stamps the Book | API (MCP) | P2 | `backend/tests/test_recent_edits_follow_ups.py:63` |
+| 2 | A conflict and a `couldnt_save` through a tool stamp nothing | API (MCP) | P2 | `:84` |
+| 3 | The stamp is written after the AD-4 lock is released (AR82) | API | P1 | `:104` |
+| 4 | A fault creating `local-state.json`'s temp file is logged once; the star commits | API | P2 | `:129` |
+| 5 | An upload report still replaces a malformed file after a skipped stamp | API (MCP) | P2 | `:153` |
+| 6 | `restore_backup` leaves `recentEdits` byte-identical; the view ignores a stamp for a Book the backup lacks | API (MCP) | P2 | `:177` |
+| 7 | The writer's rules: the later time, unknown ids dropped, other groups kept, missing file created | Unit | P2 | `:203` |
+| 8 | The writer refuses a malformed, non-object or unreadable file and leaves it as it is | Unit | P2 | `:223` |
+| 9 | The star pressed with Space keeps focus while the refetch moves the Book to the front | E2E | P2 | `frontend/e2e/home-edits.spec.ts:204` |
+| 10 | A finish from Book detail plays the fill and ring at the finished spine's new place, after Up next | E2E | P2 | `frontend/e2e/finish-moment.spec.ts:623` |
 
-**Scope:** selective: the follow-ups no leaf reached. Safari and Firefox are out of scope (AGENTS.md "Supported browser").
+**Scope:** selective: only the follow-ups no leaf reached. Safari and Firefox are out of scope (AGENTS.md "Supported browser").
 
-- **Execution mode:** sequential in this session, as in 17.1, 17.2 and item 112: three small targets.
+**Execution mode:** sequential in this session (the 17.x and 18.1 precedent; epic 16 retro item 112): ten small targets, every helper already read.
 
 ## Results
 
-- **Tests added:** 2 e2e leaves in a new `(automate)` describe at the end of `frontend/e2e/home-recency.spec.ts`, and 1 pytest leaf in `backend/tests/test_home_recency.py`.
-- **Runs this session:**
-  - `test_home_recency.py`: 9 passed.
-  - `home-recency.spec.ts`: 13 passed.
-  - Burn-in of the new and the review-added leaves (`--repeat-each=5 --retries=0`): 20 passed.
-  - `npm run check` exit 0: unit 474 passed, pytest 2547 passed (2546 before), e2e 1002 passed (1000 before), smoke passed.
-- **Findings while writing:**
-  - The missing-role leaf first went through `/api/views/home`, and the store refused the library on load (`InvariantViolation: mainBookId points at gone`). A role naming a missing Book is reachable only through the view function, so the leaf calls `home()` directly, as `test_home_slice.py` does.
-  - The forced-colors axe leaf over the whole page failed in dark with `color-contrast` on the shared primary `Button`. A probe (`axe-forced.probe.spec.ts`, removed with `rm`) found the same on `/catalog`, and nothing in light. It predates 18.1 and lies outside the slice, so the leaf scopes axe to Home's Bookcase (and pins that the scope matches one section), and the finding is in `deferred-work.md` (low; possibly axe misreading forced colors).
-- **Files changed:** `frontend/e2e/home-recency.spec.ts`, `backend/tests/test_home_recency.py`, the ATDD checklist, `deferred-work.md`, and this summary.
-- **Production code:** none touched.
-- **ATDD checklist:** every line resolved; `grep -cF '[ ]'` is 0. AC-7's marker line is retired (unchanged specs cover it); the rest are ticked with their leaves.
+- **Tests added:** 8 pytest leaves (11 cases) in a new module `backend/tests/test_recent_edits_follow_ups.py`; 1 e2e leaf in a new `(automate)` describe at the end of `frontend/e2e/home-edits.spec.ts`; 1 e2e leaf in `frontend/e2e/finish-moment.spec.ts`'s `(automate)` describe, where the motion recorder lives.
+- **Why a new module:** the leaves first went at the end of `test_recent_edits.py`, which took it to 1056 lines, and the TEA hook refused it (H5, limit 1000). They moved unchanged into the follow-ups module (the `test_agent_restore_follow_ups.py` pattern); `test_recent_edits.py` is byte-identical with HEAD.
+- **Mutations, each reverted by hand** (a temporary edit of production code restored from its saved text; `git status` then showed only test files):
+  - stamp run under `store.lock` in `commit` → `:104` failed;
+  - no stamp when `new_files` is set → both `:63` cases failed;
+  - `keep` filter removed in `LocalStateWriter.stamp` → `:203` failed;
+  - a non-object file read as `{}` → `:223` failed;
+  - a stamp before re-raising `CouldntSave`, and before re-raising `IntentError` → `:84` failed;
+  - `restore`'s `apply_staged` writing `recentEdits` → `:177` failed;
+  - the stamp disabled in `commit` (`if False:`) → both e2e leaves failed.
+- **Findings while writing (no production defect):**
+  - `:84` first used `FaultyFs("replace")`, which also fails the stamp's own write, so a stamp after a `couldnt_save` went unnoticed (its mutation passed). It now fails `library.json` only (`only="library.json"`). The existing route-half leaf `test_recent_edits.py` AC-3 has the same weakness; it isn't changed here, since the route and tool share `commit` and `:84` now pins that path.
+  - The keyboard leaf first also asserted that the popover moved more than 20px. On the five-Book shelf it moved 0px: Book 003 and the front slot are both near the left edge, where the popover is clamped. The move belongs to the existing AC-12 leaf (row 2 to row 1); the bound was dropped here.
+- **Burn-in:** the two e2e leaves `--repeat-each=5 --retries=0`: 10 passed.
+- **Runs this session:** `test_recent_edits.py` and `test_recent_edits_follow_ups.py`: 54 passed. `npm run check`: exit 0, see Full check below.
+- **Production code:** none changed.
+- **ATDD checklist:** every line resolved; `grep -cF '[ ]'` is 0. The nine follow-ups are ticked with their leaves; the seven implementation lines with the leaves this run ran green.
 
 ## Helpers
 
-None added. The leaves reuse, from the spec: `recentShelf`, `runAfter`, `sliceTitles`, `homeBookcase`, `FLOW_17`, `FLOW_17_RUN`; from home.ts: `slice`, `sliceSpine`; from library.ts: `bookId`, `callTool`; `focusWindow` (update-notice.ts), `AXE_TAGS` (stats.ts). Pytest: `LibraryBuilder`, `home`, `OLD`.
+- **Helpers reused:** `RecordingLock`, `RecordingFs`, `FaultyFs` (its `only`), `seeded_store`, `library_bytes`, `stored_book`, `stored_books`, `post_set_favourite`, `VALID`, `DUNE_FORM` (helpers.py); `Scene`, `confirm`, `DAILY`, `PIRANESI_ID`, `ADDED_IDS` (restore_scene.py); `RecordingFetcher` (test_cover_fetch.py); `_connect`, `_uploaded`, `_state`, `STEP`, `TODAY_BACKUP` (test_agent_backup_upload.py); `UPDATE` (test_agent_write.py); `LOCAL_STATE` (test_agent_backup.py); `_instants` (test_home_recency.py); `_seeded`, `_folder`, `_stamps`, `_home`, `_ok`, `_bookvie_lines`, `_write_state` and the seed's ids (test_recent_edits.py). e2e: `GATE_SHELF`, `GATE_RUN`, `toFront` (home-edits.spec.ts); `popover`, `favouriteStar`, `sliceSpine`, `sliceTitles` (bookcase.ts, favourite.ts, home.ts); `finishFromBookDetail`, `motions`, `isFill`, `ringed`, `finishedSpine`, `homeBookcase`, `SPINE_COLOR`, `EARLIER` (finish-moment.spec.ts); `serverAtFakeToday`, `stopAndRemove`, `sliceSpines`, `LEFT_HAND`, `DUNE` (home.ts).
+- **Helpers added:** `WRITER_NOW` (test_recent_edits_follow_ups.py), the writer leaves' fixed time; none else.
 
-## Risks and next
+## Assumptions and risks
 
-- **Deferred:** the primary `Button`'s dark forced-colors contrast (above), and `useFinishMoment`'s `scrollend` race (the code review's entry).
-- **Next:** Story 18.2's pipeline (`bmad-testarch-atdd`, then `bmad-build-auto`, `bmad-code-review` in a new session, then automate). Optionally `bmad-testarch-test-review` on `home-recency.spec.ts`.
+- `test_recent_edits.py` AC-3's route-half `couldnt_save` uses an unscoped `FaultyFs("replace")` (see Findings); a `test-review` could scope it to `library.json` as `:84` does.
+- `RecordingFetcher` is imported from another test module (`test_cover_fetch.py`), as the ATDD run imported `_post` from `test_cover.py`; if a third module needs it, it belongs in `helpers.py`.
+
+## Full check
+
+`npm run check` exit 0, run after the split into the follow-ups module: unit 474 passed, pytest 2601 passed (2590 before), e2e 1009 passed (1007 before), smoke ok. `check:api` (Prettier, oxlint, `tsc -b`) and `check:py` (ruff) clean.
+
+## Next
+
+Story 18.2 is not Epic 18's last story (18.3 is `backlog`), so next is Story 18.3's pipeline: `bmad-testarch-atdd` for 18.3. Optional: `bmad-testarch-test-review` on the follow-ups module.

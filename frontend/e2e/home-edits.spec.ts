@@ -195,3 +195,33 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
     await expect.poll(() => sliceTitles(page)).toEqual(toFront('Book 001'))
   })
 })
+
+test.describe('Story 18.2 Edits count as use (automate)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+  })
+
+  test('[P2] AC-12 the star pressed with Space in a Spine popover keeps focus on it while the refetch moves the Book to the front', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: GATE_SHELF })
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(GATE_RUN)
+
+    await sliceSpine(page, 'Book 003').click()
+    const dialog = popover(page, 'Book 003')
+    await expect(dialog.getByRole('button', { name: 'Set as Up next', exact: true })).toBeFocused()
+    const star = favouriteStar(dialog)
+    await star.focus()
+    await page.keyboard.press('Space')
+
+    // The criterion: once the refetch renders, the starred Book stands first and the star keeps focus.
+    await expect.poll(() => sliceTitles(page)).toEqual(toFront('Book 003'))
+    await expect(star).toBeFocused()
+
+    await expect(star).toHaveAttribute('aria-pressed', 'true')
+    // The popover stays open (its move with the spine is AC-12's leaf above: row 2 to row 1).
+    await expect(dialog).toBeVisible()
+  })
+})

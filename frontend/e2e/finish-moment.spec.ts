@@ -620,6 +620,47 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
     }
   })
 
+  test('[P2] Story 18.2 AC-13 a finish from Book detail plays the fill and the ring on the finished spine at its new place, right after Up next', async ({
+    page,
+  }) => {
+    const server = await serverAtFakeToday(page, 'finish-detail-new-place', {
+      mainBookId: LEFT_HAND_ID,
+      upNextBookId: DUNE.id,
+      books: [
+        {
+          ...LEFT_HAND,
+          spineColorUser: SPINE_COLOR.hex,
+          readings: [{ startDate: '2026-10-01', currentPage: 300, lastProgressUpdate: EARLIER }],
+        },
+        { ...DUNE, createdAt: '2026-01-02T10:00:00+01:00' },
+        // Touched this morning, before the server's noon stamp, after the Main book's last page.
+        {
+          title: 'Noted Today',
+          authors: ['Ann'],
+          cardNotes: [{ text: 'Morning', pageStart: 2, createdAt: '2026-10-28T09:00:00+01:00' }],
+        },
+      ],
+    })
+    try {
+      await finishFromBookDetail(page, server.url)
+      await expect(homeBookcase(page).getByText(`Finished ${TITLE}.`, { exact: true })).toBeVisible()
+
+      // The criterion: the finished spine stands right after Up next, ahead of Noted Today, and the moment plays there.
+      await expect(sliceSpines(page).nth(1)).toHaveAccessibleName(`${TITLE} by Ursula K. Le Guin, finished`)
+      await expect.poll(async () => (await motions(page)).filter(isFill).length).toBeGreaterThan(0)
+      const spine = finishedSpine(page)
+      await expect.poll(() => ringed(spine)).toBe(true)
+
+      await expect(sliceSpines(page).nth(0)).toHaveAccessibleName(/^Dune by /)
+      await expect(sliceSpines(page).nth(2)).toHaveAccessibleName(/^Noted Today by /)
+      await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect(page.getByRole('status')).toHaveText(`Finished ${TITLE}. 1 of 3 finished.`)
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
   test('[P3] AC-1 under forced colors the ring is the dashed Highlight outline for the moment, then goes, and the spine ends solid', async ({
     page,
   }) => {

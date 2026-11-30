@@ -129,15 +129,15 @@ The gate's list (Epic 18 intro), checked in this run against the shipped files. 
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-1: the agent's cover path, `edit_book` with `coverUrl` (a `cover_fetcher` through `connect_mcp`), stamps the Book.
-- [ ] AC-3: a `couldnt_save` and a conflict through an agent tool stamp nothing.
-- [ ] AC-5: the stamp is written outside the AD-4 lock and after it is released (`RecordingLock` around the store lock, `RecordingFs` for the `local-state.json` rename): AR82's "outside `commit`'s error mapping and the AD-4 lock".
-- [ ] AC-5: a fault at `local-state.json`'s `create_temp` (`FaultyFs("create_temp", only="local-state.json")`, probed) answers the same way.
-- [ ] AC-7: an upload report still replaces a malformed file after a skipped stamp (the export case is in the leaf).
-- [ ] AC-9: a restore through the agent (`restore_backup`) leaves `recentEdits` byte-identical too.
-- [ ] AC-12: the star pressed with the keyboard (Space) keeps focus on it across the reorder.
-- [ ] AC-13: the finish moment's fill and ring play at the new place (`finish-moment.spec.ts`'s recorder), as 18.1's page-field path does.
-- [ ] Unit cases of the writer in `store/local_state` (later of two times, unknown ids dropped, malformed and unreadable skipped), if the build splits it out.
+- [x] AC-1: the agent's cover path, `edit_book` with `coverUrl` (a `cover_fetcher` through `connect_mcp`), stamps the Book. (done: backend/tests/test_recent_edits_follow_ups.py:63, `add_book` and `edit_book` with `coverUrl`)
+- [x] AC-3: a `couldnt_save` and a conflict through an agent tool stamp nothing. (done: backend/tests/test_recent_edits_follow_ups.py:84)
+- [x] AC-5: the stamp is written outside the AD-4 lock and after it is released (`RecordingLock` around the store lock, `RecordingFs` for the `local-state.json` rename): AR82's "outside `commit`'s error mapping and the AD-4 lock". (done: backend/tests/test_recent_edits_follow_ups.py:104)
+- [x] AC-5: a fault at `local-state.json`'s `create_temp` (`FaultyFs("create_temp", only="local-state.json")`, probed) answers the same way. (done: backend/tests/test_recent_edits_follow_ups.py:129)
+- [x] AC-7: an upload report still replaces a malformed file after a skipped stamp (the export case is in the leaf). (done: backend/tests/test_recent_edits_follow_ups.py:153)
+- [x] AC-9: a restore through the agent (`restore_backup`) leaves `recentEdits` byte-identical too. (done: backend/tests/test_recent_edits_follow_ups.py:177)
+- [x] AC-12: the star pressed with the keyboard (Space) keeps focus on it across the reorder. (done: frontend/e2e/home-edits.spec.ts:204)
+- [x] AC-13: the finish moment's fill and ring play at the new place (`finish-moment.spec.ts`'s recorder), as 18.1's page-field path does. (done: frontend/e2e/finish-moment.spec.ts:623)
+- [x] Unit cases of the writer in `store/local_state` (later of two times, unknown ids dropped, malformed and unreadable skipped), if the build splits it out. (done: backend/tests/test_recent_edits_follow_ups.py:203 and :223, on a store's own `LocalStateWriter`)
 
 ## Helper probes
 
@@ -190,13 +190,13 @@ The gate's list (Epic 18 intro), checked in this run against the shipped files. 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `Store.apply` reports whether it committed; a change whose result equals the current library writes nothing, as `UNCHANGED` does. (AC-3)
-- [ ] `intents/commit`: `commit(store, change, new_files, *, touch, clock)`; after a real commit, stamp `touch` with `clock.now()` through the `recentEdits` writer, outside the error mapping and the AD-4 lock; log any failure as one `bookvie: …` line and answer as usual. (AC-1, AC-4, AC-5, AC-14)
-- [ ] The `recentEdits` writer in `store/local_state`: the later of the stored and new time per id; drop ids not in `store.library`; skip (log, never replace) a malformed or unreadable file. Export and restore never write it. (AC-2, AC-6, AC-7, AC-8, AC-9)
-- [ ] Every intent passes its Book: `add_book` the id it mints, `start_reading` only the started Book, `delete_book` none. The Clock-less routes and tools pass the app's Clock. (AC-1, AC-2, AC-11)
-- [ ] `views/shelf`: `read_group` once per view; each Book's touch is the later of its derived touch and its stamp, in `slicePriority` and `lastTouched`; ignore a missing or damaged group, a bad time and an unknown id. (AC-1, AC-9, AC-10, AC-12, AC-13)
-- [ ] The gate's leaves above. (AC-14)
-- [ ] Un-skip the 14 leaves and run `npm run check`.
+- [x] `Store.apply` reports whether it committed; a change whose result equals the current library writes nothing, as `UNCHANGED` does. (AC-3) (done: backend/tests/test_recent_edits.py AC-3, green in this automate run)
+- [x] `intents/commit`: `commit(store, change, new_files, *, touch, clock)`; after a real commit, stamp `touch` with `clock.now()` through the `recentEdits` writer, outside the error mapping and the AD-4 lock; log any failure as one `bookvie: …` line and answer as usual. (AC-1, AC-4, AC-5, AC-14) (done: backend/tests/test_recent_edits.py AC-1, AC-4, AC-5, AC-14 and backend/tests/test_recent_edits_follow_ups.py:104, green in this automate run)
+- [x] The `recentEdits` writer in `store/local_state`: the later of the stored and new time per id; drop ids not in `store.library`; skip (log, never replace) a malformed or unreadable file. Export and restore never write it. (AC-2, AC-6, AC-7, AC-8, AC-9) (done: backend/tests/test_recent_edits.py AC-2, AC-6 to AC-9 and backend/tests/test_recent_edits_follow_ups.py:203, :223, green in this automate run)
+- [x] Every intent passes its Book: `add_book` the id it mints, `start_reading` only the started Book, `delete_book` none. The Clock-less routes and tools pass the app's Clock. (AC-1, AC-2, AC-11) (done: backend/tests/test_recent_edits.py AC-1, AC-2, AC-11, green in this automate run)
+- [x] `views/shelf`: `read_group` once per view; each Book's touch is the later of its derived touch and its stamp, in `slicePriority` and `lastTouched`; ignore a missing or damaged group, a bad time and an unknown id. (AC-1, AC-9, AC-10, AC-12, AC-13) (done: backend/tests/test_recent_edits.py AC-1, AC-9, AC-10 and frontend/e2e/home-edits.spec.ts AC-12, AC-13, green in this automate run)
+- [x] The gate's leaves above. (AC-14) (done: the gate's leaves green in this automate run's `npm run check`)
+- [x] Un-skip the 14 leaves and run `npm run check`. (done: no skip left in either file; `npm run check` exit 0 in this automate run)
 
 ## Suite
 
