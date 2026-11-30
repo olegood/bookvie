@@ -107,12 +107,12 @@ This run touched two existing spec files, neither a leaf: `home-recency.spec.ts`
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] `lib/recentlyViewed.test.ts` unit cases: read (absent, throws, non-object, `[]`, one bad entry among good ones), record (writes `new Date().toISOString()`, keeps other entries, a write that throws is swallowed), prune (drops ids not in a set, writes only when one is dropped, never writes a missing key).
-- [ ] AC-1: a view of the Main book or of Up next moves nothing (the head keeps its places).
-- [ ] AC-2: a client-side navigation from one Book page straight to another records both; a same-page replace on Book detail (if any) records nothing.
-- [ ] AC-3: a view at exactly the server's `lastTouched` instant keeps the server's order (the stable sort).
-- [ ] AC-5: record `setItem` calls on the key while Home renders a missing key, `{}` and a key with nothing to drop, and assert none (Spec question 7).
-- [ ] AC-6: Catalog's order is unchanged by a view.
+- [x] `lib/recentlyViewed.test.ts` unit cases: read (absent, throws, non-object, `[]`, one bad entry among good ones), record (writes `new Date().toISOString()`, keeps other entries, a write that throws is swallowed), prune (drops ids not in a set, writes only when one is dropped, never writes a missing key). (done: `frontend/src/lib/recentlyViewed.test.ts`, 12 cases from `:35`, run green in the automate run)
+- [x] AC-1: a view of the Main book or of Up next moves nothing (the head keeps its places). (done: `frontend/e2e/home-views.spec.ts:560` "AC-1 a view of the Main book, then of Up next, moves nothing")
+- ~~AC-2: a client-side navigation from one Book page straight to another records both; a same-page replace on Book detail (if any) records nothing.~~ **Retired:** Book detail has no link to another Book page, so every path between two Book pages passes Catalog or Home (AC-2's navigation, Back and Forward leaves, `home-views.spec.ts:124`); its only `replace` navigation goes to `/catalog` after a delete (`frontend/src/pages/BookDetailPage.tsx:519`), not to the same page.
+- [x] AC-3: a view at exactly the server's `lastTouched` instant keeps the server's order (the stable sort). (done: `frontend/src/lib/slice.test.ts:129`, at the unit level, where `homeRun` decides it; it fails with a tie-break that favours viewed Books)
+- [x] AC-5: record `setItem` calls on the key while Home renders a missing key, `{}` and a key with nothing to drop, and assert none (Spec question 7). (done: `frontend/e2e/home-views.spec.ts:589` "AC-5 Home never writes a missing key, an empty one or one with nothing to drop")
+- [x] AC-6: Catalog's order is unchanged by a view. (done: `frontend/e2e/home-views.spec.ts:638` "AC-6 Catalog’s order is unchanged by a view recorded in this browser")
 
 ## Helper probes
 
@@ -147,11 +147,11 @@ This run touched two existing spec files, neither a leaf: `home-recency.spec.ts`
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `lib/recentlyViewed.ts`, in `lib/catalogView.ts`'s try/catch style: read the key as `{id: ISO}` ignoring a throw, a non-object value and each entry `Date.parse` can't read as a finite time; record `new Date().toISOString()` under an id; prune ids not in a given set, writing only when one is dropped. Unit cases (follow-ups above). (AC-5, AC-6)
-- [ ] `pages/BookDetailPage.tsx`: record once per page key (`useNavigatedHere`) when a loaded Book shows; never on a refetch with the same key, never for `missing` or `failed`. (AC-1, AC-2, AC-4)
-- [ ] `pages/HomePage.tsx` `HomeSlice`: pass the read map to `homeRun` instead of `NOT_VIEWED`, read again on each mount and render; prune only from a view fetched since mount (`isFetchedAfterMount`). (AC-1, AC-3, AC-5, AC-7, AC-8)
-- [ ] No server call, export or agent change. (AC-4, AC-6)
-- [ ] Un-skip the 8 leaves and run `npm run check`. (AC-8)
+- [x] `lib/recentlyViewed.ts`, in `lib/catalogView.ts`'s try/catch style: read the key as `{id: ISO}` ignoring a throw, a non-object value and each entry `Date.parse` can't read as a finite time; record `new Date().toISOString()` under an id; prune ids not in a given set, writing only when one is dropped. Unit cases (follow-ups above). (AC-5, AC-6) (done: `frontend/src/lib/recentlyViewed.test.ts` and AC-5 `home-views.spec.ts:296`, green in the automate run)
+- [x] `pages/BookDetailPage.tsx`: record once per page key (`useNavigatedHere`) when a loaded Book shows; never on a refetch with the same key, never for `missing` or `failed`. (AC-1, AC-2, AC-4) (done: AC-2 `home-views.spec.ts:124`, `:185` and `:212`, green in the automate run)
+- [x] `pages/HomePage.tsx` `HomeSlice`: pass the read map to `homeRun` instead of `NOT_VIEWED`, read again on each mount and render; prune only from a view fetched since mount (`isFetchedAfterMount`). (AC-1, AC-3, AC-5, AC-7, AC-8) (done: AC-1 `:91`, AC-5 `:296` and `:519`, AC-8 `:489`, green in the automate run)
+- [x] No server call, export or agent change. (AC-4, AC-6) (done: AC-4 `home-views.spec.ts:278`, AC-6 `:406`)
+- [x] Un-skip the 8 leaves and run `npm run check`. (AC-8) (done: no `test.skip` left in `home-views.spec.ts`; `npm run check` exit 0 in the automate run)
 
 ## Suite
 

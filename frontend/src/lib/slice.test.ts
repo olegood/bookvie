@@ -126,6 +126,12 @@ describe('homeRun', () => {
     )
   })
 
+  it('keeps the server’s order for a view at exactly its Book’s touch, written in another offset (Story 18.3 AC-3)', () => {
+    const touched = { b: '2026-10-28T12:00:00+01:00', a: '2026-10-28T12:00:00+01:00' }
+    // The browser writes `Z`: the same instant as the server's noon, so `a` doesn't pass `b`.
+    assert.deepEqual(homeRun(['main', 'b', 'a'], touched, { a: '2026-10-28T11:00:00.000Z' }, all), ['main', 'b', 'a'])
+  })
+
   it('answers an empty run for an empty priority', () => {
     assert.deepEqual(homeRun([], { a: '2026-10-20T10:00:00+02:00' }, {}, all), [])
   })

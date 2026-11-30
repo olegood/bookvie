@@ -511,6 +511,147 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
   })
 })
 
+test.describe('Story 18.3 Viewing a Book counts as use, in this browser (automate)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+  })
+
+  test('[P1] AC-5 a failed home refetch prunes nothing: a Book added and viewed a moment ago keeps its view while Home shows the cached view without it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: recentShelf(4) })
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(SERVER_RUN_4)
+    const added = await callTool(page.request, server, 'add_book', {
+      title: 'Freshly Added',
+      pages: '200',
+      authors: 'New Author',
+      language: 'English',
+      publisher: 'Harper',
+      type: 'paperback',
+    })
+    expect(added.isError ?? false).toBe(false)
+
+    // From here the home view fails (Book detail reads it too), so Home keeps the copy from before the add.
+    await page.route('**/api/views/home', (route) => route.fulfill({ status: 503, body: '' }))
+    await navLink(page, 'Catalog').click()
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 5 books')
+    await openFromCatalog(page, 'Freshly Added')
+    const freshId = new URL(page.url()).pathname.split('/').at(-1)!
+    await expect.poll(async () => Object.keys((await storedViews(page)) ?? {})).toEqual([freshId])
+    await page.goBack()
+    await expect(bookcase(page)).toBeVisible()
+    const homeFailed = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/views/home')
+    await page.goBack()
+    expect((await homeFailed).status()).toBe(503)
+    await expect(sliceSpines(page)).toHaveCount(4) // the cached view, without the new Book
+
+    // Then a refetch that succeeds: a prune on the failed one would have dropped the id already.
+    await page.unroute('**/api/views/home')
+    await focusWindow(page)
+    await expect(sliceSpines(page)).toHaveCount(5)
+    await expect.poll(() => sliceTitles(page)).toEqual(['Freshly Added', ...SERVER_RUN_4])
+
+    // The criterion: the new Book's view survived the failed refetch.
+    expect(Object.keys((await storedViews(page)) ?? {})).toEqual([freshId])
+  })
+
+  test('[P2] AC-1 a view of the Main book, then of Up next, moves nothing: the head keeps its places, though both views are stored', async ({
+    page,
+    seededServer,
+  }) => {
+    const books = recentShelf(5)
+    Object.assign(books[0], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
+    const server = await seededServer({ mainBookId: bookId(1), upNextBookId: bookId(2), books })
+    const run = runAfter(5, ['Book 001', 'Book 002'])
+    await page.goto(server.url)
+    await expect.poll(() => sliceTitles(page)).toEqual(run)
+
+    // Main viewed first, Up next later: a merge that reached the head would put Up next first.
+    await page.clock.setFixedTime(at('13:00:00'))
+    await navLink(page, 'Catalog').click()
+    await openFromCatalog(page, 'Book 001')
+    await page.goBack()
+    await expect(bookcase(page)).toBeVisible()
+    await page.clock.setFixedTime(at('13:05:00'))
+    await openFromCatalog(page, 'Book 002')
+    await expect
+      .poll(() => storedViews(page))
+      .toEqual({ [bookId(1)]: at('13:00:00').toISOString(), [bookId(2)]: at('13:05:00').toISOString() })
+    await navLink(page, 'Home').click()
+    await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+
+    // The criterion: the run is the server's, the head in its places.
+    await expect.poll(() => sliceTitles(page)).toEqual(run)
+  })
+
+  test('[P2] AC-5 Home never writes a missing key, an empty one or one with nothing to drop: no setItem on the key at all', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: recentShelf(4) })
+    await page.addInitScript((key) => {
+      const writes: string[] = []
+      ;(window as unknown as { viewedWrites: string[] }).viewedWrites = writes
+      const { setItem, removeItem } = Storage.prototype
+      Storage.prototype.setItem = function (this: Storage, name: string, value: string) {
+        if (name === key) writes.push(`set ${value}`)
+        return setItem.call(this, name, value)
+      }
+      Storage.prototype.removeItem = function (this: Storage, name: string) {
+        if (name === key) writes.push('remove')
+        return removeItem.call(this, name)
+      }
+    }, VIEWED_KEY)
+    await page.goto(`${server.url}/catalog`)
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 4 books')
+
+    const cases: [string | null, string[]][] = [
+      [null, SERVER_RUN_4],
+      ['{}', SERVER_RUN_4],
+      [`{ "${bookId(3)}" : "2026-10-28T12:00:00.000Z" }`, ['Book 003', 'Book 004', 'Book 002', 'Book 001']],
+    ]
+    for (const [raw, run] of cases) {
+      await page.evaluate(
+        ([key, value]) => {
+          if (value === null) window.localStorage.removeItem(key)
+          else window.localStorage.setItem(key, value)
+        },
+        [VIEWED_KEY, raw] as const,
+      )
+      // A fresh document (its write log empty), then Home from its first fetch.
+      await page.reload()
+      await expect(bookcase(page)).toBeVisible()
+      await navLink(page, 'Home').click()
+      await expect.poll(() => sliceTitles(page), `stored ${raw}`).toEqual(run)
+      // A click flushes the render's passive effects (the prune) before React handles it.
+      await navLink(page, 'Catalog').click()
+      await expect(bookcase(page)).toBeVisible()
+
+      // The criterion: no write to the key, and its bytes as stored.
+      expect(await page.evaluate(() => (window as unknown as { viewedWrites: string[] }).viewedWrites)).toEqual([])
+      expect(await stored(page, VIEWED_KEY)).toBe(raw)
+    }
+  })
+
+  test('[P2] AC-6 Catalog’s order is unchanged by a view recorded in this browser', async ({ page, seededServer }) => {
+    const server = await seededServer({ books: recentShelf(4) })
+    await page.goto(`${server.url}/catalog`)
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 4 books')
+    const before = await spineOrder(bookcase(page))
+    const last = (before.at(-1) ?? '').split(' by ')[0]
+
+    await openFromCatalog(page, last)
+    await expect.poll(async () => Object.keys((await storedViews(page)) ?? {})).toHaveLength(1)
+    await page.goBack()
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 4 books')
+
+    // The criterion: the viewed Book stays where Catalog's sort puts it.
+    expect(await spineOrder(bookcase(page))).toEqual(before)
+  })
+})
+
 /**
  * Flow 17's slice on Tuesday with Monday evening's view of Refactoring
  * (UX-DR121): the head, Tuesday's agent touches (Philosophy added at 21:30,
