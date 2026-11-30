@@ -691,3 +691,61 @@ const FLOW_17_UP_NEXT_ELSEWHERE = [
   'Sapiens',
   'Designing Data-Intensive Applications',
 ]
+
+// Epic 18 retro item 119 (E18-V2): HomeSlice reads `bookvie.recentlyViewed` on
+// every render, so a view recorded in another tab counts on Home's next render
+// without a reload. Every other view leaf navigates in one tab, so a HomeSlice
+// that read the key once per mount would pass them all.
+test.describe('Epic 18 retro item 119 Another tab’s view counts on a mounted Home (ATDD)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+  })
+
+  // Red phase: this pins behavior Story 18.3 already ships, so it passes today.
+  // The build un-skips it after its probe shows it fails with HomeSlice reading
+  // the key once per mount (spec AC-3).
+  test.skip('[P1] AC-1 a view recorded in another tab of the same browser moves its Book right after the head on a Home that stays mounted, once that Home’s window gets focus', async ({
+    page,
+  }) => {
+    // Main: Book 001; the rest by when each was added, newest first (Book 005 … Book 002).
+    const books = recentShelf(5)
+    Object.assign(books[0], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
+    const server = await serverAtFakeToday(page, 'home-views-other-tab', { mainBookId: bookId(1), books })
+    try {
+      await page.clock.setFixedTime(at('13:00:00')) // after the server's noon (AR84)
+      await page.goto(server.url)
+      await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+      const before = runAfter(5, ['Book 001'])
+      await expect.poll(() => sliceTitles(page)).toEqual(before) // Book 002 is last
+      const homeUrl = page.url()
+      let navigations = 0
+      page.on('framenavigated', (frame) => {
+        if (frame === page.mainFrame()) navigations += 1
+      })
+
+      // Another tab of the same browser opens Book 002.
+      const other = await page.context().newPage()
+      try {
+        await other.clock.setFixedTime(at('13:05:00'))
+        await other.goto(`${server.url}/book/${bookId(2)}`)
+        await expect(bookHeading(other, 'Book 002')).toBeVisible()
+        await expect.poll(() => storedViews(other)).toEqual({ [bookId(2)]: at('13:05:00').toISOString() })
+      } finally {
+        await other.close()
+      }
+
+      // Back in the first tab, which was never reloaded: its window gets focus.
+      await focusWindow(page)
+
+      // The criterion: the Book viewed in the other tab stands right after the head.
+      await expect
+        .poll(() => sliceTitles(page))
+        .toEqual(['Book 001', 'Book 002', ...before.filter((title) => title !== 'Book 001' && title !== 'Book 002')])
+
+      expect(page.url()).toBe(homeUrl)
+      expect(navigations).toBe(0)
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+})
