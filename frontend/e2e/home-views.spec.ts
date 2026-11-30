@@ -38,15 +38,13 @@ import {
   sliceSpines,
   sliceTitles,
   stopAndRemove,
+  VIEWED_KEY,
 } from './home.ts'
 import { DELETE_BOOK, editBook } from './intents.ts'
 import { bookId, callTool } from './library.ts'
 import { exportOf } from './restore.ts'
 import { spineOrder, storeOnce, stored } from './sort-direction.ts'
 import { focusWindow } from './update-notice.ts'
-
-/** lib/recentlyViewed's localStorage key (AR83). */
-const VIEWED_KEY = 'bookvie.recentlyViewed'
 
 /** An instant on the fake day (28 October 2026, CET), at `time` local. */
 function at(time: string): Date {
@@ -701,10 +699,10 @@ test.describe('Epic 18 retro item 119 Another tab’s view counts on a mounted H
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  // Red phase: this pins behavior Story 18.3 already ships, so it passes today.
-  // The build un-skips it after its probe shows it fails with HomeSlice reading
-  // the key once per mount (spec AC-3).
-  test.skip('[P1] AC-1 a view recorded in another tab of the same browser moves its Book right after the head on a Home that stays mounted, once that Home’s window gets focus', async ({
+  // This pins behavior Story 18.3 already ships; it fails with HomeSlice reading
+  // the key once per mount (probe recorded in
+  // spec-epic-18-retro-item-119-unmask-the-book-detail-leaves-and-test-another-tabs-view.md, AC-3).
+  test('[P1] AC-1 a view recorded in another tab of the same browser moves its Book right after the head on a Home that stays mounted, once that Home’s window gets focus', async ({
     page,
   }) => {
     // Main: Book 001; the rest by when each was added, newest first (Book 005 … Book 002).

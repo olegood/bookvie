@@ -18,6 +18,8 @@ import { favouriteStar } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import {
   DUNE,
+  FAKE_TODAY,
+  forgetViews,
   LEFT_HAND,
   LEFT_HAND_ID,
   packRun,
@@ -120,6 +122,9 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
       ],
     })
     try {
+      // The visit records a view (Story 18.3) at 08:00, before Noted Today's 09:00 note, so only
+      // the finish's stamp at the server's noon can put the Main book ahead (Epic 18 retro item 119).
+      await page.clock.setFixedTime(new Date(`${FAKE_TODAY}T08:00:00+01:00`))
       await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
       await page.getByRole('main').getByRole('button', { name: 'Mark finished', exact: true }).click()
       await page
@@ -149,6 +154,8 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
     await panel.getByLabel('Subtitle', { exact: true }).fill('Revised')
     await panel.getByRole('button', { name: 'Save changes', exact: true }).click()
     await expect(page.getByRole('status')).toHaveText('Saved Book 001.')
+    // The visit recorded a view (Story 18.3); forget it, so only the edit's stamp can move the Book.
+    await forgetViews(page)
 
     // The criterion: the edited Book stands first on Home.
     await page.goto(server.url)
@@ -189,6 +196,8 @@ test.describe('Story 18.2 Edits count as use (ATDD)', () => {
       .click()
     await expect(panel).toBeHidden()
     await expect(page.getByRole('main').getByText(NOTE_TEXT, { exact: true })).toHaveCount(0)
+    // The visit recorded a view (Story 18.3); forget it, so only the delete's stamp can move the Book.
+    await forgetViews(page)
 
     // The criterion: the Book whose note was deleted stands first on Home.
     await page.goto(server.url)

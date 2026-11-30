@@ -7,6 +7,7 @@ import path from 'node:path'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, startSeededServer, test } from './fixtures.ts'
 import { bookId } from './library.ts'
+import { stored } from './sort-direction.ts'
 
 export const FAKE_TODAY = '2026-10-28' // a Wednesday
 export const FAKE_NOW = new Date('2026-10-28T10:00:00+01:00') // CET: DST ended on 25 October
@@ -215,6 +216,20 @@ export function runAfter(count: number, head: string[]): string[] {
 /** The slice's spine titles in display order. */
 export async function sliceTitles(page: Page): Promise<string[]> {
   return (await sliceRows(page)).flat()
+}
+
+// Story 18.3's stored views, shared with Story 18.2's Book-detail leaves (moved from home-views.spec.ts).
+
+/** lib/recentlyViewed's localStorage key (AR83). */
+export const VIEWED_KEY = 'bookvie.recentlyViewed'
+
+/**
+ * Waits until Book detail has recorded its view, then removes every stored
+ * view, so Home places the Book by its server touch alone (Epic 18 retro item 119).
+ */
+export async function forgetViews(page: Page): Promise<void> {
+  await expect.poll(() => stored(page, VIEWED_KEY), 'a recorded view').not.toBeNull()
+  await page.evaluate((key) => window.localStorage.removeItem(key), VIEWED_KEY)
 }
 
 // Flow 17, shared by Stories 18.1 and 18.3 (moved from home-recency.spec.ts).

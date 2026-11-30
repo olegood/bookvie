@@ -2,9 +2,18 @@
 title: "Unmask Story 18.2's Book-detail leaves and test another tab's view"
 type: 'chore'
 created: '2026-11-30'
-status: 'ready-for-dev'
-baseline_commit: 'a36c01e'
+status: 'in-review'
+baseline_commit: '1a96d5e79f2adad6ba701ce7496dd162eb61397e'
 review_loop_iteration: 0
+followup_review_recommended: false
+deferred:
+  - summary: >-
+      Spine drift (AD-6, AD-15), reconciled before the next epic: the spine doesn't say that Home reads `bookvie.recentlyViewed` on every render, so a view recorded in another tab counts on a mounted Home's next render.
+    evidence: |-
+      Spine Check, bmad-build-auto review of epic 18 retro item 119. `frontend/src/pages/HomePage.tsx:81` (`HomeSlice` reads the key each render) is pinned by `frontend/e2e/home-views.spec.ts:704`; AD-6 names only "the later of its lastTouched and its recently viewed time", and AD-15 only who writes and prunes the key. The code behaved this way before this change; specs don't edit the spine.
+    location: >-
+      ARCHITECTURE-SPINE.md AD-6 (the slice's run) and AD-15 (Recently viewed)
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-18-2-edits-count-as-use.md'
@@ -85,12 +94,31 @@ Also, no test records a view in another tab while Home stays mounted (E18-V2). `
 - **Pipeline:** ATDD → `bmad-build-auto` → `bmad-code-review` → `bmad-testarch-automate` (AGENTS.md "Story pipeline").
 - **The work splits like this.** The new leaf pins behavior that already ships, so it won't be red: the ATDD writes it and records that it passes today, as item 112's midnight and nav-link leaves did. The ATDD's "Earlier leaves" fact (Epic 18 retro item 120) applies here directly: its `## Earlier leaves` section names the three confounded leaves and how each is neutralized. The build makes those edits, unless the ATDD already made them, and runs both mutation probes.
 
+## Implementation Notes
+
+Build, 2026-11-30 (`bmad-build-auto`, from `1a96d5e`).
+
+**Edits (tests only):**
+- `frontend/e2e/home.ts`: `VIEWED_KEY` moved here from `home-views.spec.ts` (both specs need it; Epic 11 retro item 78), and a new `forgetViews(page)`: it polls until `bookvie.recentlyViewed` holds a recorded view, then removes the key. No existing helper removes a storage key on its own (`home-views.spec.ts`'s `reloadWith` is a local closure that also reloads; `sort-direction.ts` has `stored` and `storeOnce` only).
+- `frontend/e2e/home-views.spec.ts`: imports `VIEWED_KEY` from `home.ts`; the item-119 leaf is un-skipped (now `:704`), its red-phase comment replaced.
+- `frontend/e2e/home-edits.spec.ts`: setup only, no title, assertion or expected order changed.
+  - AC-13 (now `:97`): `page.clock.setFixedTime(2026-10-28T08:00:00+01:00)` before `page.goto(.../book/<Left Hand>)`, so the view loses to Noted Today's 09:00 note.
+  - Gate details edit (now `:143`) and Card-note delete (now `:180`): `await forgetViews(page)` after the edit on Book detail and before `page.goto(server.url)`. One way for both.
+
+**Known good:** SPA rebuilt (`npm run build`), `TZ=Europe/Madrid npx playwright test e2e/home-edits.spec.ts e2e/home-views.spec.ts`: 21 passed.
+
+**Probe 1 (AC-2), stamp disabled:** `backend/bookvie/intents/commit.py` saved to the scratchpad, line 71 changed to `if False and applied.committed and touch is not None:`. `TZ=Europe/Madrid npx playwright test e2e/home-edits.spec.ts`: 6 failed, 0 passed, each at its criterion poll: AC-12 `:54`, AC-13 `:97` (Dune, Noted Today, The Left Hand of Darkness, Noted Monday: Left Hand behind Noted Today), details edit `:143` (the server's `GATE_RUN`, Book 001 last), Spine color `:164`, Card-note delete `:180` (`GATE_RUN`), automate star `:212`. Restored with `cp` from the saved copy; `git status --short` then listed only the spec and the three e2e files.
+
+**Probe 2 (AC-3), views read once per mount:** `frontend/src/pages/HomePage.tsx` saved to the scratchpad, line 81 changed to `const [viewedJson] = useState(() => JSON.stringify(readRecentlyViewed()))`; SPA rebuilt. `TZ=Europe/Madrid npx playwright test e2e/home-views.spec.ts -g "retro item 119"`: 1 failed at its criterion (Book 001, Book 005, Book 004, Book 003, Book 002: Book 002 still last). Restored with `cp`, SPA rebuilt; `git status --short` no longer listed it. Both specs re-run after the revert: 21 passed.
+
+**Full check (AC-4):** `npm run check` from the repo root after both reverts, run alone (no other Playwright process): exit 0. check:api, check:py (pytest 2601 passed), check:e2e (1024 passed, none skipped), check:smoke ok. Formatting: `npx prettier --write` on the three e2e files left them unchanged.
+
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/e2e/home-views.spec.ts` -- add the another-tab leaf -- E18-V2.
-- [ ] `frontend/e2e/home-edits.spec.ts` -- neutralize the Book-detail view in `:96`, `:139` and `:174`, setup only -- E18-V1.
-- [ ] Run both mutation probes and record them in this spec.
+- [x] `frontend/e2e/home-views.spec.ts` -- add the another-tab leaf -- E18-V2.
+- [x] `frontend/e2e/home-edits.spec.ts` -- neutralize the Book-detail view in `:96`, `:139` and `:174`, setup only -- E18-V1.
+- [x] Run both mutation probes and record them in this spec.
 
 **Acceptance Criteria:**
 - **AC-1:** Given each matrix row with the stamp on, when its leaf runs in Chromium, then the stated order holds.
@@ -101,3 +129,48 @@ Also, no test records a view in another tab while Home stays mounted (E18-V2). `
 ## Spec Change Log
 
 ## Review Triage Log
+
+### 2026-11-30 — Review pass
+- verdicts: 15 findings — high 0, medium 0, low 8, false 7, maybe-false 0
+- findings:
+  - `[low]` `[defer]` Spine 1: the spine (AD-6, AD-15) doesn't say Home reads `bookvie.recentlyViewed` on every render, which the new leaf pins — spine drift; the code already behaved so and specs don't edit the spine. Appended to `deferred-work.md`.
+  - `[low]` `[patch]` Blind 1: `forgetViews` read the key with its own `page.evaluate(... getItem ...)`, a copy of `stored` in `sort-direction.ts` (Epic 11 retro item 78) — now polls `stored(page, VIEWED_KEY)`.
+  - `[false]` `[reject]` Blind 2: `forgetViews`' non-null poll could pass on a leftover key — no path writes the key before Book detail does: the fixture seeds only `cardNotesView`, and Home never writes a missing key (`pruneRecentlyViewed` returns early on null).
+  - `[low]` `[reject]` Blind 3: the gate leaves don't assert on Home that the view is still gone — today Book detail records once per page key (`BookDetailPage.tsx:470-476`) and the stamp-disabled probe proves the leaves depend on the stamp; a guard against a hypothetical future re-record adds an assertion the spec keeps out ("setup only").
+  - `[low]` `[patch]` Blind 4: AC-13 hard-coded `2026-10-28` — now built from `FAKE_TODAY` (`home.ts`).
+  - `[low]` `[reject]` Blind 5: AC-13 doesn't assert the stored view's time — the stamp-disabled probe shows the 08:00 view loses (the leaf fails with Left Hand behind Noted Today); an extra assertion goes beyond setup-only.
+  - `[low]` `[reject]` Blind 6: the Code Map's line numbers and `VIEWED_KEY :49` are stale — the fix is a spec edit, rejected by rule; Implementation Notes give the current lines.
+  - `[low]` `[patch]` Blind 7: the new leaf's comment said "probed by the build" — now names this spec's AC-3 as where the probe is recorded.
+  - `[low]` `[reject]` Blind 8: the Implementation Notes don't say the ATDD left the setup edits to the build — a spec edit, rejected by rule; the ATDD checklist's Earlier leaves section records it.
+  - `[false]` `[reject]` Blind 9: the `baseline_commit` change is unexplained — step-03 sets it to HEAD at the build's start by rule; the ATDD's commit `1a96d5e` precedes it and is the red phase, outside the build's diff by design.
+  - `[false]` `[reject]` Intent 1: the gate leaves isolate the cause by deleting a localStorage key, not through the UI — the intent names exactly this ("remove `bookvie.recentlyViewed` … after the edit"); the edit itself still goes through the UI.
+  - `[false]` `[reject]` Intent 2: AC-13's 08:00 clock holds for the rest of the leaf — no outcome depends on it: the stamp and the derived touches use the server's clock, and the leaf passes with its assertions unchanged (re-run by the orchestrator: 21 passed).
+  - `[false]` `[reject]` Intent 3: the probes live in prose, not in committed tests — the intent asks for exactly that ("record each probe … in the spec"); the orchestrator re-ran probe 1 (6 of 6 failed).
+  - `[false]` `[reject]` Intent 4: the leaf is un-skipped here, not added — it was added by this spec's ATDD (`1a96d5e`), as the Design Notes plan.
+  - `[low]` `[reject]` Edge 1: a re-render of the mounted Home before `focusWindow` would move the Book without focus — the leaf's point is that the read happens on a later render, not once per mount, which probe 2 proves; asserting nothing moves before focus pins behavior no one promised and could flake on a visibility re-render.
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary.** Tests only. Story 18.2's three Book-detail leaves no longer pass on the Book-detail view alone: AC-13 pins the browser at 08:00 on the fake day before the visit, and the two gate leaves call `forgetViews` after the edit. The ATDD's another-tab leaf is un-skipped. With the stamp disabled every leaf in `home-edits.spec.ts` fails; with `HomeSlice` reading views once per mount the new leaf fails.
+
+**Files changed.**
+- `frontend/e2e/home.ts` — `VIEWED_KEY` moved here from `home-views.spec.ts`; new `forgetViews(page)`: polls `stored(page, VIEWED_KEY)` until Book detail's view is recorded, then removes the key. No existing helper only removes a storage key (`reloadWith` is local and reloads; `sort-direction.ts` has `stored` and `storeOnce`).
+- `frontend/e2e/home-edits.spec.ts` — setup only: AC-13's `page.clock.setFixedTime` at `${FAKE_TODAY}T08:00:00+01:00`; `forgetViews` in the details-edit and Card-note-delete gate leaves.
+- `frontend/e2e/home-views.spec.ts` — imports `VIEWED_KEY`; the item-119 leaf un-skipped, its comment naming this spec's AC-3.
+- This spec — Implementation Notes, ticked tasks, triage log, this result.
+
+**Review findings.** 15 (low 8, false 7). Patched 3 (all low): `stored` reused in `forgetViews`, `FAKE_TODAY` in AC-13, the leaf's comment. Deferred 1: spine drift (AD-6, AD-15), appended to `deferred-work.md`. Rejected 11, each with its reason in the Review Triage Log: 7 false, and 4 low (three spec edits rejected by rule, two extra assertions beyond setup-only, one focus-only guard).
+
+**Follow-up review recommended: false.** Only low entries were patched (low 3).
+
+**Verification.**
+- Orchestrator, after the build: SPA rebuilt, `TZ=Europe/Madrid npx playwright test e2e/home-edits.spec.ts e2e/home-views.spec.ts` — 21 passed.
+- Orchestrator, probe 1 re-run: `commit.py:71` saved, changed to `if False and …`, `npx playwright test e2e/home-edits.spec.ts` — 6 failed (`:54`, `:97`, `:143`, `:164`, `:180`, `:212`); restored with `cp`, `git status` showed only this run's files.
+- Build subagent: probe 2 (once-per-mount `HomeSlice`) failed the new leaf; reverted with `cp`, SPA rebuilt. The ATDD's own probe 2 run gave the same.
+- After the patches, `npm run check` run alone (no other Playwright process): exit 0 — check:api passed, check:py 2601 passed, check:e2e 1024 passed, check:smoke ok.
+
+**Residual risks.** None named. The leaves' independence from the view rests on Book detail recording once per page key (`BookDetailPage.tsx:470-476`); a change there would show in probe 1, not in these leaves.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
