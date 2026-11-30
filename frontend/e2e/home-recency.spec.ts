@@ -31,12 +31,15 @@ import {
   LEFT_HAND,
   LEFT_HAND_ID,
   packRun,
+  recentShelf,
   rowCapacity,
+  runAfter,
   serverAtFakeToday,
   slice,
   sliceRows,
   sliceSpine,
   sliceSpines,
+  sliceTitles,
   stopAndRemove,
 } from './home.ts'
 import { DELETE_BOOK } from './intents.ts'
@@ -62,35 +65,6 @@ import { focusWindow } from './update-notice.ts'
 
 /** SORT_SHELF by last touch: Beloved (added 15 Apr), Dune id 4 (finished 20 Mar), Emma (1 Mar), Dune id 3 (1 Feb), Kindred (10 Jan). */
 const SORT_SHELF_BY_TOUCH = [BELOVED, DUNE_FINISHED, EMMA, DUNE_UNREAD, KINDRED]
-
-/**
- * `count` Books, "Book 001" … by one author, each added a minute after the
- * one before (from 2 January 2026, 09:01 UTC) and touched in no other way, so
- * with no head the run is Book `count` down to Book 001: the reverse of
- * Catalog's order.
- */
-function recentShelf(count: number) {
-  return Array.from({ length: count }, (_, n) => ({
-    id: bookId(n + 1),
-    title: `Book ${String(n + 1).padStart(3, '0')}`,
-    authors: ['Author'],
-    pages: 300,
-    createdAt: new Date(Date.UTC(2026, 0, 2, 9, n + 1)).toISOString(),
-  }))
-}
-
-/** recentShelf's titles in run order after `head`. */
-function runAfter(count: number, head: string[]): string[] {
-  const titles = recentShelf(count)
-    .map((book) => book.title)
-    .reverse()
-  return [...head, ...titles.filter((title) => !head.includes(title))]
-}
-
-/** The slice's spine titles in display order. */
-async function sliceTitles(page: Page): Promise<string[]> {
-  return (await sliceRows(page)).flat()
-}
 
 /** The slice spine that has focus, by its title ('' when focus is elsewhere). */
 function focusedSliceTitle(page: Page): Promise<string> {

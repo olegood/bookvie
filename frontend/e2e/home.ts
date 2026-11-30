@@ -6,6 +6,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, startSeededServer, test } from './fixtures.ts'
+import { bookId } from './library.ts'
 
 export const FAKE_TODAY = '2026-10-28' // a Wednesday
 export const FAKE_NOW = new Date('2026-10-28T10:00:00+01:00') // CET: DST ended on 25 October
@@ -183,4 +184,35 @@ export function packRun(run: string[], k: number): string[][] {
   const rows: string[][] = []
   for (let start = 0; start < run.length && rows.length < 3; start += k) rows.push(run.slice(start, start + k))
   return rows
+}
+
+// Story 18.1's recency seed and reading, shared with Story 18.2 (moved from home-recency.spec.ts).
+
+/**
+ * `count` Books, "Book 001" … by one author, each added a minute after the
+ * one before (from 2 January 2026, 09:01 UTC) and touched in no other way, so
+ * with no head the run is Book `count` down to Book 001: the reverse of
+ * Catalog's order.
+ */
+export function recentShelf(count: number) {
+  return Array.from({ length: count }, (_, n) => ({
+    id: bookId(n + 1),
+    title: `Book ${String(n + 1).padStart(3, '0')}`,
+    authors: ['Author'],
+    pages: 300,
+    createdAt: new Date(Date.UTC(2026, 0, 2, 9, n + 1)).toISOString(),
+  }))
+}
+
+/** recentShelf's titles in run order after `head`. */
+export function runAfter(count: number, head: string[]): string[] {
+  const titles = recentShelf(count)
+    .map((book) => book.title)
+    .reverse()
+  return [...head, ...titles.filter((title) => !head.includes(title))]
+}
+
+/** The slice's spine titles in display order. */
+export async function sliceTitles(page: Page): Promise<string[]> {
+  return (await sliceRows(page)).flat()
 }

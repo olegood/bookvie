@@ -170,21 +170,29 @@ RED_ORANGE = (200, 60, 40)
 
 
 class FaultyFs(OsFileSystem):
-    """Fails at one step of a commit; ``write`` fails after writing half."""
+    """Fails at one step of a commit; ``write`` fails after writing half.
 
-    def __init__(self, fail_at: str) -> None:
+    With ``only`` (a file name such as ``local-state.json``), only that file's
+    ``create_temp`` or ``replace`` fails, and every other step and file goes
+    through (Story 18.2).
+    """
+
+    def __init__(self, fail_at: str, only: str | None = None) -> None:
         self.fail_at = fail_at
+        self.only = only
 
-    def _maybe_fail(self, step: str) -> None:
-        if step == self.fail_at:
+    def _maybe_fail(self, step: str, path: Path | None = None) -> None:
+        if step != self.fail_at:
+            return
+        if self.only is None or (path is not None and path.name.startswith(self.only)):
             raise OSError(5, f"injected {step} fault")
 
     def create_temp(self, directory: Path, prefix: str) -> tuple[int, Path]:
-        self._maybe_fail("create_temp")
+        self._maybe_fail("create_temp", directory / prefix)
         return super().create_temp(directory, prefix)
 
     def write(self, fd: int, data: bytes) -> None:
-        if self.fail_at == "write":
+        if self.fail_at == "write" and self.only is None:
             super().write(fd, data[: len(data) // 2])
         self._maybe_fail("write")
         super().write(fd, data)
@@ -198,7 +206,7 @@ class FaultyFs(OsFileSystem):
         self._maybe_fail("close")
 
     def replace(self, src: Path, dst: Path) -> None:
-        self._maybe_fail("replace")
+        self._maybe_fail("replace", dst)
         super().replace(src, dst)
 
     def fsync_dir(self, directory: Path) -> None:
