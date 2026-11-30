@@ -720,3 +720,59 @@ const FLOW_17_BY_AUTHOR = [
   'Clean Code', // Robert C. Martin
   'Sapiens', // Yuval Noah Harari
 ]
+
+test.describe('Story 18.1 Home puts the recently used Books first (automate)', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' })
+  })
+
+  test('[P1] AC-13 the roving Tab stop follows its Book when a refetch reorders the slice', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: recentShelf(5) })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(server.url)
+    await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+    await expect.poll(() => sliceTitles(page)).toEqual(runAfter(5, []))
+    const seeAll = homeBookcase(page).getByRole('link', { name: 'See all in Catalog', exact: true })
+
+    // Book 002 (fourth) takes the Tab stop, then focus leaves the slice.
+    await sliceSpine(page, 'Book 002').focus()
+    await seeAll.focus()
+    await expect(sliceSpine(page, 'Book 002')).toHaveAttribute('tabindex', '0')
+
+    // An agent's Card note moves Book 002 first; Book 003 now stands where it was.
+    await callTool(page.request, server, 'add_card_note', { bookId: bookId(2), text: 'Noted by an agent', page: '4' })
+    await focusWindow(page)
+    await expect.poll(() => sliceTitles(page)).toEqual(runAfter(5, ['Book 002']))
+
+    // The criterion: the stop stayed with Book 002, so Tab into the slice lands on it.
+    await expect(sliceSpine(page, 'Book 002')).toHaveAttribute('tabindex', '0')
+    await expect(sliceSpine(page, 'Book 003')).toHaveAttribute('tabindex', '-1')
+    await seeAll.focus()
+    await page.keyboard.press('Tab')
+    await expect(sliceSpine(page, 'Book 002')).toBeFocused()
+  })
+
+  test('[P2] AC-16 the changed Home has no axe violation under forced colors', async ({ page, seededServer }) => {
+    const server = await seededServer({ ...FLOW_17 })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(server.url)
+    await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+    await expect.poll(() => sliceTitles(page)).toEqual(FLOW_17_RUN)
+
+    // axe's scope: Home's Bookcase, the one section holding the slice.
+    const scope = 'main section:has([aria-label^="Bookcase slice"])'
+    await expect(page.locator(scope)).toHaveCount(1)
+
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme, forcedColors: 'active' })
+      // The criterion: axe finds nothing in Home's Bookcase (the slice, its header
+      // and legend) under forced colors. Scoped to the Bookcase: the shared primary
+      // Button's dark forced-colors contrast is outside this story (deferred-work.md).
+      const { violations } = await new AxeBuilder({ page }).include(scope).withTags(AXE_TAGS).analyze()
+      expect(violations.map((violation) => violation.id)).toEqual([])
+    }
+  })
+})

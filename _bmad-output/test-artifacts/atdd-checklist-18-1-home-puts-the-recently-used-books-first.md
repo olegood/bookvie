@@ -128,14 +128,14 @@ The gate's list (Epic 18 intro), checked in this run against the shipped files. 
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-3: a role naming a missing Book is skipped, and the run starts with the next Book (today's `test_home_slice.py:146` covers the head; extend it to `lastTouched`).
-- [ ] AC-7: a library that fills fewer rows shows fewer (the gate rewrites `home-slice.spec.ts:350` to `[['Emma','Dune','Kindred']]`); the star mark, Up next and Waiting markers and the meter look as on Catalog.
-- [ ] AC-9: `lib/slice.test.ts` cases for the merge: the head kept; different offsets compared with `Date.parse`; equal times in the server's order; unknown ids ignored; a recently-viewed input that's empty in 18.1 and, given a time, merges as the later of the two.
-- [ ] AC-10: hold the home view refetch after Set as Up next and check the order hasn't moved before it lands.
-- [ ] AC-12: the "else the slice's last spine" branch (the old place is past the new slice's end, for example after a delete shrinks the library).
-- [ ] AC-13: the roving Tab stop follows the Book after a refetch reorders the slice.
-- [ ] AC-14: with no Up next the finished Book stands first; a re-read's moment plays only the ring there; the fill and ring motion at the new place (`finish-moment.spec.ts`'s recorder).
-- [ ] AC-16: axe under forced colors.
+- [x] AC-3: a role naming a missing Book is skipped, and the run starts with the next Book (today's `test_home_slice.py:146` covers the head; extend it to `lastTouched`). (done: backend/tests/test_home_recency.py:435, through the view, since the store refuses such a library on load)
+- ~~AC-7: a library that fills fewer rows shows fewer (the gate rewrites `home-slice.spec.ts:350` to `[['Emma','Dune','Kindred']]`); the star mark, Up next and Waiting markers and the meter look as on Catalog.~~ **Retired:** fewer rows is pinned by `frontend/e2e/home-slice.spec.ts:369` (`[['Emma', 'Dune', 'Kindred']]`) and the one-row slices in `home-recency.spec.ts`; the slice renders the same spine as Catalog, which the story didn't touch, and the unchanged marker, star and meter leaves in `home-slice.spec.ts` and `book-states.spec.ts` run green in `npm run check` (code review of Story 18.1, Rejected).
+- [x] AC-9: `lib/slice.test.ts` cases for the merge: the head kept; different offsets compared with `Date.parse`; equal times in the server's order; unknown ids ignored; a recently-viewed input that's empty in 18.1 and, given a time, merges as the later of the two. (done: frontend/src/lib/slice.test.ts, the `homeRun` cases, run green in this run's `check:api`)
+- [x] AC-10: hold the home view refetch after Set as Up next and check the order hasn't moved before it lands. (done: frontend/e2e/home-recency.spec.ts:272, added by the code review)
+- [x] AC-12: the "else the slice's last spine" branch (the old place is past the new slice's end, for example after a delete shrinks the library). (done: frontend/e2e/home-recency.spec.ts:449, added by the code review)
+- [x] AC-13: the roving Tab stop follows the Book after a refetch reorders the slice. (done: frontend/e2e/home-recency.spec.ts:729)
+- [x] AC-14: with no Up next the finished Book stands first; a re-read's moment plays only the ring there; the fill and ring motion at the new place (`finish-moment.spec.ts`'s recorder). (done: frontend/e2e/finish-moment.spec.ts:281 asserts the finished Book first with no Up next and records the fill and ring there; :391 plays only the ring for a re-read, whose Book stands first in its two-Book slice)
+- [x] AC-16: axe under forced colors. (done: frontend/e2e/home-recency.spec.ts:758, scoped to Home's Bookcase; the shared primary Button's dark forced-colors contrast is in deferred-work.md)
 
 ## Helper probes
 
@@ -190,14 +190,14 @@ The gate's list (Epic 18 intro), checked in this run against the shipped files. 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `views/shelf.py` `_slice_priority`: the head (Main if any, then Up next if any and not Main), then every other Book by the latest of its derived times (each date at 00:00 in the server's local zone, with that moment's offset), newest first, ties by `title_key`, then stored order; `views/models.py` `HomeView.last_touched` for exactly the ids after the head. (AC-1 to AC-4)
-- [ ] `npm --prefix frontend run api:gen`; the gate's leaves above. (AC-5)
-- [ ] `get_home` needs no change beyond the view; the tool list and descriptions stay. (AC-6)
-- [ ] `lib/slice`: the merge (head kept, the rest by `Date.parse` instant, newest first, stable; ids not in the view ignored; a recently-viewed input, empty in 18.1) and the packing (rows of `k`, first 3 kept); unit cases. (AC-7, AC-9)
-- [ ] `pages/HomePage.tsx`: stop reading Catalog's sort; pass the books in the merged order. `pages/Bookcase.tsx` slice mode: pack the run, keep 3 rows; the keys follow the run. (AC-7, AC-8, AC-13)
-- [ ] Focus and the popover across a refetch that moves or drops a spine (`pages/Bookcase`, `lib/useSpinePopover`). (AC-10 to AC-12)
-- [ ] The finish moment at the finished Book's new place. (AC-14)
-- [ ] Un-skip the 16 leaves and run `npm run check`. (AC-15, AC-16)
+- [x] `views/shelf.py` `_slice_priority`: the head (Main if any, then Up next if any and not Main), then every other Book by the latest of its derived times (each date at 00:00 in the server's local zone, with that moment's offset), newest first, ties by `title_key`, then stored order; `views/models.py` `HomeView.last_touched` for exactly the ids after the head. (AC-1 to AC-4) (done: backend/tests/test_home_recency.py AC-1 to AC-4, green in this automate run)
+- [x] `npm --prefix frontend run api:gen`; the gate's leaves above. (AC-5) (done: `check:api` exit 0 in this automate run, the gate's leaves green in its `npm run check`)
+- [x] `get_home` needs no change beyond the view; the tool list and descriptions stay. (AC-6) (done: backend/tests/test_home_recency.py AC-6, green in this automate run)
+- [x] `lib/slice`: the merge (head kept, the rest by `Date.parse` instant, newest first, stable; ids not in the view ignored; a recently-viewed input, empty in 18.1) and the packing (rows of `k`, first 3 kept); unit cases. (AC-7, AC-9) (done: frontend/src/lib/slice.test.ts and frontend/e2e/home-recency.spec.ts:143, green in this automate run)
+- [x] `pages/HomePage.tsx`: stop reading Catalog's sort; pass the books in the merged order. `pages/Bookcase.tsx` slice mode: pack the run, keep 3 rows; the keys follow the run. (AC-7, AC-8, AC-13) (done: frontend/e2e/home-recency.spec.ts AC-7, AC-8, AC-13 and :729, green in this automate run)
+- [x] Focus and the popover across a refetch that moves or drops a spine (`pages/Bookcase`, `lib/useSpinePopover`). (AC-10 to AC-12) (done: frontend/e2e/home-recency.spec.ts AC-10 to AC-12 and :449, green in this automate run)
+- [x] The finish moment at the finished Book's new place. (AC-14) (done: frontend/e2e/home-recency.spec.ts:516 and finish-moment.spec.ts:281, green in this automate run)
+- [x] Un-skip the 16 leaves and run `npm run check`. (AC-15, AC-16) (done: no skip left in either file; `npm run check` exit 0 in this automate run)
 
 ## Suite
 

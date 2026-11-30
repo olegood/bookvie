@@ -427,3 +427,31 @@ def test_ac6_p1_get_home_returns_the_routes_order_and_last_touched_with_tools_un
     assert [tool["name"] for tool in client.list_tools()] == AGENT_TOOL_NAMES
     for name in AGENT_TOOL_NAMES:
         assert client.tool(name)["description"] == DESCRIPTIONS[name], name
+
+
+# --- Automate (Story 18.1): roles naming a missing Book ------------------------
+
+
+def test_ac3_p2_a_role_naming_a_missing_book_is_skipped_and_kept_out_of_last_touched() -> None:
+    """[P2] AC-3 Main and Up next naming Books not in ``books``: no head, and no stray id.
+
+    The store refuses such a library on load (``InvariantViolation``), so the
+    view is called directly, as ``test_home_slice.py`` does. The run is every
+    stored Book by its touch, and ``last_touched`` holds exactly those Books.
+    """
+    b = LibraryBuilder()
+    older = b.book(title="Older", created_at="2026-09-01T10:00:00+02:00")
+    noted = b.book(title="Noted", created_at=OLD)
+    b.card_note(noted, created_at="2026-10-20T10:00:00+02:00")
+    b.main("gone").up_next("also-gone")
+
+    view = home(b.build())
+
+    # The criterion: the head is empty, and the run starts with the newest touch.
+    assert view.slice_priority == [noted, older]
+
+    assert list(view.last_touched) == [noted, older]
+    assert view.last_touched == {
+        noted: datetime.fromisoformat("2026-10-20T10:00:00+02:00"),
+        older: datetime.fromisoformat("2026-09-01T10:00:00+02:00"),
+    }

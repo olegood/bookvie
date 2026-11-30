@@ -1970,3 +1970,9 @@
 ## Deferred from: code review of spec-18-1-home-puts-the-recently-used-books-first (2026-11-29)
 
 - `useFinishMoment` can take an earlier scroll's `scrollend` for its own: pre-existing in `frontend/src/lib/useFinishMoment.ts`, which Story 18.1 kept read-only. At a 360px window it made `finish-moment.spec.ts`'s scroll-order leaf flaky, so the leaves use 480px (`BELOW_THE_FOLD`). Settle it by having the moment ignore a `scrollend` that started before its own `scrollIntoView`, then retry the leaf at 360px.
+
+## Deferred from: automate of spec-18-1-home-puts-the-recently-used-books-first (2026-11-30)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-18-1-home-puts-the-recently-used-books-first.md`
+  summary: Under forced colors with a dark color scheme, axe reports `color-contrast` (1.24:1) on the shared primary `Button` (`frontend/src/components/Button.module.css` `.primary`), on Home and on Catalog alike: foreground `#142017` (`--color-on-accent`) read against a `#000000` background. Its forced-colors rule sets only a `ButtonText` border. It predates Story 18.1 and lies outside the slice, so the automate leaf scopes axe to Home's Bookcase. It may be axe misreading forced colors rather than what Chrome paints; a run on a real forced-colors display, or a check of the computed `color` under emulation, would settle it. Severity: low (desktop Chrome on macOS has no forced-colors mode; DESIGN.md's forced-colors rules apply on Windows).
+  evidence: A probe in this run (`axe-forced.probe.spec.ts`, removed with `rm`): `emulateMedia({ colorScheme: 'dark', forcedColors: 'active' })`, a full-page `AxeBuilder` with `AXE_TAGS`: `/` flagged `._primary_1eqp5_17`, `/catalog` flagged `._button_1eqp5_1`; light was clean on both. Expected no violation. The scoped leaf is `frontend/e2e/home-recency.spec.ts:758`.
