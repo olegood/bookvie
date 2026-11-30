@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 11-30-2026 17:17
+last_updated: 11-30-2026 17:36
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -164,11 +164,11 @@ development_status:
   17-2-choose-a-month-or-year-by-its-bar: done
   epic-17-retrospective: done
 
-  epic-18: in-progress
+  epic-18: done
   18-1-home-puts-the-recently-used-books-first: done
   18-2-edits-count-as-use: done
   18-3-viewing-a-book-counts-as-use-in-this-browser: done
-  epic-18-retrospective: optional
+  epic-18-retrospective: done
 action_items:
   - id: "epic-1-retro-item-1-run-an-epic-1-trace-and-gate-against-tr7"
     epic: 1
@@ -1506,3 +1506,72 @@ action_items:
     owner: "Amelia (Dev)"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-17-retro-2026-11-27.md"
+  - id: "epic-18-retro-item-119-unmask-18-2-book-detail-leaves-and-test-another-tabs-view"
+    epic: 18
+    action: "Unmask 18.2's Book-detail leaves and test another tab's view (E18-V1,
+      E18-V2). In `home-edits.spec.ts:96` (AC-13), `:139` and `:174`, keep the Book-detail
+      visit from placing the Book (pin `page.clock` before the Noted Today touch,
+      or clear `bookvie.recentlyViewed` before returning to Home), then re-run the
+      retro's probe: with the stamp disabled in `commit.py`, every `home-edits.spec.ts`
+      gate leaf and AC-13 must fail. Add a `home-views.spec.ts` leaf: Home open in
+      page A, a later-clock view in page B of the same context, focus page A, and
+      the Book stands right after the head. Run it as a standalone spec through the
+      story pipeline. Changes: `frontend/e2e/home-edits.spec.ts`, `frontend/e2e/home-views.spec.ts`.
+      Due: before Epic 19's first story."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-18-retro-item-120-reread-earlier-leaves-when-a-story-adds-an-input"
+    epic: 18
+    action: "Re-read earlier stories' leaves when a story adds an input to a shared
+      result (E18-V1). Add a `bmad-testarch-atdd` persistent fact: when a story adds
+      an input to something an earlier story of the same epic asserts on (a merge,
+      an order, a total), the ATDD lists the earlier leaves the new input could satisfy
+      on its own, records them in the checklist, and the build neutralizes the new
+      input in each so each still fails without its own cause. Add the same check
+      to `bmad-create-epics-and-stories`' gate rule: an \"unchanged\" story names
+      the earlier leaves it may confound. Changes: `_bmad/custom/bmad-testarch-atdd.toml`,
+      `_bmad/custom/bmad-create-epics-and-stories.toml`. Due: before Epic 19 planning."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-18-retro-item-121-reconcile-the-spine-with-epic-18"
+    epic: 18
+    action: "Reconcile the spine with Epic 18: close the four drift entries (`deferred-work.md:1966`,
+      `:1982`, `:1985`, `:1991`; AD-2, AD-3, AD-6, AD-9, AD-15, Consistency Conventions,
+      Structural Seed) and add a `resolved:` line to each. Changes: `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`,
+      `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 19."
+    owner: "Winston (Architect)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-18-retro-item-122-trace-and-gate-epic-18"
+    epic: 18
+    action: "Trace and gate Epic 18: run `bmad-testarch-trace` against TR7 and the
+      gate's P0 risks (the order, dates vs timestamps, three rows, Catalog untouched,
+      stamps, viewing; `epics.md`, Epic 18 Gate), weighing E18-V1 against the stamps
+      risk. Changes: `_bmad-output/test-artifacts/traceability/epic-18-traceability-matrix.md`,
+      `_bmad-output/test-artifacts/traceability/epic-18-gate-decision.json`. Due:
+      before Epic 19, after item 119."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-18-retro-item-123-one-playwright-run-at-a-time"
+    epic: 18
+    action: "One Playwright run at a time in the shared checkout (E18-P1). Add a `bmad-build-auto`
+      persistent fact: the orchestrator runs `npm run check` or any e2e only when
+      no subagent it launched is still running, and a full check that fails with `ENOENT`
+      under `test-results/` is rerun alone before it is read as a failure. Changes:
+      `_bmad/custom/bmad-build-auto.toml`. Due: before Epic 19's first build."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-18-retro-item-124-pass-paths-one-word-each-in-zsh"
+    epic: 18
+    action: "Pass paths to commands one word each in zsh (E18-P3, E17-P8). Add one
+      line to AGENTS.md: the shell is zsh, which doesn't split an unquoted `$VAR`,
+      so write the paths out or use an array (`files=(a b); git add \"${files[@]}\"\
+      `) when passing several paths to `git add`, `prettier` or `ruff`. Changes: `AGENTS.md`.
+      Due: before Epic 19's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
