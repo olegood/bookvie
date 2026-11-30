@@ -1966,3 +1966,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-18-1-home-puts-the-recently-used-books-first.md`
   summary: Spine drift (Consistency Conventions "Title ordering (server)"; AD-6 Home slice order), reconciled before the next epic. The row says server title orderings tie by Book id and names only `find_book` as an exception, while AD-6 and the code tie Home's slice by the Books' stored order.
   evidence: Spine Check, bmad-build-auto review of Story 18.1; `backend/bookvie/views/shelf.py` `_slice_priority` (stable sort by `title_key`, then by instant), `backend/tests/test_home_slice.py` (stored-order tie, `["book-b", "book-a"]`). The code follows AD-6; stories don't edit the spine.
+
+## Deferred from: code review of spec-18-1-home-puts-the-recently-used-books-first (2026-11-29)
+
+- `useFinishMoment` can take an earlier scroll's `scrollend` for its own: pre-existing in `frontend/src/lib/useFinishMoment.ts`, which Story 18.1 kept read-only. At a 360px window it made `finish-moment.spec.ts`'s scroll-order leaf flaky, so the leaves use 480px (`BELOW_THE_FOLD`). Settle it by having the moment ignore a `scrollend` that started before its own `scrollIntoView`, then retry the leaf at 360px.

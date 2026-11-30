@@ -2,10 +2,10 @@
 title: 'Story 18.1: Home puts the recently used Books first'
 type: 'feature'
 created: '2026-11-29'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'f26b1e464786f7aa6fb8bce5e14da99407825153'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-18-context.md'
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-18-1-home-puts-the-recently-used-books-first.md'
@@ -171,3 +171,33 @@ Status: in-review
 - Of the ATDD checklist's green-phase follow-ups, only AC-9's unit cases were done; AC-10's "nothing moved before the refetch" (holding the refetch) and AC-12's "else last spine" branch remain.
 
 Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
+
+### Review Findings
+
+Code review, 2026-11-29 (new session; layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; none failed). Follow-up risk carried: the slice's "else the slice's last spine" fallback (`Bookcase.tsx` `stopAt` clamp, `useSpinePopover.ts` `openIndex` clamp). Verdicts: 21 findings — high 0, medium 1, low 8, false 12.
+
+- [x] [Review][Patch] AC-12's "else the slice's last spine" branch has no leaf (medium; verification-gap+acceptance-auditor+blind-hunter+edge-case-hunter) — every AC-12 case adds Books to a full slice, so the old index never passes the new end and neither `Math.min(…, ids.length - 1)` clamp is reached. Probe in this session (`e2e/home-lastspine.probe.spec.ts`, one-row slice of 5, the last spine's Book deleted via `DELETE_BOOK`, then the same with the new last spine's popover open): passes as built; with the `Bookcase.tsx:190` clamp removed it fails at the focus assertion (no spine focused), and with the `useSpinePopover.ts:140` clamp removed it fails at the popover case's focus assertion. Fixed: a new AC-12 leaf in `home-recency.spec.ts` drives both cases; the probe was removed with `rm`. [frontend/e2e/home-recency.spec.ts:449]
+- [x] [Review][Patch] AC-10's "nothing moved before the refetch" isn't asserted (low; acceptance-auditor) — the leaf polls only the order after the refetch. Fixed: the leaf holds the `/api/views/home` refetch after Set as Up next, asserts the slice order unchanged, then releases it. [frontend/e2e/home-recency.spec.ts:272]
+- [x] [Review][Defer] `useFinishMoment` can take an earlier scroll's `scrollend` for its own (blind-hunter, from the build's Residual risks) [frontend/src/lib/useFinishMoment.ts] — deferred: pre-existing in a file this story keeps read-only; it made `finish-moment.spec.ts`'s scroll-order leaf flaky at a 360px window, so the leaves use 480px.
+
+- Follow-up risk: the slice's "else the slice's last spine" fallback (`Bookcase.tsx:190` `stopAt` clamp, `useSpinePopover.ts:140` `openIndex` clamp); covered by frontend/e2e/home-recency.spec.ts:449; added, and the same steps as a probe failed with each clamp removed in turn (the clamp edit reverted after each run).
+- Full check after the patches, 2026-11-30: `npm run check` exit 0 — pytest 2546 passed, unit 474 passed, e2e 1000 passed, smoke passed.
+
+**Rejected**
+- `false` (blind) the two clamps differ for index -1 — `stopAt.index` is always `ids.indexOf` of an id in `ids` (render path and `onFocus`), so it is never -1.
+- `false` (blind) `openIndex` -1 sends focus to the first spine — a popover opens only from a rendered spine, and the effect records its index on that commit.
+- `low` (blind) `onFocus` sets a new `stopAt` object on every focus, one extra render — invisible to the user; the fix adds a guard.
+- `false` (blind) the vanish effect reads `ids` from its closure behind the lint disable — it reads the `ids` of the render that dropped the spine, which is the one wanted; no bad outcome.
+- `false` (blind, edge) `homeRun` drops Books missing from `slicePriority` and keeps duplicates — the server lists every Book once (AD-6), pinned by `test_home_recency.py` AC-1 (head + `lastTouched`'s keys, no repeat).
+- `low` (blind, acceptance) `finish-moment.spec.ts` AC-1 asserts "first" (no Up next), not "right after Up next" as the gate words it — the page-field placement right after Up next is pinned by `home-recency.spec.ts` AC-14, and this leaf pins AC-14's no-Up-next clause; adding an Up next would rework a fixture its other leaves share.
+- `low` (blind) AC-7's 1024/1440 loop repeats its comparison unpolled — correct and passing; cosmetic.
+- `false` (blind) the rewritten oracles depend on the builder's one-minute stamps — a fixture change that moves a Book fails the oracle loudly.
+- `false` (blind) the inline recency literals in `catalog-filter`, `catalog-publisher-filter` and `favourites-chip` lack a `not.toEqual(BY_AUTHOR)` — each literal differs from its spec's author order, so the poll fails if Home followed Catalog.
+- `low` (blind) the touch-source list is written in four docstrings — docs next to their code; 18.2 edits them with its own change.
+- `false` (blind) `review_loop_iteration` and `epic-18-context.md` "None was open on 2026-11-29" are stale — the first is the build's own field (a fix would edit the spec under review); the second is a dated statement true when written, and the drift is in `deferred-work.md`.
+- `false` (blind) the 480px window and the `scrollend` race aren't tracked — the window still asserts the slice below the fold before the finish, as the gate asks; the race is now deferred above.
+- `low` (edge) the Start dialog's Cancel falls back to the shelf or `main` when a refetch pushed its spine out meanwhile — needs an agent change refetched while the modal is open; UX-DR118 names a focused spine or an open popover; the fix adds a branch (as the build's review found).
+- `false` (edge) a narrower resize sends the stop to its old index or the last spine, not the first — UX-DR118's rule, applied the same way; no spec or test asks for the first.
+- `low` (acceptance) AC-14's re-read placement isn't asserted — the max over a Book's Readings is pinned at API level (`test_home_recency.py` AC-1's back-filled finish) and the client places by `lastTouched` alone, the path AC-14's leaf already drives.
+- `false` (acceptance) `expectedSlice` was deleted, not rewritten — its callers use `packRun`, which is the rule the gate names, as the Code Map planned.
+- `false` (spine) the "Title ordering (server)" row vs AD-6 — already deferred as spine drift by the build; no new entry.

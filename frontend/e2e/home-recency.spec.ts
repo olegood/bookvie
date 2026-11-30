@@ -39,6 +39,7 @@ import {
   sliceSpines,
   stopAndRemove,
 } from './home.ts'
+import { DELETE_BOOK } from './intents.ts'
 import { bookId, callTool } from './library.ts'
 import {
   BELOVED,
@@ -308,8 +309,22 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     })
     await page.goto(server.url)
     await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+    const before = ['Main Book', 'Old Up Next', 'Paged', 'Noted', 'New Idea', 'Oldest']
+    await expect.poll(() => sliceTitles(page)).toEqual(before)
+    // Hold the refetch the save triggers, so the slice can be read before it lands.
+    let release!: () => void
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/views/home', async (route) => {
+      await held
+      await route.continue()
+    })
+    const refetch = page.waitForRequest((request) => new URL(request.url()).pathname === '/api/views/home')
     await sliceSpine(page, 'New Idea').click()
     await popover(page, 'New Idea').getByRole('button', { name: 'Set as Up next', exact: true }).click()
+    await refetch
+    // Nothing moved before the refetch renders.
+    expect(await sliceTitles(page)).toEqual(before)
+    release()
 
     // The criterion: New Idea second; Old Up Next back where its May add puts it.
     await expect
@@ -429,6 +444,40 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
     await expect(popover(page, current.at(-2)!)).toHaveCount(0)
     await expect(sliceSpine(page, current.at(-4)!)).toBeFocused()
     expect((await sliceTitles(page)).at(-1)).toBe(current.at(-3))
+  })
+
+  test('[P1] AC-12 when the slice shrinks under a focused last spine, or the last spine with its popover open, focus goes to the slice’s new last spine', async ({
+    page,
+    seededServer,
+  }) => {
+    // One row, Book 005 down to Book 001: deleting the last spine's Book leaves
+    // its old index past the slice's new end.
+    const server = await seededServer({ books: recentShelf(5) })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(server.url)
+    await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 1 row')
+    await expect.poll(() => sliceTitles(page)).toEqual(runAfter(5, []))
+    const deleteElsewhere = async (n: number) => {
+      const response = await page.request.post(`${server.url}${DELETE_BOOK}`, {
+        multipart: { intent: JSON.stringify({ bookId: bookId(n) }) },
+      })
+      expect(response.status()).toBe(200)
+      await focusWindow(page)
+    }
+
+    // The criterion: the focused last spine goes, and the new last spine takes focus.
+    await sliceSpine(page, 'Book 001').focus()
+    await deleteElsewhere(1)
+    await expect(sliceSpine(page, 'Book 001')).toHaveCount(0)
+    await expect(sliceSpine(page, 'Book 002')).toBeFocused()
+
+    // With the last spine's popover open: it closes, and focus goes the same way.
+    await sliceSpine(page, 'Book 002').click()
+    await expect(popover(page, 'Book 002')).toBeVisible()
+    await deleteElsewhere(2)
+    await expect(popover(page, 'Book 002')).toHaveCount(0)
+    await expect(sliceSpine(page, 'Book 002')).toHaveCount(0)
+    await expect(sliceSpine(page, 'Book 003')).toBeFocused()
   })
 
   test('[P1] AC-13 Left, Right, Home and End follow the slice’s own order, not Catalog’s sort, and Up and Down keep the nearest-center rule', async ({
