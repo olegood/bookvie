@@ -724,6 +724,7 @@ test.describe('Epic 18 retro item 119 Another tab’s view counts on a mounted H
       // Another tab of the same browser opens Book 002.
       const other = await page.context().newPage()
       try {
+        // page.clock is the browser context's, so page A moves to 13:05 too: still the fake day, after every touch.
         await other.clock.setFixedTime(at('13:05:00'))
         await other.goto(`${server.url}/book/${bookId(2)}`)
         await expect(bookHeading(other, 'Book 002')).toBeVisible()

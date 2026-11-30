@@ -2,7 +2,7 @@
 title: "Unmask Story 18.2's Book-detail leaves and test another tab's view"
 type: 'chore'
 created: '2026-11-30'
-status: 'in-review'
+status: 'done'
 baseline_commit: '1a96d5e79f2adad6ba701ce7496dd162eb61397e'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -125,6 +125,34 @@ Build, 2026-11-30 (`bmad-build-auto`, from `1a96d5e`).
 - **AC-2:** Given the stamp disabled in `commit.py`, when `npx playwright test e2e/home-edits.spec.ts` runs, then every leaf in it fails. Reverted by hand afterwards, `git status` shows only this spec's changes.
 - **AC-3:** Given `HomeSlice` reading the views once per mount, when the new leaf runs, then it fails. Reverted by hand afterwards.
 - **AC-4:** Given the whole suite, when `npm run check` runs, then it passes, and every other leaf in `home-edits.spec.ts` and `home-views.spec.ts` passes unchanged.
+
+### Review Findings
+
+`bmad-code-review`, 2026-11-30, a new session. Diff `c44d50d..HEAD` (the ATDD's `1a96d5e` and the build's `08c6ca9`), so the new leaf's body was reviewed too. Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; none failed.
+
+**Probes re-run by this review, against the final code** (the build's records predate its own review patches):
+- Probe 1 (AC-2): `backend/bookvie/intents/commit.py:71` saved to the scratchpad, changed to `if False and applied.committed and touch is not None:`, SPA rebuilt, `TZ=Europe/Madrid npx playwright test e2e/home-edits.spec.ts`: 6 failed, 0 passed (`:55`, `:98`, `:144`, `:165`, `:181`, `:213`). AC-13 failed at its criterion `:137` (Dune, Noted Today, The Left Hand of Darkness, Noted Monday); the details edit at `:162` and the Card-note delete at `:204` with Book 001 last. Restored with `cp`; `git status --short` empty.
+- Probe 2 (AC-3): `frontend/src/pages/HomePage.tsx:81` saved, changed to `const [viewedJson] = useState(() => JSON.stringify(readRecentlyViewed()))`, SPA rebuilt, `-g "retro item 119"`: 1 failed at its criterion `home-views.spec.ts:741` (Book 001, Book 005, Book 004, Book 003, Book 002). Restored with `cp`, SPA rebuilt; `git status --short` empty.
+
+- [x] [Review][Patch] The new leaf reads as if page B had its own clock: Playwright's `page.clock` is the browser context's clock, so `other.clock.setFixedTime(at('13:05:00'))` moves page A to 13:05 too. The criterion still holds; say so in a comment [frontend/e2e/home-views.spec.ts:728]
+- [x] [Review][Patch] The new spine-drift entry cites the leaf at `home-views.spec.ts:704`, a comment line; the `test(` is at `:705`. The reconciliation pass reads this entry [_bmad-output/implementation-artifacts/deferred-work.md:2008]
+- [x] [Review][Defer] Spine drift (AD-6, AD-15): the spine doesn't say Home reads `bookvie.recentlyViewed` on every render [frontend/src/pages/HomePage.tsx:81] — deferred: already recorded under the build-auto review's heading in `deferred-work.md` (spine drift, reconciled before the next epic); not duplicated. Item 121 had already closed Epic 18's drift, so this entry stops `bmad-build`/`bmad-build-auto` at Epic 19's first story until it gets a `resolved:` line.
+
+- Full check after the patches, 2026-11-30: `npm run check` from the repo root, run alone, exit 0 — pytest 2601 passed, unit 487 passed, e2e 1024 passed, smoke ok.
+
+**Rejected:**
+- `low` Probe evidence predated the build review's patches (Blind Hunter, Acceptance Auditor) — the fix is a spec edit; settled instead by this review's re-run of both probes, above.
+- `low` The Review Triage Log's counts are wrong: its findings tally low 9 / false 6, not "low 8, false 7", and the rejected breakdown is 6 false and 5 low (Blind Hunter, Edge Case Hunter) — the fix edits the spec; recorded here.
+- `low` Line numbers in the Implementation Notes, Auto Run Result and `deferred:` front matter are one short since the review patches: the leaves are at `home-edits.spec.ts:55/98/144/165/181/213` and `home-views.spec.ts:705` (Blind Hunter, Verification Gap, Acceptance Auditor, Edge Case Hunter) — spec edit; recorded here, and `deferred-work.md` is patched above.
+- `low` The Residual risks line says a change to Book detail's once-per-page-key recording "would show in probe 1", which nothing runs in CI (Blind Hunter) — spec edit; the build's review already rejected the guard leaf as beyond setup-only.
+- `low` `forgetViews` polls for any non-null key, not for the Book's own view (Blind Hunter) — both callers first load Home, which never writes a missing key (`pruneRecentlyViewed` returns early on null), so the poll can only pass on Book detail's view; the fix adds a parameter for a hypothetical caller.
+- `low` `catalog-filter.spec.ts:54` still spells `'bookvie.recentlyViewed'` (Blind Hunter) — pre-existing (Story 18.3), and `APP_STORAGE_KEYS` lists every app key as a literal by design.
+- `low` `at()` in `home-views.spec.ts:51` hard-codes `2026-10-28` (Blind Hunter) — pre-existing; not touched by this change.
+- `low` A re-render before `focusWindow` could pass the leaf without the focus path (Edge Case Hunter) — the leaf's point is the per-render read, which probe 2 proves; asserting nothing moves before focus could flake on a visibility re-render. The build's review rejected the same (its Edge 1).
+- `false` The new spine-drift entry blocks Epic 19 and nothing says so (Blind Hunter) — that stop is AGENTS.md "Architecture spine" working as designed; the entry carries the "Spine drift" marker the gate reads, and the defer line above names the effect.
+- `false` Which render picks up the other tab's view is unrecorded, so the leaf could fail for an unrelated reason (Blind Hunter, Verification Gap) — if focus stopped re-rendering `HomeSlice`, another tab's view would no longer count on focus, which is exactly what the intent asks the leaf to pin; that failure would be a real regression.
+- `false` The ATDD checklist still says one skipped leaf and no helpers (Blind Hunter) — it records the red phase as committed in `1a96d5e`; its Next steps (`:108`) say the build un-skips the leaf, and its "key's name" bullet says the build moves `VIEWED_KEY`.
+- `false` AC-13's 08:00 clock stays in force on Home and skews its output (Edge Case Hunter) — no assertion reads Home's time; 08:00 is the same fake day, so the date header and Noted Today are unchanged, and the leaf passes with the stamp on (the build's review rejected the same as Intent 2).
 
 ## Spec Change Log
 

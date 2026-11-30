@@ -2006,6 +2006,6 @@
 ## Deferred from: build-auto review of spec-epic-18-retro-item-119-unmask-the-book-detail-leaves-and-test-another-tabs-view (2026-11-30)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-18-retro-item-119-unmask-the-book-detail-leaves-and-test-another-tabs-view.md`
-  summary: Spine drift (AD-6, AD-15), reconciled before the next epic. The spine doesn't say when Home reads `bookvie.recentlyViewed`: `HomeSlice` reads it on every render, so a view recorded in another tab counts on a mounted Home's next render (on focus, say), which `home-views.spec.ts:704` now pins. AD-6 names only "the later of its `lastTouched` and its recently viewed time", and AD-15 only who writes and prunes the key.
-  evidence: Spine Check, bmad-build-auto review of epic 18 retro item 119; `frontend/src/pages/HomePage.tsx:81`, `frontend/e2e/home-views.spec.ts:704`, probe 2 in the spec. The code behaved this way before this change; specs don't edit the spine.
+  summary: Spine drift (AD-6, AD-15), reconciled before the next epic. The spine doesn't say when Home reads `bookvie.recentlyViewed`: `HomeSlice` reads it on every render, so a view recorded in another tab counts on a mounted Home's next render (on focus, say), which `home-views.spec.ts:705` now pins. AD-6 names only "the later of its `lastTouched` and its recently viewed time", and AD-15 only who writes and prunes the key.
+  evidence: Spine Check, bmad-build-auto review of epic 18 retro item 119; `frontend/src/pages/HomePage.tsx:81`, `frontend/e2e/home-views.spec.ts:705`, probe 2 in the spec. The code behaved this way before this change; specs don't edit the spine.
 
