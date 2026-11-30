@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useHomeView, type HomeView } from '../api/index.ts'
+import { useHomeView, useHomeViewFetchedAfterMount, type HomeView } from '../api/index.ts'
 import Button from '../components/Button.tsx'
 import FailureMessage from '../components/FailureMessage.tsx'
 import FinishDialog, { type FinishedState } from '../components/FinishDialog.tsx'
@@ -15,6 +15,7 @@ import { finishStatus } from '../lib/catalog.ts'
 import { COULDNT_LOAD } from '../lib/copy.ts'
 import { usePageTitle } from '../lib/page.ts'
 import { pausedStatus } from '../lib/pause.ts'
+import { pruneRecentlyViewed, readRecentlyViewed } from '../lib/recentlyViewed.ts'
 import { lastExportLine, useNow } from '../lib/relativeDay.ts'
 import { homeRun } from '../lib/slice.ts'
 import { formatToday } from '../lib/today.ts'
@@ -65,19 +66,27 @@ function clearHandOffState(): void {
   window.history.replaceState({ ...rest, usr: null }, '')
 }
 
-/** No recently viewed times yet: Story 18.3 adds them. */
-const NOT_VIEWED: Readonly<Record<string, string>> = {}
-
 /**
  * The bookcase slice below the grid: the view's Books in Home's run (AR81),
- * the head (Main, then Up next) then every other Book by its last touch,
- * newest first. It never reads Catalog's sort.
+ * the head (Main, then Up next) then every other Book by the later of its
+ * last touch and its recently viewed time in this browser (AR83), newest
+ * first. The stored views are read on every render, memoised on their
+ * serialized form, so a view recorded in another tab counts on the next
+ * render. Once `fresh` (the view was fetched since Home mounted), ids no
+ * longer in it are pruned from the stored views; a cached view from an
+ * earlier visit prunes nothing, so a Book added since keeps its view. It
+ * never reads Catalog's sort.
  */
-function HomeSlice({ view, finishing }: { view: HomeView; finishing: FinishMoment | null }) {
+function HomeSlice({ view, fresh, finishing }: { view: HomeView; fresh: boolean; finishing: FinishMoment | null }) {
+  const viewedJson = JSON.stringify(readRecentlyViewed())
+  const viewed = useMemo(() => JSON.parse(viewedJson) as Record<string, string>, [viewedJson])
   const run = useMemo(() => {
     const byId = new Map(view.books.map((book) => [book.id, book]))
-    return homeRun(view.slicePriority, view.lastTouched, NOT_VIEWED, (id) => byId.has(id)).map((id) => byId.get(id)!)
-  }, [view.books, view.slicePriority, view.lastTouched])
+    return homeRun(view.slicePriority, view.lastTouched, viewed, (id) => byId.has(id)).map((id) => byId.get(id)!)
+  }, [view.books, view.slicePriority, view.lastTouched, viewed])
+  useEffect(() => {
+    if (fresh) pruneRecentlyViewed(new Set(view.books.map((book) => book.id)))
+  }, [fresh, view.books])
   return (
     <div className={styles.slice}>
       <Bookcase books={run} meter={view.meter} slice finishing={finishing} />
@@ -101,8 +110,9 @@ function HomeSlice({ view, finishing }: { view: HomeView; finishing: FinishMomen
  * Esc returns focus to the button that opened it while it is still on the
  * page, else to the Up next pane's or the suggestion's button, the "No Main
  * book." heading or `main`. The bookcase slice below is Home's run (the
- * view's `slicePriority` merged by `lastTouched`, `homeRun`) packed into rows,
- * the first 3 kept; it never follows Catalog's sort.
+ * view's `slicePriority` merged by `lastTouched` and this browser's recently
+ * viewed times, `homeRun`) packed into rows, the first 3 kept; it never
+ * follows Catalog's sort.
  * "Last export" sits at the right end of the header line only while there is
  * no Main book; with one it sits in the card's re-entry line, which reads the
  * same `now`.
@@ -142,6 +152,8 @@ function HomeSlice({ view, finishing }: { view: HomeView; finishing: FinishMomen
 export default function HomePage() {
   usePageTitle('Home')
   const view = useHomeView()
+  // Created with Home, so the first fetch after a Back to Home counts (the slice mounts later).
+  const viewFresh = useHomeViewFetchedAfterMount()
   const now = useNow()
   const navigate = useNavigate()
   const failed = view.status === 'failed'
@@ -405,7 +417,7 @@ export default function HomePage() {
               <SidePane sideReads={sideReads} onStart={openStart} />
             </div>
           </div>
-          <HomeSlice view={view.data} finishing={moment?.finishing ?? null} />
+          <HomeSlice view={view.data} fresh={viewFresh} finishing={moment?.finishing ?? null} />
         </>
       )}
       {starting !== null && starting.key === location.key && (

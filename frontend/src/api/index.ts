@@ -66,6 +66,7 @@ export {
   useFreshBookView,
   useFreshHomeView,
   useHomeView,
+  useHomeViewFetchedAfterMount,
   useOptionalBookView,
   useStatsView,
   statsViewKey,

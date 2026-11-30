@@ -84,6 +84,19 @@ export function useHomeView(): ViewState<HomeView> {
   return useView('home')
 }
 
+/**
+ * Whether the home view the cache holds was fetched after the caller
+ * mounted and that fetch succeeded: `false` while a cached copy from an
+ * earlier visit shows (it may predate a Book added since), and after a
+ * failed refetch. Fetches like `useHomeView`, into the same cache. Call it
+ * where the home view is first read, so its first fetch counts.
+ */
+export function useHomeViewFetchedAfterMount(): boolean {
+  // 'always': refetch on mount even if a later default makes cached data count as fresh.
+  const query = useQuery({ queryKey: viewKey('home'), queryFn: () => fetchView('home'), refetchOnMount: 'always' })
+  return query.isFetchedAfterMount && query.status === 'success'
+}
+
 export function useCatalogView(): ViewState<CatalogView> {
   return useView('catalog')
 }
@@ -124,9 +137,11 @@ export function toBookViewState(query: ViewQuery<BookDetailView | null>): BookVi
   return toViewState<BookDetailView>({ ...query, data: query.data })
 }
 
-export function useBookView(id: string): BookViewState {
+/** The `book` view, plus `fetching` (the query's `isFetching`) so a one-shot read on arrival can wait for a settled view (AD-7). */
+export function useBookView(id: string): BookViewState & { fetching: boolean } {
   const query = useQuery({ queryKey: bookViewKey(id), queryFn: () => fetchBookView(id) })
-  return toBookViewState(query)
+  // The optimistic result already reports fetching on a mount (or key change) that will refetch.
+  return { ...toBookViewState(query), fetching: query.isFetching }
 }
 
 /**

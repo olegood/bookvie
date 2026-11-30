@@ -24,7 +24,8 @@ function instant(value: string | undefined): number {
  * first; every other id is placed by the later of its `lastTouched` and
  * `viewed` times, compared as instants, newest first, with a stable sort, so
  * equal times keep the server's order. Ids `inView` rejects are ignored, and
- * no touch is derived here. `viewed` is empty until Story 18.3.
+ * no touch is derived here. `viewed` is this browser's recently viewed times
+ * (lib/recentlyViewed, Story 18.3).
  */
 export function homeRun(
   priority: readonly string[],

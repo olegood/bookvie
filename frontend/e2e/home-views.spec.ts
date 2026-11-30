@@ -88,10 +88,9 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test.skip('[P0] AC-1 opening a Book from Catalog and going Back puts it right after the head on Home, and bookvie.recentlyViewed holds its id with the browser’s instant', async ({
+  test('[P0] AC-1 opening a Book from Catalog and going Back puts it right after the head on Home, and bookvie.recentlyViewed holds its id with the browser’s instant', async ({
     page,
   }) => {
-    // Red phase: Book detail records no view and Home's merge gets none (Story 18.3).
     // Main: Book 001; the rest by when each was added, newest first (Book 008 … Book 002).
     const books = recentShelf(8)
     Object.assign(books[0], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
@@ -122,11 +121,10 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     }
   })
 
-  test.skip('[P1] AC-2 a navigation to Book detail, Back then Forward onto it, and a reload each record a view; a window-focus refetch, a deleted Book and a failed view record nothing', async ({
+  test('[P1] AC-2 a navigation to Book detail, Back then Forward onto it, and a reload each record a view; a window-focus refetch, a deleted Book and a failed view record nothing', async ({
     page,
     seededServer,
   }) => {
-    // Red phase: Book detail records no view (Story 18.3).
     const server = await seededServer({ books: recentShelf(3) })
     const navigated = at('13:00:00')
     const forward = at('13:05:00')
@@ -170,19 +168,50 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     expect(await storedViews(page)).toEqual({ [bookId(2)]: reloaded.toISOString() })
 
     // A failed view.
-    await page.route(
-      (url) => url.pathname === '/api/views/book' && url.searchParams.get('id') === bookId(1),
-      (route) => route.fulfill({ status: 500, body: '' }),
-    )
+    const bookOneView = (url: URL) => url.pathname === '/api/views/book' && url.searchParams.get('id') === bookId(1)
+    await page.route(bookOneView, (route) => route.fulfill({ status: 500, body: '' }))
     await page.goto(`${server.url}/book/${bookId(1)}`)
-    await expect(page.getByRole('main').getByRole('button', { name: 'Try again', exact: true })).toBeVisible()
+    const tryAgain = page.getByRole('main').getByRole('button', { name: 'Try again', exact: true })
+    await expect(tryAgain).toBeVisible()
+    expect(await storedViews(page)).toEqual({ [bookId(2)]: reloaded.toISOString() })
+
+    // Try again after the failed load: the same page key, so still nothing recorded.
+    await page.unroute(bookOneView)
+    await tryAgain.click()
+    await expect(bookHeading(page, 'Book 001')).toBeVisible()
     expect(await storedViews(page)).toEqual({ [bookId(2)]: reloaded.toISOString() })
   })
 
-  test.skip('[P1] AC-3 a 10:00 view stands behind another Book’s noon edit and a 13:00 view ahead of it: the merge compares instants', async ({
+  test('[P1] AC-2 Forward onto a Book deleted elsewhere records nothing: the cached copy shows while its refetch says the Book is gone', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: recentShelf(3) })
+    const viewed = at('13:00:00')
+    await page.clock.setFixedTime(viewed)
+    await page.goto(`${server.url}/catalog`)
+    await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 3 books')
+    await openFromCatalog(page, 'Book 002')
+    await expect.poll(() => storedViews(page)).toEqual({ [bookId(2)]: viewed.toISOString() })
+    await page.goBack()
+    await expect(bookcase(page)).toBeVisible()
+
+    // Deleted elsewhere, then Forward onto its page: the cached copy may show first.
+    const deleted = await page.request.post(`${server.url}${DELETE_BOOK}`, {
+      multipart: { intent: JSON.stringify({ bookId: bookId(2) }) },
+    })
+    expect(deleted.status()).toBe(200)
+    await page.clock.setFixedTime(at('13:05:00'))
+    await page.goForward()
+    await expect(page.getByRole('heading', { level: 1, name: 'Page not found', exact: true })).toBeVisible()
+
+    // The criterion: the view of the gone Book was neither added nor refreshed.
+    expect(await storedViews(page)).toEqual({ [bookId(2)]: viewed.toISOString() })
+  })
+
+  test('[P1] AC-3 a 10:00 view stands behind another Book’s noon edit and a 13:00 view ahead of it: the merge compares instants', async ({
     page,
   }) => {
-    // Red phase: no view is recorded or merged (Story 18.3).
     const server = await serverAtFakeToday(page, 'home-views-ac3', { books: recentShelf(4) })
     try {
       await page.clock.setFixedTime(at('10:00:00'))
@@ -211,11 +240,10 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     }
   })
 
-  test.skip('[P1] AC-4 an agent’s get_book moves nothing on Home, while a view in the browser does', async ({
+  test('[P1] AC-4 an agent’s get_book moves nothing on Home, while a view in the browser does', async ({
     page,
     seededServer,
   }) => {
-    // Red phase: the browser's view of Book 001 isn't recorded or merged (Story 18.3).
     const server = await seededServer({ books: recentShelf(4) })
     await page.goto(`${server.url}/book/${bookId(1)}`)
     await expect(bookHeading(page, 'Book 001')).toBeVisible()
@@ -230,11 +258,10 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     expect(Object.keys((await storedViews(page)) ?? {})).toEqual([bookId(1)])
   })
 
-  test.skip('[P1] AC-5 one bad entry is ignored alone and an unknown id is pruned; a value that isn’t an object, storage that throws, and an empty or missing key give the server’s order with no error and no alert; a missing key or one with nothing to drop is never written; a Book added a moment ago keeps its view', async ({
+  test('[P1] AC-5 one bad entry is ignored alone and an unknown id is pruned; a value that isn’t an object, storage that throws, and an empty or missing key give the server’s order with no error and no alert; a missing key or one with nothing to drop is never written; a Book added a moment ago keeps its view', async ({
     page,
     seededServer,
   }) => {
-    // Red phase: Home reads no recently viewed times and prunes nothing (Story 18.3).
     const server = await seededServer({ books: recentShelf(4) })
     const errors: string[] = []
     page.on('pageerror', (error) => errors.push(error.message))
@@ -308,17 +335,26 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     await throwing.close()
 
     // A Book added a moment ago, viewed, then Home's cached view (without it) shows first: its view stays.
-    await callTool(page.request, server, 'add_book', { title: 'Freshly Added', pages: '200', authors: 'New Author' })
+    const added = await callTool(page.request, server, 'add_book', {
+      title: 'Freshly Added',
+      pages: '200',
+      authors: 'New Author',
+      language: 'English',
+      publisher: 'Harper',
+      type: 'paperback',
+    })
+    expect(added.isError ?? false).toBe(false)
     await navLink(page, 'Catalog').click()
     await expect(bookcase(page)).toHaveAccessibleName('Bookcase, 5 books')
-    await openFromCatalog(page, 'Freshly Added')
-    const freshId = new URL(page.url()).pathname.split('/').at(-1)!
+    // Held from here: Book detail reads the home view too (Set as Up next), which would refresh the cache.
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     await page.route('**/api/views/home', async (route) => {
       await held
       await route.continue()
     })
+    await openFromCatalog(page, 'Freshly Added')
+    const freshId = new URL(page.url()).pathname.split('/').at(-1)!
     await page.goBack()
     await expect(bookcase(page)).toBeVisible()
     await page.goBack()
@@ -332,12 +368,11 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     expect(errors).toEqual([])
   })
 
-  test.skip('[P1] AC-6 recording a view sends no request, an export holds no view, and a second browser context sees none and orders the slice by the other touches alone', async ({
+  test('[P1] AC-6 recording a view sends no request, an export holds no view, and a second browser context sees none and orders the slice by the other touches alone', async ({
     page,
     browser,
     seededServer,
   }) => {
-    // Red phase: Book detail records no view (Story 18.3).
     const server = await seededServer({ books: recentShelf(4) })
     const viewedAt = new Date('2026-10-28T13:07:11.123Z')
     await page.clock.setFixedTime(viewedAt)
@@ -378,12 +413,11 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     }
   })
 
-  test.skip('[P1] AC-7 Flow 17 with Monday’s view of Refactoring: Atomic Habits, DDIA, A Philosophy of Software Design, Thinking in Systems, Refactoring on row 1; Set as Up next on Philosophy puts it second with focus on its spine, Catalog stays by Author, and a fresh context moves only Refactoring', async ({
+  test('[P1] AC-7 Flow 17 with Monday’s view of Refactoring: Atomic Habits, DDIA, A Philosophy of Software Design, Thinking in Systems, Refactoring on row 1; Set as Up next on Philosophy puts it second with focus on its spine, Catalog stays by Author, and a fresh context moves only Refactoring', async ({
     page,
     browser,
     seededServer,
   }) => {
-    // Red phase: Home merges no recently viewed time (Story 18.3).
     const server = await seededServer({ ...FLOW_17 })
     const mondayEvening = new Date('2026-10-26T20:00:00+01:00')
     await storeOnce(page, { [VIEWED_KEY]: JSON.stringify({ [bookId(3)]: mondayEvening.toISOString() }) })
@@ -417,11 +451,10 @@ test.describe('Story 18.3 Viewing a Book counts as use, in this browser (ATDD)',
     }
   })
 
-  test.skip('[P2] AC-8 Home counts a stored view without writing the key, so the storage-key leaves’ before-and-after reads hold', async ({
+  test('[P2] AC-8 Home counts a stored view without writing the key, so the storage-key leaves’ before-and-after reads hold', async ({
     page,
     seededServer,
   }) => {
-    // Red phase: Home merges no recently viewed time (Story 18.3).
     const server = await seededServer({ books: recentShelf(4) })
     // Spaced, so any rewrite (even of the same entries) would change the bytes.
     const raw = `{ "${bookId(2)}" : "2026-10-28T12:00:00.000Z" }`

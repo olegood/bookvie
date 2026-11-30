@@ -31,7 +31,8 @@ import {
 import { blockNotes, notePrefill, notesMatchCopy } from '../lib/cardNotes.ts'
 import { COULDNT_LOAD } from '../lib/copy.ts'
 import { detailOffersFinish, finishedStatus } from '../lib/markFinished.ts'
-import { usePageTitle } from '../lib/page.ts'
+import { useNavigatedHere, usePageTitle } from '../lib/page.ts'
+import { recordView } from '../lib/recentlyViewed.ts'
 import { REPLACES_UP_NEXT, SETTING_UP_NEXT } from '../lib/setUpNext.ts'
 import { sideReadLabel } from '../lib/sideRead.ts'
 import { detailPrimary } from '../lib/startReading.ts'
@@ -455,6 +456,23 @@ export default function BookDetailPage() {
     const target = finishButton.current ?? document.getElementById('main')
     target?.focus()
   }, [finishRefocus])
+
+  // A view counts as use on Home, in this browser (AR83): recorded once per
+  // page key and Book, decided on the first settled view of the visit (AD-7):
+  // not while loading or fetching, since a cached copy reads `ready` while
+  // its refetch may still turn it `missing`. A navigation, Back, Forward, a
+  // first load and a reload each bring a page key; a refetch on the same key
+  // (window focus, after an edit, Try again after a failed load) doesn't
+  // record, and `missing` or `failed` never does.
+  const { key: pageKey } = useNavigatedHere()
+  const settledOn = useRef<string | null>(null)
+  useEffect(() => {
+    if (view.status === 'loading' || view.fetching) return
+    const visit = `${pageKey}\n${bookId}`
+    if (settledOn.current === visit) return
+    settledOn.current = visit
+    if (view.status === 'ready') recordView(bookId)
+  }, [view.status, view.fetching, pageKey, bookId])
 
   // The Book was deleted in another tab while this page showed it: focus fell
   // with the page. After a client-side navigation the `h1` has already taken it.
