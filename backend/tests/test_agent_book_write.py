@@ -212,6 +212,12 @@ BOOK_CASES: list[Case] = [
     Case("edit_book", "finished-on-emptied", {**FINISHED_FORM, "finishedOn": ""}, "invalid_fields", ("finishedOn",)),
     Case("edit_book", "finished-on-moved-after-today", {**FINISHED_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     Case("edit_book", "back-fill-after-today", {**UNREAD_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
+    # spec-edit-book-says-any-finish-date-not-after-today (automation): "A finishedOn you set
+    # ... can't be after today" holds for the other two states its Problem names, a paused
+    # Book and a Side read, refused through the tool as through the route. The future check
+    # answers first; on the paused Book the current Reading's start would refuse it too.
+    Case("edit_book", "back-fill-after-today-on-a-paused-book", {**PAUSED_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
+    Case("edit_book", "back-fill-after-today-on-a-side-read", {**SIDE1_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     # TR8's other commit steps: the temp file's fsync and the rename.
     *(Case(tool, f"fault-at-{fault}", arguments, "couldnt_save", fault=fault) for fault in ("fsync", "replace") for tool, arguments in BOOK_SUCCESSES.items()),
 ]  # fmt: skip
