@@ -2,7 +2,7 @@
 title: "Home's finish moment ignores a scrollend that isn't its own scroll's"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_revision: '2fa17174d25a011c1554175f17798b99b6c111ca'
@@ -54,6 +54,33 @@ context:
 - Given the finished spine below the fold at a 360px window, when a `scrollend` reaches `window` during the moment's smooth scroll, then the fill starts only once the scroll has come to rest (`fillScrollY` within 1px of the settled `scrollY`, one fill).
 - Given `BELOW_THE_FOLD` is 360, when the AC-1, AC-4 and scroll-order leaves each run 20 times (`--repeat-each=20`), then all pass.
 - Given the change, when `npm run check` runs, then it passes, and every other `finish-moment.spec.ts` leaf passes unchanged.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-01, a new session. Diff `2fa1717..d58811d` (the build commit, the spec's `baseline_revision` onward). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; none failed. 23 findings: 2 patch entries (3 findings), 1 defer, 19 rejected. Spine Check: none (AD-7, AD-6, AD-17 checked).
+
+- [x] [Review][Patch] The stray-`scrollend` premise says the stray "came while the scroll was still moving", but the check only shows it came before the scroll came to rest: one frame after `scrollIntoView` the smooth scroll may not have moved yet (Blind Hunter, Edge Case Hunter). The leaf still discriminates, since the old code would fill at the stray's `scrollY`; reword the two comments to what is asserted [frontend/e2e/finish-moment.spec.ts:785, :137]
+- [x] [Review][Patch] `recordMotion`'s `scrollIntoView` wrapper names its parameter `options`, shadowing `recordMotion`'s own `options` (`{ strayScrollendAfter }`); a later edit reading `options?.strayScrollendAfter` inside the wrapper would get the `ScrollIntoViewOptions` (Blind Hunter). Rename the inner one [frontend/e2e/finish-moment.spec.ts:182]
+- [x] [Review][Defer] The 1px slack on the `scrollend` gate is unpinned: no leaf rests the spine at a fractional position, so dropping the slack would most likely stay green at 1280×360, DPR 1 [frontend/src/lib/useFinishMoment.ts:127] — deferred: Verification Gap's filed disposition; a fractional-scale leaf costs more than this low risk, and P1's 500ms bound already catches a dead `scrollend` path at whole-pixel scale.
+
+- Full check after the patches, 2026-12-01: `npm run check` from the repo root, run alone, exit 0 — pytest 2601 passed, unit 487 passed, e2e 1027 passed, smoke ok.
+
+**Rejected:**
+- `low` A spine that never fits now fills on the 800ms fallback, against the Always clause's "as today" (Acceptance Auditor, Blind Hunter) — the frozen matrix row prescribes the fallback for this case; the fix would edit the spec, and it needs a window under ~130px.
+- `low` The spec's Verification count ("240/240 … 11+1 leaves") is hard to follow (Blind Hunter) — the fix edits the spec.
+- `low` The Auto Run Result's "Next:" line doesn't mention the `deferred-work.md` `resolved:` line (Blind Hunter) — the fix edits the spec; this review writes that line when it marks the spec done.
+- `low` `deferred-work.md`'s 2026-11-29 entry has no `resolved:` line (Acceptance Auditor) — this review's own bookkeeping; written with the `done` status.
+- `low` `scrollEnded` keeps the spine element it found; a repack that remounts the button mid-scroll leaves a zero rect that passes `fullyInViewport`, so a stray `scrollend` could start the fill (Acceptance Auditor, Blind Hunter, Edge Case Hunter) — real, but it needs a remount inside a ~250ms scroll and only falls back to the pre-change behavior; the fix adds a guard for a state not demonstrated (the build's review rejected it the same way).
+- `low` The spec-local `SCROLL_FALLBACK_MS = 800` isn't tied to the hook's (Blind Hunter) — a lower hook value fails P1's 500ms bound loudly; a higher one leaves P2's `>= 750` still true, only looser. Importing the hook into Playwright would pull React into the test process for one constant.
+- `low` A user scroll during the smooth scroll makes the moment's own `scrollend` arrive with the spine out of view, so the fill waits for the fallback (Edge Case Hunter) — the fill is off-screen either way, as before the change, only up to 800ms later; a user scroll inside ~250ms of finishing is rare, and the fix adds a branch.
+- `low` P2 never checks that the spine's own `scrollend` fired at 120px, so it would stay green if none did (Edge Case Hunter) — a test-strength gap for a browser change; the fix adds a recorder for an unlikely regression.
+- `low` The two in-view checks use different slack: the first `fullyInViewport(spine)` has none (Blind Hunter) — unchanged by this diff: a spine 0.5px off before the moment scrolls behaved the same before; at most low, and unshown that Chromium reaches it.
+- `low` (maybe-false) A smooth scroll longer than 800ms lets the fallback start the fill mid-scroll (Edge Case Hunter, twice: as a guard and as a claim) — pre-existing (the fallback is unchanged, and the spec's Never clause forbids a new timer); with `nearest` the distance is one row's worth. Would be settled by timing a long `nearest` scroll in Chromium; low if true.
+- `false` The stray is sent a frame after `scrollIntoView`, not "right after" (Acceptance Auditor) — the hook adds its listener after `scrollIntoView` returns, so a synchronous dispatch would reach no listener; one frame is the earliest a stray can test the fix.
+- `false` The scroll-order leaf was edited though AC 3 says the other leaves pass "unchanged" (Acceptance Auditor) — its assertions are identical; only its inline recorder moved to `recordFillScrollY`, as the Code Map asks.
+- `false` P2's `- 50` is a bare number and P2 has no upper bound (Blind Hunter) — the margin is the timer-jitter tolerance and reads as such; no path starts the fill later than the 800ms fallback (`FILL_FALLBACK_MS` ends the fill, it doesn't start it), so an upper bound pins nothing.
+- `false` `OWN_SCROLLEND_MARGIN_MS` (300) is hard to read against "a bound of 500ms" (Blind Hunter) — its comment says what it is (how far short of the fallback the fill lands) and derives the 500ms bound from it; the leaf uses it as `SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS`.
+- `false` `fillScrollY(page)` has no doc comment (Blind Hunter) — its neighbours `motions(page)` and `scrolls(page)` have none either; it is a one-line reader of the documented `recordFillScrollY`.
 
 ## Design Notes
 

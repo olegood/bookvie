@@ -134,8 +134,8 @@ type Scroll = { spine: string | null; options: unknown }
  * the call's `performance.now()` into `window.scrolledAt`).
  * With `strayScrollendAfter`, a frame after the `scrollIntoView` of the spine
  * with that name it also sends `window` a `scrollend` that isn't that scroll's
- * end (an earlier scroll's, arriving while the smooth scroll still moves), and
- * records `window.scrollY` at that moment into `window.strayScrollY`.
+ * end (an earlier scroll's, arriving before the smooth scroll has come to rest),
+ * and records `window.scrollY` at that moment into `window.strayScrollY`.
  */
 function recordMotion(options?: { strayScrollendAfter?: string }): void {
   const store = window as unknown as {
@@ -179,10 +179,10 @@ function recordMotion(options?: { strayScrollendAfter?: string }): void {
   document.addEventListener('animationstart', note, true)
   const stray = options?.strayScrollendAfter
   const original = Element.prototype.scrollIntoView
-  Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
-    store.scrolls.push({ spine: this.getAttribute('aria-label'), options: options ?? null })
+  Element.prototype.scrollIntoView = function (this: Element, scrollOptions?: boolean | ScrollIntoViewOptions) {
+    store.scrolls.push({ spine: this.getAttribute('aria-label'), options: scrollOptions ?? null })
     store.scrolledAt.push(performance.now())
-    original.call(this, options)
+    original.call(this, scrollOptions)
     if (stray !== undefined && this.getAttribute('aria-label') === stray)
       requestAnimationFrame(() => {
         store.strayScrollY = window.scrollY
@@ -782,7 +782,7 @@ test.describe("Home's finish moment ignores a scrollend that isn't its own scrol
       expect(fills).toHaveLength(1)
       expect(Math.abs(fills[0] - settled)).toBeLessThanOrEqual(1)
       await expect(spine).toBeInViewport()
-      // The premise: the stray scrollend came while the scroll was still moving.
+      // The premise: the stray scrollend came before the scroll had come to rest.
       const strayScrollY = await page.evaluate(() => (window as unknown as { strayScrollY?: number }).strayScrollY)
       expect(strayScrollY).toBeDefined()
       expect(Math.abs((strayScrollY ?? settled) - settled)).toBeGreaterThan(1)

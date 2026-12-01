@@ -1971,6 +1971,7 @@
 ## Deferred from: code review of spec-18-1-home-puts-the-recently-used-books-first (2026-11-29)
 
 - `useFinishMoment` can take an earlier scroll's `scrollend` for its own: pre-existing in `frontend/src/lib/useFinishMoment.ts`, which Story 18.1 kept read-only. At a 360px window it made `finish-moment.spec.ts`'s scroll-order leaf flaky, so the leaves use 480px (`BELOW_THE_FOLD`). Settle it by having the moment ignore a `scrollend` that started before its own `scrollIntoView`, then retry the leaf at 360px.
+  resolved: 2026-12-01, `spec-finish-moment-ignores-an-earlier-scrollend.md` (`d58811d`, reviewed and done). `useFinishMoment` now starts the fill on a `scrollend` only when the finished spine is fully in view (1px slack), so an earlier scroll's `scrollend` no longer starts it part-way down; `BELOW_THE_FOLD` is back to 360px, and a leaf with a stray `scrollend` (`frontend/e2e/finish-moment.spec.ts:755`) pins it.
 
 ## Deferred from: automate of spec-18-1-home-puts-the-recently-used-books-first (2026-11-30)
 
@@ -2010,3 +2011,9 @@
   evidence: Spine Check, bmad-build-auto review of epic 18 retro item 119; `frontend/src/pages/HomePage.tsx:81`, `frontend/e2e/home-views.spec.ts:705`, probe 2 in the spec. The code behaved this way before this change; specs don't edit the spine.
   resolved: 2026-12-01, spine reconciliation before Epic 19. AD-6's Home slice bullet now says the recently viewed times are read from `bookvie.recentlyViewed` on every render of `pages/HomePage`'s slice, so a view recorded in another tab counts on a mounted Home's next render, and AD-15's Recently viewed bullet says Home reads the key on every render, never once per mount (`ARCHITECTURE-SPINE.md`).
 
+
+## Deferred from: code review of spec-finish-moment-ignores-an-earlier-scrollend (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-finish-moment-ignores-an-earlier-scrollend.md`
+  summary: Nothing pins the 1px slack in `useFinishMoment`'s new `scrollend` gate (`fullyInViewport(spine, 1)`, `frontend/src/lib/useFinishMoment.ts:127`). No `finish-moment.spec.ts` leaf rests the spine at a fractional position, so dropping the slack would most likely stay green at 1280×360, DPR 1; on a display where a `nearest` scroll rests a fraction of a pixel short, the fill would then wait for the 800ms fallback every time. Severity: low. A leaf that would settle it: a fractional `deviceScaleFactor` (or a fractional layout offset) that leaves the resting rect up to 1px outside the window, asserting the fill starts before `SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS`.
+  evidence: Verification Gap layer of this review (filed disposition `defer`); the build's mutations forced the whole gate off or false, never only the slack. P1 (`frontend/e2e/finish-moment.spec.ts:755`) already fails if the `scrollend` path goes dead at whole-pixel scale.
