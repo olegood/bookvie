@@ -224,6 +224,8 @@ BOOK_CASES: list[Case] = [
     # spec-book-tools-name-every-finish-date-rule: add_book's "finishedOn (YYYY-MM-DD, not
     # after today)", refused on finishedOn alone through the tool as through the route.
     Case("add_book", "finished-on-after-today", {**ADD, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
+    # (automation) The boundary of "not after today": today itself is stored, as through the route.
+    Case("add_book", "success-finished-today", {**ADD, "finishedOn": TODAY.isoformat()}, "ok"),
     # TR8's other commit steps: the temp file's fsync and the rename.
     *(Case(tool, f"fault-at-{fault}", arguments, "couldnt_save", fault=fault) for fault in ("fsync", "replace") for tool, arguments in BOOK_SUCCESSES.items()),
 ]  # fmt: skip
@@ -531,14 +533,14 @@ def test_a_real_bookvie_process_advertises_both_book_tools_and_commits_an_add(
 READ_AGAIN_FINISHED_ON = "2026-04-10"
 
 
-@pytest.mark.parametrize("later", ["active", "paused"])
+@pytest.mark.parametrize("later", ["active", "paused", "side"])
 def test_edit_book_refuses_an_emptied_finished_on_on_a_book_read_again_as_its_route_does(
     connect_mcp: Callable[..., McpClient], tmp_path: Path, later: str
 ) -> None:
     # [P1] edit_book's description: finishedOn "can't be emptied once the Book has been
     # finished, even during a later Reading". A finished Reading, then a later one that is
-    # the Main book's or paused: emptying finishedOn is refused through the tool as through
-    # the route, and nothing changes.
+    # the Main book's, paused, or a Side read (automation): emptying finishedOn is refused
+    # through the tool as through the route, and nothing changes.
     builder = LibraryBuilder()
     dune = builder.book(title="Dune", pages=412, authors=["Frank Herbert"])
     builder.reading(
@@ -551,6 +553,9 @@ def test_edit_book_refuses_an_emptied_finished_on_on_a_book_read_again_as_its_ro
     if later == "active":
         builder.reading(dune, start_date="2026-10-01", current_page=40)
         builder.main(dune)
+    elif later == "side":
+        builder.reading(dune, start_date="2026-10-01", current_page=40)
+        builder.side_read(dune)
     else:
         builder.reading(dune, start_date="2026-10-01", current_page=40, paused_at="2026-10-20")
     tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
