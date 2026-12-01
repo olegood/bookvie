@@ -2,7 +2,7 @@
 title: "add_book and edit_book say every finish-date rule they enforce"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'a6c878c134019706c2b54678ffa73b2436d18993'
 baseline_revision: '7db0d044dcd125d6cda38a8cce3c442275965ac8'
 route: 'dispatch'
@@ -76,6 +76,31 @@ context:
 **Acceptance Criteria:**
 - Given the descriptions as changed, when `cd backend && uv run pytest tests/test_agent_book_write.py` runs, then it passes, and it fails if either code string differs from `epics.md`.
 - Given the change, when `npm run check` runs, then it passes, with no change to any refusal, route or view.
+
+### Review Findings
+
+Code review, 2026-12-01 (`bmad-code-review`, new session; diff `a6c878c..5006de4`). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check. All five reported. 0 decision-needed, 0 patch, 0 defer, 20 rejected (20 findings in 15 lines; merged lines name every layer that raised them). The Verification Gap layer found no gaps, and the Spine Check found only the AD-21 drift that `deferred-work.md` already tracks. No manual AC: both ACs are commands.
+
+Re-run in this session: `uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, 154 passed (Verification Gap layer).
+
+Full check for AC-2, 2026-12-01, this session (no patch, so not required by the gate): `npm run check` exit 0. check:py 2619 passed, check:e2e 1030 passed, check:api and smoke ok (the log prints no separate unit-test count).
+
+**Rejected**
+- `low` (spine-check) AD-21 "Edits are whole" (`ARCHITECTURE-SPINE.md:353`) still quotes `edit_book`'s old wording. — Spine drift, already the unresolved AD-21 entry in `deferred-work.md`; the diff adds the new wording as an `update:` line, which the layer checked against `book_tools.py:142-143`, as the Intent's Never clause asks. No new entry.
+- `low` (edge-case, acceptance, blind) The title and commit subject say "every finish-date rule", but `edit_book` still doesn't name three `finishedOn` refusals (before the Reading's start, before an earlier finish, after the current Reading's start). — Real and pre-existing; this diff already defers it in `deferred-work.md` ("Deferred from: build-auto review of spec-book-tools-name-every-finish-date-rule"). Rewording the title would edit this spec.
+- `low` (acceptance, blind) The read-again test spreads `PAUSED_FORM`, so its kept-date control holds only while that form's other fields match `LibraryBuilder`'s defaults. — True, but a drift there fails loudly in the test, not silently; rebuilding the form from `get_book`'s `editForm` is more than a direct correction.
+- `false` (edge-case, blind) The route side's temp files are not checked after the refusal. — The route is the reference side, and the file's twin test checks the tool side only too (`test_agent_book_write.py:329`); the refusal returns before any commit, and `library_bytes(route_dir) == before` is asserted.
+- `false` (edge-case, blind) The kept-date success runs on the tool only, so tool/route parity on success is unverified. — It is a control showing the emptied date causes the refusal; `edit_book` success parity is pinned by `BOOK_SUCCESSES` through `test_add_book_and_edit_book_store_and_answer_exactly_as_their_intent_routes`.
+- `false` (edge-case) A later Reading on a Side-read Book isn't parametrized. — `_finished_on_failure` (`edit_book.py:105-109`) refuses an emptied date whenever `latest_finished()` is not None, whatever the current Reading's state; no Side-read branch exists to pin.
+- `false` (blind) `active` and `paused` hit the same branch, and nothing asserts the seed produced those states. — The builder writes `mainBookId` and `pausedAt` literally and `write` runs `check_invariants`; both variants exist to cover the two states the deferred entry named, not two branches.
+- `false` (blind) The `add_book` `finished-on-after-today` case doesn't pin the refusal's message. — The twin test asserts `tool == route` on the whole error, message included (`test_agent_book_write.py:312`), and `test_add_book.py:151` pins the copy.
+- `reject: edits the spec under review` (blind) Verification and AC-1 name only `test_agent_book_write.py`, not `test_agent_cover_url.py` and `test_home_recency.py`, which also compare descriptions. — `npm run check` runs all three.
+- `reject: edits the spec under review` (blind) The Code Map's `:251` and `:288` are stale (now `:257` and `:294`).
+- `reject: edits the spec under review` (acceptance, blind) The Execution boxes are unticked and Implementation Notes is empty.
+- `reject: edits the spec under review` (blind) The Auto Run Result says "2 deferred" while the triage log has five `[defer]` rows. — The log says four were grouped into one entry.
+- `false` (blind) The AD-21 entry now stacks three wordings. — The newest `update:` line says it supersedes the one above and gives the wording to copy; the Intent asks for an `update:` line, not a new entry.
+- `false` (blind) `epics.md` doesn't note that Story 12.4's Description lines changed after the story was done. — `epics.md` is the source of truth edited in place, as the two earlier specs deferred from Story 12.4 did; `deferred-work.md`'s `resolved:` lines trace each change.
+- `low` (blind) "after today" doesn't say whose today. — bookvie is a local, single-user app on the user's own clock (AD-20); the refusal itself names the rule. Not worth a wording change.
 
 ## Implementation Notes
 
