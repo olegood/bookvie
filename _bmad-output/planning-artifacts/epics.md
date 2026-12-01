@@ -2946,7 +2946,7 @@ So that cataloging from Claude Code can't create duplicates or half-filled Books
 **Given** `edit_book`
 **When** a client lists it
 **Then** its input schema equals the `edit-book` intent model's by alias, except that every form key is required; only `removeCover` and `confirmDuplicate` are optional.
-**Description:** "Replace a Book's fields. This is a whole edit: a field you leave empty is cleared. Call get_book first and send its editForm with bookId, changing only what the user asked for. A finished Book's finishedOn can be changed but not emptied. removeCover true deletes the Book's cover: send it only when the user asks. A changed title, author or ISBN that makes it a likely duplicate is refused like add_book."
+**Description:** "Replace a Book's fields. This is a whole edit: a field you leave empty is cleared. Call get_book first and send its editForm with bookId, changing only what the user asked for. A finished Book's finishedOn can be changed but not emptied or moved after today. removeCover true deletes the Book's cover: send it only when the user asks. A changed title, author or ISBN that makes it a likely duplicate is refused like add_book."
 
 **Given** any Book
 **When** `get_book` (or `GET /api/views/book`) answers
