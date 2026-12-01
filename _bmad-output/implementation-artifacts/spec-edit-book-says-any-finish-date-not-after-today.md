@@ -2,7 +2,7 @@
 title: "edit_book's description says any finish date it sets can't be after today"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 baseline_commit: '2025c7694d52899ba281d1d54dc4100fbf957057'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -54,6 +54,28 @@ context:
 **Acceptance Criteria:**
 - Given the bookvie MCP server, when a client lists its tools, then `edit_book`'s description says "A finishedOn you set or change can't be after today, and a finished Book's can't be emptied.", and the rest of it is unchanged.
 - Given the change, when `npm run check` runs, then it passes, including `test_edit_book_requires_every_form_key_and_advertises_the_storys_description` and the `back-fill-after-today`, `finished-on-emptied` and `finished-on-moved-after-today` cases.
+
+### Review Findings
+
+Code review, 2026-12-01 (`bmad-code-review`, new session; diff `2025c76..377adb2`). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check. All five reported. 0 decision-needed, 0 patch, 0 defer, 12 rejected (16 findings; merged lines name every layer that raised them). The Verification Gap layer found no gaps, and the Spine Check found only the AD-21 drift that `deferred-work.md` already tracks.
+
+Re-run in this session: `uv run pytest tests/test_agent_book_write.py -q`, 45 passed (Verification Gap layer).
+
+Full check for AC-2, 2026-12-01, this session (no patch, so not required by the gate): `npm run check` exit 0. check:py 2614 passed, check:e2e 1030 passed, check:api and smoke ok (the log prints no separate unit-test count).
+
+**Rejected**
+- `reject: edits the spec under review` (edge-case, blind, acceptance) The Code Map cites `test_agent_book_write.py:271` and the Auto Run Result cites `:283` for the pinning assert, which sits at line 282. — The fix is to this spec.
+- `reject: edits the spec under review` (acceptance, blind) The ATDD step was skipped and no red-phase commit exists, though the Design Notes' Pipeline line names ATDD and `bmad-build-auto`. — It is real, but the choice was made and recorded at the build's checkpoint ("Approve and continue", Implementation Notes and Design Notes). The pinning assert compares against `epics.md`, which changed first, so the leaf was red before the code change. A red phase can't be added after the fact; the only fix is rewording this spec.
+- `false` (blind) The pin is circular: nothing independently checks the new sentence. — `epics.md` is the source of the description text by design (AD-21; `epics.md:2787`). The Acceptance Auditor joined the string pieces in `book_tools.py:140-146` and found the old description with only the target sentence swapped.
+- `false` (acceptance) The "Kept future date" matrix row has no evidence. — Behaviour didn't change. `test_agent_edit_form.py:137` (`test_a_future_finished_books_edit_form_sent_back_is_a_no_op`) proves it through the tool, and `test_edit_book_finished_on.py:560` proves it through the route.
+- `reject: edits the spec under review` (blind) The Auto Run Result cites the route test for that row rather than the tool test. — Both exist (see above). Only the citation would change.
+- `reject: edits the spec under review` (blind) "a finished Book's can't be emptied" leaves out its noun. — The sentence is frozen word for word in the Intent. Changing it means changing the Intent and `epics.md`.
+- `low` (blind) No tool-level case for a future back-fill on a paused or side-read Book. — The diff changes only the description. The future check runs in `valid_fields` for every state, `test_edit_book_finished_on.py:611` covers the other callers, and the `back-fill-after-today` case pins it through the tool. Adding cases is more than a direct correction.
+- `low` (blind) The description doesn't name the ordering refusals (after the current Reading's start, before an earlier finish). — The build's triage already rejected this: each 422 names its rule, and the Intent fixes one sentence.
+- `low` (blind) The AD-21 drift entry's `summary:` still quotes the superseded wording, and `update:` is a new key. — The `update:` line says outright that it supersedes the summary and gives the wording to copy. The reconciliation pass reads the whole entry it closes.
+- `false` (blind) The new `deferred-work.md` heading "build review of" matches no other entry. — Earlier entries use the same label, e.g. `deferred-work.md:22`, `:39` and `:619`.
+- `false` (blind) The frontmatter `status: 'in-review'` is stale. — It is correct: this review is the independent one the build left owed ("Next: run `bmad-code-review` in a new session").
+- `false` (spine-check) AD-21 "Edits are whole" (`ARCHITECTURE-SPINE.md:353`) is stale. — It is spine drift that is already an unresolved entry in `deferred-work.md`. The diff adds the new wording to it as an `update:` line, which the layer checked against `book_tools.py:142-143`. No new entry.
 
 ## Implementation Notes
 
