@@ -31,7 +31,7 @@ a date before ``latest``'s start is refused, a changed date before another
 finished Reading's ``finishDate`` is refused (the same day is allowed), and
 any other changed date sets ``latest.finishDate``. ``latest``'s own
 ``finishDate`` sent back unchanged is accepted even when it lies after today
-(the clock went back, or a restored backup); any other date after today is
+(the clock went back, or a backup was restored); any other date after today is
 refused. With no finished Reading, a date appends a back-fill.
 Either way a stored date must be a *past* Reading's: when the Book has an
 unfinished Reading with a start date, a new or changed date after that start

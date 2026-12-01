@@ -69,7 +69,8 @@ def valid_fields(
     :func:`~bookvie.domain.book_fields.parse_book_fields` and
     :data:`~bookvie.domain.finished_on.FinishedOnRule`); ``edit-book`` passes
     its latest-finished rule, and that Reading's ``finishDate`` as
-    ``kept_finished_on``, the one date after ``today`` it may keep.
+    ``kept_finished_on``: that exact date is exempt from the future check, so
+    a stored finish after ``today`` can be sent back unchanged.
     """
     parsed = parse_book_fields(
         intent.form(),

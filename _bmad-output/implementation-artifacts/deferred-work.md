@@ -2018,3 +2018,10 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-finish-moment-ignores-an-earlier-scrollend.md`
   summary: Nothing pins the 1px slack in `useFinishMoment`'s new `scrollend` gate (`fullyInViewport(spine, 1)`, `frontend/src/lib/useFinishMoment.ts:127`). No `finish-moment.spec.ts` leaf rests the spine at a fractional position, so dropping the slack would most likely stay green at 1280×360, DPR 1; on a display where a `nearest` scroll rests a fraction of a pixel short, the fill would then wait for the 800ms fallback every time. Severity: low. A leaf that would settle it: a fractional `deviceScaleFactor` (or a fractional layout offset) that leaves the resting rect up to 1px outside the window, asserting the fill starts before `SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS`.
   evidence: Verification Gap layer of this review (filed disposition `defer`); the build's mutations forced the whole gate off or false, never only the slack. P1 (`frontend/e2e/finish-moment.spec.ts:755`) already fails if the `scrollend` path goes dead at whole-pixel scale.
+
+
+## Deferred from: code review of spec-keep-an-unchanged-future-finish-date (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-keep-an-unchanged-future-finish-date.md`
+  summary: The `edit_book` agent tool's description (`backend/bookvie/agent/book_tools.py:141`) says only that "A finished Book's finishedOn can be changed but not emptied". It never says a changed finishedOn can't be after today, while `finish_reading`'s description says "not in the future" (`write_tools.py:117`). Pre-existing: the description never named the future rule. An agent that moves the date past today gets the 422 "Finished on can't be in the future.", which names the rule, and an unchanged `editForm` now saves. Severity: low. A fix: add "and not moved after today" to that sentence, and update any test that pins the description.
+  evidence: Blind Hunter layer of this review.

@@ -2,7 +2,7 @@
 title: "Edit book keeps an unchanged finish date that lies after today"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 followup_review_recommended: false
 route: 'dispatch'
 review_loop_iteration: 0
@@ -66,6 +66,25 @@ TODAY = 2026-10-30 (`tests/helpers.py`).
 - Given a Book whose latest finish date is after today, when the Edit book panel saves with only another field changed, then the save succeeds, the other field changes, and the finish date stays as stored.
 - Given the same Book, when Finished on changes to another date after today, then it is refused on `finishedOn` with "Finished on can't be in the future." and nothing is saved.
 - Given any other caller of the Finished on parser (add-book, the Finish dialog), when it sends a date after today, then it is refused exactly as before.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-01, session after the build. Layers: Blind Hunter (9), Edge Case Hunter (0), Verification Gap (0), Acceptance Auditor (2 low notes, no violations), Spine Check (0; checked AD-3, AD-6, AD-9, AD-18 to AD-21). Verdicts: 11 findings, high 0, medium 0, low 6, false 5.
+
+- [x] [Review][Patch] EXPERIENCE.md's "only a changed date is refused" says every changed date is refused, though a changed date on or before today saves: say "a changed date after today is refused" (blind-hunter+acceptance-auditor; the build's residual risk) [`_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:157`]
+- [x] [Review][Patch] EXPERIENCE.md's exemption sentence comes before the row says what the field shows in edit mode, so two sentences in a row start "In edit mode": fold it into that sentence, after "editing it changes that date" (blind-hunter) [`_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:157`]
+- [x] [Review][Patch] The aside "(the clock went back, or a restored backup)" pairs a clause with a noun phrase; `finished_on.py` already says "a backup was restored": use that form in EXPERIENCE.md and the `edit_book` module docstring (blind-hunter) [`backend/bookvie/intents/edit_book.py:34`]
+- [x] [Review][Patch] `valid_fields`'s docstring calls `kept_finished_on` "the one date after ``today`` it may keep", but `edit_book` passes the latest finish whether or not it is after today: say what the value is and does, as `book_fields.py` does (blind-hunter) [`backend/bookvie/intents/book_form.py:73`]
+- [x] [Review][Defer] The `edit_book` agent tool's description doesn't say a changed finishedOn can't be after today [`backend/bookvie/agent/book_tools.py:141`] — deferred: pre-existing (the description never named the future rule; `finish_reading`'s does). The 422's message already tells the agent the rule, and an unchanged `editForm` now saves, so nothing in this change makes it worse.
+
+Full check after the patches: 2026-12-01, `npm run check` exit 0 — pytest 2611 passed, unit (`node --test`) 487 passed, e2e 1028 passed, smoke ok. All four patches applied (EXPERIENCE.md:157 sentence folded into the edit-mode sentence and narrowed to "a changed date after today"; "a backup was restored" in `edit_book.py`'s docstring; `valid_fields`'s docstring reworded). Follow-up risk: none (`followup_review_recommended: false`).
+
+**Rejected:**
+- `false` (blind-hunter) The `parse_finished_on` unit test never calls with `kept=None`, so the default's future refusal is unpinned: `test_ac3_p1_every_other_finished_on_caller_still_refuses_a_date_after_today` asserts `parse_finished_on(KEPT, TODAY) == (None, FUTURE_MESSAGE)` (`backend/tests/test_edit_book_finished_on.py:620`) and that `kept` defaults to `None` (line 617). A date equal to today is the unchanged `> today` comparison, which this change doesn't touch.
+- `false` (blind-hunter) The Year rule's matching gap has no `deferred-work.md` entry: the spec's Design Notes decide it is tracked only "if it ever matters"; no bad outcome is shown (it needs the clock to go back more than a year).
+- `low` (blind-hunter) The spec cites the entry as `deferred-work.md:1302` and the Auto Run Result says line 1304: the fix edits the spec under review (the task line is frozen intent; 1302 was right when written, and the `resolved:` line added lines after it).
+- `low` (blind-hunter) `review_loop_iteration: 0` after the build's review pass: the fix edits the spec under review, and the field is owned by `bmad-build-auto`.
+- `false` (acceptance-auditor) AC-1 names the Edit book panel but the tests drive HTTP and the agent's `editForm`: the panel's prefill (`toPanelFields`) and `editForm` are held equal by `editForm.cases.json` (`backend/tests/test_edit_form_parity.py`, `frontend/src/lib/bookDetail.test.ts`), and the frontend has no client-side future check.
 
 ## Spec Change Log
 
