@@ -14,6 +14,7 @@ folder (``conftest.py``).
 """
 
 import json
+import shutil
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
@@ -21,6 +22,7 @@ from typing import Any
 
 import pytest
 
+from bookvie.domain.finished_on import FINISH_DATE_REMOVED_MESSAGE
 from bookvie.intents import AddBookIntent, EditBookIntent
 from tests import test_agent_write
 from tests.agent_client import (
@@ -31,6 +33,7 @@ from tests.agent_client import (
     error_of,
     text_of,
 )
+from tests.builder import LibraryBuilder
 from tests.helpers import (
     DUNE_ISBN13,
     TODAY,
@@ -218,6 +221,9 @@ BOOK_CASES: list[Case] = [
     # answers first; on the paused Book the current Reading's start would refuse it too.
     Case("edit_book", "back-fill-after-today-on-a-paused-book", {**PAUSED_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     Case("edit_book", "back-fill-after-today-on-a-side-read", {**SIDE1_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
+    # spec-book-tools-name-every-finish-date-rule: add_book's "finishedOn (YYYY-MM-DD, not
+    # after today)", refused on finishedOn alone through the tool as through the route.
+    Case("add_book", "finished-on-after-today", {**ADD, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     # TR8's other commit steps: the temp file's fsync and the rename.
     *(Case(tool, f"fault-at-{fault}", arguments, "couldnt_save", fault=fault) for fault in ("fsync", "replace") for tool, arguments in BOOK_SUCCESSES.items()),
 ]  # fmt: skip
@@ -518,3 +524,64 @@ def test_a_real_bookvie_process_advertises_both_book_tools_and_commits_an_add(
         ADD["isbn"],
         ["sci-fi", "anarchism"],
     )
+
+
+# --- spec-book-tools-name-every-finish-date-rule ---------------------------------
+
+READ_AGAIN_FINISHED_ON = "2026-04-10"
+
+
+@pytest.mark.parametrize("later", ["active", "paused"])
+def test_edit_book_refuses_an_emptied_finished_on_on_a_book_read_again_as_its_route_does(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, later: str
+) -> None:
+    # [P1] edit_book's description: finishedOn "can't be emptied once the Book has been
+    # finished, even during a later Reading". A finished Reading, then a later one that is
+    # the Main book's or paused: emptying finishedOn is refused through the tool as through
+    # the route, and nothing changes.
+    builder = LibraryBuilder()
+    dune = builder.book(title="Dune", pages=412, authors=["Frank Herbert"])
+    builder.reading(
+        dune,
+        start_date="2026-03-01",
+        finish_date=READ_AGAIN_FINISHED_ON,
+        finished_pages=412,
+        current_page=412,
+    )
+    if later == "active":
+        builder.reading(dune, start_date="2026-10-01", current_page=40)
+        builder.main(dune)
+    else:
+        builder.reading(dune, start_date="2026-10-01", current_page=40, paused_at="2026-10-20")
+    tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
+    builder.write(tool_dir)
+    shutil.copytree(tool_dir, route_dir)
+    tool_side = connect_mcp(data_dir=tool_dir)
+    route_side = connect_mcp(data_dir=route_dir)
+    before = library_bytes(tool_dir)
+    form = {
+        **PAUSED_FORM,
+        "bookId": dune,
+        "title": "Dune",
+        "pages": "412",
+        "authors": "Frank Herbert",
+        "finishedOn": "",
+    }
+
+    route = _route_answer(route_side, "edit_book", form)
+    assert route == (
+        "error",
+        {
+            **route[1],
+            "code": "invalid_fields",
+            "fields": [{"field": "finishedOn", "message": FINISH_DATE_REMOVED_MESSAGE}],
+        },
+    ), route
+    assert _tool_answer(tool_side, "edit_book", form) == route
+    assert library_bytes(tool_dir) == before
+    assert library_bytes(route_dir) == before
+    assert temp_files(tool_dir) == []
+    # The same form with the prefilled finish date kept is a whole edit that changes nothing.
+    kept = {**form, "finishedOn": READ_AGAIN_FINISHED_ON}
+    assert _tool_answer(tool_side, "edit_book", kept) == ("ok", {"ok": True})
+    assert library_bytes(tool_dir) == before

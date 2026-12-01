@@ -2941,12 +2941,12 @@ So that cataloging from Claude Code can't create duplicates or half-filled Books
 **Given** `add_book`
 **When** a client lists it
 **Then** its input schema equals the `add-book` intent model's by alias (every form key optional, as in the route, and `confirmDuplicate`), with no `coverUrl` yet.
-**Description:** "Add a Book to the catalog. Every field is a string. Required: title, pages, authors (separated by semicolons), language, publisher, type (paperback, hardcover or ebook); edition defaults to 1. Optional: subtitle, isbn, year, tags (separated by commas), and finishedOn (YYYY-MM-DD) for a Book the user has already read. A likely duplicate is refused with duplicate_book and the matching Books: show them to the user, and send confirmDuplicate true only if the user says to add it anyway. Returns the new Book's id."
+**Description:** "Add a Book to the catalog. Every field is a string. Required: title, pages, authors (separated by semicolons), language, publisher, type (paperback, hardcover or ebook); edition defaults to 1. Optional: subtitle, isbn, year, tags (separated by commas), and finishedOn (YYYY-MM-DD, not after today) for a Book the user has already read. A likely duplicate is refused with duplicate_book and the matching Books: show them to the user, and send confirmDuplicate true only if the user says to add it anyway. Returns the new Book's id."
 
 **Given** `edit_book`
 **When** a client lists it
 **Then** its input schema equals the `edit-book` intent model's by alias, except that every form key is required; only `removeCover` and `confirmDuplicate` are optional.
-**Description:** "Replace a Book's fields. This is a whole edit: a field you leave empty is cleared. Call get_book first and send its editForm with bookId, changing only what the user asked for. A finishedOn you set or change can't be after today, and a finished Book's can't be emptied. removeCover true deletes the Book's cover: send it only when the user asks. A changed title, author or ISBN that makes it a likely duplicate is refused like add_book."
+**Description:** "Replace a Book's fields. This is a whole edit: a field you leave empty is cleared. Call get_book first and send its editForm with bookId, changing only what the user asked for. A finishedOn you set or change can't be after today, and it can't be emptied once the Book has been finished, even during a later Reading. removeCover true deletes the Book's cover: send it only when the user asks. A changed title, author or ISBN that makes it a likely duplicate is refused like add_book."
 
 **Given** any Book
 **When** `get_book` (or `GET /api/views/book`) answers
