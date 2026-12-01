@@ -2,75 +2,70 @@
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-12-01'
-storyId: 'finish-moment-ignores-an-earlier-scrollend'
-storyKey: 'spec-finish-moment-ignores-an-earlier-scrollend'
+storyId: 'keep-an-unchanged-future-finish-date'
+storyKey: 'spec-keep-an-unchanged-future-finish-date'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-finish-moment-ignores-an-earlier-scrollend.md (Intent, Always/Never, I/O matrix, Review Triage Log, Review Findings, Auto Run Result)
-  - _bmad-output/implementation-artifacts/deferred-work.md (the Story 18.1 deferral and this spec's review deferral)
+  - _bmad-output/implementation-artifacts/spec-keep-an-unchanged-future-finish-date.md (Intent, Always/Never, I/O matrix, ACs, Review Findings)
+  - _bmad-output/test-artifacts/atdd-checklist-keep-an-unchanged-future-finish-date.md
   - _bmad/tea/config.yaml
   - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
-  - frontend/src/lib/useFinishMoment.ts, frontend/src/pages/Bookcase.module.css (the highlight ring: on at once, fading off)
-  - frontend/e2e/finish-moment.spec.ts, home.ts, bookcase.ts, library.ts
-  - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md, fixture-architecture.md, network-first.md, playwright-cli.md (core and Traditional Patterns; no Playwright Utils, no Pact)
+  - backend/bookvie/domain/finished_on.py, domain/book_fields.py, intents/book_form.py, intents/edit_book.py
+  - backend/tests/test_edit_book_finished_on.py, test_agent_edit_form.py
+  - frontend/e2e/book-detail.spec.ts, home-edits.spec.ts, stats-finished-automate.spec.ts (patterns), fixtures.ts, home.ts, library.ts
+  - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md (core; skimmed. No Playwright Utils, no Pact)
 ---
 
-# Automation Summary: Home's finish moment ignores a scrollend that isn't its own scroll's
+# Automation Summary: Edit book keeps an unchanged finish date that lies after today
 
 ## Preflight
 
-- **Done at HEAD:** the spec's frontmatter at HEAD (`261db30`, the code review's commit) reads `status: 'done'`; the tree was clean. The spec is standalone (deferred from Story 18.1), with no `development_status` key.
-- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`).
-- **Framework:** Playwright, Chromium only; pytest (no target: the change is client-only).
-- **Mode:** BMad-Integrated, from the spec, its review findings and the deferral.
-- **Config:** `tea_use_playwright_utils: true`, but `@seontechnologies/playwright-utils` isn't in `frontend/package.json`, so the Traditional Patterns apply; `tea_use_pactjs_utils: true`, no contract testing in this repo; `tea_browser_automation: auto`, `test_stack_type: auto`.
-- **ATDD checklist:** none for this spec (its red-phase leaf was written into the spec's own task list), so there are no checklist lines to tick.
+- **Done at HEAD:** the spec's frontmatter at HEAD (`a75b4c7`, the code review's commit) reads `status: 'done'`; the tree was clean. The spec is standalone (deferred from Story 12.4), with no `development_status` key.
+- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`). The change is backend only; the frontend is unchanged (the panel has no client-side future check).
+- **Framework:** pytest; Playwright, Chromium only.
+- **Mode:** BMad-Integrated, from the spec, its review findings and the ATDD checklist.
+- **Config:** `tea_use_playwright_utils: true`, but `@seontechnologies/playwright-utils` isn't in `frontend/package.json`, so the Traditional Patterns apply; `tea_use_pactjs_utils: true`, no contract testing in this repo; `tea_browser_automation: auto`, `test_stack_type: auto`. No browser exploration: the panel's roles and labels are already pinned by `book-detail.spec.ts`.
 
 ## Coverage plan
 
-Every I/O matrix row already had a leaf: own scroll ends (the scroll-order and AC-1 leaves), stray mid-scroll (P1), spine never fits (P2), already in view or reduced motion (AC-5, AC-4). Two gaps remained:
-
-1. **P2 never showed its premise.** It asserted the fill waited for the 800ms fallback, but not that the spine's own `scrollend` arrived at all, so it would stay green if no `scrollend` fired, without exercising the gate (the review's Edge Case Hunter, rejected there as a review patch; a test-only strengthening fits here).
-2. **The ring-only moment never met the gate.** A re-read plays only the ring, and the ring starts in the same `begin` the gate guards. AC-3 (`:521`) runs at the default window, where the spine needs no scroll, so no leaf ever had a re-read scroll, stray `scrollend` or not.
+At API level every I/O matrix row already had a leaf, and the parser had a parametrized unit test (`test_edit_book_finished_on.py:560`, `:583`, `:611`, `:671`; `test_agent_edit_form.py:137`). One gap remained: AC-1 names the Edit book panel, but no leaf drove the panel. The code review accepted that through the `editForm.cases.json` parity cases. Those prove the prefill equals `editForm`, but not that the panel sends it back and shows the save.
 
 | Target | Level | Priority | Leaf |
 |---|---|---|---|
-| A spine that never fits: its own `scrollend` reached `window` before the fallback fill, and was passed over | E2E | P2 | `finish-moment.spec.ts:852`, extended (premise at `:880`) |
-| A re-read below the fold: the ring comes on once, at the resting `scrollY`, despite a stray `scrollend`; no fill | E2E | P3 | `finish-moment.spec.ts:887`, new |
+| AC-1 through the panel: the prefilled future finish is kept, another field saves | E2E | P1 | `frontend/e2e/edit-book-future-finish-automate.spec.ts:31` |
+| AC-2 through the panel: moving it to another day after today is refused on Finished on, nothing saved | E2E | P1 | `:58` |
 
-E2E, because the behavior is the browser's `scrollend` against React's commit and computed styles; `fullyInViewport` isn't exported and has no unit seam. P3 for the re-read: a ring shown mid-scroll is cosmetic, and the gate's logic is already pinned by P1.
-
-**Execution mode:** sequential in this session (the 18.1 to 18.3 precedent): one spec file, every helper already read.
+Scope: selective. Two browser leaves for the one surface the API leaves can't reach; the rule itself stays proven at API and unit level, so the e2e leaves don't repeat the matrix. P1, not P0: the API leaves are the P0 proof of the rule.
 
 ## Files
 
-- `frontend/e2e/finish-moment.spec.ts`:
-  - `REREAD_AT_300_AMONG_120` (`:132`): `REREAD_AT_300`'s Book with `MAIN_AT_300_AMONG_120`'s 120 others, built from both, not copied.
-  - `recordMotion` (`:152`) also records each `window` `scrollend` time into `window.scrollendAt`; `scrollAndFillTimes` (`:237`) returns it. Existing callers ignore the new field.
-  - `recordRingScrollY` (`:268`) and `ringScrollY` (`:284`), new.
-  - P2 gains the premise assertion; the new P3 leaf sits in the same describe.
+- **Created:** `frontend/e2e/edit-book-future-finish-automate.spec.ts` (2 leaves).
+- **Updated:** `_bmad-output/test-artifacts/atdd-checklist-keep-an-unchanged-future-finish-date.md` (every line ticked with evidence; `grep -cF '[ ]'` gives 0), this summary.
+- **Production code:** none changed. The two mutation probes below edited `backend/bookvie/domain/finished_on.py:83` and reverted the same edit with `sed`; `git status` showed only the new spec afterwards.
 
-**Helpers reused:** `recordMotion` (extended, probed), `scrollAndFillTimes` (extended, probed), `scrolls`, `motions`, `isFill`, `ringed`, `finishedSpine`, `homeBookcase`, `finishFromPageField`, `BELOW_THE_FOLD` (the spec's own); `slice`, `serverAtFakeToday`, `stopAndRemove`, `LEFT_HAND_ID` (`home.ts`); `ACCENT` (`library.ts` via `bookcase.ts`).
+## Helpers
 
-**Helpers added:** `recordRingScrollY` / `ringScrollY` (spec-local): `recordFillScrollY` listens for the fill's `transitionrun`, but the ring comes on with no transition (`.spine.highlight` has none; only the fade off has one), so it can't see the ring start. `ringed` reads the ring only when polled, not the `scrollY` at the moment it came on. The new recorder watches class changes with a `MutationObserver` and applies `ringed`'s own test. It is tied to this spec's moment, so it stays local rather than in `library.ts`.
+- **Reused:** `serverAtFakeToday`, `stopAndRemove`, `storedBook`, `libraryBytes`, `DUNE_ID` (`e2e/home.ts`); `openEdit` (`e2e/library.ts`); `expect`, `test` (`e2e/fixtures.ts`).
+- **Added:** none. The spec-local constants `KEPT` and `FUTURE_FINISHED_DUNE` are seed data, not helpers.
 
-## Verification
+## Validation
 
-- `npx playwright test e2e/finish-moment.spec.ts -g "ignores a scrollend"`: 3 passed; `--repeat-each=20`: 60 passed.
-- `npx playwright test e2e/finish-moment.spec.ts`: 13 passed (12 before, plus the new leaf).
-- **Mutation probe:** `frontend/src/lib/useFinishMoment.ts` saved to the scratchpad, the gate `if (fullyInViewport(spine, 1)) begin()` changed to `begin()`, `-g "[P2] a spine taller|[P3] a finished re-read below"`: 2 failed. P2 at `:879` (fill 17ms after the scroll, expected >= 750); P3 at `:914` (ring 166px from the resting `scrollY`, expected <= 1). Restored with `cp`; `git status --short` listed only `finish-moment.spec.ts`.
-- `prettier --write` left the file unchanged; `tsc -b` and `oxlint` clean.
-- `npm run check` from the repo root, run alone, after the edits: exit 0 — pytest 2601 passed, unit 487 passed, e2e 1028 passed (1027 before, plus the new leaf), smoke ok.
+- `npx playwright test e2e/edit-book-future-finish-automate.spec.ts`: 2 passed.
+- **Mutation probe 1** (exemption removed: `if finished_on > today:`): AC-1 failed (`Saved Dune.` expected, the status stayed empty); AC-2 passed, as a guard against loosening should. Reverted.
+- **Mutation probe 2** (future check off: `... and False`): AC-2 failed at `aria-invalid` on Finished on; AC-1 passed. Reverted.
+- `uv run pytest tests/test_edit_book_finished_on.py tests/test_agent_edit_form.py -q`: 49 passed (the leaves the checklist ticks).
+- `npm --prefix frontend run check:api` (prettier, `tsc -b`, oxlint, unit 487 passed): exit 0. The oxlint warnings it prints are in files this run didn't touch.
+- One Playwright run at a time: `pgrep -fl "playwright test"` showed none before each run.
+- No CLI browser session was opened; no temp artifact outside `test-results/`.
 
 ## Assumptions and risks
 
-- `recordRingScrollY` reads `scrollY` in the `MutationObserver` callback, a microtask after React's commit, the same render that turns the ring on; no scroll frame runs in between.
-- The 1px slack stays unpinned (deferred by the review, `deferred-work.md`, "code review of spec-finish-moment-ignores-an-earlier-scrollend"); this run doesn't change that.
-- No production defect found; no `deferred-work.md` entry.
+- The leaves fake the server's today to 2026-10-28 (`--fake-today`) and pin the browser clock to that morning. A Reading finished on 2026-11-05 lies after that today, which is the state the clock going back or a restored backup leaves.
+- The deferred `edit_book` tool-description gap (`deferred-work.md`, code review of this spec) is copy for the agent, not behaviour, so this run adds no test for it.
 
 ## Playwright Utils deviations
 
-None. The package isn't installed, so the Traditional Patterns apply (see Preflight).
+None. The package isn't installed, so the mandate doesn't apply (Traditional Patterns).
 
 ## Next
 
-- The spec's pipeline is complete (ATDD, build, review, automate). Epic 19 can start once its own gates are clear.
+`bmad-testarch-trace` at the next gate, if wanted; the spec's pipeline ends here.

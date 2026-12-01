@@ -60,17 +60,17 @@ Earlier leaves: the Finished on future refusal is asserted by `test_edit_book_fi
 
 The spec's task list gives the build these tests. They aren't red leaves here because each AC already has its one leaf.
 
-- [ ] Agent row: in `backend/tests/test_agent_edit_form.py`, `get_book`'s `editForm` for a Book finished 2026-11-05 shows `finishedOn` "2026-11-05", and sending it back to `edit_book` with `bookId` answers `{"ok": true}` with `library.json` byte-identical. Reuse `connect_mcp`, `library_bytes` and `text_of`, and build the Book with `LibraryBuilder`.
-- [ ] Unit cases of `parse_finished_on` with `kept`: equal to the parsed date → accepted. A different future date → refused with the future message. A `kept` in the past doesn't loosen anything (a future date is still refused). Also a malformed value with `kept` set still gets the format message.
-- [ ] `parse_book_fields` and `valid_fields` pass `kept_finished_on` through. This is covered end to end by AC-1, so a unit case is optional.
+- [x] Agent row: in `backend/tests/test_agent_edit_form.py`, `get_book`'s `editForm` for a Book finished 2026-11-05 shows `finishedOn` "2026-11-05", and sending it back to `edit_book` with `bookId` answers `{"ok": true}` with `library.json` byte-identical. Reuse `connect_mcp`, `library_bytes` and `text_of`, and build the Book with `LibraryBuilder`. (done: backend/tests/test_agent_edit_form.py:137 `test_a_future_finished_books_edit_form_sent_back_is_a_no_op`)
+- [x] Unit cases of `parse_finished_on` with `kept`: equal to the parsed date → accepted. A different future date → refused with the future message. A `kept` in the past doesn't loosen anything (a future date is still refused). Also a malformed value with `kept` set still gets the format message. (done: backend/tests/test_edit_book_finished_on.py:671 `test_parse_finished_on_exempts_only_a_date_equal_to_kept_from_the_future_rule`, 6 cases)
+- [x] `parse_book_fields` and `valid_fields` pass `kept_finished_on` through. This is covered end to end by AC-1, so a unit case is optional. (done: end to end by backend/tests/test_edit_book_finished_on.py:560 AC-1, and through the panel by frontend/e2e/edit-book-future-finish-automate.spec.ts AC-1, which failed with the exemption removed)
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `domain/finished_on.py`: `parse_finished_on(raw, today, kept: date | None = None)`. A parsed date equal to `kept` skips the future check. Update the module docstring. (AC-1, AC-3)
-- [ ] `domain/book_fields.py`, `intents/book_form.py`: thread `kept_finished_on: date | None = None` through to the parser. (AC-1)
-- [ ] `intents/edit_book.py`: pass `book.latest_finished().finish_date` (or `None`) as `kept_finished_on`, and add a sentence to the docstring's Finished on paragraph. (AC-1, AC-2)
-- [ ] The follow-ups above, `EXPERIENCE.md:157`, and the `resolved:` line on `deferred-work.md:1302`, as the spec's tasks say.
-- [ ] Remove the three `@pytest.mark.skip(reason=_RED)` lines and run `npm run check`.
+- [x] `domain/finished_on.py`: `parse_finished_on(raw, today, kept: date | None = None)`. A parsed date equal to `kept` skips the future check. Update the module docstring. (AC-1, AC-3) (done: backend/bookvie/domain/finished_on.py:83, `finished_on > today and finished_on != kept`)
+- [x] `domain/book_fields.py`, `intents/book_form.py`: thread `kept_finished_on: date | None = None` through to the parser. (AC-1) (done: backend/bookvie/domain/book_fields.py:113 and :176; intents/book_form.py `valid_fields`, by keyword)
+- [x] `intents/edit_book.py`: pass `book.latest_finished().finish_date` (or `None`) as `kept_finished_on`, and add a sentence to the docstring's Finished on paragraph. (AC-1, AC-2) (done: backend/bookvie/intents/edit_book.py:218; docstring's Finished on paragraph)
+- [x] The follow-ups above, `EXPERIENCE.md:157`, and the `resolved:` line on `deferred-work.md:1302`, as the spec's tasks say. (done: the three follow-ups above; EXPERIENCE.md:157 as reworded by the code review, commit a75b4c7; the `resolved:` line in deferred-work.md)
+- [x] Remove the three `@pytest.mark.skip(reason=_RED)` lines and run `npm run check`. (done: no `_RED` or skip marker left in backend/tests/test_edit_book_finished_on.py; `npm run check` exit 0 in the code review, commit a75b4c7)
 
 ## Helper probes
 
