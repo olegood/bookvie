@@ -2,7 +2,7 @@
 title: "edit_book's description says a changed finish date can't be after today"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 baseline_revision: '743ada89a994632de189a65425846f6c3c139e65'
 route: 'dispatch'
 review_loop_iteration: 0
@@ -67,6 +67,27 @@ context:
 **Acceptance Criteria:**
 - Given the bookvie MCP server, when a client lists its tools, then `edit_book`'s description says a finished Book's `finishedOn` "can be changed but not emptied or moved after today", and the rest of it is unchanged.
 - Given the change, when `npm run check` runs, then it passes, including `test_edit_book_requires_every_form_key_and_advertises_the_storys_description`.
+
+### Review Findings
+
+Code review, 2026-12-01 (`bmad-code-review`, new session; diff `743ada8..1e637a5`). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check. All five reported. 0 decision-needed, 0 patch, 2 defer (both already recorded by the build, so no new `deferred-work.md` bullet), 10 rejected (12 findings; the two merged lines below each cover two).
+
+- [x] [Review][Defer] AD-21 "Edits are whole" bullet still paraphrases the old sentence [`ARCHITECTURE-SPINE.md:353`] — deferred: spine drift, reconciled before the next epic. Already recorded in `deferred-work.md` ("build-auto review of" section) and in the `deferred:` list. It is now the only unresolved spine-drift entry, so `bmad-build`/`bmad-build-auto` will stop at Epic 19's first story until it is reconciled. (spine-check)
+- [x] [Review][Defer] The after-today rule is scoped to "A finished Book's finishedOn", but a future back-fill on an unfinished Book is refused too [`backend/bookvie/agent/book_tools.py:142`] — deferred: the intent fixes the sentence word for word. Already recorded in `deferred-work.md` and in the `deferred:` list. (edge-case)
+
+Re-run in this session: `uv run pytest tests/test_agent_book_write.py -q`, 42 passed. The Verification Gap layer's own run: `-k edit_book`, 37 passed.
+
+Full check for AC-2, 2026-12-01, this session (no patch, so not required by the gate): `npm run check` exit 0. check:py 2611 passed, check:e2e 1030 passed, check:api and smoke ok (the log prints no separate unit-test count).
+
+**Rejected**
+- `false` (acceptance) The `resolved:` line and the `deferred:` location cite `book_tools.py:142`, but the sentence is on 141. — `sed -n 140,143p` shows the sentence on line 142, so the citation is right.
+- `false` (blind) The new drift entry blocks Epic 19 and nothing says so. — That stop is the gate AGENTS.md "Architecture spine" sets up for this case, and the defer item above says so. No `epic-19` key exists in `sprint-status.yaml` yet.
+- `false` (blind) Calling the back-fill gap "pre-existing" is wrong. — Before this change the description said nothing about the future check, so a back-fill on an unfinished Book already got an unannounced 422. The bad outcome predates the diff.
+- `false` (blind) The `resolved:` line overstates what was fixed. — The closed entry asked for exactly this sentence ("add 'and not moved after today' to that sentence"). The open back-fill scope is the next entry down in the same file.
+- `reject: edits the spec under review` (edge-case, blind) "moved after today" could be misread, e.g. a stored 2027-01-10 moved to 2027-01-05. — Read as a destination, the sentence covers that case: the new date is after today, and `book_form.py:72` exempts only the exact kept date. Rewording it means changing the frozen intent and `epics.md`.
+- `reject: edits the spec under review` (acceptance, blind) The Code Map line numbers ("split across lines 141-142") are stale after the reflow. — That is a fix to this spec. The ATDD checklist item gave the location as it was before the change, which was true when it was written.
+- `low` (blind) The back-fill deferral's suggested fix doesn't name `epics.md`. — `epics.md:2787` already says "Changing a description is a change to `epics.md` first", and `test_agent_book_write.py:271` fails if only the code changes. Unlikely to be missed.
+- `low` (blind) No code comment keeps the `edit_book` and `finish_reading` wordings apart. — Harmonising them means editing `epics.md` on purpose, and this spec's Design Notes give the reason they differ. A comment is outside the intent's one-sentence change.
 
 ## Design Notes
 
