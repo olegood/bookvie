@@ -7,19 +7,24 @@ The rest of ``edit-book`` is in ``test_edit_book.py``; what a back-fill does
 beyond adding the Reading is in ``test_edit_book_back_fill.py``.
 """
 
+import inspect
 import json
 from datetime import date
 from pathlib import Path
 
 import pytest
 
-from bookvie.domain.finished_on import long_date
+from bookvie.domain.finished_on import long_date, parse_finished_on
 from tests.builder import LibraryBuilder
 from tests.helpers import (
+    ADD_BOOK,
     DUNE,
     DUNE_FORM,
+    FINISH_READING,
     NEUROMANCER,
     NEUROMANCER_FORM,
+    TODAY,
+    VALID,
     api_client,
     assert_invariants,
     field_messages,
@@ -533,3 +538,120 @@ def test_a_paused_book_back_fill_leaves_paused_at_and_up_next_alone(
     by_id = {r["id"]: r for r in stored_readings(tmp_path, dune)}
     assert by_id[paused]["pausedAt"] == "2026-10-01"
     assert len(by_id) == 2
+
+
+# --- spec-keep-an-unchanged-future-finish-date --------------------------------
+# A stored latest finish after TODAY (2026-10-30): the clock went back, or a
+# restored backup. The Edit book panel and the agent's editForm prefill it.
+
+KEPT = "2026-11-05"
+FUTURE_MESSAGE = "Finished on can't be in the future."
+_RED = "red phase: spec-keep-an-unchanged-future-finish-date isn't built yet"
+
+
+def _future_finished_dune(library_builder: LibraryBuilder, start: str = "2026-10-01") -> str:
+    """Dune, read once from ``start`` and finished on :data:`KEPT`, after today."""
+    dune = library_builder.book(**DUNE)
+    library_builder.reading(
+        dune, start_date=start, finish_date=KEPT, current_page=412, finished_pages=412
+    )
+    return dune
+
+
+@pytest.mark.skip(reason=_RED)
+def test_ac1_p0_a_kept_future_finish_date_lets_another_field_save_and_stays_as_stored(
+    tmp_path: Path, library_builder: LibraryBuilder
+) -> None:
+    dune = _future_finished_dune(library_builder)
+    library_builder.write(tmp_path)
+    client = api_client(tmp_path)
+    readings_before = stored_readings(tmp_path, dune)
+    form = {**DUNE_FORM, "finishedOn": KEPT}
+
+    response = post_edit_book(client, dune, form, subtitle="A Novel")
+
+    assert response.status_code == 200, response.json()
+    assert response.json() == {"ok": True}
+    assert stored_book(tmp_path, dune)["subtitle"] == "A Novel"
+    assert stored_readings(tmp_path, dune) == readings_before
+    # The panel's value is trimmed first, so a padded copy is the same date.
+    padded = post_edit_book(client, dune, form, finishedOn=f" {KEPT} ", subtitle="The Novel")
+    assert padded.status_code == 200, padded.json()
+    assert stored_book(tmp_path, dune)["subtitle"] == "The Novel"
+    assert stored_readings(tmp_path, dune) == readings_before
+    assert_invariants(tmp_path)
+
+
+@pytest.mark.skip(reason=_RED)
+def test_ac2_p0_a_changed_finish_date_after_today_is_still_refused_and_saves_nothing(
+    tmp_path: Path, library_builder: LibraryBuilder
+) -> None:
+    dune = _future_finished_dune(library_builder, start="2026-09-20")
+    library_builder.write(tmp_path)
+    client = api_client(tmp_path)
+    form = {**DUNE_FORM, "finishedOn": KEPT}
+    before = library_bytes(tmp_path)
+
+    # Witness: the kept date itself saves (a no-op), so the refusal below is
+    # the changed date's alone. Refused today, as every future date is.
+    kept = post_edit_book(client, dune, form)
+    assert kept.status_code == 200, kept.json()
+    assert library_bytes(tmp_path) == before
+
+    moved = post_edit_book(client, dune, form, finishedOn="2026-11-06")
+
+    assert field_messages(moved) == {"finishedOn": FUTURE_MESSAGE}
+    assert moved.status_code == 422
+    assert moved.json()["error"]["code"] == "invalid_fields"
+    assert library_bytes(tmp_path) == before
+    # A past date is a change like any other, under the usual rules.
+    past = post_edit_book(client, dune, form, finishedOn="2026-10-01")
+    assert past.status_code == 200, past.json()
+    assert [r["finishDate"] for r in stored_readings(tmp_path, dune)] == ["2026-10-01"]
+    assert_invariants(tmp_path)
+
+
+@pytest.mark.skip(reason=_RED)
+def test_ac3_p1_every_other_finished_on_caller_still_refuses_a_date_after_today(
+    tmp_path: Path, library_builder: LibraryBuilder
+) -> None:
+    # Witness: the parser's exemption is opt-in. Its callers that don't pass
+    # it (add-book, finish-reading, an edit-mode back-fill) keep the rule.
+    kept = [
+        p.default for n, p in inspect.signature(parse_finished_on).parameters.items() if n == "kept"
+    ]
+    assert kept == [None]
+    assert parse_finished_on(KEPT, TODAY) == (None, FUTURE_MESSAGE)
+
+    # KEPT is Dune's stored latest finish; no other caller may borrow it.
+    _future_finished_dune(library_builder)
+    neuromancer = library_builder.book(**NEUROMANCER)  # no Readings
+    reading = library_builder.book(title="The Dispossessed", authors=["Ursula K. Le Guin"])
+    library_builder.reading(reading, start_date="2026-10-01", current_page=40)
+    library_builder.main(reading)
+    library_builder.write(tmp_path)
+    client = api_client(tmp_path)
+    before = library_bytes(tmp_path)
+
+    added = client.post(
+        ADD_BOOK,
+        files={
+            "intent": (
+                None,
+                json.dumps({**VALID, "title": "Lathe", "finishedOn": KEPT}),
+                "application/json",
+            )
+        },
+    )
+    assert added.status_code == 422
+    assert field_messages(added) == {"finishedOn": FUTURE_MESSAGE}
+    finish = {"bookId": reading, "finishedOn": KEPT, "purposeFulfilled": None, "rating": None}
+    finished = client.post(
+        FINISH_READING, files={"intent": (None, json.dumps(finish), "application/json")}
+    )
+    assert finished.status_code == 422
+    assert field_messages(finished) == {"finishedOn": FUTURE_MESSAGE}
+    back_fill = post_edit_book(client, neuromancer, NEUROMANCER_FORM, finishedOn=KEPT)
+    assert back_fill.status_code == 422
+    assert field_messages(back_fill) == {"finishedOn": FUTURE_MESSAGE}
+    assert library_bytes(tmp_path) == before
