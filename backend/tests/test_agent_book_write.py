@@ -16,13 +16,18 @@ folder (``conftest.py``).
 import json
 import shutil
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from bookvie.domain.finished_on import FINISH_DATE_REMOVED_MESSAGE
+from bookvie.domain.finished_on import (
+    FINISH_DATE_REMOVED_MESSAGE,
+    finished_after_current_start_message,
+    finished_before_earlier_finish_message,
+    finished_before_start_message,
+)
 from bookvie.intents import AddBookIntent, EditBookIntent
 from tests import test_agent_write
 from tests.agent_client import (
@@ -588,5 +593,79 @@ def test_edit_book_refuses_an_emptied_finished_on_on_a_book_read_again_as_its_ro
     assert temp_files(tool_dir) == []
     # The same form with the prefilled finish date kept is a whole edit that changes nothing.
     kept = {**form, "finishedOn": READ_AGAIN_FINISHED_ON}
+    assert _tool_answer(tool_side, "edit_book", kept) == ("ok", {"ok": True})
+    assert library_bytes(tool_dir) == before
+
+
+# --- spec-edit-book-names-its-reading-date-finish-rules ----------------------------
+
+
+def _seed_reading_date_rule(builder: LibraryBuilder, rule: str) -> tuple[str, str]:
+    """Dune for one finish-date rule; returns its id and the form's prefilled finishedOn."""
+    dune = builder.book(title="Dune", pages=412, authors=["Frank Herbert"])
+    finished = {"finished_pages": 412, "current_page": 412}
+    if rule == "latest-before-an-earlier-finish":
+        # The latest finish is a back-fill with no start, so only the earlier finish bounds it.
+        builder.reading(dune, start_date="2019-08-01", finish_date="2019-08-14", **finished)
+        builder.reading(dune, start_date=None, finish_date="2025-06-01", **finished)
+        return dune, "2025-06-01"
+    if rule == "back-fill-after-the-current-start-on-a-paused-book":
+        builder.reading(dune, start_date="2026-10-01", current_page=40, paused_at="2026-10-20")
+        return dune, ""
+    builder.reading(dune, start_date="2026-03-01", finish_date=READ_AGAIN_FINISHED_ON, **finished)
+    if rule == "latest-moved-after-the-current-start":
+        builder.reading(dune, start_date="2026-10-01", current_page=40)
+        builder.main(dune)
+    return dune, READ_AGAIN_FINISHED_ON
+
+
+@pytest.mark.parametrize(
+    ("rule", "finished_on", "message"),
+    [
+        ("before-its-readings-start", "2026-02-28", finished_before_start_message(date(2026, 3, 1))),
+        ("latest-before-an-earlier-finish", "2019-08-10", finished_before_earlier_finish_message(date(2019, 8, 14))),
+        ("latest-moved-after-the-current-start", "2026-10-02", finished_after_current_start_message(date(2026, 10, 1))),
+        ("back-fill-after-the-current-start-on-a-paused-book", "2026-10-05", finished_after_current_start_message(date(2026, 10, 1))),
+    ],
+)  # fmt: skip
+def test_edit_book_refuses_a_finished_on_against_another_readings_date_as_its_route_does(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, rule: str, finished_on: str, message: str
+) -> None:
+    # [P1] edit_book's description: a finishedOn "can't be ... before its Reading's start,
+    # before an earlier Reading's finish, or after the current Reading's start". Each rule
+    # is refused on finishedOn alone through the tool as through the route, and nothing
+    # changes. Dates are before helpers.TODAY, so after-today never answers first.
+    builder = LibraryBuilder()
+    dune, prefilled = _seed_reading_date_rule(builder, rule)
+    tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
+    builder.write(tool_dir)
+    shutil.copytree(tool_dir, route_dir)
+    tool_side = connect_mcp(data_dir=tool_dir)
+    route_side = connect_mcp(data_dir=route_dir)
+    before = library_bytes(tool_dir)
+    form = {
+        **PAUSED_FORM,
+        "bookId": dune,
+        "title": "Dune",
+        "pages": "412",
+        "authors": "Frank Herbert",
+        "finishedOn": finished_on,
+    }
+
+    route = _route_answer(route_side, "edit_book", form)
+    assert route == (
+        "error",
+        {
+            **route[1],
+            "code": "invalid_fields",
+            "fields": [{"field": "finishedOn", "message": message}],
+        },
+    ), route
+    assert _tool_answer(tool_side, "edit_book", form) == route
+    assert library_bytes(tool_dir) == before
+    assert library_bytes(route_dir) == before
+    assert temp_files(tool_dir) == []
+    # The same form with the prefilled finish date kept is a whole edit that changes nothing.
+    kept = {**form, "finishedOn": prefilled}
     assert _tool_answer(tool_side, "edit_book", kept) == ("ok", {"ok": True})
     assert library_bytes(tool_dir) == before
