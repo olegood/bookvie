@@ -1,61 +1,70 @@
 ---
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
-lastSaved: '2026-11-30'
-storyId: 'epic-18-retro-item-119'
-storyKey: 'epic-18-retro-item-119-unmask-18-2-book-detail-leaves-and-test-another-tabs-view'
+lastSaved: '2026-12-01'
+storyId: 'finish-moment-ignores-an-earlier-scrollend'
+storyKey: 'spec-finish-moment-ignores-an-earlier-scrollend'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-epic-18-retro-item-119-unmask-the-book-detail-leaves-and-test-another-tabs-view.md (Always/Never, I/O matrix, Implementation Notes, Review Findings, Residual risks)
-  - _bmad-output/test-artifacts/atdd-checklist-epic-18-retro-item-119-unmask-the-book-detail-leaves-and-test-another-tabs-view.md (Earlier leaves, TDD Red Phase)
+  - _bmad-output/implementation-artifacts/spec-finish-moment-ignores-an-earlier-scrollend.md (Intent, Always/Never, I/O matrix, Review Triage Log, Review Findings, Auto Run Result)
+  - _bmad-output/implementation-artifacts/deferred-work.md (the Story 18.1 deferral and this spec's review deferral)
   - _bmad/tea/config.yaml
   - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
-  - frontend/src/pages/BookDetailPage.tsx (the once-per-page-key recording), frontend/src/api/intents.ts (invalidation after an intent)
-  - frontend/e2e/home-edits.spec.ts, home-views.spec.ts, home.ts, library.ts, card-note-keys.ts, sort-direction.ts, book-detail.spec.ts
+  - frontend/src/lib/useFinishMoment.ts, frontend/src/pages/Bookcase.module.css (the highlight ring: on at once, fading off)
+  - frontend/e2e/finish-moment.spec.ts, home.ts, bookcase.ts, library.ts
   - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md, fixture-architecture.md, network-first.md, playwright-cli.md (core and Traditional Patterns; no Playwright Utils, no Pact)
 ---
 
-# Automation Summary: Epic 18 retro item 119, unmask 18.2's Book-detail leaves and test another tab's view
+# Automation Summary: Home's finish moment ignores a scrollend that isn't its own scroll's
 
 ## Preflight
 
-- **Done at HEAD:** the spec's frontmatter at HEAD (`366f012`, the code review's commit) reads `status: 'done'`; the tree was clean. The item has no `development_status` key; its sprint entry is a retro action item.
+- **Done at HEAD:** the spec's frontmatter at HEAD (`261db30`, the code review's commit) reads `status: 'done'`; the tree was clean. The spec is standalone (deferred from Story 18.1), with no `development_status` key.
 - **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`).
-- **Framework:** Playwright, Chromium only; `node --test` for unit cases; pytest (no target: the spec changes tests only).
-- **Mode:** BMad-Integrated, from the spec, the ATDD checklist and the review's findings.
+- **Framework:** Playwright, Chromium only; pytest (no target: the change is client-only).
+- **Mode:** BMad-Integrated, from the spec, its review findings and the deferral.
 - **Config:** `tea_use_playwright_utils: true`, but `@seontechnologies/playwright-utils` isn't in `frontend/package.json`, so the Traditional Patterns apply; `tea_use_pactjs_utils: true`, no contract testing in this repo; `tea_browser_automation: auto`, `test_stack_type: auto`.
+- **ATDD checklist:** none for this spec (its red-phase leaf was written into the spec's own task list), so there are no checklist lines to tick.
 
 ## Coverage plan
 
-The ATDD checklist has no `[ ]` lines (`grep -cF '[ ]'`: 0): it recorded the red phase and left the setup edits and probes to the build, which did them. AC-1 to AC-4 are covered by the build's edits and the review's re-run probes.
+Every I/O matrix row already had a leaf: own scroll ends (the scroll-order and AC-1 leaves), stray mid-scroll (P1), spine never fits (P2), already in view or reduced motion (AC-5, AC-4). Two gaps remained:
 
-**Gap found:** the three unmasked Book-detail leaves rest on one premise: Book detail records its view once per page key, so the refetch after an edit on that page records no second view. `home-views.spec.ts:117` (Story 18.3 AC-2) pins this for a window-focus refetch only. Nothing pinned it for the refetch a UI edit or a Card-note delete brings, which is exactly the path the two gate leaves take before `forgetViews`. A second record landing after `forgetViews` would mask them again with every leaf green. The build named this as its residual risk, and the review's Blind Hunter raised it.
+1. **P2 never showed its premise.** It asserted the fill waited for the 800ms fallback, but not that the spine's own `scrollend` arrived at all, so it would stay green if no `scrollend` fired, without exercising the gate (the review's Edge Case Hunter, rejected there as a review patch; a test-only strengthening fits here).
+2. **The ring-only moment never met the gate.** A re-read plays only the ring, and the ring starts in the same `begin` the gate guards. AC-3 (`:521`) runs at the default window, where the spine needs no scroll, so no leaf ever had a re-read scroll, stray `scrollend` or not.
 
 | Target | Level | Priority | Leaf |
 |---|---|---|---|
-| An edit saved and a Card note deleted on Book detail record no second view | E2E | P2 | `home-edits.spec.ts:241`, new |
+| A spine that never fits: its own `scrollend` reached `window` before the fallback fill, and was passed over | E2E | P2 | `finish-moment.spec.ts:852`, extended (premise at `:880`) |
+| A re-read below the fold: the ring comes on once, at the resting `scrollY`, despite a stray `scrollend`; no fill | E2E | P3 | `finish-moment.spec.ts:887`, new |
 
-E2E, because the premise lives in the browser: the intent's `invalidateQueries`, Book detail's settled-view effect and localStorage together. No API or unit level holds it. P2: a guard for a test premise, no user-facing defect today.
+E2E, because the behavior is the browser's `scrollend` against React's commit and computed styles; `fullyInViewport` isn't exported and has no unit seam. P3 for the re-read: a ring shown mid-scroll is cosmetic, and the gate's logic is already pinned by P1.
 
-**Execution mode:** sequential in this session (the 18.1 to 18.3 precedent): one small target, every helper already read.
+**Execution mode:** sequential in this session (the 18.1 to 18.3 precedent): one spec file, every helper already read.
 
 ## Files
 
-- `frontend/e2e/home-edits.spec.ts`: the new leaf in the "Story 18.2 Edits count as use (automate)" describe. Book 001's page at 13:00 records its view; at 13:05 the leaf saves a subtitle in the Edit book panel, waits for the subtitle to render (it comes only from the refetch: intents only invalidate the views), checks the view still carries 13:00, then deletes the Card note and checks again.
-- `frontend/e2e/home.ts`: `storedViews` moved here from `home-views.spec.ts` (`:227`), next to `VIEWED_KEY`, now that two specs need it (Epic 11 retro item 78).
-- `frontend/e2e/home-views.spec.ts`: imports `storedViews` from `home.ts`; its local copy removed.
+- `frontend/e2e/finish-moment.spec.ts`:
+  - `REREAD_AT_300_AMONG_120` (`:132`): `REREAD_AT_300`'s Book with `MAIN_AT_300_AMONG_120`'s 120 others, built from both, not copied.
+  - `recordMotion` (`:152`) also records each `window` `scrollend` time into `window.scrollendAt`; `scrollAndFillTimes` (`:237`) returns it. Existing callers ignore the new field.
+  - `recordRingScrollY` (`:268`) and `ringScrollY` (`:284`), new.
+  - P2 gains the premise assertion; the new P3 leaf sits in the same describe.
 
-**Helpers added:** none new. `storedViews` moved, not written. Every other helper the leaf uses was reused: `openEdit` (library.ts), `cardNotesBlock`, `editOf`, `noteItem`, `editPanel` (card-note-keys.ts), `GATE_SHELF`, `NOTE_TEXT` (the spec's own).
+**Helpers reused:** `recordMotion` (extended, probed), `scrollAndFillTimes` (extended, probed), `scrolls`, `motions`, `isFill`, `ringed`, `finishedSpine`, `homeBookcase`, `finishFromPageField`, `BELOW_THE_FOLD` (the spec's own); `slice`, `serverAtFakeToday`, `stopAndRemove`, `LEFT_HAND_ID` (`home.ts`); `ACCENT` (`library.ts` via `bookcase.ts`).
+
+**Helpers added:** `recordRingScrollY` / `ringScrollY` (spec-local): `recordFillScrollY` listens for the fill's `transitionrun`, but the ring comes on with no transition (`.spine.highlight` has none; only the fade off has one), so it can't see the ring start. `ringed` reads the ring only when polled, not the `scrollY` at the moment it came on. The new recorder watches class changes with a `MutationObserver` and applies `ringed`'s own test. It is tied to this spec's moment, so it stays local rather than in `library.ts`.
 
 ## Verification
 
-- `TZ=Europe/Madrid npx playwright test e2e/home-edits.spec.ts e2e/home-views.spec.ts`, the SPA built from HEAD's code: 22 passed (21 before, plus the new leaf).
-- **Mutation probe:** `frontend/src/pages/BookDetailPage.tsx:473` (`if (settledOn.current === visit) return`, the once-per-page-key guard) saved to the scratchpad and commented out, SPA rebuilt, `-g "record no second view"`: 1 failed at `:259`, the check after the edit's refetch (stored `2026-10-28T12:05:00.000Z`, expected `12:00`). Restored with `cp`, SPA rebuilt; `git status --short` listed only the three e2e files.
-- `prettier --write` left the three files unchanged; `tsc -b` and `oxlint` clean.
-- `npm run check` from the repo root, run alone, after the edits: exit 0 — pytest 2601 passed, unit 487 passed, e2e 1025 passed (1024 before, plus the new leaf), smoke ok.
+- `npx playwright test e2e/finish-moment.spec.ts -g "ignores a scrollend"`: 3 passed; `--repeat-each=20`: 60 passed.
+- `npx playwright test e2e/finish-moment.spec.ts`: 13 passed (12 before, plus the new leaf).
+- **Mutation probe:** `frontend/src/lib/useFinishMoment.ts` saved to the scratchpad, the gate `if (fullyInViewport(spine, 1)) begin()` changed to `begin()`, `-g "[P2] a spine taller|[P3] a finished re-read below"`: 2 failed. P2 at `:879` (fill 17ms after the scroll, expected >= 750); P3 at `:914` (ring 166px from the resting `scrollY`, expected <= 1). Restored with `cp`; `git status --short` listed only `finish-moment.spec.ts`.
+- `prettier --write` left the file unchanged; `tsc -b` and `oxlint` clean.
+- `npm run check` from the repo root, run alone, after the edits: exit 0 — pytest 2601 passed, unit 487 passed, e2e 1028 passed (1027 before, plus the new leaf), smoke ok.
 
 ## Assumptions and risks
 
-- The leaf reads the stored view right after the refetch's render, as `home-views.spec.ts:117` does after its focus refetch. The effect that would record runs after that render's commit, before the next Playwright round trip.
+- `recordRingScrollY` reads `scrollY` in the `MutationObserver` callback, a microtask after React's commit, the same render that turns the ring on; no scroll frame runs in between.
+- The 1px slack stays unpinned (deferred by the review, `deferred-work.md`, "code review of spec-finish-moment-ignores-an-earlier-scrollend"); this run doesn't change that.
 - No production defect found; no `deferred-work.md` entry.
 
 ## Playwright Utils deviations
@@ -64,6 +73,4 @@ None. The package isn't installed, so the Traditional Patterns apply (see Prefli
 
 ## Next
 
-- Mark the sprint entry `epic-18-retro-item-119-…` done (`docs:` on master, as item 112's `ff72d8d` did).
-- Then item 122: `bmad-testarch-trace` for Epic 18, which waits for this item.
-- The new unresolved spine-drift entry (AD-6, AD-15; `deferred-work.md`, the build-auto review of this item) stops `bmad-build`/`bmad-build-auto` at Epic 19's first story until a spine pass resolves it.
+- The spec's pipeline is complete (ATDD, build, review, automate). Epic 19 can start once its own gates are clear.

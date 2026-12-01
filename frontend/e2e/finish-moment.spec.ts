@@ -124,6 +124,16 @@ const REREAD_AT_300 = {
   ],
 }
 
+/**
+ * The re-read of `REREAD_AT_300` among `MAIN_AT_300_AMONG_120`'s 120 Books,
+ * so a window of `BELOW_THE_FOLD` keeps the slice below the fold. 1 of 121
+ * finished.
+ */
+const REREAD_AT_300_AMONG_120 = {
+  mainBookId: LEFT_HAND_ID,
+  books: [REREAD_AT_300.books[0], ...MAIN_AT_300_AMONG_120.books.slice(1)],
+}
+
 type Motion = { spine: string | null; properties: string[]; duration: number; easing: string }
 type Scroll = { spine: string | null; options: unknown }
 
@@ -131,7 +141,9 @@ type Scroll = { spine: string | null; options: unknown }
  * Runs in the page before any script (an init script): records each CSS
  * transition or animation that starts on a spine `button` or inside it, and
  * each `scrollIntoView` call, into `window.motions` and `window.scrolls` (and
- * the call's `performance.now()` into `window.scrolledAt`).
+ * the call's `performance.now()` into `window.scrolledAt`), and the
+ * `performance.now()` of each `scrollend` that reaches `window` into
+ * `window.scrollendAt`.
  * With `strayScrollendAfter`, a frame after the `scrollIntoView` of the spine
  * with that name it also sends `window` a `scrollend` that isn't that scroll's
  * end (an earlier scroll's, arriving before the smooth scroll has come to rest),
@@ -142,11 +154,14 @@ function recordMotion(options?: { strayScrollendAfter?: string }): void {
     motions: Motion[]
     scrolls: Scroll[]
     scrolledAt: number[]
+    scrollendAt: number[]
     strayScrollY?: number
   }
   store.motions = []
   store.scrolls = []
   store.scrolledAt = []
+  store.scrollendAt = []
+  window.addEventListener('scrollend', () => store.scrollendAt.push(performance.now()))
   const seen = new WeakSet<Animation>()
   const skip = new Set(['offset', 'computedOffset', 'easing', 'composite'])
   const note = (event: Event) => {
@@ -215,19 +230,59 @@ function recordFillScrollY(label: string): void {
 
 /**
  * When the `scrollIntoView` of the spine named `label` was called (its entry in
- * `window.scrolledAt`, at the index of its entry in `window.scrolls`), and the
- * `window.filledAt` times; needs `recordMotion` and `recordFillScrollY`.
+ * `window.scrolledAt`, at the index of its entry in `window.scrolls`), the
+ * `window.filledAt` times, and the `window.scrollendAt` times; needs
+ * `recordMotion` and `recordFillScrollY`.
  */
-function scrollAndFillTimes(page: Page, label: string): Promise<{ scrolledAt: number; filledAt: number[] }> {
+function scrollAndFillTimes(
+  page: Page,
+  label: string,
+): Promise<{ scrolledAt: number; filledAt: number[]; scrollendAt: number[] }> {
   return page.evaluate((label) => {
-    const store = window as unknown as { scrolls: Scroll[]; scrolledAt: number[]; filledAt: number[] }
+    const store = window as unknown as {
+      scrolls: Scroll[]
+      scrolledAt: number[]
+      filledAt: number[]
+      scrollendAt: number[]
+    }
     const index = store.scrolls.findIndex((scroll) => scroll.spine === label)
-    return { scrolledAt: index < 0 ? Number.NaN : store.scrolledAt[index], filledAt: store.filledAt }
+    return {
+      scrolledAt: index < 0 ? Number.NaN : store.scrolledAt[index],
+      filledAt: store.filledAt,
+      scrollendAt: store.scrollendAt,
+    }
   }, label)
 }
 
 function fillScrollY(page: Page): Promise<number[]> {
   return page.evaluate(() => (window as unknown as { fillScrollY: number[] }).fillScrollY)
+}
+
+/**
+ * Runs in the page before any script (an init script): records `window.scrollY`
+ * into `window.ringScrollY` each time the spine named `label` goes from
+ * unringed to ringed (the `accent` box-shadow on it, its slot or inside it, as
+ * `ringed` reads it). The ring comes on at once, with no transition to listen
+ * for, so a `MutationObserver` watches class changes instead.
+ */
+function recordRingScrollY({ label, accent }: { label: string; accent: string }): void {
+  const store = window as unknown as { ringScrollY: number[] }
+  store.ringScrollY = []
+  let wasRinged = false
+  new MutationObserver(() => {
+    const spine = document.querySelector(`button[aria-label="${label}"]`)
+    const isRinged =
+      spine !== null &&
+      [spine, spine.parentElement!, ...Array.from(spine.querySelectorAll('*'))].some((node) =>
+        getComputedStyle(node).boxShadow.includes(accent),
+      )
+    if (isRinged && !wasRinged) store.ringScrollY.push(window.scrollY)
+    wasRinged = isRinged
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true })
+}
+
+function ringScrollY(page: Page): Promise<number[]> {
+  return page.evaluate(() => (window as unknown as { ringScrollY: number[] }).ringScrollY)
 }
 
 function motions(page: Page): Promise<Motion[]> {
@@ -819,9 +874,51 @@ test.describe("Home's finish moment ignores a scrollend that isn't its own scrol
         SHORTER_THAN_A_SPINE,
       )
       // One fill, started by the 800ms fallback, not by the scroll's own `scrollend`.
-      const { scrolledAt, filledAt } = await scrollAndFillTimes(page, label)
+      const { scrolledAt, filledAt, scrollendAt } = await scrollAndFillTimes(page, label)
       expect(filledAt).toHaveLength(1)
       expect(filledAt[0] - scrolledAt).toBeGreaterThanOrEqual(SCROLL_FALLBACK_MS - 50)
+      // The premise: the scroll's own `scrollend` did reach `window` before the fill, and was passed over.
+      expect(scrollendAt.filter((at) => at > scrolledAt && at < filledAt[0]).length).toBeGreaterThan(0)
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  test('[P3] a finished re-read below the fold turns its ring on only once the scroll has come to rest, not on a scrollend that comes first', async ({
+    page,
+  }) => {
+    const label = `${TITLE} by Ursula K. Le Guin, finished`
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+    await page.context().addInitScript(recordMotion, { strayScrollendAfter: label })
+    await page.context().addInitScript(recordRingScrollY, { label, accent: ACCENT })
+    await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+    const server = await serverAtFakeToday(page, 'finish-reread-stray-scrollend', REREAD_AT_300_AMONG_120)
+    try {
+      await page.goto(server.url)
+      await expect(slice(page)).not.toBeInViewport()
+      await finishFromPageField(page)
+      await expect(homeBookcase(page).getByText(`Finished ${TITLE} again.`, { exact: true })).toBeVisible()
+
+      await expect
+        .poll(async () => (await scrolls(page)).filter((scroll) => scroll.spine?.startsWith(`${TITLE} by `)))
+        .toEqual([{ spine: label, options: { block: 'nearest', behavior: 'smooth' } }])
+      const spine = finishedSpine(page)
+      await expect.poll(() => ringed(spine)).toBe(true)
+      await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+
+      // The ring came on once, where the scroll came to rest, not where the stray scrollend found it.
+      const settled = await page.evaluate(() => window.scrollY)
+      expect(settled).toBeGreaterThan(0)
+      const rings = await ringScrollY(page)
+      expect(rings).toHaveLength(1)
+      expect(Math.abs(rings[0] - settled)).toBeLessThanOrEqual(1)
+      await expect(spine).toBeInViewport()
+      // A re-read plays the ring only: no fill.
+      expect((await motions(page)).filter(isFill)).toEqual([])
+      // The premise: the stray scrollend came before the scroll had come to rest.
+      const strayScrollY = await page.evaluate(() => (window as unknown as { strayScrollY?: number }).strayScrollY)
+      expect(strayScrollY).toBeDefined()
+      expect(Math.abs((strayScrollY ?? settled) - settled)).toBeGreaterThan(1)
     } finally {
       await stopAndRemove(server)
     }
