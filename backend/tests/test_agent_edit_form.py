@@ -132,3 +132,25 @@ def test_edit_form_joins_several_authors_and_tags_and_round_trips_a_cover_colore
     answer = client.call_tool("edit_book", {**form, "bookId": book_id})
     assert answer["structuredContent"] == {"ok": True}, text_of(answer)
     assert library_bytes(folder) == before
+
+
+def test_a_future_finished_books_edit_form_sent_back_is_a_no_op(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # spec-keep-an-unchanged-future-finish-date, the agent row: a stored latest finish after
+    # TODAY (2026-10-30; the clock went back, or a restored backup) round-trips unchanged.
+    folder = tmp_path / "library"
+    builder = LibraryBuilder()
+    book_id = builder.book(title="Dune", authors=["Frank Herbert"])
+    builder.reading(book_id, start_date="2026-10-01", finish_date="2026-11-05", current_page=300)
+    builder.write(folder)
+    client = connect_mcp(data_dir=folder)
+    before = library_bytes(folder)
+
+    form = client.call_tool("get_book", {"bookId": book_id})["structuredContent"]["editForm"]
+    assert form["finishedOn"] == "2026-11-05", form
+
+    answer = client.call_tool("edit_book", {**form, "bookId": book_id})
+    assert answer.get("isError") is not True, text_of(answer)
+    assert answer["structuredContent"] == {"ok": True}
+    assert library_bytes(folder) == before

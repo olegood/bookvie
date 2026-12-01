@@ -1,7 +1,9 @@
 """Finished on: the field's parser, its messages, and the long date they show.
 
 Pure: no store, no clock (``today`` is passed in). :func:`parse_finished_on`
-reads the trimmed ``YYYY-MM-DD`` value, refusing a malformed or future date;
+reads the trimmed ``YYYY-MM-DD`` value, refusing a malformed or future date
+(except a date equal to ``kept``: edit mode's stored latest finish, which may
+lie after today when the clock went back or a backup was restored);
 :data:`FinishedOnRule` is a caller's extra check on the parsed date (edit
 mode). :func:`long_date` is the locale-free "12 March 2026" its messages
 use.
@@ -63,14 +65,21 @@ def _date(value: str) -> date | None:
         return None
 
 
-def parse_finished_on(raw: str | None, today: date) -> tuple[date | None, str | None]:
-    """Finished on as ``(date or None when empty, failure message or None)``."""
+def parse_finished_on(
+    raw: str | None, today: date, kept: date | None = None
+) -> tuple[date | None, str | None]:
+    """Finished on as ``(date or None when empty, failure message or None)``.
+
+    ``kept`` is a date the caller already stores (edit mode's latest finish):
+    a parsed date equal to it skips the future check. Any other date after
+    ``today`` is refused.
+    """
     text = (raw or "").strip()
     if not text:
         return None, None
     finished_on = _date(text)
     if finished_on is None:
         return None, FINISHED_ON_FORMAT_MESSAGE
-    if finished_on > today:
+    if finished_on > today and finished_on != kept:
         return None, FINISHED_ON_FUTURE_MESSAGE
     return finished_on, None

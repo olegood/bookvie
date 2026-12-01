@@ -61,15 +61,22 @@ def valid_fields(
     today: date,
     extra: Iterable[FieldFailure] = (),
     finished_on_rule: FinishedOnRule | None = None,
+    kept_finished_on: date | None = None,
 ) -> BookFields:
     """The parsed fields, or 422 listing every failing field (``extra`` too) in form order.
 
     ``finished_on_rule`` adds a caller's Finished on check (see
     :func:`~bookvie.domain.book_fields.parse_book_fields` and
     :data:`~bookvie.domain.finished_on.FinishedOnRule`); ``edit-book`` passes
-    its latest-finished rule.
+    its latest-finished rule, and that Reading's ``finishDate`` as
+    ``kept_finished_on``, the one date after ``today`` it may keep.
     """
-    parsed = parse_book_fields(intent.form(), today, finished_on_rule)
+    parsed = parse_book_fields(
+        intent.form(),
+        today,
+        finished_on_rule=finished_on_rule,
+        kept_finished_on=kept_finished_on,
+    )
     failures = in_form_order([*(parsed if isinstance(parsed, list) else []), *extra])
     if failures:
         raise refuse_fields(failures)

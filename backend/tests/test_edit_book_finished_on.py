@@ -546,7 +546,6 @@ def test_a_paused_book_back_fill_leaves_paused_at_and_up_next_alone(
 
 KEPT = "2026-11-05"
 FUTURE_MESSAGE = "Finished on can't be in the future."
-_RED = "red phase: spec-keep-an-unchanged-future-finish-date isn't built yet"
 
 
 def _future_finished_dune(library_builder: LibraryBuilder, start: str = "2026-10-01") -> str:
@@ -558,7 +557,6 @@ def _future_finished_dune(library_builder: LibraryBuilder, start: str = "2026-10
     return dune
 
 
-@pytest.mark.skip(reason=_RED)
 def test_ac1_p0_a_kept_future_finish_date_lets_another_field_save_and_stays_as_stored(
     tmp_path: Path, library_builder: LibraryBuilder
 ) -> None:
@@ -582,7 +580,6 @@ def test_ac1_p0_a_kept_future_finish_date_lets_another_field_save_and_stays_as_s
     assert_invariants(tmp_path)
 
 
-@pytest.mark.skip(reason=_RED)
 def test_ac2_p0_a_changed_finish_date_after_today_is_still_refused_and_saves_nothing(
     tmp_path: Path, library_builder: LibraryBuilder
 ) -> None:
@@ -611,7 +608,6 @@ def test_ac2_p0_a_changed_finish_date_after_today_is_still_refused_and_saves_not
     assert_invariants(tmp_path)
 
 
-@pytest.mark.skip(reason=_RED)
 def test_ac3_p1_every_other_finished_on_caller_still_refuses_a_date_after_today(
     tmp_path: Path, library_builder: LibraryBuilder
 ) -> None:
@@ -655,3 +651,24 @@ def test_ac3_p1_every_other_finished_on_caller_still_refuses_a_date_after_today(
     assert back_fill.status_code == 422
     assert field_messages(back_fill) == {"finishedOn": FUTURE_MESSAGE}
     assert library_bytes(tmp_path) == before
+
+
+@pytest.mark.parametrize(
+    ("raw", "kept", "expected"),
+    [
+        # Equal to the kept date: accepted, padded too.
+        (KEPT, date(2026, 11, 5), (date(2026, 11, 5), None)),
+        (f" {KEPT} ", date(2026, 11, 5), (date(2026, 11, 5), None)),
+        # Another future date: refused, whatever is kept.
+        ("2026-11-06", date(2026, 11, 5), (None, FUTURE_MESSAGE)),
+        # A kept date in the past loosens nothing.
+        (KEPT, date(2026, 10, 1), (None, FUTURE_MESSAGE)),
+        ("2026-10-01", date(2026, 10, 1), (date(2026, 10, 1), None)),
+        # A malformed value still gets the format message.
+        ("2026-11-5", date(2026, 11, 5), (None, "Finished on must be a date, like 2026-03-14.")),
+    ],
+)
+def test_parse_finished_on_exempts_only_a_date_equal_to_kept_from_the_future_rule(
+    raw: str, kept: date, expected: tuple[date | None, str | None]
+) -> None:
+    assert parse_finished_on(raw, TODAY, kept=kept) == expected

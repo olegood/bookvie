@@ -1301,6 +1301,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-4-let-an-agent-add-and-edit-a-book.md`
   summary: A Book whose latest finish date is after today (the clock went back, or a restored backup) can't be saved unchanged: `parse_finished_on` refuses a future date before `edit_book`'s unchanged-date rules run, so the panel and the `editForm` round trip are both refused on `finishedOn`. Pre-existing. Low.
   evidence: `backend/bookvie/domain/finished_on.py:64` `parse_finished_on`; `backend/bookvie/intents/edit_book.py` `_finished_on_failure` (Edge Case Hunter, build-auto review pass 2 of Story 12.4).
+  resolved: 2026-12-01, `spec-keep-an-unchanged-future-finish-date.md`. `parse_finished_on` takes `kept`, and `edit_book` passes the latest finished Reading's `finishDate`, so that exact date is exempt from the future check; any other date after today is still refused.
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-4-let-an-agent-add-and-edit-a-book.md`
   summary: The store invariants check trimming only for title, authors, language, publisher and tags, so a stored subtitle or ISBN that is untrimmed or "" (if restore or a hand edit can load one) changes when saved unchanged through the panel or the `editForm` round trip. Unverified whether restore admits such values. Low.
   evidence: `backend/bookvie/domain/invariants.py:76-135` (Edge Case Hunter, build-auto review pass 2 of Story 12.4).

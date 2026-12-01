@@ -110,6 +110,7 @@ def parse_book_fields(
     raw: Mapping[str, str | None],
     today: date,
     finished_on_rule: FinishedOnRule | None = None,
+    kept_finished_on: date | None = None,
 ) -> BookFields | list[FieldFailure]:
     """Normalized fields, or every failure in form order (one per field).
 
@@ -120,7 +121,9 @@ def parse_book_fields(
     ``finished_on_rule`` is a caller's extra Finished on check (edit mode),
     called once with the parsed date (``None`` when empty) only when the
     value itself is well-formed; its message, if any, is the ``finishedOn``
-    failure.
+    failure. ``kept_finished_on`` is the Book's stored latest finish (edit
+    mode): that exact date is exempt from the future check (see
+    :func:`~bookvie.domain.finished_on.parse_finished_on`).
     """
     failures: list[FieldFailure] = []
     text = {key: (raw.get(key) or "").strip() for key in LABELS}
@@ -169,7 +172,9 @@ def parse_book_fields(
         if year is None:
             failures.append(("year", YEAR_MESSAGE))
 
-    finished_on, finished_on_failure = parse_finished_on(text["finishedOn"], today)
+    finished_on, finished_on_failure = parse_finished_on(
+        text["finishedOn"], today, kept_finished_on
+    )
     if finished_on_failure is None and finished_on_rule is not None:
         finished_on_failure = finished_on_rule(finished_on)
     if finished_on_failure is not None:

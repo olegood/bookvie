@@ -29,8 +29,10 @@ Finished on in edit: with ``latest`` the finished Reading with the greatest
 ``finishDate`` (the later in list order on a tie), an empty value is refused,
 a date before ``latest``'s start is refused, a changed date before another
 finished Reading's ``finishDate`` is refused (the same day is allowed), and
-any other changed date sets ``latest.finishDate``. With no finished Reading,
-a date appends a back-fill.
+any other changed date sets ``latest.finishDate``. ``latest``'s own
+``finishDate`` sent back unchanged is accepted even when it lies after today
+(the clock went back, or a restored backup); any other date after today is
+refused. With no finished Reading, a date appends a back-fill.
 Either way a stored date must be a *past* Reading's: when the Book has an
 unfinished Reading with a start date, a new or changed date after that start
 is refused (the start day itself is allowed, as a same-day re-read makes).
@@ -207,7 +209,14 @@ def edit_book(
         book = library.book(intent.book_id)
         if book is None:
             raise book_not_found()
-        fields = valid_fields(intent, today, extra, partial(_finished_on_failure, book))
+        latest = book.latest_finished()
+        fields = valid_fields(
+            intent,
+            today,
+            extra,
+            partial(_finished_on_failure, book),
+            kept_finished_on=latest.finish_date if latest is not None else None,
+        )
         _check_pages_floors(book, fields.pages)
         if _identity_changed(book, fields):
             others = [other for other in library.books if other.id != book.id]
