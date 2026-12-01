@@ -2,9 +2,11 @@
 title: "Home's finish moment ignores a scrollend that isn't its own scroll's"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'ready-for-dev'
+status: 'in-review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_revision: '2fa17174d25a011c1554175f17798b99b6c111ca'
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/spec-18-1-home-puts-the-recently-used-books-first.md'
   - '{project-root}/AGENTS.md'
@@ -45,8 +47,8 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/e2e/finish-moment.spec.ts` -- (ATDD) add a leaf that sends a stray `scrollend` to `window` right after the finished spine's `scrollIntoView` (in the wrapped `scrollIntoView`), with a 360px window, and asserts the fill starts within 1px of the resting `scrollY`; set `BELOW_THE_FOLD` to 360 and update its comment -- the stray event makes the race deterministic; the 360px window is what 18.1 planned.
-- [ ] `frontend/src/lib/useFinishMoment.ts` -- ignore a `scrollend` while the spine isn't fully in view; update the effect's comment -- the fix.
+- [x] `frontend/e2e/finish-moment.spec.ts` -- (ATDD) add a leaf that sends a stray `scrollend` to `window` right after the finished spine's `scrollIntoView` (in the wrapped `scrollIntoView`), with a 360px window, and asserts the fill starts within 1px of the resting `scrollY`; set `BELOW_THE_FOLD` to 360 and update its comment -- the stray event makes the race deterministic; the 360px window is what 18.1 planned.
+- [x] `frontend/src/lib/useFinishMoment.ts` -- ignore a `scrollend` while the spine isn't fully in view; update the effect's comment -- the fix.
 
 **Acceptance Criteria:**
 - Given the finished spine below the fold at a 360px window, when a `scrollend` reaches `window` during the moment's smooth scroll, then the fill starts only once the scroll has come to rest (`fillScrollY` within 1px of the settled `scrollY`, one fill).
@@ -64,3 +66,54 @@ context:
 **Commands:**
 - `cd frontend && npx playwright test e2e/finish-moment.spec.ts --repeat-each=20` -- expected: all pass at 360px.
 - `npm run check` -- expected: exit 0, run alone (no other Playwright process; Epic 18 retro item 123).
+
+## Review Triage Log
+
+### 2026-12-01 — Review pass
+- verdicts: 18 findings — high 0, medium 1, low 13, false 4, maybe-false 0
+- findings:
+  - `[low]` `[reject]` (edge) `scrollEnded` keeps the spine element it found; if a repack remounts the button mid-scroll, the detached element's zero rect passes `fullyInViewport` and any `scrollend` starts the fill — real (the effect's deps don't change on a remount), but it only falls back to the pre-change behavior (begin on any `scrollend`), needs a remount inside a ~250ms scroll, and the fix adds a guard.
+  - `[low]` `[patch]` (edge) the P2 leaf measured from the last `scrollIntoView` on any element, not the spine's — patched: `scrollAndFillTimes(page, label)` takes the `scrolledAt` entry at the spine's index in `scrolls`.
+  - `[low]` `[reject]` (intent) a spine taller than the window now fills on the 800ms fallback where it used to fill on its own `scrollend` (23ms in a mutation run), against "as today" and "nothing changes for the user" — the intent's Approach and its matrix row both prescribe the fallback for this case, so there is one reading; it only happens in a window shorter than a spine (under ~130px at 1280 wide).
+  - `[low]` `[patch]` (intent) the P1 leaf's synthetic stray `scrollend` only covers an early stray, and nothing shows it arrived mid-scroll — grouped with the P1-premise entry below; patched there.
+  - `[false]` `[reject]` (intent) a stray `scrollend` within 1px of rest would still start the fill (reading B not implemented) — the fill would then start within 1px of the resting `scrollY`, which is the intended place; the spec's Design Notes choose "fully in view" because event time can't tell a stray apart.
+  - `[false]` `[reject]` (intent) the in-view check also tests the horizontal axis — `fullyInViewport` has always checked both axes and `scrollIntoView({block: 'nearest'})` also brings the spine into view horizontally; no wrong outcome follows.
+  - `[false]` `[reject]` (intent) the AC-4 reduced-motion leaf adds nothing about the fix at 360px — the spec asks for it at 360px only as a layout check (AC 2); not a defect.
+  - `[medium]` `[patch]` (verification-gap) no test pins that a spine that fits fills on its own `scrollend` before the 800ms fallback, so a gate that never passes would stay green — patched: P1 asserts the fill started under `SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS` (500ms) after the spine's `scrollIntoView`; measured gaps 185–267ms over 20 runs; fails at 804ms with the gate forced false (mutation, reverted).
+  - `[low]` `[patch]` (verification-gap) the P1 leaf doesn't check that the stray came while the scroll still moved — patched: the `strayScrollendAfter` hook records `window.strayScrollY`, and P1 asserts it is defined and more than 1px from the settled `scrollY`.
+  - `[low]` `[reject]` (blind) the matrix and the Always clause disagree on the spine that never fits — same as the intent row above; rejected for the same reason.
+  - `[low]` `[patch]` (blind) the P1 leaf never checks its own premise — same root cause as the verification-gap premise row; patched there.
+  - `[low]` `[patch]` (blind) P2's literal 750 copies `SCROLL_FALLBACK_MS` silently — patched: a spec-local `SCROLL_FALLBACK_MS = 800` documented as mirroring the hook's, asserted as `>= SCROLL_FALLBACK_MS - 50`; a mutation run of the old behavior filled at 23ms, so the leaf discriminates.
+  - `[low]` `[patch]` (blind) P2 takes the last `scrollIntoView` timestamp, not the spine's — same as the edge row; patched there.
+  - `[low]` `[reject]` (blind) `scrollEnded` keeps a possibly replaced spine element — same as the edge row; rejected for the same reason.
+  - `[low]` `[reject]` (blind) the 1px slack is untested for a fractional resting place — a leaf at a fractional device scale adds complexity for an unlikely regression; the new P1 timing bound already fails if the `scrollend` path goes dead at 360px.
+  - `[false]` `[reject]` (blind) the `MAIN_AT_300_AMONG_120` comment wasn't revisited for 360px — a shorter window keeps the slice further below the fold, so "a window of `BELOW_THE_FOLD` keeps the slice itself below the fold" still holds, and the scroll-order and P1 leaves assert it.
+  - `[low]` `[reject]` (blind) the spec records no verification evidence for its ACs — the fix is to edit this build's spec; Finalize writes it under Auto Run Result.
+  - `[low]` `[patch]` (blind) the `BELOW_THE_FOLD` comment ends in a history fragment, and `deferred-work.md:1973` gets no `resolved:` line — comment patched to "It is 360px, the window the Story 18.1 ATDD checklist planned."; the `resolved:` line is left to `bmad-code-review`, which marks this spec done (deferred-work intake applies to story work only).
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary.** Home's finish moment now starts the fill on a `scrollend` only when the finished spine is fully in view (1px slack), so a `scrollend` from an earlier scroll that arrives mid-scroll no longer starts the fill part-way down. The 800ms scroll fallback, the in-view and reduced-motion paths, and the 1000ms fill fallback are unchanged. The finish-moment leaves run at the 360px window Story 18.1 planned.
+
+**Files changed:**
+- `frontend/src/lib/useFinishMoment.ts` — `fullyInViewport` takes an optional `slack`; the `scrollend` path has its own handler that calls `begin` only when the spine is fully in view; the comment explains why.
+- `frontend/e2e/finish-moment.spec.ts` — `BELOW_THE_FOLD` 480 → 360; new describe with a P1 leaf (stray `scrollend` one frame into the smooth scroll; fill within 1px of rest, before the fallback, stray premise checked) and a P2 leaf (spine taller than a 120px window fills on the fallback); recorders extended; spec-local `SCROLL_FALLBACK_MS` and `OWN_SCROLLEND_MARGIN_MS`.
+- This spec — status, baseline, tasks ticked, triage log, this result.
+
+**Helpers added or extended** (Epic 14 retro item 100): `recordMotion` gained an optional `{ strayScrollendAfter }` and now records `scrolledAt` and `strayScrollY`; `recordFillScrollY` (moved out of the scroll-order leaf's inline init script, no other copy existed) now also records `filledAt`; `fillScrollY(page)` and `scrollAndFillTimes(page, label)` are new readers. No existing helper recorded the scroll position or time of a fill, or sent a stray event; each was extended rather than copied.
+
+**Review findings:** 18 — 7 rows patched (grouped into 4 fixes: the P2 leaf measures from the spine's own scroll with a named fallback constant; the P1 leaf checks its stray-premise; the P1 leaf pins the fill before the fallback; the `BELOW_THE_FOLD` comment), 0 deferred, 11 rejected (reasons in the triage log). Patched by verdict: medium 1, low 6.
+
+**Follow-up review recommended:** false (one medium patched, no high).
+
+**Verification:**
+- `cd frontend && npx playwright test e2e/finish-moment.spec.ts --repeat-each=20` — 240/240 passed (before patches, 11+1 leaves after adding the P2 leaf), and again 240/240 after the review patches.
+- Mutations (each reverted by hand): with the gate removed, P1 failed (fill 77px from rest) and P2 failed (fill 23ms after the scroll); with the gate forced false, P1 failed (fill at 804ms).
+- `npm run check` — exit 0 before the review (1027 e2e passed) and exit 0 after the patches (1027 e2e passed), each run alone.
+- Matrix audit: own scroll ends — scroll-order and AC-1 leaves; stray mid-scroll — new P1; spine never fits — new P2; already in view / reduced motion — AC-5 and AC-4 leaves. All ran and passed.
+
+**Residual risks:** a spine taller than the window now waits 800ms for its fill (prescribed by the intent's matrix, though the row says "as today"); the stray-event leaf uses a synthetic early stray, not a real earlier scroll's `scrollend`; the implementer's first `npm run check` had one unrelated failure (`back-to-top.spec.ts:290`, passed 10/10 alone) — neither of this run's checks reproduced it.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

@@ -83,12 +83,30 @@ const MAIN_AT_300_AMONG_120 = mainAt(300, {
 })
 
 /**
- * A window height (probed for Story 18.1) with the slice's top below the fold
- * before the finish and the finished spine not wholly in view after it, so the
- * moment scrolls; the page field stays in view, so the finish itself never
- * scrolls the page.
+ * A window height with the slice's top below the fold before the finish and
+ * the finished spine not wholly in view after it, so the moment scrolls; the
+ * page field stays in view, so the finish itself never scrolls the page. It
+ * is 360px, the window the Story 18.1 ATDD checklist planned.
  */
-const BELOW_THE_FOLD = 480
+const BELOW_THE_FOLD = 360
+
+/** A window height below a spine's height, so the finished spine can never be wholly in view. */
+const SHORTER_THAN_A_SPINE = 120
+
+/**
+ * How long the moment waits for its scroll's `scrollend` before it fills
+ * anyway. Mirrors `SCROLL_FALLBACK_MS` in `src/lib/useFinishMoment.ts`; change
+ * both together.
+ */
+const SCROLL_FALLBACK_MS = 800
+
+/**
+ * How far short of `SCROLL_FALLBACK_MS` a fill started by the moment's own
+ * `scrollend` lands, at the least: at `BELOW_THE_FOLD` the gap from the
+ * `scrollIntoView` to the fill measured 185-267ms over 20 runs, so a bound of
+ * 500ms leaves room under load and still fails a fill left to the fallback.
+ */
+const OWN_SCROLLEND_MARGIN_MS = 300
 
 /** A re-read: finished in April with 5 stars, now the Main book again at p.300. 1 of 2 finished. */
 const REREAD_AT_300 = {
@@ -112,12 +130,23 @@ type Scroll = { spine: string | null; options: unknown }
 /**
  * Runs in the page before any script (an init script): records each CSS
  * transition or animation that starts on a spine `button` or inside it, and
- * each `scrollIntoView` call, into `window.motions` and `window.scrolls`.
+ * each `scrollIntoView` call, into `window.motions` and `window.scrolls` (and
+ * the call's `performance.now()` into `window.scrolledAt`).
+ * With `strayScrollendAfter`, a frame after the `scrollIntoView` of the spine
+ * with that name it also sends `window` a `scrollend` that isn't that scroll's
+ * end (an earlier scroll's, arriving while the smooth scroll still moves), and
+ * records `window.scrollY` at that moment into `window.strayScrollY`.
  */
-function recordMotion(): void {
-  const store = window as unknown as { motions: Motion[]; scrolls: Scroll[] }
+function recordMotion(options?: { strayScrollendAfter?: string }): void {
+  const store = window as unknown as {
+    motions: Motion[]
+    scrolls: Scroll[]
+    scrolledAt: number[]
+    strayScrollY?: number
+  }
   store.motions = []
   store.scrolls = []
+  store.scrolledAt = []
   const seen = new WeakSet<Animation>()
   const skip = new Set(['offset', 'computedOffset', 'easing', 'composite'])
   const note = (event: Event) => {
@@ -148,11 +177,57 @@ function recordMotion(): void {
   }
   document.addEventListener('transitionrun', note, true)
   document.addEventListener('animationstart', note, true)
+  const stray = options?.strayScrollendAfter
   const original = Element.prototype.scrollIntoView
   Element.prototype.scrollIntoView = function (this: Element, options?: boolean | ScrollIntoViewOptions) {
     store.scrolls.push({ spine: this.getAttribute('aria-label'), options: options ?? null })
+    store.scrolledAt.push(performance.now())
     original.call(this, options)
+    if (stray !== undefined && this.getAttribute('aria-label') === stray)
+      requestAnimationFrame(() => {
+        store.strayScrollY = window.scrollY
+        window.dispatchEvent(new Event('scrollend'))
+      })
   }
+}
+
+/**
+ * Runs in the page before any script (an init script): records `window.scrollY`
+ * into `window.fillScrollY`, and `performance.now()` into `window.filledAt`,
+ * each time the height transition (the fill) starts on the spine named `label`.
+ */
+function recordFillScrollY(label: string): void {
+  const store = window as unknown as { fillScrollY: number[]; filledAt: number[] }
+  store.fillScrollY = []
+  store.filledAt = []
+  document.addEventListener(
+    'transitionrun',
+    (event) => {
+      const target = event.target
+      if ((event as TransitionEvent).propertyName !== 'height' || !(target instanceof Element)) return
+      if (target.closest('button[aria-label]')?.getAttribute('aria-label') !== label) return
+      store.fillScrollY.push(window.scrollY)
+      store.filledAt.push(performance.now())
+    },
+    true,
+  )
+}
+
+/**
+ * When the `scrollIntoView` of the spine named `label` was called (its entry in
+ * `window.scrolledAt`, at the index of its entry in `window.scrolls`), and the
+ * `window.filledAt` times; needs `recordMotion` and `recordFillScrollY`.
+ */
+function scrollAndFillTimes(page: Page, label: string): Promise<{ scrolledAt: number; filledAt: number[] }> {
+  return page.evaluate((label) => {
+    const store = window as unknown as { scrolls: Scroll[]; scrolledAt: number[]; filledAt: number[] }
+    const index = store.scrolls.findIndex((scroll) => scroll.spine === label)
+    return { scrolledAt: index < 0 ? Number.NaN : store.scrolledAt[index], filledAt: store.filledAt }
+  }, label)
+}
+
+function fillScrollY(page: Page): Promise<number[]> {
+  return page.evaluate(() => (window as unknown as { fillScrollY: number[] }).fillScrollY)
 }
 
 function motions(page: Page): Promise<Motion[]> {
@@ -570,20 +645,7 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
     page,
   }) => {
     // Where the window was scrolled when the finished spine's fill started.
-    await page.context().addInitScript((label) => {
-      const store = window as unknown as { fillScrollY: number[] }
-      store.fillScrollY = []
-      document.addEventListener(
-        'transitionrun',
-        (event) => {
-          const target = event.target
-          if ((event as TransitionEvent).propertyName !== 'height' || !(target instanceof Element)) return
-          if (target.closest('button[aria-label]')?.getAttribute('aria-label') === label)
-            store.fillScrollY.push(window.scrollY)
-        },
-        true,
-      )
-    }, `${TITLE} by Ursula K. Le Guin, finished`)
+    await page.context().addInitScript(recordFillScrollY, `${TITLE} by Ursula K. Le Guin, finished`)
     await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
     const server = await serverAtFakeToday(page, 'finish-scroll-order', MAIN_AT_300_AMONG_120)
     try {
@@ -607,9 +669,9 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
       // The fill started where the scroll came to rest, not part-way down.
       const settled = await page.evaluate(() => window.scrollY)
       expect(settled).toBeGreaterThan(0)
-      const fillScrollY = await page.evaluate(() => (window as unknown as { fillScrollY: number[] }).fillScrollY)
-      expect(fillScrollY).toHaveLength(1)
-      expect(Math.abs(fillScrollY[0] - settled)).toBeLessThanOrEqual(1)
+      const fills = await fillScrollY(page)
+      expect(fills).toHaveLength(1)
+      expect(Math.abs(fills[0] - settled)).toBeLessThanOrEqual(1)
 
       // Focus is on "No Main book." and the spine is still in view: the focus did not undo the scroll.
       await expect(noMainHeading(page)).toBeFocused()
@@ -679,6 +741,87 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
       // The finished spine keeps its own color (the read spine opts out of forced colors).
       await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
       await expect(noMainHeading(page)).toBeFocused()
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+})
+
+// Deferred from Story 18.1's review: the moment took the first `scrollend` to
+// reach `window` for its own scroll's end, so an earlier scroll's could start
+// the fill part-way down. A stray one, sent a frame into the smooth scroll,
+// makes that race happen on every run.
+test.describe("Home's finish moment ignores a scrollend that isn't its own scroll's", () => {
+  test('[P1] at a 360px window a scrollend reaching window during the smooth scroll leaves the fill to start once the scroll has come to rest', async ({
+    page,
+  }) => {
+    const label = `${TITLE} by Ursula K. Le Guin, finished`
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+    await page.context().addInitScript(recordMotion, { strayScrollendAfter: label })
+    await page.context().addInitScript(recordFillScrollY, label)
+    await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+    const server = await serverAtFakeToday(page, 'finish-stray-scrollend', MAIN_AT_300_AMONG_120)
+    try {
+      await page.goto(server.url)
+      await expect(slice(page)).not.toBeInViewport()
+      await finishFromPageField(page)
+
+      await expect
+        .poll(async () => (await scrolls(page)).filter((scroll) => scroll.spine?.startsWith(`${TITLE} by `)))
+        .toEqual([{ spine: label, options: { block: 'nearest', behavior: 'smooth' } }])
+
+      // The moment runs to its end: the fill, then the ring fades.
+      const spine = finishedSpine(page)
+      await expect.poll(() => ringed(spine)).toBe(true)
+      await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+
+      // One fill, started where the scroll came to rest, not where the stray scrollend found it.
+      const settled = await page.evaluate(() => window.scrollY)
+      expect(settled).toBeGreaterThan(0)
+      const fills = await fillScrollY(page)
+      expect(fills).toHaveLength(1)
+      expect(Math.abs(fills[0] - settled)).toBeLessThanOrEqual(1)
+      await expect(spine).toBeInViewport()
+      // The premise: the stray scrollend came while the scroll was still moving.
+      const strayScrollY = await page.evaluate(() => (window as unknown as { strayScrollY?: number }).strayScrollY)
+      expect(strayScrollY).toBeDefined()
+      expect(Math.abs((strayScrollY ?? settled) - settled)).toBeGreaterThan(1)
+      // And the scroll's own scrollend started the fill, well before the fallback timer could have.
+      const { scrolledAt, filledAt } = await scrollAndFillTimes(page, label)
+      expect(filledAt[0] - scrolledAt).toBeLessThan(SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS)
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  test('[P2] a spine taller than the window, never fully in view, takes no scrollend for the end of its scroll and fills on the fallback timer', async ({
+    page,
+  }) => {
+    const label = `${TITLE} by Ursula K. Le Guin, finished`
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+    await page.context().addInitScript(recordMotion)
+    await page.context().addInitScript(recordFillScrollY, label)
+    await page.setViewportSize({ width: 1280, height: SHORTER_THAN_A_SPINE })
+    const server = await serverAtFakeToday(page, 'finish-spine-never-fits', MAIN_AT_300_AMONG_120)
+    try {
+      await page.goto(server.url)
+      await finishFromPageField(page)
+
+      await expect
+        .poll(async () => (await scrolls(page)).filter((scroll) => scroll.spine?.startsWith(`${TITLE} by `)))
+        .toEqual([{ spine: label, options: { block: 'nearest', behavior: 'smooth' } }])
+      const spine = finishedSpine(page)
+      await expect.poll(() => ringed(spine)).toBe(true)
+      await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+
+      // The premise: the spine is taller than the window, so it is never fully in view.
+      expect(await spine.evaluate((element) => element.getBoundingClientRect().height)).toBeGreaterThan(
+        SHORTER_THAN_A_SPINE,
+      )
+      // One fill, started by the 800ms fallback, not by the scroll's own `scrollend`.
+      const { scrolledAt, filledAt } = await scrollAndFillTimes(page, label)
+      expect(filledAt).toHaveLength(1)
+      expect(filledAt[0] - scrolledAt).toBeGreaterThanOrEqual(SCROLL_FALLBACK_MS - 50)
     } finally {
       await stopAndRemove(server)
     }

@@ -32,9 +32,15 @@ const RING_HOLD_MS = 600
 const SCROLL_FALLBACK_MS = 800
 const FILL_FALLBACK_MS = 1000
 
-function fullyInViewport(element: Element): boolean {
+/** Whether `element` is wholly in the window, give or take `slack` px on each side. */
+function fullyInViewport(element: Element, slack = 0): boolean {
   const rect = element.getBoundingClientRect()
-  return rect.top >= 0 && rect.left >= 0 && rect.bottom <= window.innerHeight && rect.right <= window.innerWidth
+  return (
+    rect.top >= -slack &&
+    rect.left >= -slack &&
+    rect.bottom <= window.innerHeight + slack &&
+    rect.right <= window.innerWidth + slack
+  )
 }
 
 type Options = {
@@ -80,6 +86,12 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
 
   // Scroll, then fill and ring. Runs a frame after the spine is in a row, so
   // Home's focus on "No Main book." has happened and the old fill is computed.
+  // The fill waits for the end of the moment's own scroll: a `scrollend` that
+  // comes while the spine isn't yet fully in view is an earlier scroll's (a
+  // focus move, the dialog closing), so it is ignored. With `nearest`, a
+  // smooth scroll stops just as the spine is fully in view; 1px of slack keeps
+  // a fractional resting place off the fallback timer. A spine that never
+  // fits starts on that timer.
   useEffect(() => {
     if (moment === null || !momentInSlice || momentStarted.current === moment) return
     momentStarted.current = moment
@@ -87,10 +99,14 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
     let frame = 0
     let fallback: ReturnType<typeof setTimeout> | undefined
     let begun = false
+    let scrollEnded: (() => void) | undefined
+    const stopListening = () => {
+      if (scrollEnded !== undefined) window.removeEventListener('scrollend', scrollEnded)
+    }
     const begin = () => {
       if (begun) return
       begun = true
-      window.removeEventListener('scrollend', begin)
+      stopListening()
       clearTimeout(fallback)
       setPhase((current) =>
         current?.moment === moment
@@ -107,13 +123,16 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
         frame = requestAnimationFrame(begin)
         return
       }
-      window.addEventListener('scrollend', begin)
+      scrollEnded = () => {
+        if (fullyInViewport(spine, 1)) begin()
+      }
+      window.addEventListener('scrollend', scrollEnded)
       fallback = setTimeout(begin, SCROLL_FALLBACK_MS)
     })
     return () => {
       cancelAnimationFrame(frame)
       clearTimeout(fallback)
-      window.removeEventListener('scrollend', begin)
+      stopListening()
       // Cut short before it began (a remount): the next run may start it again.
       if (!begun && momentStarted.current === moment) momentStarted.current = null
     }
