@@ -205,10 +205,10 @@ BOOK_CASES: list[Case] = [
     Case("edit_book", "null-title", {**EDIT, "title": None}, "invalid_fields", ("intent",)),
     # A finish date on a Side read with no Readings back-fills it and takes it off the Side reads.
     Case("edit_book", "success-back-fills-a-side-read", {**SIDE1_FORM, "finishedOn": SIDE1_FINISHED_ON}, "ok"),
-    # spec-edit-book-says-finish-date-not-after-today (automation): the two refusals the
-    # description names, through the tool as through the route. A finished Book's finishedOn
-    # emptied, then moved after today; and a back-fill after today on an unread Book, which the
-    # description's "A finished Book's" doesn't mention (deferred-work.md) but is refused alike.
+    # spec-edit-book-says-finish-date-not-after-today (automation) and
+    # spec-edit-book-says-any-finish-date-not-after-today: the three refusals the description
+    # names, through the tool as through the route. A finished Book's finishedOn emptied; a
+    # changed finishedOn after today; and a back-fill after today on an unread Book.
     Case("edit_book", "finished-on-emptied", {**FINISHED_FORM, "finishedOn": ""}, "invalid_fields", ("finishedOn",)),
     Case("edit_book", "finished-on-moved-after-today", {**FINISHED_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     Case("edit_book", "back-fill-after-today", {**UNREAD_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
