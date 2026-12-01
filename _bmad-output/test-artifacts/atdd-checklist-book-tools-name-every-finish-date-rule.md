@@ -61,9 +61,9 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 - [x] `epics.md:2944` and `:2949`: both phrases replaced, word for word as the spec gives them (this ATDD run, the red step).
 - [x] `test_agent_book_write.py`: the `add_book` after-today case and the `edit_book` read-again emptied leaf (this ATDD run; see above).
-- [ ] `backend/bookvie/agent/book_tools.py`: in `ADD_BOOK` change "finishedOn (YYYY-MM-DD) for a Book" to "finishedOn (YYYY-MM-DD, not after today) for a Book"; in `EDIT_BOOK` change "and a finished Book's can't be emptied." to "and it can't be emptied once the Book has been finished, even during a later Reading." Reflow the string pieces within ruff's line limit, keeping the text identical to `epics.md`. (AC-1)
-- [ ] `deferred-work.md`: `resolved:` lines on the two entries under "Deferred from: build review of spec-edit-book-says-any-finish-date-not-after-today" (line 2043), and an `update:` line on the AD-21 spine-drift entry (summary at line 2034) with the new `edit_book` wording. Don't edit the spine.
-- [ ] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-1, AC-2)
+- [x] `backend/bookvie/agent/book_tools.py`: in `ADD_BOOK` change "finishedOn (YYYY-MM-DD) for a Book" to "finishedOn (YYYY-MM-DD, not after today) for a Book"; in `EDIT_BOOK` change "and a finished Book's can't be emptied." to "and it can't be emptied once the Book has been finished, even during a later Reading." Reflow the string pieces within ruff's line limit, keeping the text identical to `epics.md`. (AC-1)
+- [x] `deferred-work.md`: `resolved:` lines on the two entries under "Deferred from: build review of spec-edit-book-says-any-finish-date-not-after-today" (line 2043), and an `update:` line on the AD-21 spine-drift entry (summary at line 2034) with the new `edit_book` wording. Don't edit the spine.
+- [x] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-1, AC-2)
 
 ## Helper probes
 

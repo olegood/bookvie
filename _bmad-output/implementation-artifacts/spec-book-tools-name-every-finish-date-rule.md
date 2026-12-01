@@ -2,10 +2,27 @@
 title: "add_book and edit_book say every finish-date rule they enforce"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'ready-for-dev'
+status: 'in-review'
 baseline_commit: 'a6c878c134019706c2b54678ffa73b2436d18993'
+baseline_revision: '7db0d044dcd125d6cda38a8cce3c442275965ac8'
 route: 'dispatch'
 review_loop_iteration: 0
+followup_review_recommended: false
+deferred:
+  - summary: >-
+      Spine drift (AD-21, "Edits are whole"), reconciled before the next epic: ARCHITECTURE-SPINE.md:353 still quotes edit_book's old finishedOn wording.
+    evidence: |-
+      Spine Check layer. Already recorded as the unresolved AD-21 entry in deferred-work.md (summary near line 2034); this run added an update: line there with the new wording, as the intent's Never clause asks ("Add an update: line to that entry ... rather than a new entry"), so no second deferred-work.md entry was written.
+    location: >-
+      _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md:353
+    severity: low
+  - summary: >-
+      edit_book's description still doesn't name three finishedOn refusals that _finished_on_failure enforces: before the Reading's start, before an earlier Reading's finish, and after the current Reading's start.
+    evidence: |-
+      Edge Case Hunter layer; backend/bookvie/intents/edit_book.py:111-140 returns finished_before_start_message, finished_before_earlier_finish_message and finished_after_current_start_message. Pre-existing; the intent scoped this change to the two phrases.
+    location: >-
+      backend/bookvie/agent/book_tools.py:142-143
+    severity: low
 context:
   - '{project-root}/AGENTS.md'
 ---
@@ -66,6 +83,25 @@ context:
 
 ## Review Triage Log
 
+### 2026-12-01 — Review pass
+- verdicts: 15 findings — high 0, medium 0, low 6, false 9, maybe-false 0
+- findings:
+  - `[low]` `[defer]` (Spine Check) AD-21 "Edits are whole" (spine line 353) still quotes `edit_book`'s old wording — spine drift; the existing unresolved AD-21 entry in `deferred-work.md` got this run's `update:` line, as the intent asks, so no new entry.
+  - `[low]` `[defer]` (Edge Case Hunter) `edit_book`'s description doesn't warn that a back-fill after the current Reading's start is refused — real (`edit_book.py:140`), pre-existing; grouped with the next three, deferred.
+  - `[low]` `[defer]` (Edge Case Hunter) nor that a finishedOn before its Reading's start is refused — real (`edit_book.py:112`), pre-existing; same group.
+  - `[low]` `[defer]` (Edge Case Hunter) nor that the latest finish can't move before an earlier Reading's finish — real (`edit_book.py:132`), pre-existing; same group.
+  - `[low]` `[defer]` (Edge Case Hunter) the spec title's "every finish-date rule" overclaims, since the three rules above stay unnamed — same root cause; the intent scopes the change to two phrases.
+  - `[false]` `[reject]` (Blind Hunter) the spec's Execution boxes are unticked and Implementation Notes empty — the fix edits this build's spec; Finalize records the run under Auto Run Result.
+  - `[low]` `[patch]` (Blind Hunter) the ATDD checklist's green-phase items (`atdd-checklist-book-tools-name-every-finish-date-rule.md:64-66`) were still open — the implementer ticked the three boxes; the checklist's pytest command then ran (154 passed).
+  - `[false]` `[reject]` (Blind Hunter) "it" in the new `edit_book` sentence is ambiguous — the intent fixes that sentence word for word, so the wording is out of scope by the intent's own terms.
+  - `[false]` `[reject]` (Blind Hunter) the AD-21 entry's stacked `update:` lines mislead — the new line opens "supersedes the wording in the update above", so the current wording is unambiguous.
+  - `[false]` `[reject]` (Blind Hunter) no test pins that a finishedOn of today is accepted — `test_add_book.py:162` sends `finishedOn=TODAY.isoformat()` and expects success, through the same `valid_fields` the tool uses.
+  - `[false]` `[reject]` (Blind Hunter) the `add_book` `resolved:` line oversells its test — "on `finishedOn` alone" describes what the case asserts (the error's field list is exactly `("finishedOn",)`), which is accurate.
+  - `[false]` `[reject]` (Blind Hunter) Story 12.4's spec and ATDD checklist still quote the old descriptions — those are done, historical records; `epics.md` is the source of truth and `deferred-work.md` traces each change.
+  - `[false]` `[reject]` (Intent Alignment) the spine still quotes the old wording — the intent forbids editing the spine; same drift as the Spine Check row.
+  - `[false]` `[reject]` (Intent Alignment) "even during a later Reading" stands for two states — intended wording (Design Notes); the read-again test covers both.
+  - `[false]` `[reject]` (Intent Alignment) `add_book` says "not after today" while the refusal says "can't be in the future" — the intent chose that wording on purpose; same meaning.
+
 ## Design Notes
 
 - **Pipeline:** ATDD → `bmad-build-auto` → `bmad-code-review` → `bmad-testarch-automate` (AGENTS.md "Story pipeline").
@@ -77,3 +113,33 @@ context:
 **Commands:**
 - `cd backend && uv run pytest tests/test_agent_book_write.py` -- expected: pass.
 - `npm run check` -- expected: pass.
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary.** `add_book`'s and `edit_book`'s descriptions now name the finish-date rules the intent lists: `add_book`'s finishedOn is "not after today", and `edit_book`'s finishedOn "can't be emptied once the Book has been finished, even during a later Reading." The `epics.md` lines and the tests landed in the ATDD commit `7db0d044dcd125d6cda38a8cce3c442275965ac8`; this run changed the code to match.
+
+**Files changed**
+- `backend/bookvie/agent/book_tools.py` -- the two phrases in `ADD_BOOK` and `EDIT_BOOK`, string pieces reflowed; no other text changed.
+- `_bmad-output/implementation-artifacts/deferred-work.md` -- `resolved:` lines on the two entries this spec closes, an `update:` line on the AD-21 spine-drift entry, and one new deferred entry from this review.
+- `_bmad-output/test-artifacts/atdd-checklist-book-tools-name-every-finish-date-rule.md` -- green-phase boxes ticked (review patch).
+- this spec -- status, baseline, triage log, result.
+
+**Review findings.** 15 findings from 5 layers (Verification Gap reported none). 1 patch (low): ATDD checklist boxes. 2 deferred (both low): the AD-21 spine drift, already tracked by its existing entry; and `edit_book`'s three unnamed reading-order refusals, appended to `deferred-work.md`. 9 rejected as false (reasons in the Review Triage Log). Patched by verdict: high 0, medium 0, low 1.
+
+**Follow-up review recommended:** false -- only one low patch, to a Markdown checklist.
+
+**Verification**
+- `cd backend && uv run pytest tests/test_agent_book_write.py` -- 50 passed (after implementation).
+- `npm run check` -- exit 0, smoke ok (after implementation, run alone).
+- After the review patch: `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q` -- 154 passed; `npm run check` -- exit 0, smoke ok (run alone).
+- Matrix audit: row 1 by the description-equality tests in `test_agent_book_write.py`; row 2 by `BOOK_CASES` `add_book/finished-on-after-today`; row 3 by `test_edit_book_refuses_an_emptied_finished_on_on_a_book_read_again_as_its_route_does` (active and paused); row 4 by `test_edit_book_finished_on.py:511` `test_an_empty_finished_on_is_fine_without_a_finished_reading`.
+
+**Helpers.** None added.
+
+**Run notes.** The run started with no invocation prompt; it took this spec, the only `ready-for-dev` one, whose red-phase tests were the latest commit. The harness ran the subagents in the background although the workflow asks for blocking calls; each result was awaited before the next step, and no Playwright run overlapped.
+
+**Residual risks.** None beyond the deferred items.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
