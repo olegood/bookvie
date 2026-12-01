@@ -2025,3 +2025,14 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-keep-an-unchanged-future-finish-date.md`
   summary: The `edit_book` agent tool's description (`backend/bookvie/agent/book_tools.py:141`) says only that "A finished Book's finishedOn can be changed but not emptied". It never says a changed finishedOn can't be after today, while `finish_reading`'s description says "not in the future" (`write_tools.py:117`). Pre-existing: the description never named the future rule. An agent that moves the date past today gets the 422 "Finished on can't be in the future.", which names the rule, and an unchanged `editForm` now saves. Severity: low. A fix: add "and not moved after today" to that sentence, and update any test that pins the description.
   evidence: Blind Hunter layer of this review.
+  resolved: 2026-12-01, `_bmad-output/implementation-artifacts/spec-edit-book-says-finish-date-not-after-today.md`. `edit_book`'s description (`backend/bookvie/agent/book_tools.py:142`) and Story 12.4's Description line in `epics.md` now say "A finished Book's finishedOn can be changed but not emptied or moved after today."; `test_agent_book_write.py` pins it through `DESCRIPTIONS["edit_book"]`.
+
+
+## Deferred from: build-auto review of spec-edit-book-says-finish-date-not-after-today (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-edit-book-says-finish-date-not-after-today.md`
+  summary: Spine drift (AD-21, "Edits are whole"), reconciled before the next epic. The bullet says `edit_book`'s description says a finished Book's `finishedOn` "can be changed but not emptied"; the description now says "can be changed but not emptied or moved after today" (`backend/bookvie/agent/book_tools.py:142`).
+  evidence: the spec's Boundaries ("Don't edit `ARCHITECTURE-SPINE.md`"); `ARCHITECTURE-SPINE.md:353`. Specs don't edit the spine.
+- source_spec: `_bmad-output/implementation-artifacts/spec-edit-book-says-finish-date-not-after-today.md`
+  summary: `edit_book`'s description scopes the after-today rule to "A finished Book's finishedOn", but the future check applies to every `finishedOn`, including a back-fill on a Book with no finished Reading (`backend/bookvie/intents/edit_book.py:174-175`, `parse_book_fields` via `book_form.py:valid_fields`). An agent that back-fills a future date on an unread or paused Book gets the 422 "Finished on can't be in the future." with no warning in the description. Pre-existing (the old sentence had the same scope), and the spec fixed that sentence word for word. Severity: low. A fix: word the rule for any `finishedOn`, e.g. "finishedOn can't be set after today; a finished Book's can be changed but not emptied".
+  evidence: Edge Case Hunter layer of this build-auto review; `edit_book.py:_readings` appends `backfill_reading` when there is no latest finished Reading, and `kept_finished_on` is `None` then, so no date after today is exempt.

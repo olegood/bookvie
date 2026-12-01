@@ -50,9 +50,9 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `backend/bookvie/agent/book_tools.py:141-142`: change "can be changed but not emptied." to "can be changed but not emptied or moved after today." in `EDIT_BOOK`'s description. Rewrap the string within ruff's line limit and keep the words in the same order, so it matches `epics.md:2949` character for character. (AC-1)
-- [ ] `deferred-work.md:2025`: add a `resolved:` line. Record the spine drift for AD-21 "Edits are whole" (`ARCHITECTURE-SPINE.md:353`). (per the spec's tasks)
-- [ ] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-2)
+- [x] `backend/bookvie/agent/book_tools.py:141-142`: change "can be changed but not emptied." to "can be changed but not emptied or moved after today." in `EDIT_BOOK`'s description. Rewrap the string within ruff's line limit and keep the words in the same order, so it matches `epics.md:2949` character for character. (AC-1)
+- [x] `deferred-work.md:2025`: add a `resolved:` line. Record the spine drift for AD-21 "Edits are whole" (`ARCHITECTURE-SPINE.md:353`). (per the spec's tasks)
+- [x] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-2)
 
 ## Helper probes
 

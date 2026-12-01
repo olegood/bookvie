@@ -139,9 +139,10 @@ EDIT_BOOK = _book_tool(
     (
         "Replace a Book's fields. This is a whole edit: a field you leave empty is cleared. Call "
         "get_book first and send its editForm with bookId, changing only what the user asked "
-        "for. A finished Book's finishedOn can be changed but not emptied. removeCover true "
-        "deletes the Book's cover: send it only when the user asks. A changed title, author or "
-        f"ISBN that makes it a likely duplicate is refused like add_book. {COVER_URL_SENTENCE}"
+        "for. A finished Book's finishedOn can be changed but not emptied or moved after today. "
+        "removeCover true deletes the Book's cover: send it only when the user asks. A changed "
+        "title, author or ISBN that makes it a likely duplicate is refused like add_book. "
+        f"{COVER_URL_SENTENCE}"
     ),
     EditBookIntent,
     parse_edit_book_intent,
