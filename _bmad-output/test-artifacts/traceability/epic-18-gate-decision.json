@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-12-01T12:00:00.000000+01:00",
+  "repo": "bookvie",
+  "target": {
+    "type": "epic",
+    "id": "18",
+    "label": "Epic 18: Keep the Books in use at hand"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "Trace at cfd0291, which includes retro item 119's plan, ATDD, build, review and automate, item 121's spine reconciliation, and items 120, 123 and 124 (process files only). This session's full npm run check on a clean tree exited 0 (487 unit, 2601 pytest with the coverage gate: domain 100.00%, intents+store 97.12%; 1025 e2e, none failed, flaky or skipped; smoke). P0 coverage is 100% (6/6), P1 100% (29/29; TR7 requires 95%), P2 3/3, overall 100% (38/38) of the Story 18.1, 18.2 and 18.3 ACs. Workflow rule 4 gives PASS. Every gate P0 risk is green: the order, each derived source moving a Book alone (test_home_recency.py:151); dates vs timestamps across both DST Sundays (test_home_recency.py:227); three rows at 1280, 900, 1024 and 1440 px, Main first (home-recency.spec.ts:121); Catalog untouched under Title reversed, Pages and Author (home-recency.spec.ts:171); stamps through 16 routes and 12 tools, a start that pauses Main stamping only the started Book, and no-ops stamping nothing (test_recent_edits.py:331, :359, :417), and in the browser for a star, a details edit, a Spine color and a Card-note delete (home-edits.spec.ts:56, :145, :166, :182); viewing after Back, no record on a refetch, get_book moving nothing, and an older view behind a newer edit (home-views.spec.ts:84, :117, :271, :240). E18-V1 was weighed against the stamps risk by re-running the retro's probe here: with the stamp disabled in commit.py:71, all 6 stamp leaves in home-edits.spec.ts failed at their criterion, and only :241 (no second view, stamp-independent) passed; commit.py was restored and git status showed only this trace. E18-V2 is closed by home-views.spec.ts:700. Epic 18 adds no error code. Every existing test changed by the epic is one the gate names (epics.md:4172-4175), a helper, or a new leaf. Open before Epic 19, outside this gate: one unresolved spine drift entry (deferred-work.md:2009, AD-6 and AD-15, from item 119's review), and item 119 still reads open in sprint-status.yaml though its spec is done. Nothing from Epic 18 is pushed.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/epic-18-traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}
