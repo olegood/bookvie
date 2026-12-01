@@ -15,6 +15,7 @@ folder (``conftest.py``).
 
 import json
 from collections.abc import Callable
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -32,6 +33,7 @@ from tests.agent_client import (
 )
 from tests.helpers import (
     DUNE_ISBN13,
+    TODAY,
     assert_invariants,
     library_bytes,
     stored_book,
@@ -166,6 +168,8 @@ EDIT = {**PAUSED_FORM, "publisher": "Addison-Wesley", "tags": "craft"}
 # A success input for each tool (the unexpected-failure leaf breaks its handler).
 BOOK_SUCCESSES = {"add_book": ADD, "edit_book": EDIT}
 SIDE1_FINISHED_ON = "2026-02-14"
+# The day after the twins' FakeClock(TODAY): the first date the future check refuses.
+AFTER_TODAY = (TODAY + timedelta(days=1)).isoformat()
 COVER_URL = "https://covers.example/dispossessed.jpg"
 
 BOOK_CASES: list[Case] = [
@@ -201,6 +205,13 @@ BOOK_CASES: list[Case] = [
     Case("edit_book", "null-title", {**EDIT, "title": None}, "invalid_fields", ("intent",)),
     # A finish date on a Side read with no Readings back-fills it and takes it off the Side reads.
     Case("edit_book", "success-back-fills-a-side-read", {**SIDE1_FORM, "finishedOn": SIDE1_FINISHED_ON}, "ok"),
+    # spec-edit-book-says-finish-date-not-after-today (automation): the two refusals the
+    # description names, through the tool as through the route. A finished Book's finishedOn
+    # emptied, then moved after today; and a back-fill after today on an unread Book, which the
+    # description's "A finished Book's" doesn't mention (deferred-work.md) but is refused alike.
+    Case("edit_book", "finished-on-emptied", {**FINISHED_FORM, "finishedOn": ""}, "invalid_fields", ("finishedOn",)),
+    Case("edit_book", "finished-on-moved-after-today", {**FINISHED_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
+    Case("edit_book", "back-fill-after-today", {**UNREAD_FORM, "finishedOn": AFTER_TODAY}, "invalid_fields", ("finishedOn",)),
     # TR8's other commit steps: the temp file's fsync and the rename.
     *(Case(tool, f"fault-at-{fault}", arguments, "couldnt_save", fault=fault) for fault in ("fsync", "replace") for tool, arguments in BOOK_SUCCESSES.items()),
 ]  # fmt: skip

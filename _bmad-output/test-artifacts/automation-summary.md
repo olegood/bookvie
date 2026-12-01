@@ -1,71 +1,86 @@
 ---
-stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-04-validate-and-summarize']
+stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-03c-aggregate', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-12-01'
-storyId: 'keep-an-unchanged-future-finish-date'
-storyKey: 'spec-keep-an-unchanged-future-finish-date'
+storyId: 'edit-book-says-finish-date-not-after-today'
+storyKey: 'spec-edit-book-says-finish-date-not-after-today'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-keep-an-unchanged-future-finish-date.md (Intent, Always/Never, I/O matrix, ACs, Review Findings)
-  - _bmad-output/test-artifacts/atdd-checklist-keep-an-unchanged-future-finish-date.md
+  - _bmad-output/implementation-artifacts/spec-edit-book-says-finish-date-not-after-today.md (Intent, Always/Never, I/O matrix, ACs, Review Findings)
+  - _bmad-output/test-artifacts/atdd-checklist-edit-book-says-finish-date-not-after-today.md
   - _bmad/tea/config.yaml
-  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
-  - backend/bookvie/domain/finished_on.py, domain/book_fields.py, intents/book_form.py, intents/edit_book.py
-  - backend/tests/test_edit_book_finished_on.py, test_agent_edit_form.py
-  - frontend/e2e/book-detail.spec.ts, home-edits.spec.ts, stats-finished-automate.spec.ts (patterns), fixtures.ts, home.ts, library.ts
+  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one", pytest half)
+  - backend/bookvie/agent/book_tools.py (EDIT_BOOK), domain/finished_on.py, intents/edit_book.py
+  - backend/tests/test_agent_book_write.py, test_agent_write.py (_twins, _route_answer, Case), test_agent_edit_form.py, test_edit_book_finished_on.py, helpers.py (TODAY), conftest.py (FakeClock)
   - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md (core; skimmed. No Playwright Utils, no Pact)
 ---
 
-# Automation Summary: Edit book keeps an unchanged finish date that lies after today
+# Automation Summary: edit_book's description says a changed finish date can't be after today
 
 ## Preflight
 
-- **Done at HEAD:** the spec's frontmatter at HEAD (`a75b4c7`, the code review's commit) reads `status: 'done'`; the tree was clean. The spec is standalone (deferred from Story 12.4), with no `development_status` key.
-- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`; `backend/pyproject.toml`). The change is backend only; the frontend is unchanged (the panel has no client-side future check).
-- **Framework:** pytest; Playwright, Chromium only.
+- **Done at HEAD:** the spec's frontmatter at HEAD (`fbf9870`, the code review's commit) reads `status: 'done'`, and the tree was clean. The spec is standalone (deferred from Story 12.4) and has no `development_status` key.
+- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`, `backend/pyproject.toml`). The change is one sentence in an MCP tool description. It is backend only, with no browser surface.
+- **Framework:** pytest. Playwright isn't used by this run.
 - **Mode:** BMad-Integrated, from the spec, its review findings and the ATDD checklist.
-- **Config:** `tea_use_playwright_utils: true`, but `@seontechnologies/playwright-utils` isn't in `frontend/package.json`, so the Traditional Patterns apply; `tea_use_pactjs_utils: true`, no contract testing in this repo; `tea_browser_automation: auto`, `test_stack_type: auto`. No browser exploration: the panel's roles and labels are already pinned by `book-detail.spec.ts`.
+- **Config:**
+  - `tea_use_playwright_utils: true`, but the package isn't installed and no Playwright file was touched.
+  - `tea_use_pactjs_utils: true`, but this repo has no contract testing.
+  - `tea_browser_automation: auto`. No browser exploration, because there is no UI change.
+  - `tea_execution_mode: auto`.
 
 ## Coverage plan
 
-At API level every I/O matrix row already had a leaf, and the parser had a parametrized unit test (`test_edit_book_finished_on.py:560`, `:583`, `:611`, `:671`; `test_agent_edit_form.py:137`). One gap remained: AC-1 names the Edit book panel, but no leaf drove the panel. The code review accepted that through the `editForm.cases.json` parity cases. Those prove the prefill equals `editForm`, but not that the panel sends it back and shows the save.
+The ATDD leaves pin the description text character for character: `test_agent_book_write.py:271`, `test_agent_cover_url.py:331` and `test_home_recency.py:429`. The kept-future-date row of the I/O matrix is pinned through the tool by `test_agent_edit_form.py:137` and through the route by `test_edit_book_finished_on.py`.
+
+One gap remained. The description now names two refusals for a finished Book's `finishedOn`: emptied, and moved after today. Both are tested on the HTTP route only. The tool-vs-route contract table (`BOOK_CASES`) had no case for either, so nothing showed that the tool refuses what its description says it refuses, the way the route does.
 
 | Target | Level | Priority | Leaf |
 |---|---|---|---|
-| AC-1 through the panel: the prefilled future finish is kept, another field saves | E2E | P1 | `frontend/e2e/edit-book-future-finish-automate.spec.ts:31` |
-| AC-2 through the panel: moving it to another day after today is refused on Finished on, nothing saved | E2E | P1 | `:58` |
+| A finished Book's `finishedOn` emptied: refused on `finishedOn`, tool equals route, nothing written | API (MCP contract) | P1 | `backend/tests/test_agent_book_write.py:212` |
+| A finished Book's `finishedOn` moved to the day after today: refused alike | API (MCP contract) | P1 | `:213` |
+| A back-fill after today on an unread Book: refused alike (the scope gap deferred by the review) | API (MCP contract) | P2 | `:214` |
 
-Scope: selective. Two browser leaves for the one surface the API leaves can't reach; the rule itself stays proven at API and unit level, so the e2e leaves don't repeat the matrix. P1, not P0: the API leaves are the P0 proof of the rule.
+**Scope:** selective. Three rows in the existing parametrized contract test. Each row runs the same input through the tool and the route, and compares the answers (messages included), the stored bytes and the temp files. No e2e leaf, since the description has no browser surface.
+
+**Priority:** P1 for the two refusals the description states, and P2 for the back-fill. The back-fill row pins today's behaviour behind the deferred wording gap (`deferred-work.md`, "build-auto review of spec-edit-book-says-finish-date-not-after-today"). If a later fix rewords the description, the refusal itself stays proven.
+
+**Generation:** sequential, in this session. `tea_execution_mode: auto` would resolve to subagent here. Three table rows in one file didn't justify a separate API worker, so no 3A or 3B subagent ran and no temp JSON was written.
 
 ## Files
 
-- **Created:** `frontend/e2e/edit-book-future-finish-automate.spec.ts` (2 leaves).
-- **Updated:** `_bmad-output/test-artifacts/atdd-checklist-keep-an-unchanged-future-finish-date.md` (every line ticked with evidence; `grep -cF '[ ]'` gives 0), this summary.
-- **Production code:** none changed. The two mutation probes below edited `backend/bookvie/domain/finished_on.py:83` and reverted the same edit with `sed`; `git status` showed only the new spec afterwards.
+- **Updated:** `backend/tests/test_agent_book_write.py`
+  - Imports `timedelta` and `TODAY`.
+  - Adds `AFTER_TODAY` (`:172`), the day after the twins' `FakeClock(TODAY)`.
+  - Adds three `BOOK_CASES` rows (`:212-214`).
+- **Updated:** this summary.
+- **ATDD checklist:** `atdd-checklist-edit-book-says-finish-date-not-after-today.md` already had every line ticked by the build. `grep -cF '[ ]'` gives 0, so nothing changed there.
+- **Production code:** none changed. The two mutation probes below edited `backend/bookvie/domain/finished_on.py:83` and `backend/bookvie/intents/edit_book.py:109`, and reverted those same edits with `sed`. Afterwards `git status` showed only the test file.
 
 ## Helpers
 
-- **Reused:** `serverAtFakeToday`, `stopAndRemove`, `storedBook`, `libraryBytes`, `DUNE_ID` (`e2e/home.ts`); `openEdit` (`e2e/library.ts`); `expect`, `test` (`e2e/fixtures.ts`).
-- **Added:** none. The spec-local constants `KEPT` and `FUTURE_FINISHED_DUNE` are seed data, not helpers.
+- **Reused:** `Case`, `_twins`, `_route_answer` and the parametrized `test_add_book_and_edit_book_store_and_answer_exactly_as_their_intent_routes` (`test_agent_write.py`, `test_agent_book_write.py`); the `FINISHED_FORM` and `UNREAD_FORM` seed forms; `TODAY` (`tests/helpers.py:106`).
+- **Added:** none. `AFTER_TODAY` is a seed constant derived from `TODAY`, not a helper.
 
 ## Validation
 
-- `npx playwright test e2e/edit-book-future-finish-automate.spec.ts`: 2 passed.
-- **Mutation probe 1** (exemption removed: `if finished_on > today:`): AC-1 failed (`Saved Dune.` expected, the status stayed empty); AC-2 passed, as a guard against loosening should. Reverted.
-- **Mutation probe 2** (future check off: `... and False`): AC-2 failed at `aria-invalid` on Finished on; AC-1 passed. Reverted.
-- `uv run pytest tests/test_edit_book_finished_on.py tests/test_agent_edit_form.py -q`: 49 passed (the leaves the checklist ticks).
-- `npm --prefix frontend run check:api` (prettier, `tsc -b`, oxlint, unit 487 passed): exit 0. The oxlint warnings it prints are in files this run didn't touch.
-- One Playwright run at a time: `pgrep -fl "playwright test"` showed none before each run.
-- No CLI browser session was opened; no temp artifact outside `test-results/`.
+- `uv run pytest tests/test_agent_book_write.py -q -k "finished-on-emptied or finished-on-moved or back-fill-after-today"`: 3 passed.
+- **Mutation probe 1** (future check off, `finished_on.py:83` `... and False`): `finished-on-moved-after-today` and `back-fill-after-today` failed, and `finished-on-emptied` passed. Reverted.
+- **Mutation probe 2** (emptied refusal off, `edit_book.py:109` `return None`): `finished-on-emptied` failed, and the other two passed. Reverted.
+- `uv run pytest tests/test_agent_book_write.py tests/test_agent_edit_form.py tests/test_edit_book_finished_on.py -q`: 94 passed.
+- `uv run ruff format` and `uv run ruff check` on the file: clean.
+- `npm run check:py`: 2614 passed. That is the review's 2611 plus the 3 new rows.
+- No Playwright run and no CLI browser session, so there was nothing to clean up. No temp artifact was written outside the scratchpad.
 
 ## Assumptions and risks
 
-- The leaves fake the server's today to 2026-10-28 (`--fake-today`) and pin the browser clock to that morning. A Reading finished on 2026-11-05 lies after that today, which is the state the clock going back or a restored backup leaves.
-- The deferred `edit_book` tool-description gap (`deferred-work.md`, code review of this spec) is copy for the agent, not behaviour, so this run adds no test for it.
+- `AFTER_TODAY` follows `tests.helpers.TODAY`. The twins get `FakeClock(TODAY)` from `connect_mcp` (`conftest.py:227`), so the row stays the day after today if `TODAY` moves.
+- The case table checks the error code and field names. The message ("Finished on can't be in the future.", "A finish date can't be removed here.") is compared tool against route, not against a literal. The literals stay pinned by `test_edit_book_finished_on.py:548` and the route tests.
+- The deferred wording gap is still open: the description says "A finished Book's", but the back-fill refusal applies to any Book. The P2 row proves the behaviour, not the wording.
 
 ## Playwright Utils deviations
 
-None. The package isn't installed, so the mandate doesn't apply (Traditional Patterns).
+None. No Playwright file was generated or changed, and the package isn't installed.
 
 ## Next
 
-`bmad-testarch-trace` at the next gate, if wanted; the spec's pipeline ends here.
+The spec's pipeline ends here. Run `bmad-testarch-trace` at the next gate if wanted. The AD-21 spine-drift entry must be reconciled before Epic 19's first story (AGENTS.md "Architecture spine").
