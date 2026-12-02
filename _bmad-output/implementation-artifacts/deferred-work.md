@@ -2111,15 +2111,18 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-11-retro-item-80-second-dev-server-from-another-checkout.md`
   summary: Spine drift (AD-16, Binding; Stack/Config table; the dev diagram), reconciled before the next epic. The spine names `--dev`'s Vite origin only as `:5173` and lists the CLI flags without `--vite-port`; the code now takes `--vite-port N` with `--dev` (the accepted Vite origin moves to port N), and `frontend/vite.config.ts` reads `BOOKVIE_API_PORT` and `BOOKVIE_VITE_PORT`.
   evidence: `backend/bookvie/cli.py` (`--vite-port`), `backend/bookvie/http/app.py` (`DEV_VITE_PORT`, `dev_origins`), `frontend/vite.config.ts` (`envPort`); `ARCHITECTURE-SPINE.md` AD-16 Binding, the Config row and the `V[Vite dev server :5173]` diagram node. Done outside a story, as direct work; the code is right.
+  resolved: 2026-12-02, spine reconciliation before Epic 19. AD-16's Binding bullet now says `--vite-port N`, allowed only with `--dev` and never equal to `--port`, moves the accepted Vite origin from port 5173 to N, and that `frontend/vite.config.ts` reads `BOOKVIE_API_PORT` (default 8766) and `BOOKVIE_VITE_PORT` (default 5173); the Request guard bullet names the origin's port, the Config row lists `--vite-port` and the two env vars, and the dev diagram's nodes name them, matching `backend/bookvie/cli.py:83-112`, `backend/bookvie/http/app.py:92-97` and `frontend/vite.config.ts` (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: the subtitle, ISBN, year and spine color invariants (L911, L1305) (2026-12-02)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-restore-refuses-dangling-covers-and-odd-book-fields.md`
   summary: Spine drift (AD-18, the `library.json` rule list), reconciled before the next epic. The spine lists the per-Book rules up to `book_cover_file_in_covers`; `check_invariants` now also has `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits`, `book_year_four_digits` and `book_spine_colors_hex`.
   evidence: `backend/bookvie/domain/invariants.py`; `ARCHITECTURE-SPINE.md:294`. Done outside a story, as direct work; the code is right.
+  resolved: 2026-12-02, spine reconciliation before Epic 19. AD-18's `library.json` rule list now names `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits`, `book_year_four_digits` and `book_spine_colors_hex` after `book_cover_file_in_covers`, matching `backend/bookvie/domain/invariants.py:121-159` (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: the paused Custom date announcement (L1911) (2026-12-02)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-17-1-see-the-books-finished-in-a-range.md`
   summary: Spine drift (AD-6, Stats address, "Announcements"), reconciled before the next epic. The spine says a range change speaks the range line; a change typed into Custom's From or To now speaks it only once the fields rest for `SEARCH_PAUSE_MS` (500 ms), as `useSearchCount` does.
   evidence: `frontend/src/pages/StatsPage.tsx` (`typedDate`, the announce effect); `ARCHITECTURE-SPINE.md:139`. Done outside a story, as direct work, on Oleg's decision; the code is right.
+  resolved: 2026-12-02, spine reconciliation before Epic 19. AD-6 Stats "Announcements" now says a range change typed into Custom's From or To speaks the range line only once the fields rest for `SEARCH_PAUSE_MS` (500 ms), each keystroke restarting the pause, as `useSearchCount` does, matching `frontend/src/pages/StatsPage.tsx:123-143` (`ARCHITECTURE-SPINE.md`).
