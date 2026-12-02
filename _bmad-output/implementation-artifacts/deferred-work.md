@@ -1924,6 +1924,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-17-1-see-the-books-finished-in-a-range.md`
   summary: Typing a Custom date in Chromium commits each complete segment state (a year passes through 0002, 0020, 0202), so each one fetches and, once current, may announce the range line: a screen-reader user can hear several lines while typing one date.
   evidence: Blind Hunter, build-auto review of Story 17.1; frontend/src/pages/StatsPage.tsx (changeFrom, changeTo, the announce effect). Pre-existing since Story 6.3, whose range was orderedRange(customFrom, customTo) on every change with the same announce rule; Story 17.1 adds only the address replace, which adds no history. Settling it means committing or announcing on leaving a field, a UX decision.
+  resolved: 2026-12-02, Oleg chose a 500 ms pause. `frontend/src/pages/StatsPage.tsx` speaks a range line that came from typing into Custom's From or To only once the fields rest for `SEARCH_PAUSE_MS` (each keystroke restarts it); presets, bars and widening still speak at once, and the numbers still update at once. EXPERIENCE.md's Stats range picker row says so. `frontend/e2e/stats.spec.ts` "typing a Custom year through its segment states announces only the range it rests on" failed on the old code (an intermediate year's "3 books, 1,010 pages." was spoken first) and passes, 20 of 20 at 4 workers.
 
 ## Deferred from: code review of spec-17-1-see-the-books-finished-in-a-range (2026-11-27)
 
@@ -2103,3 +2104,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-restore-refuses-dangling-covers-and-odd-book-fields.md`
   summary: Spine drift (AD-18, the `library.json` rule list), reconciled before the next epic. The spine lists the per-Book rules up to `book_cover_file_in_covers`; `check_invariants` now also has `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits`, `book_year_four_digits` and `book_spine_colors_hex`.
   evidence: `backend/bookvie/domain/invariants.py`; `ARCHITECTURE-SPINE.md:294`. Done outside a story, as direct work; the code is right.
+
+## Deferred from: the paused Custom date announcement (L1911) (2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-17-1-see-the-books-finished-in-a-range.md`
+  summary: Spine drift (AD-6, Stats address, "Announcements"), reconciled before the next epic. The spine says a range change speaks the range line; a change typed into Custom's From or To now speaks it only once the fields rest for `SEARCH_PAUSE_MS` (500 ms), as `useSearchCount` does.
+  evidence: `frontend/src/pages/StatsPage.tsx` (`typedDate`, the announce effect); `ARCHITECTURE-SPINE.md:139`. Done outside a story, as direct work, on Oleg's decision; the code is right.

@@ -15,6 +15,7 @@
 
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { FAKE_TODAY, serverAtFakeToday, stopAndRemove } from './home.ts'
+import { recordStatus } from './catalog-filter.ts'
 import { FINISH_READING } from './intents.ts'
 import {
   afterAnnounceDelay,
@@ -226,6 +227,43 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
       await preset(page, 'This month').click()
       await expect(page.getByRole('status')).toHaveText('1 book, 271 pages.')
       await expect(figure(page, '1')).toBeVisible()
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  test('[P2] typing a Custom year through its segment states announces only the range it rests on', async ({
+    page,
+  }) => {
+    // Deferred from the build-auto review of story 17.1: Chromium commits each complete segment state while
+    // a year is typed (0002, 0020, 0202, 2026). Each is a range that fetches; only the last one, once the
+    // fields rest for 500 ms, is spoken. fill() stands in for each segment state.
+    const server = await serverAtFakeToday(page, 'stats-custom-typing', FLOW_7)
+    try {
+      await page.goto(`${server.url}/stats`)
+      await expect(figure(page, '1,010')).toBeVisible()
+      await preset(page, 'Custom').click()
+      await expect(dateField(page, 'From')).toHaveValue('2026-01-01')
+      await afterAnnounceDelay(page)
+      const seen = await recordStatus(page)
+
+      // Each intermediate year's view lands before the next keystroke, as it does while a person types.
+      for (const year of ['0002', '0020', '0202']) {
+        const landed = statsRequestFor(page, { from: `${year}-10-15`, to: '2026-10-28' })
+        await dateField(page, 'From').fill(`${year}-10-15`)
+        await (await (await landed).response())?.finished()
+      }
+      const last = statsRequestFor(page, { from: '2026-10-15', to: '2026-10-28' })
+      await dateField(page, 'From').fill('2026-10-15')
+      await (await (await last).response())?.finished()
+
+      // The criterion: the rested range's line (Beloved alone), and no earlier year's line before it.
+      // An intermediate line could only come before this one, so the record is complete once it shows.
+      await expect(page.getByRole('status')).toHaveText('1 book, 286 pages.')
+      expect((await seen()).filter(Boolean)).toEqual(['1 book, 286 pages.'])
+      // A preset still speaks at once, with no pause.
+      await preset(page, 'This year').click()
+      await expect(page.getByRole('status')).toHaveText(/books?, [\d,]+ pages?\./)
     } finally {
       await stopAndRemove(server)
     }

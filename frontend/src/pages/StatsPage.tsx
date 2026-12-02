@@ -12,6 +12,7 @@ import { announce, clearAnnouncements, clearStatus } from '../lib/announce.ts'
 import { COULDNT_LOAD } from '../lib/copy.ts'
 import { samePageState, useNavigatedHere, usePageTitle } from '../lib/page.ts'
 import { useNow } from '../lib/relativeDay.ts'
+import { SEARCH_PAUSE_MS } from '../lib/useSearchCount.ts'
 import {
   arrivalSearch,
   DEFAULT_PRESET,
@@ -120,14 +121,26 @@ function StatsBody() {
   // The selection whose result was last announced: the mounted one never is, so arrival (the nav, a
   // reload, Back, a link with a range) and the fallback say nothing; only the person's change speaks.
   const announced = useRef(committedKey)
+  // Whether the last change was typed into Custom's From or To. Chromium commits each complete segment
+  // state (a year passes through 0002, 0020, 0202), so a typed change speaks its line only once the fields
+  // have rested for SEARCH_PAUSE_MS, as the search counts do: every keystroke restarts the pause.
+  const typedDate = useRef(false)
   const view = stats.status === 'ready' ? stats.data.view : null
   const currentView = stats.current ? view : null
   useEffect(() => {
     if (currentView === null) return
     if (announced.current === committedKey) return
-    announced.current = committedKey
-    announce('status', statsLine(currentView.books, currentView.pages))
-  }, [currentView, committedKey])
+    const speak = () => {
+      announced.current = committedKey
+      announce('status', statsLine(currentView.books, currentView.pages))
+    }
+    if (!typedDate.current) {
+      speak()
+      return
+    }
+    const timer = setTimeout(speak, SEARCH_PAUSE_MS)
+    return () => clearTimeout(timer)
+  }, [currentView, committedKey, customFrom, customTo])
 
   // The couldn't-load line is shown in `main` and set in the shell's alert.
   useEffect(() => {
@@ -146,6 +159,7 @@ function StatsBody() {
 
   const choose = (next: RangePreset) => {
     if (next === preset) return
+    typedDate.current = false
     setPreset(next)
     if (next !== 'custom') {
       write({ preset: next })
@@ -161,10 +175,12 @@ function StatsBody() {
   }
 
   const changeFrom = (value: string) => {
+    typedDate.current = true
     setCustomFrom(value)
     commitCustom(value, customTo)
   }
   const changeTo = (value: string) => {
+    typedDate.current = true
     setCustomTo(value)
     commitCustom(customFrom, value)
   }
