@@ -1481,6 +1481,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-13-1-restore-my-library-through-an-agent-with-two-confirmations.md`
   summary: UX-DR80 doesn't word bookvie's question when only Books, or only Card notes, were added since the backup. The build says "You'd lose N books added since (…), and every other change since then." and "You'd lose N card notes added since, and every other change since then." (spec Design Notes). Oleg or the UX should confirm or reword it in EXPERIENCE.md, then `tests/helpers.confirmation_text` follows. Low.
   evidence: `backend/bookvie/agent/restore_gate.py` `confirmation_text`; `backend/tests/test_agent_restore.py::test_only_books_or_only_card_notes_added_names_just_those`.
+  resolved: 2026-12-02, wording kept as built (Oleg). EXPERIENCE.md's restore flow, step 3 (bookvie's confirmation), now gives both sentences; `backend/bookvie/agent/restore_gate.py` `confirmation_text` and `test_agent_restore.py::test_only_books_or_only_card_notes_added_names_just_those` already match. No code change.
 
 ## Deferred from: build-auto review of spec-13-1-restore-my-library-through-an-agent-with-two-confirmations (2026-11-21)
 

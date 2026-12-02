@@ -928,6 +928,7 @@ The `bookvie-restore` skill and bookvie's `restore_backup` speak in this order (
 3. **bookvie's confirmation** (the dialog Claude Code shows for bookvie's request, plain text, one paragraph):
    "Replace all data with the backup from 19 Nov, 09:02? You'd lose 3 books added since (Designing Data-Intensive Applications, Thinking in Systems, Atomic Habits), 18 card notes, and every other change since then. A safety copy of your current library is saved first."
    - Same title rule as the preview. With nothing added: "Replace all data with the backup from 19 Nov, 09:02? Every change since then goes back, such as pages reached. A safety copy of your current library is saved first."
+   - With only Books added, the middle sentence names just them: "You'd lose 3 books added since (Designing Data-Intensive Applications, Thinking in Systems, Atomic Habits), and every other change since then." With only Card notes added: "You'd lose 18 card notes added since, and every other change since then."
    - It always repeats the counts itself, so it's true even if the chat preview was skipped. No markdown: the dialog shows plain text.
 4. **Outcome** (chat, from the tool's result):
 
