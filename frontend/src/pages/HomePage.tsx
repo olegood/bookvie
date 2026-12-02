@@ -261,10 +261,13 @@ export default function HomePage() {
   // save was made on and only while this view shows that Book as Main.
   // Another tab may have changed the Main book meanwhile; a failed refetch
   // keeps the old view, where the saved Book is still Main, so it opens there.
+  // As with a last-page start, a Start or Pause dialog opened while the save
+  // was in flight keeps the screen: the hand-off is dropped, never stacked.
   const [lastPageSave, setLastPageSave] = useState<{ bookId: string; key: string; savedLine: string } | null>(null)
   if (lastPageSave !== null) {
     setLastPageSave(null)
-    if (lastPageSave.key === location.key && mainId === lastPageSave.bookId)
+    const otherDialog = starting?.key === location.key || pauseFlow.dialog !== null
+    if (lastPageSave.key === location.key && mainId === lastPageSave.bookId && !otherDialog)
       setFinishing({ bookId: lastPageSave.bookId, key: location.key, savedLine: lastPageSave.savedLine })
   }
 

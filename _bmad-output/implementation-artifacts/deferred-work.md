@@ -933,6 +933,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-last-page-finish-opens-for-the-saved-book.md`
   summary: The page field's last-page Finish has no other-dialog guard. If a Start or Pause dialog is opened while the save is in flight, the Finish dialog opens on top of it, and Home renders both. This predates the change, since the old `openFinish` also set `finishing` unconditionally. Item 36's start path drops its hand-off in that case. Low; found by reading, not reproduced.
   evidence: `frontend/src/pages/HomePage.tsx`: the item-36 block checks `otherDialog`, and the `lastPageSave` block does not.
+  resolved: 2026-12-02. Reproduced first: `frontend/e2e/stale-hand-offs.spec.ts` "a last-page save that lands while the Pause dialog is open opens no Finish dialog on top of it" failed with the Finish dialog over the Pause alertdialog. `frontend/src/pages/HomePage.tsx`'s `lastPageSave` block now drops the hand-off while a Start or Pause dialog is open, as the item-36 start path does, and the leaf passes.
 
 ## Deferred from: build-auto review of spec-spine-names-tell-editions-apart (2026-11-12)
 

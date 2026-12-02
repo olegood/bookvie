@@ -247,6 +247,58 @@ test.describe('Epic 3 retro: stale client hand-offs', () => {
     }
   })
 
+  test('[P1] a last-page save that lands while the Pause dialog is open opens no Finish dialog on top of it', async ({
+    page,
+  }) => {
+    // Deferred from spec-last-page-finish-opens-for-the-saved-book: the page
+    // field's hand-off skips another open dialog, as a last-page start does.
+    const server = await serverAtFakeToday(page, 'last-page-save-under-pause', {
+      ...mainAt(300, { reading: { startDate: '2026-10-01' }, others: [DUNE] }),
+      upNextBookId: DUNE_ID,
+    })
+    try {
+      await page.goto(`${server.url}/`)
+      const card = mainBookCard(page)
+      const field = card.getByRole('spinbutton', { name: 'Page', exact: true })
+      await expect(field).toHaveValue('300')
+      // Hold the save's answer until the Pause dialog is open.
+      let held!: () => void
+      const release = new Promise<void>((resolve) => (held = resolve))
+      let saving!: () => void
+      const saved = new Promise<void>((resolve) => (saving = resolve))
+      await page.route(`**${UPDATE_PAGE}`, async (route) => {
+        const response = await route.fetch()
+        // Guards the premise: 330 is the fixture's last page.
+        expect(await response.json()).toMatchObject({ reachedLastPage: true })
+        saving()
+        await release
+        await route.fulfill({ response })
+      })
+      await field.fill('330')
+      await field.press('Enter')
+      await saved
+
+      await card.getByRole('button', { name: 'More actions', exact: true }).click()
+      await page
+        .getByRole('menu', { name: 'More actions', exact: true })
+        .getByRole('menuitem', { name: 'Pause' })
+        .click()
+      const pause = page.getByRole('alertdialog', { name: /^Pause The Left Hand of Darkness/ })
+      await expect(pause).toBeVisible()
+      held()
+
+      // The save settles and its refetch shows the saved Book as Main at its last page.
+      await expect(card.getByRole('button', { name: 'Update', exact: true })).not.toHaveAttribute('aria-disabled')
+      await expect(field).toHaveValue('330')
+      // The criterion: the Pause dialog stays the only dialog.
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await expect(pause).toBeVisible()
+      expect(storedBook(server, LEFT_HAND_ID).readings[0]).toMatchObject({ currentPage: 330, finishDate: null })
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
   test('[P1] a last-page save whose refetch fails still opens the Finish dialog for the saved Book', async ({
     page,
   }) => {
