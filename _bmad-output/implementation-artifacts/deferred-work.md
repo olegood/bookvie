@@ -1911,6 +1911,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-16-retro-item-108-reconcile-the-spine-with-epic-16.md`
   summary: EXPERIENCE.md → Favourite star, "With the Favourites chip on" (line 260), says focus moves to the next remaining Book after an unstar with no condition, and names no rule for dropping a pending unstar; since Epic 16 retro item 107, focus moves only when the render took it away, and a search, a filter change, a star press or a New book save drops the pending unstar silently.
   evidence: Blind Hunter, review of item 108; `frontend/src/pages/CatalogPage.tsx` (`focusTakenAway`, `dropPendingUnstar`); `ARCHITECTURE-SPINE.md` AD-6 catalog filter chips item now states the rule. A UX-doc update, outside item 108's Changes list.
+  resolved: 2026-12-02. EXPERIENCE.md → Favourite star, "With the Favourites chip on", now says focus moves only when the render took it away, and lists what drops a pending unstar (a Search titles change, a filter change or Clear filters, another star press, a New book save) and that turning the chip off speaks only its count, matching AD-6 and `frontend/src/pages/CatalogPage.tsx` (`focusTakenAway`, `dropPendingUnstar`). No code change.
 
 ## Deferred from: build-auto review of spec-17-1-see-the-books-finished-in-a-range (2026-11-27)
 
