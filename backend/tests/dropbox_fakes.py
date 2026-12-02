@@ -632,7 +632,8 @@ class FakeDropboxHttp(requests.adapters.BaseAdapter):
 
     def _token(self, request: requests.PreparedRequest, form: dict[str, str]) -> requests.Response:
         if form.get("client_id") != self.app_key or "client_secret" in form:
-            return self._json(request, 400, {"error": "invalid_client"})
+            # Dropbox's own answer to an unknown app key (checked on 2026-12-02).
+            return self._json(request, 400, {"error": "invalid_client: Invalid client_id"})
         grant = form.get("grant_type")
         if grant == "refresh_token" and form.get("refresh_token") in self.refresh_tokens:
             return self._json(request, 200, self._access(refresh=None))

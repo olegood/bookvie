@@ -354,6 +354,37 @@ def test_a_refused_refresh_through_the_real_sdk_is_dropbox_signin_and_sends_no_d
     assert {url for _, url, _, _ in http.requests} == {fakes.TOKEN_URL}
 
 
+def test_a_refused_app_key_through_the_real_sdk_is_other_not_dropbox_signin(
+    fakes: Any, backups: Path
+) -> None:
+    # [P2] AC-8: Dropbox refuses the app key itself, 400 `invalid_client` (checked against the
+    # real token endpoint on 2026-12-02), which the SDK raises as BadInputError. The key is
+    # bookvie-dropbox's own, and `bookvie-dropbox auth` signs in with the same one, so a new
+    # sign-in can't fix it: the cause is `other`, without the sign-in advice.
+    import keyring
+
+    from bookvie_dropbox import dropbox_api
+
+    previous = keyring.get_keyring()
+    keyring.set_keyring(
+        fakes.MemoryKeyring({(fakes.KEYRING_SERVICE, fakes.KEYRING_ACCOUNT): KEYCHAIN_TOKEN})
+    )
+    # The fake knows another app key, so it refuses bookvie-dropbox's.
+    http = fakes.FakeDropboxHttp(app_key="another-app-key", refresh_tokens={KEYCHAIN_TOKEN})
+    path = _write_backup(fakes, backups / TODAY_NAME)
+    try:
+        result = upload(path, lambda: dropbox_api.connect(session=fakes.http_session(http)))
+    finally:
+        keyring.set_keyring(previous)
+
+    error = error_of(result)
+    assert error["cause"] == "other", result
+    assert dropbox_api.SIGNIN_COMMAND not in error["message"]
+    assert KEYCHAIN_TOKEN not in str(result)
+    assert [form["client_id"] for form in http.refreshes()] == [dropbox_api.APP_KEY]
+    assert {url for _, url, _, _ in http.requests} == {fakes.TOKEN_URL}
+
+
 def test_a_client_that_cant_be_built_is_other_and_touches_nothing(
     fakes: Any, backups: Path
 ) -> None:
