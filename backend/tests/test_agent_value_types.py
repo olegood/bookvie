@@ -19,7 +19,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 from bookvie.domain.finished_on import FINISHED_ON_FORMAT_MESSAGE
-from bookvie.intents.update_page import page_message
+from bookvie.intents.update_page import PAGE_NOT_A_NUMBER_MESSAGE
 from tests.agent_client import McpClient, error_of, structured_of
 from tests.builder import LibraryBuilder
 
@@ -146,9 +146,7 @@ def test_update_page_refuses_a_string_page_unchanged_and_saves_an_integer_one(
 
     refused = error_of(client.call_tool("update_page", {"bookId": main, "page": "120"}))
     assert refused["code"] == "invalid_fields", refused
-    assert refused["fields"] == [
-        {"field": "page", "message": f"Page must be between 0 and {MAIN_PAGES}."}
-    ]
+    assert refused["fields"] == [{"field": "page", "message": "Page must be a number."}]
     assert _current_page(client, main) == 100
 
     saved = client.call_tool("update_page", {"bookId": main, "page": 120})
@@ -194,10 +192,10 @@ def test_value_typed_properties_list_null_only_where_it_is_taken(
     assert ("update_page", "page") not in nullable
     assert ("finish_reading", "finishedOn") not in nullable
 
-    # The two listed without null still refuse it, on that field, with the existing message.
+    # The two listed without null still refuse it, on that field: a null page is not a number.
     page_null = error_of(client.call_tool("update_page", {"bookId": main, "page": None}))
     assert page_null["code"] == "invalid_fields", page_null
-    assert page_null["fields"] == [{"field": "page", "message": page_message(MAIN_PAGES)}]
+    assert page_null["fields"] == [{"field": "page", "message": PAGE_NOT_A_NUMBER_MESSAGE}]
     finished_on_null = error_of(
         client.call_tool(
             "finish_reading",

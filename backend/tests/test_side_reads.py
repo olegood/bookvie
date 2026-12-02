@@ -230,7 +230,7 @@ def test_p0_start_a_side_read_without_a_page_is_422_which_page_is_required(
     assert library_bytes(tmp_path) == before
 
 
-@pytest.mark.parametrize("value", [400, -1, 12.5, "50", True])
+@pytest.mark.parametrize("value", [400, -1, 12.5])
 def test_p0_start_with_a_page_out_of_range_is_422_page_must_be_between(
     tmp_path: Path, value: Any
 ) -> None:
@@ -246,6 +246,26 @@ def test_p0_start_with_a_page_out_of_range_is_422_page_must_be_between(
         422,
         "invalid_fields",
         [{"field": "page", "message": "Page must be between 0 and 330."}],
+    )
+    assert library_bytes(tmp_path) == before
+
+
+@pytest.mark.parametrize("value", ["50", True, [50], {"n": 50}])
+def test_start_with_a_page_that_isnt_a_number_is_422_page_must_be_a_number(
+    tmp_path: Path, value: Any
+) -> None:
+    builder = LibraryBuilder()
+    _main_dune(builder)
+    kindred = _paused_side_read(builder)
+    builder.write(tmp_path)
+    before = library_bytes(tmp_path)
+
+    response = _start(api_client(tmp_path), kindred, page=value)
+
+    assert _field_error(response) == (
+        422,
+        "invalid_fields",
+        [{"field": "page", "message": "Page must be a number."}],
     )
     assert library_bytes(tmp_path) == before
 

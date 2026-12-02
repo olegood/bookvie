@@ -214,8 +214,8 @@ PAGE_REFUSAL = {
 }
 
 
-@pytest.mark.parametrize("page", [331, -1, 212.5, "212", True, None, [212], {"n": 212}])
-def test_ac3_p1_update_page_refuses_a_page_that_isnt_a_whole_number_in_range(
+@pytest.mark.parametrize("page", [331, -1, 212.5])
+def test_ac3_p1_update_page_refuses_a_number_that_isnt_a_whole_number_in_range(
     tmp_path: Path, page: Any
 ) -> None:
     left_hand, _dune = _left_hand_main_and_dune_paused(tmp_path)
@@ -225,6 +225,25 @@ def test_ac3_p1_update_page_refuses_a_page_that_isnt_a_whole_number_in_range(
 
     assert response.status_code == 422
     assert response.json() == PAGE_REFUSAL
+    assert library_bytes(tmp_path) == before
+
+
+@pytest.mark.parametrize("page", ["212", True, None, [212], {"n": 212}])
+def test_update_page_refuses_a_page_that_isnt_a_number_as_not_a_number(
+    tmp_path: Path, page: Any
+) -> None:
+    # Deferred from the build-auto review of spec-agent-tools-advertise-value-types: the range
+    # message misstated the cause of a wrong type ("212" was "Page must be between 0 and 330.").
+    left_hand, _dune = _left_hand_main_and_dune_paused(tmp_path)
+    before = library_bytes(tmp_path)
+
+    response = _send(api_client(tmp_path), left_hand, page)
+
+    assert response.status_code == 422
+    assert response.json()["error"]["fields"] == [
+        {"field": "page", "message": "Page must be a number."}
+    ]
+    assert response.json()["error"]["message"] == "Not saved. 1 field needs attention: Page."
     assert library_bytes(tmp_path) == before
 
 

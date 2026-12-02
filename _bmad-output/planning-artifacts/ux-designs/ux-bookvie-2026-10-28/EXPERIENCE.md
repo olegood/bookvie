@@ -516,6 +516,8 @@ Messages for forms outside the Form Names validation table. Each is shown under 
 | New book panel (edit) | Finished on | Not after the current Reading's start (active or paused) | "Finished on can't be after *date*, when the current reading started." |
 | New book panel (edit) | Finished on | Not before another finished Reading's finish (a changed date; the same day is allowed) | "Finished on can't be before *date*, when an earlier reading finished." |
 
+These forms send a page only as a number. A page sent as anything else (text such as "120", true, null, a list or an object), which only the agent tools or a hand-made request can send, is refused on the server with "Page must be a number." instead of the range message, by update-page and start-reading alike.
+
 ## Interaction Primitives
 
 - **Click, Enter or Space** activate. A spine opens its popover. A book title is always a link to Book detail; a row's button opens its dialog.

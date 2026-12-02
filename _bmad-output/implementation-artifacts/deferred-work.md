@@ -1449,6 +1449,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-agent-tools-advertise-value-types.md`
   summary: A page sent with the wrong type (`"120"`) is refused with "Page must be between 0 and 670.", which misstates the cause; the spec's contract forbids changing refusal copy, so a clearer message needs its own change (agent and HTTP alike).
   evidence: `backend/bookvie/intents/update_page.py` `valid_page` / `page_message`, also used by `start_reading`; pinned by `backend/tests/test_agent_value_types.py`.
+  resolved: 2026-12-02. `backend/bookvie/intents/update_page.py` `page_refusal_message` refuses a page that isn't a JSON number (a string, a boolean, null, a list, an object) with "Page must be a number." (`PAGE_NOT_A_NUMBER_MESSAGE`), for `update_page` and `start_reading` over HTTP and the agent tools alike; a number out of range or not whole keeps "Page must be between 0 and N.", which `frontend/src/lib/pageField.cases.json` shares with the page field (212.5). New tests in `test_update_page.py` and `test_side_reads.py`, and `test_agent_value_types.py`'s `"120"` and null cases, failed on the old message (11 failures) and pass. EXPERIENCE.md's Validation messages (other forms) says so.
 
 ## Deferred from: faster `npm run check` (2026-11-22)
 

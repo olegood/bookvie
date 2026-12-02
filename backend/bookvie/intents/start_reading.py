@@ -57,7 +57,7 @@ from .commit import commit
 from .contract import FieldError, IntentError, already_main, book_not_found, invalid_fields
 from .intent_model import IntentModel, parse_form_intent
 from .pause import pause_main
-from .update_page import PAGE_FIELD, page_message, valid_page
+from .update_page import PAGE_FIELD, page_refusal_message, valid_page
 
 PAGE_LABELS = {PAGE_FIELD: "Which page?"}
 PAGE_REQUIRED_MESSAGE = "Which page? is required."
@@ -106,7 +106,7 @@ def start_reading(store: Store, clock: Clock, intent: StartReadingIntent) -> boo
         else:
             page = valid_page(intent.page, book.pages)
             if page is None:
-                raise _page_refusal(page_message(book.pages))
+                raise _page_refusal(page_refusal_message(intent.page, book.pages))
         # The pointer moves before ``mainBookId`` does: the interrupted Main
         # book (another Book) becomes Up next (FR-7).
         if library.main_book_id is not None:

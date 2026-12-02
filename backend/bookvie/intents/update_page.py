@@ -33,6 +33,17 @@ def page_message(pages: int) -> str:
     return f"Page must be between 0 and {pages}."
 
 
+# A page sent as text, a boolean, null, a list or an object: the range message would misstate the cause.
+PAGE_NOT_A_NUMBER_MESSAGE = "Page must be a number."
+
+
+def page_refusal_message(value: JsonValue, pages: int) -> str:
+    """Why ``value`` isn't a page of a ``pages``-page Book: not a number, else out of range or not whole."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return PAGE_NOT_A_NUMBER_MESSAGE
+    return page_message(pages)
+
+
 class UpdatePageIntent(IntentModel):
     """The Main book and the absolute page reached, as sent (checked in the commit)."""
 
@@ -69,7 +80,12 @@ def update_page(store: Store, clock: Clock, intent: UpdatePageIntent) -> bool:
         page = valid_page(intent.page, book.pages)
         if page is None:
             raise invalid_fields(
-                [FieldError(field=PAGE_FIELD, message=page_message(book.pages))], PAGE_LABELS
+                [
+                    FieldError(
+                        field=PAGE_FIELD, message=page_refusal_message(intent.page, book.pages)
+                    )
+                ],
+                PAGE_LABELS,
             )
         # The Main book always has a current Reading (invariant); a broken one
         # is an internal error (500 couldnt_save), not a refusal.
