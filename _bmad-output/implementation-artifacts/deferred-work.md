@@ -915,6 +915,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-restore-refuses-dangling-covers-and-odd-book-fields.md`
   summary: `subtitle`, `isbn`, `year` and the spine-color fields can still hold values no intent produces (a blank or untrimmed subtitle or ISBN, a malformed ISBN or year, a non-hex color), and `check_invariants` accepts them at startup and restore. Rules in the same style (`book_subtitle_trimmed`, …) with startup and restore cases would close it. Low.
   evidence: `backend/bookvie/domain/book_fields.py` `parse_book_fields` stores subtitle and ISBN trimmed or null and checks the ISBN, Year and Spine color formats; `backend/bookvie/domain/invariants.py` checks none of them. Neither source entry of the spec listed these fields (Blind Hunter, Edge Case Hunter). The real library has no blank or untrimmed subtitle or ISBN (scan, 2026-11-12).
+  resolved: 2026-12-02. `backend/bookvie/domain/invariants.py` adds `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits` (`book_fields.isbn_ok`, the parser's rule), `book_year_four_digits` (0–9999; the parser's not-after-next-year bound depends on today, so it stays the parser's) and `book_spine_colors_hex` (all four spine color fields `#RRGGBB`), each with failing and passing cases in `backend/tests/test_invariants.py`. A rule that the shown `spineColor` equals user, else cover, else curated was tried and dropped: AD-11 keeps the stored color and never recomputes it, and `test_edit_book.py` AC-11 and the card-notes spine color tests rely on that. The real library, its v1–v3 copies and the six local backups all load (`load_library`) and pass `check_invariants` with the new rules (2026-12-02).
 
 ## Deferred from: build-auto review of spec-dialogs-wait-for-a-fresh-home-view (2026-11-12)
 
@@ -1312,6 +1313,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-4-let-an-agent-add-and-edit-a-book.md`
   summary: The store invariants check trimming only for title, authors, language, publisher and tags, so a stored subtitle or ISBN that is untrimmed or "" (if restore or a hand edit can load one) changes when saved unchanged through the panel or the `editForm` round trip. Unverified whether restore admits such values. Low.
   evidence: `backend/bookvie/domain/invariants.py:76-135` (Edge Case Hunter, build-auto review pass 2 of Story 12.4).
+  resolved: 2026-12-02. `backend/bookvie/domain/invariants.py` adds `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits` (`book_fields.isbn_ok`, the parser's rule), `book_year_four_digits` (0–9999; the parser's not-after-next-year bound depends on today, so it stays the parser's) and `book_spine_colors_hex` (all four spine color fields `#RRGGBB`), each with failing and passing cases in `backend/tests/test_invariants.py`. A rule that the shown `spineColor` equals user, else cover, else curated was tried and dropped: AD-11 keeps the stored color and never recomputes it, and `test_edit_book.py` AC-11 and the card-notes spine color tests rely on that. The real library, its v1–v3 copies and the six local backups all load (`load_library`) and pass `check_invariants` with the new rules (2026-12-02).
 
 ## Deferred from: build-auto review of spec-12-5-let-an-agent-fetch-a-book-s-cover-from-its-address (2026-11-20)
 
@@ -2092,3 +2094,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-11-retro-item-80-second-dev-server-from-another-checkout.md`
   summary: Spine drift (AD-16, Binding; Stack/Config table; the dev diagram), reconciled before the next epic. The spine names `--dev`'s Vite origin only as `:5173` and lists the CLI flags without `--vite-port`; the code now takes `--vite-port N` with `--dev` (the accepted Vite origin moves to port N), and `frontend/vite.config.ts` reads `BOOKVIE_API_PORT` and `BOOKVIE_VITE_PORT`.
   evidence: `backend/bookvie/cli.py` (`--vite-port`), `backend/bookvie/http/app.py` (`DEV_VITE_PORT`, `dev_origins`), `frontend/vite.config.ts` (`envPort`); `ARCHITECTURE-SPINE.md` AD-16 Binding, the Config row and the `V[Vite dev server :5173]` diagram node. Done outside a story, as direct work; the code is right.
+
+## Deferred from: the subtitle, ISBN, year and spine color invariants (L911, L1305) (2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-restore-refuses-dangling-covers-and-odd-book-fields.md`
+  summary: Spine drift (AD-18, the `library.json` rule list), reconciled before the next epic. The spine lists the per-Book rules up to `book_cover_file_in_covers`; `check_invariants` now also has `book_subtitle_not_blank`, `book_subtitle_trimmed`, `book_isbn_trimmed`, `book_isbn_digits`, `book_year_four_digits` and `book_spine_colors_hex`.
+  evidence: `backend/bookvie/domain/invariants.py`; `ARCHITECTURE-SPINE.md:294`. Done outside a story, as direct work; the code is right.

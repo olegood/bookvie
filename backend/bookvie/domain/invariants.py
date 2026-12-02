@@ -5,8 +5,10 @@ the library breaks. ``rule`` is a stable identifier for tests and logs;
 ``message`` names the offending Book, or the repeated id.
 """
 
+from .book_fields import isbn_ok
 from .cover_file import cover_name
 from .model import Library
+from .spine_color import is_hex_color
 
 MAX_SIDE_READS = 3
 
@@ -115,6 +117,45 @@ def check_invariants(library: Library) -> None:
             raise InvariantViolation(
                 "book_publisher_trimmed",
                 f"Book {book.id} has a publisher with whitespace around it",
+            )
+        # parse_book_fields stores an empty subtitle or ISBN as null, and the Edit form shows
+        # them as is, so an untrimmed value would change on an unchanged save.
+        if book.subtitle is not None:
+            if not book.subtitle.strip():
+                raise InvariantViolation(
+                    "book_subtitle_not_blank", f"Book {book.id} has a blank subtitle, not null"
+                )
+            if book.subtitle != book.subtitle.strip():
+                raise InvariantViolation(
+                    "book_subtitle_trimmed",
+                    f"Book {book.id} has a subtitle with whitespace around it",
+                )
+        if book.isbn is not None:
+            if book.isbn != book.isbn.strip():
+                raise InvariantViolation(
+                    "book_isbn_trimmed", f"Book {book.id} has an ISBN with whitespace around it"
+                )
+            if not isbn_ok(book.isbn):
+                raise InvariantViolation(
+                    "book_isbn_digits", f"Book {book.id} has an ISBN without 10 or 13 digits"
+                )
+        # The Year field takes four digits. Its "not after next year" bound depends on today,
+        # so a stored year is checked for its shape only.
+        if book.year is not None and not 0 <= book.year <= 9999:
+            raise InvariantViolation(
+                "book_year_four_digits", f"Book {book.id} has a year that isn't four digits"
+            )
+        # AD-11: each spine color is #RRGGBB. The shown one is stored and never recomputed,
+        # so it may differ from what its inputs give today (an older palette's); no rule ties them.
+        colors = (
+            book.spine_color_user,
+            book.spine_color_from_cover,
+            book.spine_color_curated,
+            book.spine_color,
+        )
+        if not all(color is None or is_hex_color(color) for color in colors):
+            raise InvariantViolation(
+                "book_spine_colors_hex", f"Book {book.id} has a spine color that isn't #RRGGBB"
             )
         for tag in book.tags:
             if not tag.strip():

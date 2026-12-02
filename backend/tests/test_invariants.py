@@ -391,6 +391,78 @@ def test_a_tag_repeated_ignoring_case_fails(
     _fails(library_builder, "book_tags_unique")
 
 
+# --- subtitle, ISBN, year and spine colors as the intents store them (deferred from
+# spec-restore-refuses-dangling-covers-and-odd-book-fields and story 12.4) -------------
+
+
+@pytest.mark.parametrize("subtitle", ["", " ", "\n"])
+def test_blank_subtitle_fails(library_builder: LibraryBuilder, subtitle: str) -> None:
+    """parse_book_fields stores an empty subtitle as null."""
+    library_builder.book(subtitle=subtitle)
+    _fails(library_builder, "book_subtitle_not_blank")
+
+
+@pytest.mark.parametrize("subtitle", [" Messiah", "Messiah ", "Messiah\n", "\u00a0Messiah"])
+def test_untrimmed_subtitle_fails(library_builder: LibraryBuilder, subtitle: str) -> None:
+    library_builder.book(subtitle=subtitle)
+    _fails(library_builder, "book_subtitle_trimmed")
+
+
+@pytest.mark.parametrize("isbn", [" 9780441013593", "9780441013593 ", "0441013597\n"])
+def test_untrimmed_isbn_fails(library_builder: LibraryBuilder, isbn: str) -> None:
+    library_builder.book(isbn=isbn)
+    _fails(library_builder, "book_isbn_trimmed")
+
+
+@pytest.mark.parametrize("isbn", ["", "978044101359", "97804410135931", "044101359Y", "isbn"])
+def test_isbn_without_10_or_13_digits_fails(library_builder: LibraryBuilder, isbn: str) -> None:
+    library_builder.book(isbn=isbn)
+    _fails(library_builder, "book_isbn_digits")
+
+
+@pytest.mark.parametrize("year", [-1, 10000])
+def test_year_that_isnt_four_digits_fails(library_builder: LibraryBuilder, year: int) -> None:
+    library_builder.book(year=year)
+    _fails(library_builder, "book_year_four_digits")
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"spine_color_user": "red"},
+        {"spine_color_user": "#12345"},
+        {"spine_color_from_cover": "#GG0000"},
+        {"spine_color_curated": "749076"},
+        {"spine_color_curated": "#749076", "spine_color": "#7490760"},
+    ],
+)
+def test_spine_color_that_isnt_hex_fails(
+    library_builder: LibraryBuilder, fields: dict[str, str]
+) -> None:
+    library_builder.book(**fields)
+    _fails(library_builder, "book_spine_colors_hex")
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"subtitle": None, "isbn": None, "year": None},
+        {"subtitle": "Book One", "isbn": "978-0-441-01359-3", "year": 1965},
+        {"isbn": "0 441 01359 7", "year": 0},
+        {"isbn": "080442957X", "year": 9999},
+        {"spine_color_user": "#aabbcc", "spine_color_from_cover": "#445566"},
+        {"spine_color_from_cover": "#445566"},
+        # AD-11: the shown color is stored, never recomputed, so it may differ from its inputs.
+        {"spine_color_curated": "#749076", "spine_color": "#123456"},
+    ],
+)
+def test_stored_subtitle_isbn_year_and_spine_colors_pass(
+    library_builder: LibraryBuilder, fields: dict[str, object]
+) -> None:
+    library_builder.book(**fields)
+    _passes(library_builder)
+
+
 @pytest.mark.parametrize(
     "cover_file",
     [

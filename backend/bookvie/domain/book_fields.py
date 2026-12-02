@@ -94,7 +94,8 @@ def _whole_number(value: str) -> int | None:
     return number if number >= 1 else None
 
 
-def _isbn_ok(value: str) -> bool:
+def isbn_ok(value: str) -> bool:
+    """10 or 13 digits once hyphens and spaces are dropped (an ISBN-10 may end in X)."""
     digits = value.replace("-", "").replace(" ", "")
     return bool(_ISBN10.fullmatch(digits) or _ISBN13.fullmatch(digits))
 
@@ -163,7 +164,7 @@ def parse_book_fields(
             failures.append(("type", TYPE_MESSAGE))
 
     isbn = text["isbn"] or None
-    if isbn is not None and not _isbn_ok(isbn):
+    if isbn is not None and not isbn_ok(isbn):
         failures.append(("isbn", ISBN_MESSAGE))
 
     year = None
