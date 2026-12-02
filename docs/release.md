@@ -65,7 +65,7 @@ uv tool install --reinstall \
   https://github.com/olegood/bookvie/releases/download/v1.2.0/bookvie-1.2.0-py3-none-any.whl
 ```
 
-Then restart a running `bookvie` and hard-reload any open tabs.
+Then restart a running `bookvie`. A tab left open from before then shows "bookvie was updated to 1.2.0. Reload to use it." under the top bar, and **Reload** loads the new version.
 
 ## If something goes wrong after publishing
 

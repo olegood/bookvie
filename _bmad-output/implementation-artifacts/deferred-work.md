@@ -162,6 +162,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-readme-local-run-friction.md`
   summary: Serve the SPA's `index.html` with `Cache-Control: no-cache` so a reinstall shows the new bundle without a hard reload; then drop the hard-reload step from the README (retro PL-8).
   evidence: `backend/bookvie/http/app.py` `spa` returns `FileResponse(index)` with no `Cache-Control`, so browsers may reuse a cached `index.html` pointing at the old hashed bundle.
+  resolved: 2026-12-02, found already done. `867a5c3` (Epic 11 retro item 76) serves `index.html` with `Cache-Control: no-cache` (`backend/bookvie/http/app.py` `INDEX_CACHE_CONTROL`), pinned by `backend/tests/test_app.py` `test_index_is_served_no_cache_on_get_and_head`, and Story 11.4 (`b3af21d`) replaced the README's hard-reload step with the update notice. `docs/release.md`'s After the release still said to hard-reload open tabs; it now names the update notice and its **Reload**, as the README does.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-1-trace-and-gate.md`
   summary: Rotate the curated spine color from the last Book's curated color, not `len(library.books)`, and add a test that deletes a Book before an add (retro F-R4).
