@@ -127,7 +127,9 @@ def test_dev_defaults_to_its_own_folder_and_port_and_help_shows_both(
     assert "8766" in text
 
 
-@pytest.mark.parametrize("form", ["direct", "tilde", "symlink", "dotdot", "missing", "case"])
+@pytest.mark.parametrize(
+    "form", ["direct", "tilde", "symlink", "dotdot", "missing", "case", "simulated-case"]
+)
 def test_dev_refuses_the_real_library_before_the_lock_or_the_store(
     form: str,
     home: Path,
@@ -143,6 +145,10 @@ def test_dev_refuses_the_real_library_before_the_lock_or_the_store(
         (real / "covers" / "c.jpg").write_bytes(b"cover")
     if form == "case" and not (home / "BOOKVIE-DATA").exists():
         pytest.skip("the temporary disk is case-sensitive")
+    if form == "simulated-case":
+        # CI's disks are case-sensitive: simulate the probe's answer, so the folded
+        # comparison runs on every disk (a resolved-path comparison would allow it).
+        monkeypatch.setattr(cli, "_case_insensitive_disk", lambda path: True)
     (home / "scratch").mkdir()
     (tmp_path / "link").symlink_to(real, target_is_directory=True)
     named = {
@@ -152,6 +158,7 @@ def test_dev_refuses_the_real_library_before_the_lock_or_the_store(
         "dotdot": str(home / "scratch" / ".." / "bookvie-data"),
         "missing": str(real),
         "case": "~/BOOKVIE-DATA",
+        "simulated-case": "~/BOOKVIE-DATA",
     }[form]
     before = tree(real)
 
@@ -176,6 +183,17 @@ def test_dev_refuses_the_real_library_before_the_lock_or_the_store(
     assert not (real / LOCK_NAME).exists()
     assert tree(real) == before
     assert real.exists() == (form != "missing")
+
+
+def test_a_case_twin_that_is_the_same_folder_means_a_case_insensitive_disk(home: Path) -> None:
+    # The probe behind the folded comparison, on any disk: on a case-sensitive one a
+    # symlink plays the case twin that a case-insensitive disk shows for free.
+    real = home / "bookvie-data"
+    real.mkdir()
+    twin = home / "BOOKVIE-DATA"
+    if not twin.exists():
+        twin.symlink_to(real, target_is_directory=True)
+    assert cli._case_insensitive_disk(real)
 
 
 def test_app_info_reports_version_mode_data_dir_and_commit_per_mode(

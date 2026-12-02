@@ -379,7 +379,10 @@ def test_a_refused_app_key_through_the_real_sdk_is_other_not_dropbox_signin(
 
     error = error_of(result)
     assert error["cause"] == "other", result
-    assert dropbox_api.SIGNIN_COMMAND not in error["message"]
+    # Refused by the refresh before any upload call: nothing was sent, so nothing is damaged.
+    assert (
+        error["message"] == "Couldn't start a Dropbox client (BadInputError). Nothing was uploaded."
+    )
     assert KEYCHAIN_TOKEN not in str(result)
     assert [form["client_id"] for form in http.refreshes()] == [dropbox_api.APP_KEY]
     assert {url for _, url, _, _ in http.requests} == {fakes.TOKEN_URL}

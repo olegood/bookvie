@@ -53,6 +53,30 @@ test('[P0] AC-6 every e2e server runs with a temporary HOME, and no real ~/bookv
     expect(inside(plain.home, e2eRoot())).toBe(true)
     expect(realpathSync(plain.home)).not.toBe(realpathSync(account))
 
+    // What such a server actually ran with, not only what `startServer` returned: with the
+    // worker's `$HOME` pointed at a stand-in account, a server that inherited it would show
+    // `<account>/bookvie-data-dev` as `~/bookvie-data-dev` and back it up into
+    // `~/bookvie-backups-dev`. (The e2e guard refuses `$HOME/bookvie-data` itself, and
+    // `atHome` above already ran `uv`, so the uv folders were read with the real `$HOME`.)
+    const standIn = path.join(area, 'account')
+    const workerHome = process.env.HOME
+    let inherited: Server
+    process.env.HOME = standIn
+    try {
+      inherited = await startServer(path.join(standIn, 'bookvie-data-dev'), { port: await freePort(), fakeToday: DAY })
+    } finally {
+      process.env.HOME = workerHome
+    }
+    servers.push(inherited)
+    ownHomes.push(inherited)
+    const info = await (await api.get(`${inherited.url}/api/views/app-info`)).json()
+    expect(info.dataDir).toBe(realpathSync(inherited.dataDir))
+    const copy = await callTool(api, inherited, 'export_backup')
+    expect(copy.structuredContent?.path, JSON.stringify(copy)).toBe(
+      path.join(`${info.dataDir}-backups`, `bookvie-backup-${DAY}.zip`),
+    )
+    expect(existsSync(path.join(standIn, 'bookvie-backups-dev'))).toBe(false)
+
     // A `--dev` server (the `serverDev` option) gets one too.
     const dev = await startServer(path.join(area, 'dev-library'), { port: await freePort(), dev: true })
     servers.push(dev)

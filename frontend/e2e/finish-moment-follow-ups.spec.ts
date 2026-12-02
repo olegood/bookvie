@@ -7,6 +7,7 @@
 import type { Page } from '@playwright/test'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import {
+  BELOW_THE_FOLD,
   finishedSpine,
   finishFromBookDetail,
   finishFromPageField,
@@ -14,21 +15,25 @@ import {
   homeBookcase,
   isFill,
   MAIN_AT_300,
+  MAIN_AT_300_AMONG_120,
   meter,
   motions,
   noMainHeading,
   onFinishedSpine,
+  OWN_SCROLLEND_MARGIN_MS,
   recordFillScrollY,
   recordMotion,
   REREAD_AT_300,
   resetMotion,
   ringed,
+  SCROLL_FALLBACK_MS,
+  scrollAndFillTimes,
   scrolls,
   SPINE_COLOR,
   TITLE,
   twoFrames,
 } from './finish-moment.ts'
-import { FAKE_NOW, FAKE_TODAY, LEFT_HAND_ID, mainBookCard, serverAtFakeToday, stopAndRemove } from './home.ts'
+import { FAKE_NOW, FAKE_TODAY, LEFT_HAND_ID, mainBookCard, serverAtFakeToday, slice, stopAndRemove } from './home.ts'
 import { FINISH_READING } from './intents.ts'
 import { ACCENT_DARK, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
@@ -224,6 +229,45 @@ test("[P2] Home's finish moment ends its fill on the spine's height transitionen
     await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
     // The premise: the page's clock moved far less than the 1000ms fallback since the pause.
     expect((await page.evaluate(() => Date.now())) - pausedAt).toBeLessThan(500)
+  } finally {
+    await stopAndRemove(server)
+  }
+})
+
+// Deferred from the code review of spec-finish-moment-ignores-an-earlier-scrollend
+// (deferred-work.md): the 1px slack in the `scrollend` gate.
+test('[P2] a spine that comes to rest a fraction of a pixel past the window still fills on its own scrollend, not the fallback timer', async ({
+  page,
+}) => {
+  const label = `${TITLE} by Ursula K. Le Guin, finished`
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+  await page.context().addInitScript(recordMotion)
+  await page.context().addInitScript(recordFillScrollY, label)
+  await page.setViewportSize({ width: 1280, height: BELOW_THE_FOLD })
+  const server = await serverAtFakeToday(page, 'finish-fractional-rest', MAIN_AT_300_AMONG_120)
+  try {
+    await page.goto(server.url)
+    // A fractional layout offset: the spine's bottom sits between two pixels, and a
+    // `nearest` scroll at DPR 1 rests on a whole pixel, short of it.
+    await page.addStyleTag({ content: 'body { padding-top: 0.4px; }' })
+    await expect(slice(page)).not.toBeInViewport()
+    await finishFromPageField(page)
+
+    await expect
+      .poll(async () => (await scrolls(page)).filter((scroll) => scroll.spine?.startsWith(`${TITLE} by `)))
+      .toEqual([{ spine: label, options: { block: 'nearest', behavior: 'smooth' } }])
+    const spine = finishedSpine(page)
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+
+    // The premise: at rest, the spine's bottom is past the window by a fraction of a pixel.
+    const past = await spine.evaluate((element) => element.getBoundingClientRect().bottom - window.innerHeight)
+    expect(past).toBeGreaterThan(0)
+    expect(past).toBeLessThan(1)
+    // The scroll's own scrollend started the fill, well before the fallback timer could have.
+    const { scrolledAt, filledAt } = await scrollAndFillTimes(page, label)
+    expect(filledAt).toHaveLength(1)
+    expect(filledAt[0] - scrolledAt).toBeLessThan(SCROLL_FALLBACK_MS - OWN_SCROLLEND_MARGIN_MS)
   } finally {
     await stopAndRemove(server)
   }

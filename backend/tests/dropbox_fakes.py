@@ -301,6 +301,10 @@ class FakeDropbox:
     def close(self) -> None:
         pass
 
+    def check_and_refresh_access_token(self) -> None:
+        """The SDK refreshes its access token here; the fake's never expires. The ``signin``
+        fault stands for a token refused on the first call after the refresh."""
+
     def _enter(self, call: str, detail: str) -> None:
         if self.fault == "signin" and not self.calls:
             self.calls.append((call, detail))

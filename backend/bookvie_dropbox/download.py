@@ -55,11 +55,20 @@ def _signin(why: str, nothing: str) -> DownloadRefused:
 
 
 def _connect(connect: Callable[[], Any], nothing: str) -> Any:
+    """``connect()``'s client, its access token refreshed before any other call (as
+    ``upload_backup``'s ``_connect``), so a refused refresh is known to have done nothing."""
+    dbx = None
     try:
-        return connect()
+        dbx = connect()
+        dbx.check_and_refresh_access_token()
+        return dbx
     except SigninError as exc:
         raise _signin(str(exc), nothing) from None
+    except AuthError:
+        _close(dbx)
+        raise _signin("Dropbox refused bookvie-dropbox's sign-in.", nothing) from None
     except Exception as exc:  # noqa: BLE001 - any other fault is reported as other
+        _close(dbx)
         raise DownloadRefused(
             "other", f"Couldn't start a Dropbox client ({type(exc).__name__}). {nothing}"
         ) from None

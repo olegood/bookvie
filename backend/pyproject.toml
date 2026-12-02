@@ -29,6 +29,7 @@ dev = [
     "hypothesis>=6.170,<6.171",
     "ruff>=0.16.6,<0.17",
     "pytest-xdist>=3.8,<3.9",
+    "cryptography>=50.0.2,<50.1",
 ]
 
 [build-system]

@@ -295,6 +295,17 @@ def test_same_folder_sees_case_variant(tmp_path: Path) -> None:
     assert instance.same_folder(str(variant), folder)
 
 
+def test_same_folder_asks_samefile_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # The case-variant leaf above skips on CI's case-sensitive disk: a samefile that
+    # folds case, as a case-insensitive disk's does, pins the same rule on every disk.
+    folder = tmp_path / "bookvie-data"
+    folder.mkdir()
+    monkeypatch.setattr(
+        instance.os.path, "samefile", lambda a, b: str(a).casefold() == str(b).casefold()
+    )
+    assert instance.same_folder(str(tmp_path / "Bookvie-Data"), folder)
+
+
 # --- claim_lock: the matrix rows --------------------------------------------
 
 

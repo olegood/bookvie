@@ -182,9 +182,7 @@ def upload_backup(
             content_hash = _upload(dbx, source, path.name, backup_time, size)
             copies, deleted, prune_failed = _prune(dbx, path.name)
         finally:
-            close = getattr(dbx, "close", None)
-            if callable(close):
-                close()
+            _close(dbx)
     return Uploaded(
         name=path.name,
         copies=copies,
@@ -203,15 +201,30 @@ def _signin(why: str) -> UploadRefused:
 
 
 def _connect(connect: Callable[[], Any]) -> Any:
+    """``connect()``'s client, its access token refreshed before any upload call, so a
+    refused refresh (a revoked sign-in, a refused app key) is known to have sent nothing."""
+    dbx = None
     try:
-        return connect()
+        dbx = connect()
+        dbx.check_and_refresh_access_token()
+        return dbx
     except SigninError as exc:
         raise _signin(str(exc)) from None
+    except AuthError:
+        _close(dbx)
+        raise _signin("Dropbox refused bookvie-dropbox's sign-in.") from None
     except Exception as exc:  # noqa: BLE001 - any other fault is reported as other
+        _close(dbx)
         raise UploadRefused(
             "other",
             f"Couldn't start a Dropbox client ({type(exc).__name__}). Nothing was uploaded.",
         ) from None
+
+
+def _close(dbx: Any) -> None:
+    close = getattr(dbx, "close", None)
+    if callable(close):
+        close()
 
 
 def _is_insufficient_space(error: Any) -> bool:

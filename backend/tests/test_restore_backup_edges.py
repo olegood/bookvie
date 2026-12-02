@@ -16,6 +16,7 @@ from typing import Any
 
 import pytest
 
+from bookvie.intents import backup_listing
 from tests.agent_client import (
     EXPORT_BACKUP,
     FORM_ELICITATION,
@@ -299,3 +300,77 @@ def test_a_safety_copy_that_cant_read_the_library_is_safety_copy_failed(
     }
     assert library_bytes(data_dir) == kept
     assert sorted(p.name for p in backups.iterdir()) == [DAILY]
+
+
+# --- _candidates' error paths: the listing never fails, it leaves out what it can't read ---
+
+
+def _two_backups(tmp_path: Path) -> Path:
+    """A backups folder with today's daily backup and one in ``from-dropbox/``."""
+    then = tmp_path / "then"
+    _library(then)
+    backups = tmp_path / "backups"
+    (backups / "from-dropbox").mkdir(parents=True)
+    (backups / DAILY).write_bytes(backup_zip(then, BACKUP_AT))
+    (backups / "from-dropbox" / DAILY).write_bytes(backup_zip(then, BACKUP_AT))
+    return backups
+
+
+def _listed(backups: Path) -> list[str]:
+    return [backup.path for backup in backup_listing.list_local_backups(backups).backups]
+
+
+def test_a_backups_folder_that_cant_be_resolved_lists_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # [P2] A folder whose path can't be resolved (a symlink loop, say) is an empty list.
+    backups = _two_backups(tmp_path)
+
+    class Unresolvable(type(backups)):  # type: ignore[misc]
+        def resolve(self, strict: bool = False) -> Path:
+            raise RuntimeError("symlink loop")
+
+    monkeypatch.setattr(backup_listing, "Path", Unresolvable)
+
+    assert backup_listing.list_local_backups(backups).backups == []
+
+
+def test_a_folder_that_cant_be_listed_is_logged_and_the_other_still_listed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # [P2] The backups folder can't be read: logged, and from-dropbox/ is still listed.
+    backups = _two_backups(tmp_path).resolve()
+    scandir = backup_listing.os.scandir
+
+    def refusing(path: Any) -> Any:
+        if Path(path) == backups:
+            raise PermissionError(13, "Permission denied")
+        return scandir(path)
+
+    monkeypatch.setattr(backup_listing.os, "scandir", refusing)
+
+    assert _listed(backups) == [str(backups / "from-dropbox" / DAILY)]
+    assert f"bookvie: couldn't list {backups}: " in capsys.readouterr().err
+
+
+def test_an_entry_whose_type_cant_be_read_is_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # [P2] An entry whose is_file raises counts as not a regular file; the rest are listed.
+    backups = _two_backups(tmp_path).resolve()
+    scandir = backup_listing.os.scandir
+
+    class Unreadable:
+        def __init__(self, entry: Any) -> None:
+            self.name, self.path = entry.name, entry.path
+
+        def is_file(self, *, follow_symlinks: bool = True) -> bool:
+            raise PermissionError(13, "Permission denied")
+
+    def with_one_unreadable(path: Any) -> Any:
+        entries = list(scandir(path))
+        return [Unreadable(e) if Path(path) == backups else e for e in entries]
+
+    monkeypatch.setattr(backup_listing.os, "scandir", with_one_unreadable)
+
+    assert _listed(backups) == [str(backups / "from-dropbox" / DAILY)]

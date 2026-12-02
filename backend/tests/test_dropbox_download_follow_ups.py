@@ -166,3 +166,68 @@ def test_a_failed_listing_or_download_writes_no_file(
     assert all(response.closed for response in dropbox.responses)
     # A sign-in failure says how to sign in again, as upload_backup's does.
     assert ("bookvie-dropbox auth" in answer["message"]) == (cause == "dropbox_signin"), answer
+
+
+@pytest.mark.parametrize(
+    ("tool", "arguments", "nothing"),
+    [
+        pytest.param(LIST_BACKUPS, {}, "No backups were listed.", id="list"),
+        pytest.param(
+            DOWNLOAD_BACKUP,
+            {"name": daily("2026-11-19"), "target": "bookvie"},
+            "Nothing was downloaded.",
+            id="download",
+        ),
+    ],
+)
+@pytest.mark.parametrize(
+    ("app_key", "refresh_tokens", "cause"),
+    [
+        pytest.param("another-app-key", {"refresh-in-the-keychain"}, "other", id="app_key"),
+        pytest.param(None, set(), "dropbox_signin", id="revoked"),
+    ],
+)
+def test_a_refused_refresh_through_the_real_sdk_is_refused_before_any_other_call(
+    tool: str,
+    arguments: dict[str, Any],
+    nothing: str,
+    app_key: str | None,
+    refresh_tokens: set[str],
+    cause: str,
+    _isolated_home: Path,
+) -> None:
+    # [P2] As upload_backup's: the client refreshes its access token before any other call, so
+    # a refused app key or a revoked sign-in reaches only the token endpoint and says so.
+    import keyring
+
+    from bookvie_dropbox import dropbox_api
+
+    previous = keyring.get_keyring()
+    keyring.set_keyring(
+        fakes.MemoryKeyring(
+            {(fakes.KEYRING_SERVICE, fakes.KEYRING_ACCOUNT): "refresh-in-the-keychain"}
+        )
+    )
+    http = fakes.FakeDropboxHttp(
+        app_key=app_key or dropbox_api.APP_KEY, refresh_tokens=refresh_tokens
+    )
+    before = files_under(_isolated_home)
+    try:
+        answer = error_of(
+            dropbox_call(
+                tool, arguments, lambda: dropbox_api.connect(session=fakes.http_session(http))
+            )
+        )
+    finally:
+        keyring.set_keyring(previous)
+
+    assert answer.get("cause") == cause, answer
+    if cause == "other":
+        assert answer["message"] == f"Couldn't start a Dropbox client (BadInputError). {nothing}"
+    else:
+        assert answer["message"] == (
+            "Dropbox refused bookvie-dropbox's sign-in. Run `bookvie-dropbox auth` in a "
+            f"terminal to sign in to Dropbox again. {nothing}"
+        )
+    assert {url for _, url, _, _ in http.requests} == {fakes.TOKEN_URL}
+    assert files_under(_isolated_home) == before
