@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
 import { startSeededServer } from './fixtures.ts'
+import { SPINE_UNREAD_TEXT, SPINE_UNREAD_TEXT_DARK } from './library.ts'
 import {
   BLUE,
   bookId,
@@ -28,12 +29,12 @@ export const UNREAD = {
   light: {
     fill: [253, 252, 249] as Rgb, // #FDFCF9
     outline: [138, 130, 115] as Rgb, // #8A8273
-    text: 'rgb(119, 113, 106)', // #77716A
+    text: SPINE_UNREAD_TEXT,
   },
   dark: {
     fill: [37, 40, 34] as Rgb, // #252822
     outline: [112, 118, 106] as Rgb, // #70766A
-    text: 'rgb(163, 158, 146)', // #A39E92
+    text: SPINE_UNREAD_TEXT_DARK,
   },
 }
 

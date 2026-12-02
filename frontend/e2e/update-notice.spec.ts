@@ -17,6 +17,7 @@ import { addCardNote, cardNotePanel, SAVED } from './card-note-keys.ts'
 import { liveRegionText, mainNav, README, readText, ROUTES, systemColor, watchAppInfo } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE, LEFT_HAND_ID, mainAt, mainBookCard, storedBook } from './home.ts'
+import { ACCENT, INK, SURFACE_INSET } from './library.ts'
 import { afterAnnounceDelay } from './stats.ts'
 import {
   type Answer,
@@ -44,10 +45,8 @@ const OLDER = OLDER_VERSION
 const SANS = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 const SURFACE = 'rgb(255, 255, 255)'
 const LINE = 'rgb(228, 223, 213)'
-const INK = 'rgb(43, 46, 42)'
-const ACCENT = 'rgb(85, 112, 89)'
 /** `button-secondary`'s fill, as Backup's Restore button shows it. */
-const BUTTON_SECONDARY = 'rgb(250, 249, 246)'
+const BUTTON_SECONDARY = SURFACE_INSET
 /** Dev amber, light and dark (DESIGN.md → components.favicon / dev-pill). */
 const AMBER = ['rgb(140, 94, 14)', 'rgb(235, 194, 122)']
 

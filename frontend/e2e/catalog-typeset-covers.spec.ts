@@ -334,7 +334,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate)',
       expect(loading.backgrounds).toEqual([])
       expect(loading.visibleImg).toBe(false)
       const [side] = await pixelsAt(bleakHouse, [[loading.box.x + 5, loading.box.y + loading.box.height * 0.85]])
-      expect(near(side!, [250, 249, 246], 1)).toBe(true)
+      expect(near(side!, LIGHT.surfaceInset, 1)).toBe(true)
 
       // Loaded: the cover shows, still with no typeset text, in the same box.
       release()

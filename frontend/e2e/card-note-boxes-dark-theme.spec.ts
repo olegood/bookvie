@@ -5,13 +5,10 @@
 
 import { box, boxLook, boxName, cardNotesPage, noteCount, PILE_SHELF } from './card-note-boxes.ts'
 import { expect, test } from './fixtures.ts'
-import { rgbOf } from './library.ts'
+import { PAGE_DARK } from './library.ts'
 
 /** DESIGN.md → Elevation & Depth → Card note box front, dark, as computed style writes a box-shadow. */
 const BOX_FRONT_SHADOW_DARK = 'rgba(0, 0, 0, 0.12) 0px -3px 0px 0px inset, rgba(0, 0, 0, 0.35) 0px 1px 2px 0px'
-
-/** DESIGN.md page, dark theme. */
-const PAGE_DARK = rgbOf('#191B18')
 
 test.describe('Story 14.2 See my card notes as boxes, the explicit Dark theme', () => {
   test.use({ cardNotesView: null })

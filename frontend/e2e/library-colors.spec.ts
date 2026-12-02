@@ -16,6 +16,7 @@ type Theme = 'light' | 'dark'
 // Each color constant library.ts exports: its custom property and theme.
 const CONSTANTS: Record<string, [token: string, theme: Theme]> = {
   PAGE: ['--color-page', 'light'],
+  PAGE_DARK: ['--color-page', 'dark'],
   SCRIM: ['--color-scrim', 'light'],
   INK: ['--color-ink', 'light'],
   INK_DARK: ['--color-ink', 'dark'],
@@ -24,10 +25,13 @@ const CONSTANTS: Record<string, [token: string, theme: Theme]> = {
   INK_TERTIARY: ['--color-ink-tertiary', 'light'],
   ACCENT: ['--color-accent', 'light'],
   ACCENT_DARK: ['--color-accent', 'dark'],
+  ACCENT_SOFT: ['--color-accent-soft', 'light'],
+  ACCENT_SOFT_DARK: ['--color-accent-soft', 'dark'],
   SURFACE_INSET: ['--color-surface-inset', 'light'],
   SURFACE_INSET_DARK: ['--color-surface-inset', 'dark'],
   SPINE_LABEL_STRIP: ['--color-spine-label-strip', 'light'],
   SPINE_UNREAD_TEXT: ['--color-spine-unread-text', 'light'],
+  SPINE_UNREAD_TEXT_DARK: ['--color-spine-unread-text', 'dark'],
   FAVOURITE: ['--color-favourite', 'light'],
   FAVOURITE_DARK: ['--color-favourite', 'dark'],
 }

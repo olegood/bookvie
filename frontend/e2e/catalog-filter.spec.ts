@@ -35,12 +35,7 @@ import {
 } from './catalog-filter.ts'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK } from './intents.ts'
-import { ACCENT_DARK, AXE_TAGS, bookId, sortSelect } from './library.ts'
-
-// DESIGN.md `accent-soft`, light theme (#E3EBE2).
-const ACCENT_SOFT = 'rgb(227, 235, 226)'
-// DESIGN.md `accent-soft`, dark theme (#2C3A2E). `accent` dark comes from library.ts.
-const ACCENT_SOFT_DARK = 'rgb(44, 58, 46)'
+import { ACCENT_DARK, ACCENT_SOFT, ACCENT_SOFT_DARK, AXE_TAGS, bookId, sortSelect } from './library.ts'
 
 // The only keys the app keeps in localStorage (lib/catalogSort's key and its reversal, catalogView, theme, cardNoteAddAnother,
 // cardNotesView, and lib/recentlyViewed's key, Story 18.3). fixtures.ts stores cardNotesView = "list" before each test.

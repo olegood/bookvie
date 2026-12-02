@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { runDir } from './guard.ts'
 import { expect, freePort, seedLibrary, startServer, test } from './fixtures.ts'
-import { AXE_TAGS } from './library.ts'
+import { AXE_TAGS, INK, SURFACE_INSET } from './library.ts'
 
 const CATALOG_VIEW = '**/api/views/catalog'
 const EMPTY_SHELF = 'Your shelf is empty. Add your first book.'
@@ -155,8 +155,8 @@ test.describe('Story 1.6 Catalog states (automate)', () => {
     const tryAgain = page.getByRole('button', { name: 'Try again' })
 
     // DESIGN.md button-secondary: surface-inset, ink, 1px input-border, rounded md.
-    await expect(tryAgain).toHaveCSS('background-color', 'rgb(250, 249, 246)')
-    await expect(tryAgain).toHaveCSS('color', 'rgb(43, 46, 42)')
+    await expect(tryAgain).toHaveCSS('background-color', SURFACE_INSET)
+    await expect(tryAgain).toHaveCSS('color', INK)
     await expect(tryAgain).toHaveCSS('border', '1px solid rgb(138, 130, 115)')
     await expect(tryAgain).toHaveCSS('border-radius', '9px')
   })

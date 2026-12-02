@@ -58,24 +58,26 @@ export function tileNames(page: Page): Promise<string[]> {
 }
 
 /**
- * Waits until the grid holds at least one cover `img` and every one has
- * loaded and is shown: complete, decoded to a real size, and at a computed
- * opacity of 1 (the app shows a cover only after its `load`).
+ * Whether the grid holds at least one cover `img` and every one has loaded
+ * and is shown: complete, decoded to a real size, and at a computed opacity
+ * of 1 (the app shows a cover only after its `load`). One read, no wait;
+ * `covers-loaded.spec.ts` pins each clause.
  */
-export async function coversLoaded(page: Page): Promise<void> {
-  await expect
-    .poll(() =>
-      tiles(page)
-        .locator('img')
-        .evaluateAll(
-          (images) =>
-            images.length > 0 &&
-            (images as HTMLImageElement[]).every(
-              (img) => img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1',
-            ),
+export function coversShown(page: Page): Promise<boolean> {
+  return tiles(page)
+    .locator('img')
+    .evaluateAll(
+      (images) =>
+        images.length > 0 &&
+        (images as HTMLImageElement[]).every(
+          (img) => img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1',
         ),
     )
-    .toBe(true)
+}
+
+/** Waits until `coversShown`: every cover in the grid is loaded and shown. */
+export async function coversLoaded(page: Page): Promise<void> {
+  await expect.poll(() => coversShown(page)).toBe(true)
 }
 
 /** Opens Catalog in Tiles at `url`, waits for the grid, and with `covers` for every cover to load. */

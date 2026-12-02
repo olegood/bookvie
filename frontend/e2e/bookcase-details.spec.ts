@@ -8,7 +8,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { AXE_TAGS, fillFields, openNewBook, PAGE } from './library.ts'
+import { AXE_TAGS, fillFields, openNewBook, PAGE, sortSelect, SPINE_UNREAD_TEXT_DARK } from './library.ts'
 import {
   INK,
   ACCENT,
@@ -33,7 +33,6 @@ import {
 const SPINE_EDGE_DARK = 'rgb(133, 138, 127)'
 const SPINE_UNREAD_FILL_DARK = 'rgb(37, 40, 34)'
 const SPINE_UNREAD_OUTLINE_DARK = 'rgb(112, 118, 106)'
-const SPINE_UNREAD_TEXT_DARK = 'rgb(163, 158, 146)'
 // DESIGN.md → Bookcase: a list item is one shelf row high; the plank starts below it.
 const ROW_HEIGHT = 204
 // A spine plus the gap to the next one.
@@ -79,7 +78,7 @@ test.describe('Story 1.10 Bookcase view details (automate)', () => {
     await search(page).focus()
     // The Sort select (Story 7.1) sits between Search titles and the view toggle.
     await page.keyboard.press('Tab')
-    await expect(page.getByRole('main').getByRole('combobox', { name: 'Sort', exact: true })).toBeFocused()
+    await expect(sortSelect(page)).toBeFocused()
     // Then the Sort direction toggle (Story 10.1, UX-DR64).
     await page.keyboard.press('Tab')
     await expect(page.getByRole('main').getByRole('button', { name: 'A–Z', exact: true })).toBeFocused()

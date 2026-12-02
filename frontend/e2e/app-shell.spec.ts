@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures.ts'
 import { finished } from './bookcase.ts'
 import { LEFT_HAND_ID, mainAt } from './home.ts'
-import { designTokens, DUNE_ID } from './library.ts'
+import { ACCENT, designTokens, DUNE_ID, PAGE, PAGE_DARK } from './library.ts'
 
 // DESIGN.md → Elevation & Depth keeps shadows and the scrim as literal values;
 // these are the custom properties tokens.css gives them.
@@ -86,7 +86,7 @@ test.describe('Story 1.6 app shell (ATDD)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/catalog')
     const catalog = page.getByRole('banner').getByRole('navigation').getByRole('link', { name: 'Catalog', exact: true })
-    await expect(catalog).toHaveCSS('border-bottom', '2px solid rgb(85, 112, 89)')
+    await expect(catalog).toHaveCSS('border-bottom', `2px solid ${ACCENT}`)
     await expect(catalog).toHaveCSS('font-weight', '600')
   })
 
@@ -99,19 +99,19 @@ test.describe('Story 1.6 app shell (ATDD)', () => {
     const body = page.locator('body')
 
     await theme.getByRole('button', { name: 'Dark', exact: true }).click()
-    await expect(body).toHaveCSS('background-color', 'rgb(25, 27, 24)')
+    await expect(body).toHaveCSS('background-color', PAGE_DARK)
     await expect(theme.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await expect(theme.getByRole('button', { name: 'Light', exact: true })).toHaveAttribute('aria-pressed', 'false')
     await expect(theme.getByRole('button', { name: 'System', exact: true })).toHaveAttribute('aria-pressed', 'false')
 
     await page.reload()
-    await expect(body).toHaveCSS('background-color', 'rgb(25, 27, 24)')
+    await expect(body).toHaveCSS('background-color', PAGE_DARK)
     await expect(theme.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
     await theme.getByRole('button', { name: 'System', exact: true }).click()
-    await expect(body).toHaveCSS('background-color', 'rgb(246, 244, 239)')
+    await expect(body).toHaveCSS('background-color', PAGE)
     await page.emulateMedia({ colorScheme: 'dark' })
-    await expect(body).toHaveCSS('background-color', 'rgb(25, 27, 24)')
+    await expect(body).toHaveCSS('background-color', PAGE_DARK)
 
     await page.evaluate(() => localStorage.clear())
     await page.reload()
@@ -132,7 +132,7 @@ test.describe('Story 1.6 app shell (ATDD)', () => {
 
     await expect(theme.getByRole('button', { name: 'System', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await theme.getByRole('button', { name: 'Dark', exact: true }).click()
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(25, 27, 24)')
+    await expect(page.locator('body')).toHaveCSS('background-color', PAGE_DARK)
     await expect(theme.getByRole('button', { name: 'Dark', exact: true })).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -202,18 +202,18 @@ test.describe('Story 1.6 app shell (ATDD)', () => {
     await page.goto('/catalog')
     const newBook = page.getByRole('button', { name: 'New book' }).first()
 
-    await expect(newBook).toHaveCSS('background-color', 'rgb(85, 112, 89)')
+    await expect(newBook).toHaveCSS('background-color', ACCENT)
     await expect(newBook).toHaveCSS('color', 'rgb(255, 255, 255)')
     await expect(newBook).toHaveCSS('border-radius', '9px')
     await expect(newBook).toHaveCSS('height', '42px')
 
     await newBook.focus()
-    await expect(newBook).toHaveCSS('outline', 'rgb(85, 112, 89) solid 2px')
+    await expect(newBook).toHaveCSS('outline', `${ACCENT} solid 2px`)
     await expect(newBook).toHaveCSS('outline-offset', '2px')
 
     await page.goto('/no/such/page')
     const link = page.getByRole('link', { name: 'Back to the catalog' })
-    await expect(link).toHaveCSS('color', 'rgb(85, 112, 89)')
+    await expect(link).toHaveCSS('color', ACCENT)
     await expect(link).toHaveCSS('text-underline-offset', '3px')
     await expect(link).toHaveCSS('text-decoration-thickness', '1px')
   })
@@ -327,13 +327,13 @@ test.describe('Story 1.6 app shell (automate)', () => {
     await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/catalog')
     const body = page.locator('body')
-    await expect(body).toHaveCSS('background-color', 'rgb(25, 27, 24)')
+    await expect(body).toHaveCSS('background-color', PAGE_DARK)
 
     await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Light', exact: true }).click()
-    await expect(body).toHaveCSS('background-color', 'rgb(246, 244, 239)')
+    await expect(body).toHaveCSS('background-color', PAGE)
 
     await page.reload()
-    await expect(body).toHaveCSS('background-color', 'rgb(246, 244, 239)')
+    await expect(body).toHaveCSS('background-color', PAGE)
   })
 
   test('[P2] AC-3 the stored theme is on <html> before the app renders', async ({ page }) => {

@@ -6,6 +6,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { ACCENT, shelfOf } from './bookcase.ts'
 import { DUNE, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard } from './home.ts'
+import { bookId } from './library.ts'
 
 export const TITLE = LEFT_HAND.title
 export const PURPOSE = 'To see how Le Guin builds a world'
@@ -41,7 +42,7 @@ export const MAIN_AT_300_AMONG_120 = mainAt(300, {
   reading: { startDate: '2026-10-01', lastProgressUpdate: EARLIER },
   others: shelfOf(120).map((book, n) => ({
     ...book,
-    id: `00000000-0000-4000-8000-${String(n + 1).padStart(12, '0')}`,
+    id: bookId(n + 1),
     pages: 300,
   })),
 })

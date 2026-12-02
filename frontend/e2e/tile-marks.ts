@@ -4,7 +4,14 @@
 // pixels where the marks belong from a screenshot at device scale 2.
 
 import type { Locator, Page } from '@playwright/test'
-import { SPINE_LABEL_STRIP as SPINE_LABEL_STRIP_CSS } from './library.ts'
+import {
+  ACCENT,
+  ACCENT_DARK,
+  ACCENT_SOFT,
+  ACCENT_SOFT_DARK,
+  SPINE_LABEL_STRIP as SPINE_LABEL_STRIP_CSS,
+  SURFACE_INSET,
+} from './library.ts'
 import type { Rect } from './tiles.ts'
 
 export { bookId, coversLoaded, type Rect, storeTiles, tileItem, tiles } from './tiles.ts'
@@ -18,15 +25,16 @@ function rgbOf(css: string): Rgb {
   return [Number(match[1]), Number(match[2]), Number(match[3])]
 }
 
-// DESIGN.md colors.
+// DESIGN.md colors (the accent ones from library.ts).
 export const LIGHT = {
-  accent: [85, 112, 89] as Rgb, // #557059
-  accentSoft: [227, 235, 226] as Rgb, // #E3EBE2
+  accent: rgbOf(ACCENT),
+  accentSoft: rgbOf(ACCENT_SOFT),
+  surfaceInset: rgbOf(SURFACE_INSET),
   spineEdge: [94, 88, 77] as Rgb, // #5E584D
 }
 export const DARK = {
-  accent: [147, 181, 151] as Rgb, // #93B597
-  accentSoft: [44, 58, 46] as Rgb, // #2C3A2E
+  accent: rgbOf(ACCENT_DARK),
+  accentSoft: rgbOf(ACCENT_SOFT_DARK),
   spineEdge: [133, 138, 127] as Rgb, // #858A7F
 }
 // Light in both themes, like a spine's label strip.

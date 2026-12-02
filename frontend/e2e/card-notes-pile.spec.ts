@@ -16,7 +16,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE_ID } from './home.ts'
-import { AXE_TAGS, openPaused, PAGE as PAGE_LIGHT, SCRIM } from './library.ts'
+import { AXE_TAGS, openPaused, PAGE as PAGE_LIGHT, PAGE_DARK, SCRIM } from './library.ts'
 import {
   announcedNote,
   announcement,
@@ -41,8 +41,7 @@ import {
   SPICE,
 } from './pile.ts'
 
-/** `page` and the scrim in the dark theme (#191B18, rgba(25,27,24,0.60)). */
-const PAGE_DARK = 'rgb(25, 27, 24)'
+/** The scrim in the dark theme (rgba(25,27,24,0.60)). */
 const SCRIM_DARK = 'rgba(25, 27, 24, 0.6)'
 
 /** A Book without notes: its block has no pile opener. */
@@ -502,6 +501,63 @@ test.describe("Story 5.4 Go through a book's notes as a pile", () => {
     await expect(block.locator('mark')).toBeVisible()
     const searched = await box()
     expect(searched.height).toBeGreaterThan(searched.line * 9)
+  })
+
+  test('[P2] the Card notes page shows a long note whole, never clamped to 6 lines', async ({ page, seededServer }) => {
+    const long = Array.from({ length: 10 }, (_, index) => `Line ${index + 1} of a long note.`).join('\n')
+    const server = await seededServer({ books: [{ ...NEUROMANCER, cardNotes: [{ text: long, pageStart: 3 }] }] })
+    await page.goto(cardNotesPage(server, NEUROMANCER_ID))
+    const text = page.getByRole('main').getByRole('listitem').getByRole('paragraph')
+    await expect(text).toBeVisible()
+    const box = await text.evaluate((element) => ({
+      height: element.clientHeight,
+      scrolled: element.scrollHeight,
+      line: parseFloat(getComputedStyle(element).lineHeight),
+    }))
+
+    // All ten lines show: nothing is cut off, unlike Book detail's unsearched block.
+    expect(box.scrolled).toBeLessThanOrEqual(box.height)
+    expect(box.height).toBeGreaterThan(box.line * 9)
+  })
+
+  test("[P2] in Book detail's 3-column block each note's Edit sits at the bottom of its cell, however long the note", async ({
+    page,
+    seededServer,
+  }) => {
+    const lines = (count: number) => Array.from({ length: count }, (_, index) => `Line ${index + 1}.`).join('\n')
+    const server = await seededServer({
+      books: [
+        {
+          ...NEUROMANCER,
+          cardNotes: [
+            { text: lines(1), pageStart: 3 },
+            { text: lines(3), pageStart: 4 },
+            { text: lines(5), pageStart: 5 },
+          ],
+        },
+      ],
+    })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(`${server.url}/book/${NEUROMANCER_ID}`)
+    const block = cardNotesBlock(page, 3)
+    const cells = block.getByRole('listitem')
+    await expect(cells).toHaveCount(3)
+
+    const looks = await cells.evaluateAll((items) =>
+      items.map((item) => {
+        const cell = item.getBoundingClientRect()
+        const edit = item.querySelector('button[aria-label^="Edit"]')!.getBoundingClientRect()
+        const text = item.querySelector('p')!.getBoundingClientRect()
+        return { top: cell.top, cellBottom: cell.bottom, editBottom: edit.bottom, textHeight: text.height }
+      }),
+    )
+    // One row of three cells, whose notes differ in height.
+    expect(new Set(looks.map((look) => Math.round(look.top))).size).toBe(1)
+    expect(looks[2].textHeight).toBeGreaterThan(looks[0].textHeight + 20)
+    // Every Edit ends the same distance above its cell's bottom edge, so the three line up.
+    const gaps = looks.map((look) => look.cellBottom - look.editBottom)
+    for (const look of looks) expect(Math.abs(look.editBottom - looks[0].editBottom)).toBeLessThanOrEqual(1)
+    for (const gap of gaps) expect(Math.abs(gap - gaps[0])).toBeLessThanOrEqual(1)
   })
 
   test('[P2] axe finds nothing on the open pile (light and dark) or on the lists with page-ref chips', async ({

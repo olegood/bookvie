@@ -41,6 +41,7 @@ import {
   designTokens,
   INK_TERTIARY,
   PAGE,
+  PAGE_DARK,
   rgbOf,
   SPINE_LABEL_STRIP,
 } from './library.ts'
@@ -56,9 +57,6 @@ const BOX_FRONT_SHADOW_DARK = 'rgba(0, 0, 0, 0.12) 0px -3px 0px 0px inset, rgba(
 
 /** DESIGN.md → Card note box → Cards: the angles from the back, in degrees. */
 const CARD_ANGLES = [-1.6, 1.2, -0.6, 1.8, -1.2, 0.8, -1.8]
-
-/** DESIGN.md page, dark theme. */
-const PAGE_DARK = rgbOf('#191B18')
 
 /** Each Book's spine color as the card-notes view gives it (Story 14.1), by Book id, as `rgb(…)`. */
 async function spineColors(page: Page, url: string): Promise<Map<string, string>> {

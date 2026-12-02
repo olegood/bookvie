@@ -21,7 +21,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { requestsTo } from './intents.ts'
-import { AXE_TAGS, catalogTitles, DUNE_ID } from './library.ts'
+import { ACCENT, AXE_TAGS, catalogTitles, DUNE_ID } from './library.ts'
 import {
   ANY_FILE,
   REPLACE_ALL,
@@ -200,7 +200,7 @@ test.describe('Story 2.2 Restore my library from an export (ATDD)', () => {
       if (colorScheme === 'light') {
         await expect(dialog.getByRole('button', { name: REPLACE_ALL, exact: true })).toHaveCSS(
           'background-color',
-          'rgb(85, 112, 89)',
+          ACCENT,
         )
       }
       const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()

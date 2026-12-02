@@ -14,7 +14,7 @@ import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, type Server, startSeededServer, test } from './fixtures.ts'
-import { AXE_TAGS } from './library.ts'
+import { ACCENT, AXE_TAGS, INK_TERTIARY, SURFACE_INSET } from './library.ts'
 
 const EXPORT_ALL = 'Export all data'
 const EXPORTING = 'Exporting…'
@@ -185,12 +185,9 @@ test.describe('Story 2.1 Export all data with one click (ATDD)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
     await page.goto('/backup')
 
-    await expect(exportButton(page)).toHaveCSS('background-color', 'rgb(85, 112, 89)')
-    await expect(page.getByRole('button', { name: RESTORE, exact: true })).toHaveCSS(
-      'background-color',
-      'rgb(250, 249, 246)',
-    )
-    await expect(page.getByText('No export yet', { exact: true })).toHaveCSS('color', 'rgb(102, 105, 97)')
+    await expect(exportButton(page)).toHaveCSS('background-color', ACCENT)
+    await expect(page.getByRole('button', { name: RESTORE, exact: true })).toHaveCSS('background-color', SURFACE_INSET)
+    await expect(page.getByText('No export yet', { exact: true })).toHaveCSS('color', INK_TERTIARY)
   })
 
   test('[P1] AC-3 AC-5 a real export downloads bookvie-export-<today>.zip, then reads "Last export: today" in every browser', async ({

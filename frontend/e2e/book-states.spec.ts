@@ -14,6 +14,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { spine, spines } from './bookcase.ts'
 import { DUNE, DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainBookCard, upNextPane, waitingPane } from './home.ts'
+import { SPINE_UNREAD_TEXT } from './library.ts'
 
 const AUTHOR = 'The Left Hand of Darkness by Ursula K. Le Guin'
 const FINISHED = { startDate: null, finishDate: '2026-03-20', finishedPages: 330, currentPage: 330 }
@@ -283,7 +284,7 @@ test.describe('Story 4.6 See each book’s state on the shelf and its page', () 
 
     // DESIGN.md: Main is spine-unread-text, Up next sky, Waiting for you sand (light theme).
     const dots: [string, Marker, string][] = [
-      ['Dune by Frank Herbert, Main book, 24%', 'main', 'rgb(119, 113, 106)'],
+      ['Dune by Frank Herbert, Main book, 24%', 'main', SPINE_UNREAD_TEXT],
       [`${AUTHOR}, not read yet, Up next`, 'upNext', 'rgb(90, 125, 152)'],
       ['Neuromancer by William Gibson, waiting for you, page 50', 'waiting', 'rgb(140, 123, 92)'],
     ]

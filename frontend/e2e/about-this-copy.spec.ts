@@ -13,7 +13,7 @@ import { ABOUT, aboutCard, exportButton, serverAppInfo, wrapOf } from './about-t
 import { liveRegionText, watchAppInfo } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE } from './home.ts'
-import { answerAppInfo, AXE_TAGS } from './library.ts'
+import { ACCENT, answerAppInfo, AXE_TAGS, INK_SECONDARY, INK_TERTIARY, SURFACE_INSET } from './library.ts'
 import { BUNDLE_VERSION, NEWER_VERSION } from './update-notice.ts'
 
 const RESTORE = 'Restore from file…'
@@ -68,14 +68,14 @@ test.describe('Story 11.3 Show the version on the Backup page (ATDD)', () => {
     const heading = card.getByRole('heading', { level: 2, name: ABOUT, exact: true })
     await expect(heading).toHaveText(ABOUT)
     await expect(heading).toHaveCSS('text-transform', 'uppercase')
-    await expect(heading).toHaveCSS('color', 'rgb(102, 105, 97)')
+    await expect(heading).toHaveCSS('color', INK_TERTIARY)
     await expect(heading).toHaveCSS('font-family', SANS)
     await expect(heading).toHaveCSS('font-size', '12px')
     await expect(heading).toHaveCSS('font-weight', '600')
     await expect(heading).toHaveCSS('letter-spacing', '0.96px')
     // Both lines in body-sm/ink-secondary, sans.
     for (const line of [version, folder]) {
-      await expect(line).toHaveCSS('color', 'rgb(95, 99, 92)')
+      await expect(line).toHaveCSS('color', INK_SECONDARY)
       await expect(line).toHaveCSS('font-family', SANS)
       await expect(line).toHaveCSS('font-size', '14px')
       await expect(line).toHaveCSS('font-weight', '400')
@@ -249,9 +249,9 @@ test.describe('Story 11.3 Show the version on the Backup page (ATDD)', () => {
     await expect(page).toHaveTitle('Backup — bookvie')
     expect(await liveRegionText(page)).toBe('')
     await expect(exportButton(page)).toBeEnabled()
-    await expect(exportButton(page)).toHaveCSS('background-color', 'rgb(85, 112, 89)')
+    await expect(exportButton(page)).toHaveCSS('background-color', ACCENT)
     await expect(restoreButton(page)).toBeEnabled()
-    await expect(restoreButton(page)).toHaveCSS('background-color', 'rgb(250, 249, 246)')
-    await expect(page.getByText('No export yet', { exact: true })).toHaveCSS('color', 'rgb(102, 105, 97)')
+    await expect(restoreButton(page)).toHaveCSS('background-color', SURFACE_INSET)
+    await expect(page.getByText('No export yet', { exact: true })).toHaveCSS('color', INK_TERTIARY)
   })
 })

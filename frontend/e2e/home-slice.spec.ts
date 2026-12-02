@@ -21,6 +21,7 @@ import {
   expectPopoverPlaced,
   SPINE_EDGE,
   SPINE_UNREAD_FILL,
+  SPINE_UNREAD_OUTLINE,
   SPINE_UNREAD_TEXT,
   TRANSPARENT,
   shelfOf,
@@ -260,7 +261,7 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     expect(hasMainMarker(column)).toBe(true)
 
     // The unread outline, and the name the Catalog already gives it.
-    await expect(spine).toHaveCSS('border-left-color', 'rgb(138, 130, 115)')
+    await expect(spine).toHaveCSS('border-left-color', SPINE_UNREAD_OUTLINE)
     await expect(spine).toHaveAccessibleName('The Left Hand of Darkness by Ursula K. Le Guin, Main book, 64%')
   })
 

@@ -140,6 +140,8 @@ export function rgbOf(hex: string): string {
 // DESIGN.md colors, as computed style reports them. Specs and helper modules import these instead of copying them.
 /** DESIGN.md page, light theme. */
 export const PAGE = rgbOf('#F6F4EF')
+/** DESIGN.md page, dark theme. */
+export const PAGE_DARK = rgbOf('#191B18')
 /** DESIGN.md scrim, light theme (tokens.css --color-scrim). */
 export const SCRIM = 'rgba(43, 46, 42, 0.24)'
 /** DESIGN.md ink, light theme. */
@@ -156,6 +158,10 @@ export const INK_TERTIARY = rgbOf('#666961')
 export const ACCENT = rgbOf('#557059')
 /** DESIGN.md accent, dark theme. */
 export const ACCENT_DARK = rgbOf('#93B597')
+/** DESIGN.md accent-soft, light theme. */
+export const ACCENT_SOFT = rgbOf('#E3EBE2')
+/** DESIGN.md accent-soft, dark theme. */
+export const ACCENT_SOFT_DARK = rgbOf('#2C3A2E')
 /** DESIGN.md surface-inset, light theme. */
 export const SURFACE_INSET = rgbOf('#FAF9F6')
 /** DESIGN.md surface-inset, dark theme. */
@@ -164,6 +170,8 @@ export const SURFACE_INSET_DARK = rgbOf('#1D201B')
 export const SPINE_LABEL_STRIP = rgbOf('#FBF8F1')
 /** DESIGN.md spine-unread-text, light theme. */
 export const SPINE_UNREAD_TEXT = rgbOf('#77716A')
+/** DESIGN.md spine-unread-text, dark theme. */
+export const SPINE_UNREAD_TEXT_DARK = rgbOf('#A39E92')
 /** DESIGN.md favourite gold, light theme; also the cover and spine star in both themes (`components.favourite-star.tile-on`). */
 export const FAVOURITE = rgbOf('#9A7120')
 /** DESIGN.md favourite gold, dark theme (Book detail and the Spine popover). */
