@@ -1396,6 +1396,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-12-8-add-a-book-through-the-agent-tools.md`
   summary: The new-book evals allow only the production entry's tools (`mcp__bookvie__*`), so an eval run adds books to the real library on port 8765, as the 2.0.0 HTTP evals did. Pointing them at `bookvie-dev` needs the dev entry's tool names and prompts that ask for the dev library. Low.
   evidence: `.claude/skills/bookvie-new-book/evals/*/prompt.md` `allowed_tools` (Blind Hunter, Edge Case Hunter, Intent Alignment, build-auto review of Story 12.8).
+  resolved: 2026-12-02. Each eval's `allowed_tools` now names the `bookvie-dev` entry's `find_book`, `add_book` and `get_book`, each prompt asks for the dev library (SKILL.md's dev path, port 8766), and a new grader per eval checks the book went to the dev library and nothing to 8765 (`evals/*/graders/`). `backend/tests/test_new_book_skill.py` `test_the_evals_grade_the_tools_and_may_call_them` requires the dev tools and refuses any `mcp__bookvie__` tool.
 
 ## Deferred from: code review of spec-12-8-add-a-book-through-the-agent-tools (2026-11-20)
 

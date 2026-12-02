@@ -345,14 +345,17 @@ def test_the_skills_setup_and_reconnect_steps_match_the_readme() -> None:
 
 def test_the_evals_grade_the_tools_and_may_call_them() -> None:
     # [P2] AC-1. An eval run needs the bookvie tools allowed, and its graders
-    # check the tools, not the deleted scripts.
+    # check the tools, not the deleted scripts. The tools are the bookvie-dev
+    # entry's, never the real library's (deferred from story 12.8).
     prompts = sorted(EVALS.glob("*/prompt.md"))
     assert prompts
     for prompt in prompts:
         allowed = re.search(r"^allowed_tools: \[([^\]]*)\]", prompt.read_text("utf-8"), re.M)
         assert allowed is not None, prompt
         tools = {name.strip() for name in allowed.group(1).split(",")}
-        assert {f"mcp__bookvie__{name}" for name in TOOLS} <= tools, prompt
+        assert {f"mcp__bookvie-dev__{name}" for name in TOOLS} <= tools, prompt
+        assert not any(tool.startswith("mcp__bookvie__") for tool in tools), prompt
+        assert "dev library" in prompt.read_text("utf-8"), prompt
         graders = " ".join(
             path.read_text("utf-8") for path in sorted(prompt.parent.glob("graders/*.md"))
         )
