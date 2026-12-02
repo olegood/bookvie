@@ -632,9 +632,10 @@ def test_edit_book_refuses_a_finished_on_against_another_readings_date_as_its_ro
     connect_mcp: Callable[..., McpClient], tmp_path: Path, rule: str, finished_on: str, message: str
 ) -> None:
     # [P1] edit_book's description: a finishedOn "can't be ... before the start of the
-    # Reading it finishes, before an earlier Reading's finish, or after the current Reading's start". Each rule
-    # is refused on finishedOn alone through the tool as through the route, and nothing
-    # changes. Dates are before helpers.TODAY, so after-today never answers first.
+    # Reading it finishes, before an earlier Reading's finish, or after the current
+    # Reading's start". Each rule is refused on finishedOn alone through the tool as
+    # through the route, and nothing changes. Dates are before helpers.TODAY, so
+    # after-today never answers first.
     builder = LibraryBuilder()
     dune, prefilled = _seed_reading_date_rule(builder, rule)
     tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
@@ -669,3 +670,54 @@ def test_edit_book_refuses_a_finished_on_against_another_readings_date_as_its_ro
     kept = {**form, "finishedOn": prefilled}
     assert _tool_answer(tool_side, "edit_book", kept) == ("ok", {"ok": True})
     assert library_bytes(tool_dir) == before
+
+
+@pytest.mark.parametrize(
+    ("rule", "finished_on"),
+    [
+        # "before the start of the Reading it finishes": a back-fill finishes a new Reading with
+        # no start, so a date before the paused Reading's start is stored (code review, 2026-12-02).
+        ("back-fill-after-the-current-start-on-a-paused-book", "2026-09-15"),
+        # The boundaries: "before" and "after" are strict, so each named date itself is stored.
+        ("back-fill-after-the-current-start-on-a-paused-book", "2026-10-01"),
+        ("latest-before-an-earlier-finish", "2019-08-14"),
+        ("latest-moved-after-the-current-start", "2026-10-01"),
+    ],
+    ids=["back-fill-before-the-current-start", "back-fill-on-the-current-start-day", "latest-on-the-earlier-finish-day", "latest-on-the-current-start-day"],
+)  # fmt: skip
+def test_edit_book_stores_a_finished_on_the_reading_date_rules_allow_as_its_route_does(
+    connect_mcp: Callable[..., McpClient],
+    tmp_path: Path,
+    same_ids: Callable[[], None],
+    rule: str,
+    finished_on: str,
+) -> None:
+    # [P2] (automation) The dates edit_book's finish-date sentence doesn't rule out are stored
+    # through the tool exactly as through the route: same answer, same library bytes.
+    builder = LibraryBuilder()
+    dune, _ = _seed_reading_date_rule(builder, rule)
+    tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
+    builder.write(tool_dir)
+    shutil.copytree(tool_dir, route_dir)
+    tool_side = connect_mcp(data_dir=tool_dir)
+    route_side = connect_mcp(data_dir=route_dir)
+    before = library_bytes(tool_dir)
+    form = {
+        **PAUSED_FORM,
+        "bookId": dune,
+        "title": "Dune",
+        "pages": "412",
+        "authors": "Frank Herbert",
+        "finishedOn": finished_on,
+    }
+
+    same_ids()
+    route = _route_answer(route_side, "edit_book", form)
+    assert route == ("ok", {"ok": True}), route
+    same_ids()
+    assert _tool_answer(tool_side, "edit_book", form) == route
+    assert library_bytes(tool_dir) == library_bytes(route_dir)
+    assert library_bytes(tool_dir) != before
+    assert_invariants(tool_dir)
+    finishes = [reading["finishDate"] for reading in stored_book(tool_dir, dune)["readings"]]
+    assert finished_on in finishes, finishes
