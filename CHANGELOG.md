@@ -6,6 +6,10 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.5.0] - 2026-12-02
+
 ### Added
 
 - Home's bookcase slice puts the Books you use first: after the Main book and Up next come the other Books by when you last used them, newest first, in up to 3 rows. Home no longer follows the Catalog's sort (Epic 18).
@@ -191,7 +195,8 @@ The first complete version: all seven v1 epics (41 stories) are done.
 - The Change color refusal is still announced after its popover closes.
 - The pace calculator agrees with Home's days-left figure.
 
-[Unreleased]: https://github.com/olegood/bookvie/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/olegood/bookvie/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/olegood/bookvie/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/olegood/bookvie/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/olegood/bookvie/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/olegood/bookvie/compare/v2.1.0...v2.2.0
