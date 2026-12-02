@@ -22,6 +22,11 @@ function sources(dir, { tests }) {
 
 const NETWORK = /\bfetch\s*\(|\bXMLHttpRequest\b|\bEventSource\b|\bWebSocket\b|\bsendBeacon\b/
 const TEST_ID = /data-testid|getByTestId|testIdAttribute/
+// Native `disabled`, however it is set: a JSX attribute (`disabled`, `disabled={…}`),
+// an object key spread onto a control, the DOM property, or setAttribute. A quoted
+// 'disabled' (the `Omit<…, 'disabled'>` prop types) and `disabledReason` don't match.
+const NATIVE_DISABLED =
+  /(?<![\w'"`.-])disabled\s*(?:=(?!=)|:|(?=[\s/>]))|\.disabled\s*=(?!=)|setAttribute\(\s*['"`]disabled\b/g
 
 describe('frontend boundaries', () => {
   it('[P1] only src/api/ talks to the server', () => {
@@ -47,5 +52,18 @@ describe('frontend boundaries', () => {
       scanned.filter(({ source }) => TEST_ID.test(source)).map(({ file }) => file),
       [],
     )
+  })
+
+  it("[P2] the Busy button is the app's only native-disabled control (Story 1.6 AC-14)", () => {
+    // Anything that can't act stays focusable with aria-disabled (Button's
+    // disabledReason); only Button's `busy` sets native `disabled`.
+    const found = sources('src', { tests: false }).flatMap(({ file, source }) =>
+      [...source.matchAll(NATIVE_DISABLED)].map((match) => {
+        const line = source.slice(0, match.index).split('\n').length
+        return `${file}: ${source.split('\n')[line - 1].trim()}`
+      }),
+    )
+
+    assert.deepEqual(found, ['src/components/Button.tsx: disabled={busy || undefined}'])
   })
 })

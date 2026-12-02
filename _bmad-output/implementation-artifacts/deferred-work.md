@@ -221,6 +221,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-restore-my-library-from-an-export.md`
   summary: Automate the browser half of Story 2.2 AC-10 ("Restored." is shown after a post-commit cleanup fault) and BKP-E2E-001's full browser round trip (export → restore into a fresh folder → same shelf).
   evidence: `frontend/e2e/restore.spec.ts` has no fault-injection case, and AC-6 is checked only at the API level (`test_restore.py`). The spec's Implementation Notes list both as not automated. Fault injection needs a seam under the e2e server.
+  resolved: 2026-12-02, `frontend/e2e/restore-automate.spec.ts` "[P1] BKP-E2E-001 an export downloaded in the browser and restored into a fresh folder gives the same shelf" (Export all data's download, restored through the file chooser into a never-used data folder: `library.json` and `covers/` byte-identical, and Home, Catalog and two Book details read the same) and "[P1] AC-10 a cleanup that fails after the commit still shows "Restored.", and the next start sweeps the leftovers". The fault seam is test-only: `startServer`'s `seams` runs the server as `python -m tests.seamed_server` (`backend/tests/seamed_server.py`), which swaps in `FaultyFs("remove")` after `Store.open`; production `bookvie` has no seam.
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-2-restore-my-library-from-an-export.md`
   summary: Add this to the Story 2.3 case-collision item above: on a case-insensitive filesystem, `Store.replace_all`'s `os.path.lexists` treats `covers/A.jpg` as already present when `covers/a.jpg` exists. `_sweep_covers` then deletes `a.jpg`, because its keep set compares names exactly. The restored Book is left with a dangling cover.
   evidence: `backend/bookvie/store/store.py` `replace_all` and `_sweep_covers`. Only a crafted archive reaches it, because minted names are lowercase UUIDs. Refusing archive names that collide case-insensitively with each other or with existing `covers/` entries closes both.
@@ -235,6 +236,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-3-refuse-damaged-hostile-or-newer-files.md`
   summary: Unverified (would be medium): the 422 `restore_unsafe` body cap answers before the upload is read, which a real browser may surface as a failed fetch ("Couldn't save") instead of the refusal line.
   evidence: Only `TestClient`/ASGI tests cover the cap. Settle with an E2E that lowers the cap (or uploads past it) against the real uvicorn server and checks the ink line. The 413 cover cap uses the same pattern.
+  resolved: 2026-12-02, settled, not a bug: `frontend/e2e/restore-automate.spec.ts` "[P1] a restore past the upload limit shows the refusal line in a real browser, not Couldn't save" lowers the upload limit to 1 MiB (`seams.maxUploadBytes`) and uploads 32 MiB (refused on `Content-Length` before the body is read) and 1 MiB + a few bytes (refused on the spooled file). Real Chromium gets the 422 both times and shows the refusal line, with focus on Restore from file….
 
 ## Deferred from: code review of spec-2-3-refuse-damaged-hostile-or-newer-files (2026-11-04, pass 2)
 
@@ -252,6 +254,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-reconcile-architecture-spine-with-epic-2.md`
   summary: `epics.md` Story 2.3 AC-3 still says "an upload over 1 GB, or more than 1 GB extracted" and "an entry other than `library.json` or `covers/<name>`", where the spine now says 1 GiB and allows the `covers/` directory entry.
   evidence: Blind Hunter finding on this spec. `epics.md` is the planning record of the requirement and was left out of the Epic 1 reconcile too; edit it only if planning docs are meant to track as-built detail.
+  resolved: 2026-12-02, `epics.md` Story 2.3 AC-3 now reads "an entry other than `library.json`, the `covers/` directory or `covers/<name>`" and "an upload over 1 GiB, or more than 1 GiB extracted", as AD-14 and `store/restore.py` (`MAX_UPLOAD_BYTES`, `MAX_EXTRACTED_BYTES` = 1024**3) have it.
 - source_spec: `_bmad-output/implementation-artifacts/spec-3-1-see-my-main-book-on-home.md`
   summary: Add `domain/progress` (percent, current_reading) to the architecture spine's Structural Seed `domain/` listing.
   evidence: Story 3.1 added `backend/bookvie/domain/progress.py`; the seed still lists "model, invariants, book_fields, duplicates, cover_color, clock; reading_status and pace planned" (spine check SC2).
@@ -395,9 +398,11 @@
 - source_spec: `_bmad-output/test-artifacts/atdd-checklist-2-3-refuse-damaged-hostile-or-newer-files.md` (AC-4 follow-up)
   summary: No test covers a restore whose cover copy-in fails and whose undo then fails to remove the cover it already wrote.
   evidence: `backend/bookvie/store/store.py:343-351` (`_remove_covers`) logs each failed removal, but `backend/tests/test_restore.py:433` covers only a cleanup that fails after the commit. Low: the leftover cover is unreferenced and the next startup sweeps it.
+  resolved: 2026-12-02, `backend/tests/test_restore_undo_faults.py::test_a_fault_writing_a_later_cover_whose_undo_fails_is_503_logs_and_startup_sweeps_it`: Piranesi's cover write fails and the undo can't delete Dune's; 503 `couldnt_save`, `couldn't delete covers/<Dune's cover>` logged, `library.json` unchanged, only Dune's cover left over, and `Store.open` sweeps it. Dropping `_remove_covers`' log line fails it.
 - source_spec: `_bmad-output/test-artifacts/atdd-checklist-2-1-export-all-data-with-one-click.md` (AC-4 follow-up)
   summary: Nothing checks that the Busy button is the only native-`disabled` control (Story 1.6 AC-14's interaction guard).
   evidence: The rule lives only in `frontend/src/components/Button.tsx:14-18,50`; `frontend/scripts/copy.test.mjs` doesn't look for `disabled`, so a new `disabled` control would pass every check. Low.
+  resolved: 2026-12-02, `frontend/scripts/boundaries.test.mjs` "[P2] the Busy button is the app's only native-disabled control (Story 1.6 AC-14)" scans `src/` for native `disabled` (JSX attribute, object key, DOM property, `setAttribute`) and allows only `Button.tsx`'s `disabled={busy || undefined}`. Adding `disabled` or `disabled={false}` to `FavouriteStar`'s button fails it.
 
 ## Deferred from: implementation of spec-4-1-keep-the-interrupted-book-as-up-next (2026-11-07)
 

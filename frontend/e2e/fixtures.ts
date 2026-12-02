@@ -30,6 +30,14 @@ export type Server = {
   stop: () => Promise<string>
 }
 
+/**
+ * Test seams the e2e server can run with (`backend/tests/seamed_server.py`):
+ * production `bookvie` has none. `failRemove` fails every delete through the
+ * filesystem seam once the store is open (a restore's post-commit cleanup);
+ * `maxUploadBytes` lowers the restore upload limit from 1 GiB.
+ */
+export type Seams = { failRemove?: boolean; maxUploadBytes?: number }
+
 export function freePort(): Promise<number> {
   return new Promise((resolve, reject) => {
     const probe = net.createServer()
@@ -89,7 +97,8 @@ async function health(port: number): Promise<{ app?: string; dataDir?: string } 
  * server's stderr when it exits first. `fakeToday` (`YYYY-MM-DD`) starts it
  * with `--fake-today`; the test sets the browser clock to the same date (AD-20).
  * `home` is the server's `HOME`; without one, a temporary `HOME` is made beside
- * the data folder and removed by `stop()`.
+ * the data folder and removed by `stop()`. With `seams`, the server runs as
+ * `python -m tests.seamed_server` with those seams applied.
  */
 export async function startServer(
   dataDir: string,
@@ -99,7 +108,8 @@ export async function startServer(
     root = e2eRoot(),
     fakeToday,
     home,
-  }: { port: number; dev?: boolean; root?: string; fakeToday?: string; home?: string },
+    seams,
+  }: { port: number; dev?: boolean; root?: string; fakeToday?: string; home?: string; seams?: Seams },
 ): Promise<Server> {
   const dir = safeDataDir(dataDir, root) // before any spawn
   mkdirSync(dir, { recursive: true })
@@ -112,12 +122,18 @@ export async function startServer(
     mkdirSync(home, { recursive: true })
   }
   const serverHome = home ?? ownHome!
-  const args = ['run', '--project', BACKEND, 'bookvie', '--no-browser']
+  const seamEnv: Record<string, string> = {}
+  if (seams?.failRemove) seamEnv.BOOKVIE_E2E_FAIL_REMOVE = '1'
+  if (seams?.maxUploadBytes !== undefined) seamEnv.BOOKVIE_E2E_MAX_UPLOAD_BYTES = String(seams.maxUploadBytes)
+  const command = seams === undefined ? ['bookvie'] : ['python', '-m', 'tests.seamed_server']
+  const args = ['run', '--project', BACKEND, ...command, '--no-browser']
   if (dev) args.push('--dev')
   if (fakeToday !== undefined) args.push('--fake-today', fakeToday)
   args.push('--port', String(port), '--data-dir', dir)
-  const env = { ...process.env, ...realUvDirs(), HOME: serverHome }
-  const child = spawn('uv', args, { stdio: ['ignore', 'pipe', 'pipe'], env })
+  const env = { ...process.env, ...realUvDirs(), ...seamEnv, HOME: serverHome }
+  // `tests.seamed_server` is imported from the backend folder, as `seedLibrary` imports `tests.builder`.
+  const cwd = seams === undefined ? undefined : BACKEND
+  const child = spawn('uv', args, { stdio: ['ignore', 'pipe', 'pipe'], env, cwd })
   let stdout = ''
   let stderr = ''
   child.stdout!.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk))
@@ -187,15 +203,15 @@ export function seedLibrary(
  * Seeds `<run dir>/<name>-<test id>` with `partial`, writes each of `files`
  * (paths relative to the data dir, e.g. `local-state.json` or a cover) before
  * the server starts, then starts it, with `--fake-today` when `fakeToday` is
- * given and with `--dev` when `dev` is. Unlike `seededServer`, the caller stops
- * it and removes its data dir, in a `finally`.
+ * given, with `--dev` when `dev` is and with `seams` (see `Seams`). Unlike
+ * `seededServer`, the caller stops it and removes its data dir, in a `finally`.
  */
 export async function startSeededServer(
   testInfo: TestInfo,
   name: string,
   partial: Record<string, unknown>,
   files: Record<string, string | Buffer> = {},
-  { fakeToday, dev = false }: { fakeToday?: string; dev?: boolean } = {},
+  { fakeToday, dev = false, seams }: { fakeToday?: string; dev?: boolean; seams?: Seams } = {},
 ): Promise<Server> {
   const runId = process.env.BOOKVIE_E2E_RUN_ID
   if (!runId) throw new Error('BOOKVIE_E2E_RUN_ID is not set; run through playwright.config.ts')
@@ -207,7 +223,7 @@ export async function startSeededServer(
     mkdirSync(path.dirname(file), { recursive: true })
     writeFileSync(file, data)
   }
-  return startServer(dataDir, { port: await freePort(), fakeToday, dev })
+  return startServer(dataDir, { port: await freePort(), fakeToday, dev, seams })
 }
 
 type TestFixtures = {

@@ -1289,7 +1289,7 @@ So that a restore can never leave me with less than I had.
 **When** I confirm the restore
 **Then** it is refused with 422 `restore_newer_version` and "This export is from a newer version of bookvie. Nothing was changed." and nothing changes.
 
-**Given** an archive with an entry other than `library.json` or `covers/<name>`, an absolute path, a `..` component, a symlink, a duplicate name, more than 5,000 entries, an upload over 1 GB, or more than 1 GB extracted (counted on bytes written, including an archive whose headers understate its sizes)
+**Given** an archive with an entry other than `library.json`, the `covers/` directory or `covers/<name>`, an absolute path, a `..` component, a symlink, a duplicate name, more than 5,000 entries, an upload over 1 GiB, or more than 1 GiB extracted (counted on bytes written, including an archive whose headers understate its sizes)
 **When** it is restored
 **Then** it is refused with 422 `restore_unsafe` and the same message as `restore_invalid`, before anything is written outside `.staging/`, and nothing outside `.staging/` changes (BKP-API-004, R-14).
 
