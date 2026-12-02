@@ -102,7 +102,7 @@ class ErrorResponse(_Wire):
 class OkResponse(_Wire):
     ok: Literal[True]
     ids: dict[str, str] | None = None
-    """The ids the intent minted, by name, e.g. ``{"bookId": "<uuid>"}``."""
+    """The new ids a client needs next, by name, e.g. ``{"bookId": "<uuid>"}``; an id no client uses is not returned."""
     reached_last_page: bool | None = None
 
 

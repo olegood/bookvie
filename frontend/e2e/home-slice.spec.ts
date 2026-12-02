@@ -466,6 +466,50 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await expect(sliceSpine(page, 'Book 170')).toBeFocused()
   })
 
+  // Deferred from Story 3.5's review: the spine's `onBlur` tells a dropped
+  // focus (no next element, the spine still in the page) from a remount's.
+  test('[P1] AC-2 a slice spine whose focus the user dropped with a blank click does not take it back when a resize repacks the rows', async ({
+    page,
+    seededServer,
+  }) => {
+    const books = bigShelf()
+    Object.assign(books[169], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
+    const server = await seededServer({ mainBookId: bookId(170), books })
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(server.url)
+    await expect(slice(page)).toHaveAccessibleName('Bookcase slice, 3 rows')
+    const k = await rowCapacity(page)
+
+    await sliceSpine(page, 'Book 170').focus()
+    // A click on a blank spot of the header, outside `main` (which takes focus
+    // itself): nothing there is focusable, so focus drops to the body.
+    const blank = await page.getByRole('banner').evaluate((header) => {
+      const box = header.getBoundingClientRect()
+      const y = box.top + box.height / 2
+      for (let x = box.left + 1; x < box.right; x += 8) {
+        const hit = document.elementFromPoint(x, y)
+        if (hit !== null && header.contains(hit) && hit.closest('a, button, input, [tabindex]') === null)
+          return { x, y }
+      }
+      return null
+    })
+    expect(blank).not.toBeNull()
+    await page.mouse.click(blank!.x, blank!.y)
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+
+    await page.setViewportSize({ width: 900, height: 900 })
+    await expect.poll(() => rowCapacity(page)).toBeLessThan(k)
+    const rest = books
+      .map((book) => book.title)
+      .filter((title) => title !== 'Book 170')
+      .reverse()
+    await expect.poll(() => sliceRows(page)).toEqual(packRun(['Book 170', ...rest], await rowCapacity(page)))
+    // The repack is done and its layout effects have run: focus is still on the body.
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+    await expect(slice(page).locator(':focus')).toHaveCount(0)
+  })
+
   test('[P1] AC-3 the Main spine on Catalog is filled to 64% with the line and the marker', async ({
     page,
     seededServer,

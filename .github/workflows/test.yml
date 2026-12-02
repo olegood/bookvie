@@ -55,7 +55,9 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  # check:e2e: builds the SPA, then runs Playwright (CI=true: 2 workers, 2 retries, forbidOnly).
+  # Not the root `check:e2e` script: like it, this builds the SPA, then runs Playwright, but
+  # as `npm --prefix frontend run e2e`, sharded and without `check:e2e`'s `TZ=` prefix
+  # (playwright.config.ts pins TZ itself). CI=true: 2 workers, 2 retries, forbidOnly.
   e2e:
     name: E2E (shard ${{ matrix.shard }})
     needs: lint
