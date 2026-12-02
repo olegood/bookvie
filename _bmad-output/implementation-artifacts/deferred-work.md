@@ -1044,6 +1044,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-10-retro-item-73-one-module-for-the-copied-e2e-helpers.md`
   summary: The colors in `frontend/e2e/library.ts` are typed by hand. Nothing checks them against `frontend/src/styles/tokens.css`, so after a token change the e2e expectations could go stale without any test failing. A small leaf could compare each `library.ts` color with its `--color-*` value in `tokens.css`, the way `app-shell.spec.ts` compares `tokens.css` with DESIGN.md. Medium, unverified.
   evidence: a new check, outside item 73's move-only intent (Blind Hunter, review of item 73). The idea would be proven worth doing if a token change ever left an e2e color constant stale.
+  resolved: 2026-12-02. `frontend/e2e/library-colors.spec.ts` (no page) compares each `library.ts` color constant with its `tokens.css` custom property, the light value from `:root` and the dark twin from `:root[data-theme="dark"]`, and fails when `library.ts` exports an `rgb`/`rgba` constant the spec doesn't map. Checked by mutation: a stale `ACCENT` and an unmapped new constant each fail it. The inline copies in other specs (`ACCENT_SOFT*`, `SPINE_UNREAD_TEXT_DARK`, the item-73 entry above) stay open.
 
 ## Deferred from: build-auto review of spec-11-1-a-favicon-for-bookvie (2026-11-17)
 
