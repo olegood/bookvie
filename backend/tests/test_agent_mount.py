@@ -20,7 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, ClassVar
 
-import httpx
+import httpx2
 import pytest
 from packaging.requirements import Requirement
 from packaging.version import Version
@@ -72,7 +72,7 @@ def _initialize_message(size: int | None = None) -> bytes:
 
 def _post_initialize(
     client: McpClient, headers: dict[str, str] | None = None, *, size: int | None = None
-) -> httpx.Response:
+) -> httpx2.Response:
     """POST an ``initialize`` to ``/mcp`` as Claude Code would, plus ``headers``."""
     return client.http.post(
         client.path,
@@ -146,7 +146,7 @@ def _section(text: str, title: str, *, numbered: bool = False) -> str | None:
 # --- AC-1: the dependencies ------------------------------------------------
 
 
-def test_mcp_and_httpx2_are_pinned_runtime_dependencies_and_httpx_stays_dev_only() -> None:
+def test_mcp_and_httpx2_are_pinned_runtime_dependencies_and_httpx_is_not_one() -> None:
     # [P1] AC-1. Current on PyPI on 2026-11-19: mcp 2.3.0, httpx2 2.16.2.
     pyproject = tomllib.loads((BACKEND_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     runtime = {
@@ -162,8 +162,9 @@ def test_mcp_and_httpx2_are_pinned_runtime_dependencies_and_httpx_stays_dev_only
         assert spec.contains(current), f"{name} {spec} refuses {current}"
         assert not spec.contains(below) and not spec.contains(above), f"{name} {spec}"
         assert name not in dev
+    # The tests use httpx2 as the TestClient does, so httpx itself is no dependency at all.
     assert "httpx" not in runtime
-    assert "httpx" in dev
+    assert "httpx" not in dev
 
     lock = tomllib.loads((BACKEND_ROOT / "uv.lock").read_text(encoding="utf-8"))
     locked = {p["name"]: p for p in lock["package"]}
@@ -202,7 +203,7 @@ def test_a_production_and_a_dev_server_both_answer_mcp_at_exactly_slash_mcp(
         data_dir = tmp_path / f"{mode}-library"
         server, port = _start(data_dir, dev=dev)
         try:
-            with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=10) as http:
+            with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=10) as http:
                 client = McpClient(http)
                 init = client.initialize()
                 assert init["protocolVersion"] == PROTOCOL_VERSION, (mode, init)

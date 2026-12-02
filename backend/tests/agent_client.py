@@ -1,7 +1,7 @@
 """A small MCP client for the agent-tool tests (AD-21).
 
 It speaks the protocol's own wire format, JSON-RPC 2.0 over streamable HTTP,
-through any ``httpx.Client``: a ``TestClient`` on an app built in the test
+through any ``httpx2.Client``: a ``TestClient`` on an app built in the test
 (the ``mcp_client`` and ``connect_mcp`` fixtures in ``conftest.py``) or a
 plain client on a real ``bookvie`` process. It uses the handshake revision
 Claude Code speaks, initializes on first use, and never follows a redirect,
@@ -36,7 +36,7 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 
 MCP_PATH = "/mcp"
 # A handshake revision: the client sends `initialize` first (MCP 2025-11-25).
@@ -259,7 +259,7 @@ class McpClient:
 
     def __init__(
         self,
-        http: httpx.Client,
+        http: httpx2.Client,
         *,
         path: str = MCP_PATH,
         data_dir=None,
@@ -289,7 +289,7 @@ class McpClient:
             capabilities=capabilities,
         )
 
-    def post(self, message: Any, *, headers: dict[str, str] | None = None) -> httpx.Response:
+    def post(self, message: Any, *, headers: dict[str, str] | None = None) -> httpx2.Response:
         """POST one JSON-RPC message as is, with the protocol's headers plus ``headers``."""
         versioned = self.initialized or self.modern
         sent = {

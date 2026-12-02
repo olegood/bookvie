@@ -18,7 +18,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 
 from bookvie import cli, instance
 from bookvie.agent import TOOLS, AgentTool
@@ -124,7 +124,7 @@ def test_shutdown_waits_for_a_write_tool_call_in_flight(tmp_path: Path) -> None:
     serving.start()
     assert server.listening.wait(WAIT), "the server never started"
 
-    with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=WAIT) as http:
+    with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=WAIT) as http:
         client = McpClient(http, data_dir=folder)
         client.initialize()
         answers: list[dict[str, Any]] = []

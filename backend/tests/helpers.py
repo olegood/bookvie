@@ -36,7 +36,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-import httpx
+import httpx2
 from fastapi.testclient import TestClient
 from PIL import Image
 
@@ -287,13 +287,13 @@ def stored_readings(data_dir: Path, book_id: str) -> list[dict[str, Any]]:
 
 def post_edit_book(
     client: TestClient, book_id: str, form: dict[str, Any], **changes: Any
-) -> httpx.Response:
+) -> httpx2.Response:
     """``edit-book`` for ``book_id``: the prefilled ``form`` with ``changes``."""
     intent = {"bookId": book_id, **form, **changes}
     return client.post(EDIT_BOOK, files={"intent": (None, json.dumps(intent), "application/json")})
 
 
-def post_set_spine_color(client: TestClient, book_id: str, color: str | None) -> httpx.Response:
+def post_set_spine_color(client: TestClient, book_id: str, color: str | None) -> httpx2.Response:
     """``set-spine-color`` as a swatch (``#RRGGBB``) or "From cover" (``None``) sends it."""
     intent = {"bookId": book_id, "spineColor": color}
     return client.post(
@@ -302,7 +302,7 @@ def post_set_spine_color(client: TestClient, book_id: str, color: str | None) ->
     )
 
 
-def post_set_favourite(client: TestClient, book_id: str, favourite: Any) -> httpx.Response:
+def post_set_favourite(client: TestClient, book_id: str, favourite: Any) -> httpx2.Response:
     """``set-favourite`` as the star sends it: the value to store, never a toggle (Epic 16)."""
     intent = {"bookId": book_id, "favourite": favourite}
     return client.post(
@@ -315,7 +315,7 @@ def assert_invariants(data_dir: Path) -> None:
     check_invariants(Library.model_validate_json(library_bytes(data_dir)))
 
 
-def field_messages(response: httpx.Response) -> dict[str, str]:
+def field_messages(response: httpx2.Response) -> dict[str, str]:
     return {f["field"]: f["message"] for f in response.json()["error"]["fields"]}
 
 
@@ -369,7 +369,7 @@ def zip_archive(entries: dict[str, bytes | None]) -> bytes:
     return buffer.getvalue()
 
 
-def post_restore(client: TestClient, archive: bytes) -> httpx.Response:
+def post_restore(client: TestClient, archive: bytes) -> httpx2.Response:
     """One restore intent, as the Backup page sends it: ``intent`` ``{}`` plus ``archive``."""
     return client.post(
         RESTORE,

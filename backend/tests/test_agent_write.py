@@ -675,7 +675,7 @@ def running_bookvie(
     import subprocess
     import sys
 
-    import httpx
+    import httpx2
 
     from bookvie import instance
     from tests.servers import wait_for_health
@@ -696,7 +696,7 @@ def running_bookvie(
     server = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     try:
         wait_for_health(server, port, folder)
-        with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=10) as http:
+        with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=10) as http:
             yield McpClient(http, data_dir=folder)
     finally:
         server.terminate()

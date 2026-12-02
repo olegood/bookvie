@@ -484,7 +484,7 @@ Dependency direction (an arrow means "may import"): `http → intents, views →
 | python-multipart (multipart intents) | 0.0.x |
 | Pillow (cover downscale, color derivation) | 13.x |
 | mcp (MCP Python SDK: the low-level `Server`, its streamable-HTTP session manager, `InputRequiredResult` for AD-22's question, and `bookvie_dropbox`'s stdio server) | 2.3.x |
-| httpx2 (the cover download's TLS context only, `create_ssl_context`; already an `mcp` dependency) | 2.16.x |
+| httpx2 (the cover download's TLS context, `create_ssl_context`, and the tests' FastAPI `TestClient` and live-server clients; already an `mcp` dependency) | 2.16.x |
 | dropbox (official Dropbox SDK, 12.2.5 checked 2026-11-21; `bookvie_dropbox` only, AD-22) | 12.2.x |
 | keyring (macOS Keychain for the Dropbox refresh token; `bookvie_dropbox` only, AD-22) | 25.7.x |
 | requests (`bookvie_dropbox` only: the OAuth code exchange and the SDK's transfer errors; already a `dropbox` dependency) | 2.34.x |
@@ -499,7 +499,6 @@ Dependency direction (an arrow means "may import"): `http → intents, views →
 | pytest-cov (dev) | 7.1.x |
 | pytest-xdist (dev, `pytest -n auto` in `check:py`) | 3.8.x |
 | Hypothesis (dev) | 6.170.x |
-| httpx (dev, FastAPI `TestClient`) | 0.28.x |
 
 (dev) marks the Python dev dependency group; everything else Python is runtime. Frontend packages are build-time only (Node never runs at runtime).
 

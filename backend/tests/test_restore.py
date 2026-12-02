@@ -33,7 +33,7 @@ import threading
 import zipfile
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -815,7 +815,7 @@ def test_an_intent_sent_during_a_slow_restore_waits_then_applies_to_the_restored
     _seed_target(target)
     fs = _SlowCommit()
     client = api_client(target, fs)
-    answers: dict[str, httpx.Response] = {}
+    answers: dict[str, httpx2.Response] = {}
 
     def send(name: str, call) -> threading.Thread:
         thread = threading.Thread(target=lambda: answers.__setitem__(name, call()))

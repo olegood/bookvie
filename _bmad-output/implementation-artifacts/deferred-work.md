@@ -35,6 +35,7 @@
 - source_spec: `_bmad-output/test-artifacts/framework-validation-report-bookvie-test-framework-20261030T113141629Z.md`
   summary: Move the FastAPI/Starlette test client from `httpx` to `httpx2`, or filter the warning on purpose in `[tool.pytest.ini_options]`.
   evidence: Every `uv run pytest` prints `StarletteDeprecationWarning: Using httpx with starlette.testclient is deprecated; install httpx2 instead` from `fastapi/testclient.py`. `httpx` is a Spine Stack row checked by `test_stack_pins.py`, so the switch needs a Spine change too.
+  resolved: 2026-12-02. The warning had stopped since Story 12.1 made `httpx2` a runtime dependency (Starlette's `TestClient` prefers it), but `httpx` stayed a dev dependency that only the tests' annotations and three live-server clients used. Those now use `httpx2` (`tests/agent_client.py`, `helpers.py`, `test_agent_mount.py`, `test_agent_shutdown.py`, `test_agent_write.py`, `test_restore.py`); `httpx` left `pyproject.toml` and `uv.lock`, its Stack row left `ARCHITECTURE-SPINE.md` (edited with the change, since `test_stack_pins.py` ties the two), the `httpx2` row names the tests, and Story 12.1's pin test now asserts `httpx` is no dependency at all. `npm run check:py` passed (2674) with `httpx` uninstalled (`uv sync --exact`).
 
 ## Deferred from: build review of spec-1-5-speak-one-api-contract (2026-10-30)
 
