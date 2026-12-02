@@ -703,6 +703,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-5-retro-item-46-build-auto-ends-in-review-for-pipeline-specs.md`
   summary: bmad-code-review offers "Start the next story" after a pipeline spec reaches `done`, not `bmad-testarch-automate`. Its "Epic boundary" fact replaces option 1 only when `story_key` is set, so the automate step (AGENTS.md "Story pipeline", step 4) can be skipped.
   evidence: `_bmad/custom/bmad-code-review.toml` (the "Epic boundary" fact). Fix: when the spec has a `- **Pipeline:**` line, replace option 1 with **Run test automation**, as for a story that didn't close its epic. Deferred because item 46's change list is build-auto only.
+  resolved: 2026-12-02. `_bmad/custom/bmad-code-review.toml`'s "Epic boundary" fact now covers a spec with no `story_key`: when it reaches `done` and its `- **Pipeline:**` line names `bmad-testarch-automate` after `bmad-code-review`, option 1 becomes **Run test automation** and the review never starts the next story. A Pipeline line with no automate step (Epic 14 retro item 98's) keeps option 1.
 
 
 ## Deferred from: review of spec-epic-5-retro-item-48-shared-card-note-item (2026-11-11)
