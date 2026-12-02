@@ -6,7 +6,22 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Home's bookcase slice puts the Books you use first: after the Main book and Up next come the other Books by when you last used them, newest first, in up to 3 rows. Home no longer follows the Catalog's sort (Epic 18).
+- Editing a Book counts as use: an edit, a star, a new spine color or a card note, in the app or through an agent, moves the Book forward on Home's slice (Epic 18).
+- Opening a Book counts as use in this browser: a Book you just looked at moves forward on Home's slice (Epic 18).
+
+### Fixed
+
+- Edit book saves a Book whose finish date lies after today when you leave that date unchanged. Only a changed finish date after today is refused.
+- The `add_book` and `edit_book` agent tools describe every finish-date rule they enforce, so an agent knows them before it sends a date.
+- `update_page` and `start_reading` refuse a page that isn't a number with "Page must be a number."
+- The page field's last-page Finish dialog no longer opens over a Start or Pause dialog.
+- Home's finish moment starts its fill only once the finished spine is fully in view, not part-way down when an earlier scroll ends.
+- Stats announces a typed Custom date range only once the date fields rest for half a second, not on every keystroke, and moves focus to the chart when it recovers and its Try again button goes away.
+- bookvie refuses to start with or restore a library that has a blank or untrimmed subtitle, an ISBN without 10 or 13 digits, a year that isn't four digits or a malformed spine color.
+- `bookvie-dropbox` refreshes its Dropbox sign-in before it uploads or downloads, so a revoked sign-in is reported as a sign-in problem before anything is sent.
 
 ## [2.4.0] - 2026-11-28
 
