@@ -1763,6 +1763,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-14-1-carry-each-book-s-spine-color-in-the-card-notes-view.md`
   summary: `frontend/e2e/back-to-top.spec.ts:290` ("[P2] AC-8 … short window") failed once in Story 14.1's full `npm run check`, on `/stats`, with a scroll height of 0. It looks like a timing flake: the page wasn't tall yet when the test scrolled. It passed 30 of 30 with `--repeat-each=3`, and the next full run exited 0. The test predates this story, and 14.1 doesn't touch `/stats`. If it fails again, wait for the page's content before scrolling. Low.
   evidence: the spec's Auto Run Result, Verification and Residual risks (the build's `npm run check` after its patches); Blind Hunter, code review of Story 14.1.
+  resolved: 2026-12-02. It failed again in a full `npm run check` (on `/stats`, scroll height 0). The leaf now polls `scrollToY(page, 'bottom')` until it is past 200, since a view loads after the h1. With the stats response delayed 800 ms, the old leaf failed and the new one passed; the file then passed 50 of 50 (`--repeat-each=5`).
 
 ## Deferred from: build-auto review of spec-14-2-see-my-card-notes-as-boxes (2026-11-24)
 

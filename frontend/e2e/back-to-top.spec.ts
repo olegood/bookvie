@@ -306,7 +306,8 @@ test.describe('Back to top', () => {
       await page.goto(`${server.url}${route}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
       // Scrolled more than one window height, so the absence below isn't vacuous.
-      expect(await scrollToY(page, 'bottom'), route).toBeGreaterThan(200)
+      // A view loads after the h1 (Stats' data, Home's slice), so scroll until the page is tall enough.
+      await expect.poll(() => scrollToY(page, 'bottom'), { message: route }).toBeGreaterThan(200)
       await expect(backToTop(page), route).toHaveCount(0)
     }
   })
