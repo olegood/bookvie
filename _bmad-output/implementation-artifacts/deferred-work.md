@@ -96,6 +96,7 @@
 ## Deferred from: bmad-testarch-automate for Story 1.10 (2026-10-31)
 
 - The unread spine's 1.5px outline (DESIGN.md → Spine) renders as 1px in Chromium. In Playwright 1.64's Chromium, `getComputedStyle` gives `1px` for a `1.5px` border at `deviceScaleFactor: 2` as well as 1, and a plain `div` behaves the same, so this is the browser, not `Bookcase.module.css`. The ATDD note assumed DPR 2 would keep 1.5px; it doesn't. The unread outline still differs from the read edge in color, and AC-3 and AC-11 pass. Decide whether 1px is acceptable (update DESIGN.md) or the outline needs another technique (for example a 2px border or an inset box-shadow). No test pins the width until then.
+  resolved: 2026-12-02, 1px accepted (Oleg). A probe measured the paint, not only the computed style: a 1.5px border paints 1 device pixel at DPR 1 and 2 at DPR 2 (1 CSS px), while an inset box-shadow would paint 1.5px but vanishes under forced colors. DESIGN.md → Spine → Unread now says the outline renders 1px. `frontend/e2e/bookcase.spec.ts` AC-3 pins the unread edge widths at `1px`, and fails when `.unread`'s border is set to 2px.
 
 ## Deferred from: code review of spec-1-11-open-and-edit-a-book.md (2026-10-31)
 

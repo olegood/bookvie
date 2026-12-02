@@ -133,7 +133,8 @@ test.describe('Story 1.10 Bookcase view (ATDD)', () => {
     const unread = await look(leftHand, 'The Left Hand of Darkness')
     expect(unread.fill).toBe(SPINE_UNREAD_FILL)
     expect(unread.edgeColors).toEqual([SPINE_UNREAD_OUTLINE, SPINE_UNREAD_OUTLINE, SPINE_UNREAD_OUTLINE])
-    expect(unread.edgeWidths).not.toContain('0px')
+    // The CSS says 1.5px; Chromium paints and reports a border of whole CSS pixels, so 1px (DESIGN.md → Spine).
+    expect(unread.edgeWidths).toEqual(['1px', '1px', '1px'])
     expect(unread.bottomWidth).toBe('0px')
     expect(unread.labelColor).toBe(SPINE_UNREAD_TEXT)
     expect(unread.strip).toBeNull()
