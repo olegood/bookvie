@@ -230,6 +230,32 @@ def test_p0_start_a_side_read_without_a_page_is_422_which_page_is_required(
     assert library_bytes(tmp_path) == before
 
 
+PAGE_CASES = Path(__file__).resolve().parents[2] / "frontend/src/lib/pageField.cases.json"
+
+
+@pytest.mark.skipif(not PAGE_CASES.is_file(), reason="needs the frontend checkout")
+@pytest.mark.parametrize("page", [{}, {"page": None}], ids=["missing", "null"])
+def test_p1_start_without_a_page_agrees_with_the_start_dialogs_shared_copy(
+    tmp_path: Path, page: dict
+) -> None:
+    # The Start dialog pre-checks an empty "Which page?" and sends nothing,
+    # with its own copy (AD-3's second pre-check); the shared table's
+    # ``whichPage`` block keeps that copy and this refusal's in step.
+    required = json.loads(PAGE_CASES.read_text(encoding="utf-8"))["whichPage"]["required"]
+    builder = LibraryBuilder()
+    _main_dune(builder)
+    kindred = _paused_side_read(builder)
+    builder.write(tmp_path)
+
+    response = _start(api_client(tmp_path), kindred, **page)
+
+    assert _field_error(response) == (
+        422,
+        "invalid_fields",
+        [{"field": "page", "message": required}],
+    )
+
+
 @pytest.mark.parametrize("value", [400, -1, 12.5])
 def test_p0_start_with_a_page_out_of_range_is_422_page_must_be_between(
     tmp_path: Path, value: Any

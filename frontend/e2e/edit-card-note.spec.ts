@@ -18,7 +18,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, libraryBytes, storedBook } from './home.ts'
 import { DELETE_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, settled } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, routeCouldntSave, settled } from './library.ts'
 
 const SAVED = 'Card note saved.'
 const NOTE_GONE = "This card note isn't there anymore."
@@ -74,17 +74,6 @@ async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: n
   const box = await locator.boundingBox()
   if (box === null) throw new Error('not rendered')
   return box
-}
-
-/** A 503 `couldnt_save` for every POST to `path`. */
-async function failWith503(page: Page, path: string): Promise<void> {
-  await page.route(`**${path}`, (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: COULDNT_SAVE_BODY,
-    }),
-  )
 }
 
 test.describe('Story 5.2 Edit or delete a card note', () => {
@@ -209,8 +198,8 @@ test.describe('Story 5.2 Edit or delete a card note', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE_WITH_NOTES] })
-    await failWith503(page, EDIT_CARD_NOTE)
-    await failWith503(page, DELETE_CARD_NOTE)
+    await routeCouldntSave(page, EDIT_CARD_NOTE)
+    await routeCouldntSave(page, DELETE_CARD_NOTE)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const before = libraryBytes(server)
     const spice = noteItem(cardNotesBlock(page, 4), 'The spice must flow.')

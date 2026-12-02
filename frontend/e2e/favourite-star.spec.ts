@@ -13,7 +13,7 @@ import type { Locator, Page } from '@playwright/test'
 import { bookcase, bookRows, finished, popover, search, shelfOf, spine, spines, viewToggle } from './bookcase.ts'
 import { chip, chipGroup, spineNames } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
-import { favouriteStar, routeCouldntSave, spineMark, starDrawn, starShape } from './favourite.ts'
+import { favouriteStar, spineMark, starDrawn, starShape } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, slice, sliceRows, sliceSpines } from './home.ts'
 import { intentOf, requestsTo, SET_FAVOURITE, starBook } from './intents.ts'
@@ -32,6 +32,7 @@ import {
   INK_SECONDARY,
   INK_SECONDARY_DARK,
   pressOnceThen,
+  routeCouldntSave,
   rowHeightWithout,
   SPINE_LABEL_STRIP,
 } from './library.ts'
@@ -141,7 +142,7 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE, EMMA] })
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_FAVOURITE)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const main = page.getByRole('main')
     const heading = page.getByRole('heading', { level: 1, name: 'Dune', exact: true })
@@ -172,7 +173,7 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
     await expect(star).toHaveAttribute('aria-pressed', 'true')
 
     // Tiles: once, under the filter row and above the grid; focus stays on the star.
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_FAVOURITE)
     await storeTiles(page)
     await page.goto(`${server.url}/catalog`)
     await expect(tileLinks(page)).toHaveCount(2)

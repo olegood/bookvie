@@ -8,7 +8,15 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 import { DELETE_BOOK, requestsTo } from './intents.ts'
-import { AXE_TAGS, catalogTitles, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, settled } from './library.ts'
+import {
+  AXE_TAGS,
+  catalogTitles,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  DUNE_ID,
+  routeCouldntSave,
+  settled,
+} from './library.ts'
 
 const CONSEQUENCE = 'Its readings and card notes are deleted too.'
 
@@ -139,13 +147,7 @@ test.describe('Story 1.12 Delete a book (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer(ROLES_LIBRARY)
-    await page.route(`**${DELETE_BOOK}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, DELETE_BOOK)
     await openBook(page, server, PIRANESI_ID)
     const dialog = confirmDialog(page)
     await deleteButton(page).click()
@@ -466,9 +468,7 @@ test.describe('Story 1.12 Delete a book (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer(ROLES_LIBRARY)
-    await page.route(`**${DELETE_BOOK}`, (route) =>
-      route.fulfill({ status: 503, contentType: 'application/json', body: COULDNT_SAVE_BODY }),
-    )
+    await routeCouldntSave(page, DELETE_BOOK)
     const axe = async (where: string): Promise<string[]> => {
       const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       return violations.map(({ id, nodes }) => `${where}: ${id} (${nodes.length})`)

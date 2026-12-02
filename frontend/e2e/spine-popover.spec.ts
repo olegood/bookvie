@@ -9,7 +9,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK, SET_SPINE_COLOR, attachCover, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, rgbOf } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, rgbOf, routeCouldntSave } from './library.ts'
 import { libraryBytes } from './home.ts'
 import { centre, expectPopoverPlaced, finished, pointerOf, search, shelfOf, spine, spines } from './bookcase.ts'
 
@@ -302,9 +302,7 @@ test.describe('Story 1.14 Change a book’s color from the shelf (ATDD)', () => 
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE, NEUROMANCER] })
-    await page.route(`**${SET_SPINE_COLOR}`, async (route) => {
-      await route.fulfill({ status: 503, contentType: 'application/json', body: COULDNT_SAVE_BODY })
-    })
+    await routeCouldntSave(page, SET_SPINE_COLOR)
     await page.goto(`${server.url}/catalog`)
     const dune = spine(page, DUNE_SPINE)
     await dune.click()

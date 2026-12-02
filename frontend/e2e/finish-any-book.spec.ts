@@ -30,7 +30,7 @@ import {
   waitingPane,
 } from './home.ts'
 import { FINISH_READING, requestsTo } from './intents.ts'
-import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { COULDNT_SAVE, routeCouldntSave, statusSeen, watchStatus } from './library.ts'
 
 const NEUROMANCER_ID = '4c1d2e3f-5a6b-4c7d-8e9f-a0b1c2d3e4f5'
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
@@ -87,29 +87,6 @@ function fulfilledGroup(dialog: Locator): Locator {
 
 function readingRows(page: Page): Locator {
   return page.getByRole('main').getByRole('region', { name: 'Readings', exact: true }).getByRole('listitem')
-}
-
-/**
- * Records, each time the `status` region gets text, that text and the text
- * of the focused element at that moment: focus must land before the line is set.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
 }
 
 test.describe('Story 4.5 Mark any book finished from its page', () => {
@@ -269,13 +246,7 @@ test.describe('Story 4.5 Mark any book finished from its page', () => {
   }) => {
     const server = await serverAtFakeToday(page, 'finish-any-couldnt-save', MAIN_AND_NEVER_READ_UP_NEXT)
     try {
-      await page.route(`**${FINISH_READING}`, (route) =>
-        route.fulfill({
-          status: 503,
-          contentType: 'application/json',
-          body: COULDNT_SAVE_BODY,
-        }),
-      )
+      await routeCouldntSave(page, FINISH_READING)
       const before = libraryBytes(server)
       await page.goto(`${server.url}/book/${EMMA_ID}`)
       await markFinished(page).click()

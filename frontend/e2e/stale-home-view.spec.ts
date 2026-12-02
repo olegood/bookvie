@@ -15,11 +15,11 @@
 // before the press, and hold this page's home view responses back a little,
 // so the `book` view the dialog also waits for always comes in first.
 
-import type { Browser, Locator, Page } from '@playwright/test'
+import type { Browser, Page } from '@playwright/test'
 import { expect, test, type Server } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainBookCard, startDialog, storedBook } from './home.ts'
 import { PAUSE, requestsTo } from './intents.ts'
-import { COULDNT_SAVE } from './library.ts'
+import { COULDNT_SAVE, detailButton } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -31,11 +31,6 @@ const MOVED_PAUSE_HEADING = 'Pause The Left Hand of Darkness at p.264 (80%)?'
 const LEFT_HAND_MAIN = { ...LEFT_HAND, readings: [{ startDate: '2026-10-02', currentPage: 212 }] }
 /** Dune paused at p.120 of 412 (29%) since 20 October. */
 const DUNE_PAUSED = { ...DUNE, readings: [{ startDate: '2026-10-01', currentPage: 120, pausedAt: '2026-10-20' }] }
-
-/** Book detail's own buttons, in `main`. */
-function detailButton(page: Page, name: string): Locator {
-  return page.getByRole('main').getByRole('button', { name, exact: true })
-}
 
 /** Opens `path` and waits until this page has fetched (so cached) the home view. */
 async function openCachingHome(page: Page, url: string): Promise<void> {

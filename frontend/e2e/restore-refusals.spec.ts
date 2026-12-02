@@ -13,7 +13,7 @@ import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 // INK and INK_DARK: --color-ink in each theme (tokens.css): the failure line is ink, never red.
-import { AXE_TAGS, catalogTitles, COULDNT_SAVE, COULDNT_SAVE_BODY, INK, INK_DARK } from './library.ts'
+import { AXE_TAGS, catalogTitles, COULDNT_SAVE, INK, INK_DARK, routeCouldntSave } from './library.ts'
 import {
   ANY_FILE,
   RESTORE_INTENT,
@@ -86,13 +86,7 @@ test.describe('Story 2.3 Refuse damaged, hostile or newer files (ATDD)', () => {
     // couldnt_save can't be caused from the browser (it is a disk fault; the
     // API test injects it), so the server's 503 answer is played back here.
     const archive = await exportOf(page, server)
-    await page.route(`**${RESTORE_INTENT}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, RESTORE_INTENT)
     await restoreFrom(page, archive)
     await expectRefusalLine(page, COULDNT_SAVE)
 

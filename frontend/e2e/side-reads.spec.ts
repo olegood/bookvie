@@ -29,7 +29,7 @@ import {
   waitingPane,
 } from './home.ts'
 import { FINISH_READING, intentOf, MARK_SIDE_READ, requestsTo, START_READING, UNMARK_SIDE_READ } from './intents.ts'
-import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { bottomOf, COULDNT_SAVE, detailButton, routeCouldntSave, statusSeen, topOf, watchStatus } from './library.ts'
 
 const FULL_HINT = 'Up to 3 side reads.'
 const PAGE_REQUIRED = 'Which page? is required.'
@@ -50,11 +50,6 @@ const LEFT_HAND_PAUSED = {
   readings: [{ startDate: '2026-09-20', currentPage: 120, purpose: 'Gethen', pausedAt: '2026-10-05' }],
 }
 
-/** Book detail's own buttons, in `main`. */
-function detailButton(page: Page, name: string): Locator {
-  return page.getByRole('main').getByRole('button', { name, exact: true })
-}
-
 function sidePane(page: Page): Locator {
   return page.getByRole('main').getByRole('region', { name: 'On the side', exact: true })
 }
@@ -70,52 +65,6 @@ function actionStack(page: Page): Locator {
     .getByRole('button', { name: 'Delete', exact: true })
     .locator('xpath=..')
     .getByRole('button')
-}
-
-/**
- * Records, each time the `status` region gets text, that text and the
- * accessible name of the focused element at that moment: focus must land
- * before the line is set.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
-}
-
-async function routeCouldntSave(page: Page, path: string): Promise<void> {
-  await page.route(`**${path}`, (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: COULDNT_SAVE_BODY,
-    }),
-  )
-}
-
-async function bottomOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y + box.height
-}
-
-async function topOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y
 }
 
 test.describe('Story 4.7 Keep a few side reads', () => {
@@ -219,6 +168,45 @@ test.describe('Story 4.7 Keep a few side reads', () => {
       expect(libraryBytes(server)).toBe(before)
     })
   }
+
+  test('[P2] while Mark as Side read or Remove from side is in flight on Book detail, it is aria-disabled with its own reason and a second press sends nothing', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ mainBookId: DUNE_ID, books: [DUNE_MAIN, KINDRED] })
+    const marks = requestsTo(page, MARK_SIDE_READ)
+    const unmarks = requestsTo(page, UNMARK_SIDE_READ)
+    await page.goto(`${server.url}/book/${KINDRED_ID}`)
+
+    for (const [name, path, sent, reason, line] of [
+      ['Mark as Side read', MARK_SIDE_READ, marks, 'Marking the book as a Side read.', 'Kindred is on the side.'],
+      ['Remove from side', UNMARK_SIDE_READ, unmarks, 'Removing the book from the side.', 'Kindred is off the side.'],
+    ] as const) {
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      await page.route(`**${path}`, async (route) => {
+        await held
+        await route.continue()
+      })
+      const button = detailButton(page, name)
+      await button.click()
+
+      await expect(button).toHaveAttribute('aria-disabled', 'true')
+      await expect(button).toHaveAccessibleDescription(reason)
+      // Playwright waits on aria-disabled; force the press a user can still make.
+      await button.click({ force: true })
+      expect(sent, name).toHaveLength(1)
+
+      release()
+      await expect(page.getByRole('status')).toHaveText(line)
+      await expect(detailButton(page, 'Start reading')).toBeFocused()
+      expect(sent, name).toHaveLength(1)
+      await page.unroute(`**${path}`)
+    }
+    expect(storedLibrary(server).sideReadBookIds).toEqual([])
+  })
 
   test('[P0] AC-3 at 3 Side reads a fourth Book\'s Mark as Side read is aria-disabled with "Up to 3 side reads." and sends nothing', async ({
     page,

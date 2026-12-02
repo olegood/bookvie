@@ -24,7 +24,17 @@ import {
 } from './home.ts'
 import { spine } from './bookcase.ts'
 import { DELETE_BOOK, intentOf, requestsTo, SET_UP_NEXT, START_READING } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import {
+  AXE_TAGS,
+  bottomOf,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  detailButton,
+  routeCouldntSave,
+  statusSeen,
+  topOf,
+  watchStatus,
+} from './library.ts'
 
 const REPLACES = 'Replaces the current Up next.'
 const MAIN_CANT = "Your Main book can't be Up next."
@@ -57,11 +67,6 @@ const FAHRENHEIT_WAITING = {
   readings: [{ startDate: '2026-10-02', currentPage: 40, pausedAt: '2026-10-10' }],
 }
 
-/** Book detail's own buttons, in `main`. */
-function detailButton(page: Page, name: string): Locator {
-  return page.getByRole('main').getByRole('button', { name, exact: true })
-}
-
 /** The Spine popover: a non-modal `dialog` named by the Book's title. */
 function popover(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: title, exact: true })
@@ -69,52 +74,6 @@ function popover(page: Page, title: string): Locator {
 
 const NEUROMANCER_SPINE = 'Neuromancer by William Gibson, not read yet'
 const NEUROMANCER_UP_NEXT_SPINE = 'Neuromancer by William Gibson, not read yet, Up next'
-
-/**
- * Records, each time the `status` region gets text, that text and the
- * accessible name of the focused element at that moment: focus must land
- * before the line is set.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
-}
-
-async function routeCouldntSave(page: Page): Promise<void> {
-  await page.route(`**${SET_UP_NEXT}`, (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: COULDNT_SAVE_BODY,
-    }),
-  )
-}
-
-async function bottomOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y + box.height
-}
-
-async function topOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y
-}
 
 test.describe('Story 4.4 Choose what to read next (ATDD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -158,7 +117,7 @@ test.describe('Story 4.4 Choose what to read next (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ mainBookId: DUNE_ID, books: [DUNE_MAIN, FAHRENHEIT] })
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_UP_NEXT)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/book/${FAHRENHEIT_ID}`)
     const setUpNext = detailButton(page, 'Set as Up next')
@@ -301,7 +260,7 @@ test.describe('Story 4.4 Choose what to read next (automate)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ mainBookId: DUNE_ID, books: [DUNE_MAIN, NEUROMANCER] })
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_UP_NEXT)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/catalog`)
     await spine(page, NEUROMANCER_SPINE).click()
@@ -348,6 +307,44 @@ test.describe('Story 4.4 Choose what to read next (automate)', () => {
     release()
     await expect(detailButton(page, 'Start reading')).toBeFocused()
     await expect(page.getByRole('status')).toHaveText('Fahrenheit 451 is Up next.')
+    expect(sent).toHaveLength(1)
+    expect(storedLibrary(server).upNextBookId).toBe(FAHRENHEIT_ID)
+  })
+
+  test('[P2] with an Up next, Book detail keeps "Replaces the current Up next." in the description while Set as Up next is in flight', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({
+      mainBookId: DUNE_ID,
+      upNextBookId: NEUROMANCER_ID,
+      books: [DUNE_MAIN, NEUROMANCER, FAHRENHEIT],
+    })
+    const sent = requestsTo(page, SET_UP_NEXT)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(`**${SET_UP_NEXT}`, async (route) => {
+      await held
+      await route.continue()
+    })
+    await page.goto(`${server.url}/book/${FAHRENHEIT_ID}`)
+    const setUpNext = detailButton(page, 'Set as Up next')
+    await expect(setUpNext).toHaveAccessibleDescription(REPLACES)
+    await setUpNext.click()
+
+    // The criterion: the hint shown at the press stays, beside the busy reason.
+    await expect(setUpNext).toHaveAttribute('aria-disabled', 'true')
+    await expect(setUpNext).toHaveAccessibleDescription(`${REPLACES} Setting the book as Up next.`)
+    await expect(page.getByRole('main').getByText(REPLACES, { exact: true })).toBeVisible()
+    // Playwright waits on aria-disabled; force the press a user can still make.
+    await setUpNext.click({ force: true })
+    expect(sent).toHaveLength(1)
+
+    release()
+    await expect(page.getByRole('status')).toHaveText('Fahrenheit 451 is Up next.')
+    await expect(detailButton(page, 'Start reading')).toBeFocused()
     expect(sent).toHaveLength(1)
     expect(storedLibrary(server).upNextBookId).toBe(FAHRENHEIT_ID)
   })

@@ -31,7 +31,7 @@ import {
 } from './home.ts'
 import { DELETE_BOOK, EDIT_PURPOSE, START_READING, requestsTo } from './intents.ts'
 import { spine } from './bookcase.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, detailButton, routeCouldntSave } from './library.ts'
 
 const ALREADY_MAIN = 'This book is already your Main book.'
 
@@ -60,11 +60,6 @@ const DUNE_PAUSED = {
       pausedAt: '2026-10-20',
     },
   ],
-}
-
-/** Book detail's state-aware primary action (or any button), by exact name. */
-function detailButton(page: Page, name: string): Locator {
-  return page.getByRole('main').getByRole('button', { name, exact: true })
 }
 
 function currentReading(page: Page): Locator {
@@ -344,13 +339,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE_PAUSED] })
-    await page.route(`**${EDIT_PURPOSE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, EDIT_PURPOSE)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const block = currentReading(page)
@@ -379,13 +368,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE_PAUSED] })
-    await page.route(`**${EDIT_PURPOSE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, EDIT_PURPOSE)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const block = currentReading(page)
     await block.getByRole('button', { name: 'Edit Purpose', exact: true }).click()
@@ -402,13 +385,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
 
   test("[P2] AC-10 Edit Purpose's couldn't-save line goes when the page is left", async ({ page, seededServer }) => {
     const server = await seededServer({ books: [DUNE_PAUSED] })
-    await page.route(`**${EDIT_PURPOSE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, EDIT_PURPOSE)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const block = currentReading(page)
     await block.getByRole('button', { name: 'Edit Purpose', exact: true }).click()

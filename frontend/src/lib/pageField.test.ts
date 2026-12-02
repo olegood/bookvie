@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
-import { pageRangeMessage, pageSavedCopy, parsePage } from './pageField.ts'
+import { pageRangeMessage, pageSavedCopy, parsePage, whichPageMessage } from './pageField.ts'
 
 describe('the page field', () => {
   it('takes a whole number from 0 to the page count, a lower one and 0 included', () => {
@@ -31,6 +31,7 @@ const cases = JSON.parse(readFileSync(new URL('./pageField.cases.json', import.m
   accepted: number[]
   refused: number[]
   messages: Record<string, string>
+  whichPage: { empty: string[]; required: string }
 }
 
 describe('the page field agrees with update-page', () => {
@@ -43,5 +44,21 @@ describe('the page field agrees with update-page', () => {
     for (const [pages, message] of Object.entries(cases.messages)) {
       assert.equal(pageRangeMessage(Number(pages)), message, pages)
     }
+  })
+})
+
+// The table's `whichPage` block, which backend/tests/test_side_reads.py reads
+// too: the Start dialog refuses an empty "Which page?" with start-reading's copy.
+describe('the Start dialog\'s "Which page?" agrees with start-reading', () => {
+  it("calls the shared empty values required, with the server's copy", () => {
+    for (const typed of cases.whichPage.empty) {
+      assert.equal(parsePage(typed, cases.pages), null, JSON.stringify(typed))
+      assert.equal(whichPageMessage(typed, cases.pages, false), cases.whichPage.required, JSON.stringify(typed))
+    }
+  })
+
+  it('reads unparseable text and a typed value out of range as the range message', () => {
+    assert.equal(whichPageMessage('', cases.pages, true), cases.messages['330'])
+    assert.equal(whichPageMessage('331', cases.pages, false), cases.messages['330'])
   })
 })

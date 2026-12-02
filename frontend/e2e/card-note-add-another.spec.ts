@@ -47,7 +47,7 @@ import { expect, test } from './fixtures.ts'
 import { DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
 import { afterAnnounceDelay } from './stats.ts'
-import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { COULDNT_SAVE, routeCouldntSave } from './library.ts'
 
 test.describe('Story 9.2 Add several card notes in a row (ATDD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -396,13 +396,7 @@ test.describe('Story 9.2 Add several card notes in a row (ATDD)', () => {
 
     // Couldn't save (503): the line above the buttons, both values kept, the count unchanged.
     await pageInput.fill('212')
-    await page.route(`**${ADD_CARD_NOTE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, ADD_CARD_NOTE)
     await note.press('Meta+Enter')
     await expect(page.getByRole('alert')).toHaveText(COULDNT_SAVE)
     const line = panel.getByText(COULDNT_SAVE, { exact: true })

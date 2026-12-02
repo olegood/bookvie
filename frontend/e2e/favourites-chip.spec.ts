@@ -29,7 +29,7 @@ import {
   tagChip,
 } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
-import { favouriteStar, routeCouldntSave, starShape } from './favourite.ts'
+import { favouriteStar, starShape } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import { slice } from './home.ts'
 import { SET_FAVOURITE, starBook } from './intents.ts'
@@ -46,6 +46,7 @@ import {
   isFocused,
   pressOnceThen,
   rgbOf,
+  routeCouldntSave,
   sortSelect,
 } from './library.ts'
 import { sortToggle } from './sort-direction.ts'
@@ -465,7 +466,7 @@ test.describe('Story 16.2 Show only my favourites (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: FAVOURITES_SHELF })
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_FAVOURITE)
     await storeTiles(page)
     await page.goto(`${server.url}/catalog`)
     await expect(tileLinks(page)).toHaveCount(6)

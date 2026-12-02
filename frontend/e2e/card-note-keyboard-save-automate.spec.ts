@@ -31,33 +31,9 @@ import {
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, DELETE_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
-import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { COULDNT_SAVE, routeCouldntSave, statusSeen, watchStatus } from './library.ts'
 
 const KEYS = 'Meta+Enter Control+Enter'
-
-/**
- * Records, each time the `status` region gets text, that text and the
- * accessible name of the focused element at that moment: focus must land
- * before the line is set. As `add-card-note.spec.ts` has it.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
-}
 
 async function boxOf(locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
   const box = await locator.boundingBox()
@@ -255,13 +231,7 @@ test.describe('Story 9.1 Save a card note with Cmd+Enter (automate)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [DUNE_WITH_NOTES] })
-    await page.route(`**${EDIT_CARD_NOTE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, EDIT_CARD_NOTE)
     await page.goto(`${server.url}/book/${DUNE_ID}`)
     const before = libraryBytes(server)
 

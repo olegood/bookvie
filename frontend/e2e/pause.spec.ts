@@ -26,7 +26,17 @@ import {
   waitingPane,
 } from './home.ts'
 import { PAUSE, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import {
+  AXE_TAGS,
+  bottomOf,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  detailButton,
+  routeCouldntSave,
+  statusSeen,
+  topOf,
+  watchStatus,
+} from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -68,63 +78,12 @@ function pauseDialog(page: Page): Locator {
   return page.getByRole('alertdialog', { name: HEADING, exact: true })
 }
 
-/** Book detail's own buttons, in `main`. */
-function detailButton(page: Page, name: string): Locator {
-  return page.getByRole('main').getByRole('button', { name, exact: true })
-}
-
-/**
- * Records, each time the `status` region gets text, that text and the
- * accessible name of the focused element at that moment: focus must land
- * before the line is set.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
-}
-
-async function routeCouldntSave(page: Page): Promise<void> {
-  await page.route(`**${PAUSE}`, (route) =>
-    route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: COULDNT_SAVE_BODY,
-    }),
-  )
-}
-
 /** Another tab pauses The Left Hand of Darkness behind this page's back (no reload, no focus change). */
 async function pauseElsewhere(page: Page, url: string): Promise<void> {
   const response = await page.request.post(`${url}${PAUSE}`, {
     multipart: { intent: JSON.stringify({ bookId: LEFT_HAND_ID }) },
   })
   expect(response.status()).toBe(200)
-}
-
-async function bottomOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y + box.height
-}
-
-async function topOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y
 }
 
 test.describe('Story 4.3 Pause my Main book', () => {
@@ -404,7 +363,7 @@ test.describe('Story 4.3 Pause my Main book', () => {
     seededServer,
   }) => {
     const server = await seededServer(NO_UP_NEXT)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, PAUSE)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/`)
     const more = moreButton(page)
@@ -425,7 +384,7 @@ test.describe('Story 4.3 Pause my Main book', () => {
     seededServer,
   }) => {
     const server = await seededServer(NO_UP_NEXT)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, PAUSE)
     await page.goto(`${server.url}/`)
     await moreButton(page).click()
     await item(page, 'Pause').click()
@@ -452,7 +411,7 @@ test.describe('Story 4.3 Pause my Main book', () => {
     seededServer,
   }) => {
     const server = await seededServer(NO_UP_NEXT)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, PAUSE)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
     const pause = detailButton(page, 'Pause')
@@ -468,12 +427,43 @@ test.describe('Story 4.3 Pause my Main book', () => {
     expect(libraryBytes(server)).toBe(before)
   })
 
+  test("[P2] a pause from Book detail that fails after the page has moved on to Home still reads its couldn't-save in alert", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(NO_UP_NEXT)
+    const pauses = requestsTo(page, PAUSE)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(`**${PAUSE}`, async (route) => {
+      await held
+      await route.fulfill({ status: 503, contentType: 'application/json', body: COULDNT_SAVE_BODY })
+    })
+    const before = libraryBytes(server)
+    await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
+    await detailButton(page, 'Pause').click()
+    await expect.poll(() => pauses.length).toBe(1)
+
+    // Book detail unmounts while the pause is out.
+    await page.getByRole('banner').getByRole('navigation').getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(moreButton(page)).toBeVisible()
+    await expect(detailButton(page, 'Pause')).toHaveCount(0)
+    await expect(page.getByRole('alert')).toHaveText('')
+
+    release()
+    await expect(page.getByRole('alert')).toHaveText(COULDNT_SAVE)
+    expect(pauses).toHaveLength(1)
+    expect(libraryBytes(server)).toBe(before)
+  })
+
   test("[P1] a couldn't-save in the Confirm dialog keeps it open with the line above its buttons, and nothing changes", async ({
     page,
     seededServer,
   }) => {
     const server = await seededServer(PAUSED_UP_NEXT)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, PAUSE)
     const before = libraryBytes(server)
     await page.goto(`${server.url}/`)
     await moreButton(page).click()
@@ -667,7 +657,7 @@ test.describe('Story 4.3 Pause my Main book (automate)', () => {
     seededServer,
   }) => {
     const server = await seededServer(NO_UP_NEXT)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, PAUSE)
     for (const colorScheme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme })
       await page.goto(`${server.url}/`)

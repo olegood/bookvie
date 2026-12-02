@@ -12,7 +12,17 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, mainBookCard, sizeOf, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, DELETE_BOOK, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, INK_TERTIARY, settled } from './library.ts'
+import {
+  AXE_TAGS,
+  bottomOf,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  INK_TERTIARY,
+  settled,
+  statusSeen,
+  topOf,
+  watchStatus,
+} from './library.ts'
 
 const SAVED = 'Card note saved.'
 const BOOK_GONE = "This book isn't in your catalog anymore."
@@ -24,42 +34,6 @@ function cardNotePanel(page: Page): Locator {
 /** The Main book card's **Add card note**. */
 function addCardNote(page: Page): Locator {
   return mainBookCard(page).getByRole('button', { name: 'Add card note', exact: true })
-}
-
-/**
- * Records, each time the `status` region gets text, that text and the
- * accessible name of the focused element at that moment: focus must land
- * before the line is set.
- */
-async function watchStatus(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const region = document.querySelector('[role="status"]')
-    if (region === null) throw new Error('no status region')
-    const seen: { text: string; focused: string }[] = []
-    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
-    new MutationObserver(() => {
-      const text = region.textContent ?? ''
-      if (text === '') return
-      const active = document.activeElement
-      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
-    }).observe(region, { childList: true, characterData: true, subtree: true })
-  })
-}
-
-async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
-  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
-}
-
-async function bottomOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y + box.height
-}
-
-async function topOf(locator: Locator): Promise<number> {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error('not rendered')
-  return box.y
 }
 
 /** Dune with four Card notes, seeded out of page order. */

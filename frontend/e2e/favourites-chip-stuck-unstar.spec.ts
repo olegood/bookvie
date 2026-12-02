@@ -9,11 +9,11 @@
 import type { Page } from '@playwright/test'
 import { bookcase, bookRows, popover, search, spine, spines, viewToggle } from './bookcase.ts'
 import { addSwingTime, chip, clearFilters, favouritesChip, recordStatus, spineNames, SWING } from './catalog-filter.ts'
-import { favouriteStar, routeCouldntSave } from './favourite.ts'
+import { favouriteStar } from './favourite.ts'
 import { AUSTERLITZ, BLEAK_HOUSE, EMMA, FAVOURITES_SHELF, spoken, STARRED } from './favourites-shelf.ts'
 import { expect, test } from './fixtures.ts'
 import { SET_FAVOURITE } from './intents.ts'
-import { sortSelect } from './library.ts'
+import { routeCouldntSave, sortSelect } from './library.ts'
 import { afterAnnounceDelay } from './stats.ts'
 import { storeTiles, tile, tileLinks, tileNames, tiles } from './tiles.ts'
 import { focusWindow } from './update-notice.ts'
@@ -252,7 +252,7 @@ test.describe('Epic 16 retro item 107 Clear a stuck pending unstar (ATDD)', () =
   }) => {
     const server = await seededServer({ books: FAVOURITES_SHELF })
     const announced = await stuckUnstarOfEmma(page, server.url)
-    await routeCouldntSave(page)
+    await routeCouldntSave(page, SET_FAVOURITE)
     const failed = page.waitForResponse(
       (response) => new URL(response.url()).pathname === SET_FAVOURITE && response.status() === 503,
     )

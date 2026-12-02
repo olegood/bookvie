@@ -1,5 +1,5 @@
 {
-  "about": "The page rule both sides must agree on: the page field's pre-check (src/lib/pageField.test.ts) and update-page on the server (backend/tests/test_update_page.py). Change a case here and both suites must still pass.",
+  "about": "The page rule both sides must agree on: the page field's pre-check (src/lib/pageField.test.ts) and update-page on the server (backend/tests/test_update_page.py), and under whichPage the Start dialog's empty \"Which page?\". Change a case here and both suites must still pass.",
   "pages": 330,
   "accepted": [0, 1, 100, 212, 329, 330],
   "refused": [-1, 331, 1000, 212.5],
@@ -7,5 +7,10 @@
     "1": "Page must be between 0 and 1.",
     "330": "Page must be between 0 and 330.",
     "1200": "Page must be between 0 and 1200."
+  },
+  "whichPage": {
+    "about": "The Start dialog's \"Which page?\" for a Side read, left empty: what the dialog's pre-check calls empty and refuses with this copy, sending nothing (src/lib/pageField.test.ts), and the copy start-reading refuses a missing or null page with (backend/tests/test_side_reads.py).",
+    "empty": ["", "   "],
+    "required": "Which page? is required."
   }
 }

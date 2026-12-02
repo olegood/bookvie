@@ -1,6 +1,8 @@
 // Shared by the specs that work with Books: the seeded ids and Dune's ISBN, the
-// axe tags every accessibility check runs, the couldn't-save line and its 503
-// body, the catalog as the API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
+// axe tags every accessibility check runs, the couldn't-save line, its 503
+// body and a route that answers with it, Book detail's buttons, a recorder of
+// the `status` line with where focus was, an element's top and bottom, the
+// catalog as the API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
 // frontmatter, the `app-info` view a test answers in place of the server, and
 // `openPaused` (a page opened under Playwright's clock, paused once it shows),
 // and three measures: an element's first line box, a row's height without one
@@ -33,6 +35,57 @@ export const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 export const COULDNT_SAVE_BODY = JSON.stringify({
   error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE },
 })
+
+/** Every request to the intent `path` answers 503 couldn't-save. */
+export async function routeCouldntSave(page: Page, path: string): Promise<void> {
+  await page.route(`**${path}`, (route) =>
+    route.fulfill({ status: 503, contentType: 'application/json', body: COULDNT_SAVE_BODY }),
+  )
+}
+
+/** Book detail's own buttons, in `main`, by exact name. */
+export function detailButton(page: Page, name: string): Locator {
+  return page.getByRole('main').getByRole('button', { name, exact: true })
+}
+
+/**
+ * Records, each time the `status` region gets text, that text and the
+ * accessible name of the focused element at that moment: focus must land
+ * before the line is set. `statusSeen` reads the record.
+ */
+export async function watchStatus(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const region = document.querySelector('[role="status"]')
+    if (region === null) throw new Error('no status region')
+    const seen: { text: string; focused: string }[] = []
+    ;(window as unknown as { statusSeen: typeof seen }).statusSeen = seen
+    new MutationObserver(() => {
+      const text = region.textContent ?? ''
+      if (text === '') return
+      const active = document.activeElement
+      seen.push({ text, focused: active?.getAttribute('aria-label') ?? active?.textContent ?? '' })
+    }).observe(region, { childList: true, characterData: true, subtree: true })
+  })
+}
+
+/** What `watchStatus` has recorded so far. */
+export async function statusSeen(page: Page): Promise<{ text: string; focused: string }[]> {
+  return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
+}
+
+/** The y of the element's top edge. */
+export async function topOf(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('not rendered')
+  return box.y
+}
+
+/** The y of the element's bottom edge. */
+export async function bottomOf(locator: Locator): Promise<number> {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error('not rendered')
+  return box.y + box.height
+}
 
 /** Every title in the catalog view, sorted. */
 export async function catalogTitles(page: Page, server: Server): Promise<string[]> {

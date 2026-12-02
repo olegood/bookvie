@@ -458,6 +458,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-3-pause-my-main-book.md`
   summary: No test covers a pause that fails after the page has unmounted (the late `alert` announcement in `usePauseFlow`). Low.
   evidence: Spec 4.3 frontmatter `deferred`, item 2. Cover it with the app's other unmount-after-request cases (`PageField`, `EditPurpose`).
+  resolved: 2026-12-02, `frontend/e2e/pause.spec.ts` ("[P2] a pause from Book detail that fails after the page has moved on to Home still reads its couldn't-save in alert"): Pause on Book detail is held, the page moves to Home, and the late 503 reads in `alert` with nothing stored. Dropping the unmounted branch's `announce` in `useIntentRequest.run` fails it.
 
 ## Deferred from: code review of spec-4-3-pause-my-main-book (2026-11-08)
 
@@ -557,6 +558,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-4-4-choose-what-to-read-next.md`
   summary: The e2e helpers `watchStatus`, `statusSeen`, `routeCouldntSave`, `detailButton`, `topOf` and `bottomOf` were due to move to a shared module in 4.4's green phase or in 4.5. They didn't, and are now copied across `pause`, `set-up-next`, `side-reads` and `finish-any-book` (`detailButton` also in `start-reading`).
   evidence: `_bmad-output/test-artifacts/atdd-checklist-4-4-choose-what-to-read-next.md:265`; `frontend/e2e/set-up-next.spec.ts:61-113`.
+  resolved: 2026-12-02, `frontend/e2e/library.ts` now exports `watchStatus`, `statusSeen`, `routeCouldntSave(page, path)`, `detailButton`, `topOf` and `bottomOf`. Every copy is gone from `frontend/e2e`: the six in `pause`, `set-up-next` and `side-reads`, `watchStatus`/`statusSeen` in `finish-any-book`, `add-card-note` and `card-note-keyboard-save-automate`, `topOf`/`bottomOf` in `add-card-note`, `detailButton` in `start-reading` and `stale-home-view`, `favourite.ts`'s set-favourite `routeCouldntSave`, `edit-card-note`'s `failWith503`, and 15 plain inline 503 routes across 12 specs. Held or conditional 503 routes stay inline.
 
 ## Deferred from: code review of spec-4-5-mark-any-book-finished-from-its-page, second pass (2026-11-10, retro item 43)
 
@@ -625,6 +627,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-item-38-reconcile-the-spine-with-epic-4.md`
   summary: Nothing keeps "Which page? is required." in step between the Start dialog's pre-check and `start-reading`. Each side's tests hard-code their own copy, and the e2e test never reaches the server, because the client refuses first. Changing one side's copy leaves both suites green. Add an empty-value case that both sides read, for example in `pageField.cases.json` or a sibling table. Low.
   evidence: `frontend/src/components/StartDialog.tsx` `PAGE_REQUIRED`; `backend/bookvie/intents/start_reading.py` `PAGE_REQUIRED_MESSAGE`; `backend/tests/test_side_reads.py`; `frontend/e2e/side-reads.spec.ts`. AD-3 records it as a known gap.
+  resolved: 2026-12-02, `frontend/src/lib/pageField.cases.json` has a `whichPage` block (the empty values and "Which page? is required."). The client's check moved to `whichPageMessage` in `frontend/src/lib/pageField.ts`, which `pageField.test.ts` ("the Start dialog's … agrees with start-reading") reads against the table, and `backend/tests/test_side_reads.py` (`test_p1_start_without_a_page_agrees_with_the_start_dialogs_shared_copy`, missing and null) reads the same copy. Changing either side's copy fails its suite. AD-3's "Known gap" sentence in the spine still names this as open.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-item-38-reconcile-the-spine-with-epic-4.md`
   summary: The Start dialog's displacement line (`upNext.id`, `upNext.paused`) and the Pause Confirm dialog read the home view as cached, so a dialog opened away from Home after another tab changed Up next can name the wrong Up next. The Pause flow can also skip or show its Confirm wrongly. This widens the Epic 3 entry on the Start dialog's "This pauses *Y*…" line, which covers only `mainBook`. The intent still applies to the current state (A2), so only the copy is wrong. Low.
   evidence: `frontend/src/components/StartDialog.tsx` (`home.data.upNext`); `frontend/src/lib/usePauseFlow.tsx` `request()`. AD-7 records it as a known gap. The spine drift entries for 4.1 and 4.3 closed only the spine wording.
@@ -635,9 +638,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-item-41-split-book-detail-flows-into-hooks.md`
   summary: No e2e test holds `mark-side-read` or `unmark-side-read` open on Book detail, so the in-flight reason ("Marking the book as a Side read." / "Removing the book from the side.") and the ignored second press are unpinned. Swapping the ternary in `useDetailSideRead` or dropping its in-flight branch leaves every spec green. Add a `[P2]` test in `e2e/side-reads.spec.ts` modelled on `set-up-next.spec.ts:325`. Low.
   evidence: `frontend/src/lib/useDetailSideRead.ts` (`sideReadReason`); `e2e/side-reads.spec.ts` checks `aria-disabled` only at 3 Side reads; no e2e matches "Marking the book" or "Removing the book". Item 41 barred e2e edits.
+  resolved: 2026-12-02, `frontend/e2e/side-reads.spec.ts` ("[P2] while Mark as Side read or Remove from side is in flight on Book detail, it is aria-disabled with its own reason and a second press sends nothing"): each request is held, the button carries its reason, and a forced second press sends nothing. Swapping the ternary in `useDetailSideRead` fails it.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-4-retro-item-41-split-book-detail-flows-into-hooks.md`
   summary: No e2e test holds `set-up-next` open on Book detail while another Book is Up next, so keeping "Replaces the current Up next." in the description during the request (`hintAtPress`) is pinned only for the spine popover. Add a `[P2]` Book detail counterpart to `set-up-next.spec.ts:629`. Low.
   evidence: `frontend/src/lib/useDetailSetUpNext.ts` `press` and `showHint`; `set-up-next.spec.ts:325-354` seeds no Up next; `:629-662` covers only `SpinePopover`. Item 41 barred e2e edits.
+  resolved: 2026-12-02, `frontend/e2e/set-up-next.spec.ts` ("[P2] with an Up next, Book detail keeps … while Set as Up next is in flight"): with Neuromancer Up next, the held request keeps "Replaces the current Up next. Setting the book as Up next." as the description, and a forced second press sends nothing. Setting `hintAtPress` to false in `press` fails it.
 
 ## Deferred from: build review of spec-5-1-add-a-card-note-while-reading (2026-11-10)
 

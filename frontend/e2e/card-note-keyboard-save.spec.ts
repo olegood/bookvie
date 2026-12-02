@@ -27,7 +27,7 @@ import {
 import { expect, test } from './fixtures.ts'
 import { DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
-import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { COULDNT_SAVE, routeCouldntSave } from './library.ts'
 
 /** A key that names a shortcut, as an on-screen hint would. */
 const KEY_HINT = /⌘|↵|⏎|\b(Cmd|Command|Ctrl|Control|Meta|Enter|Return)\b/i
@@ -236,13 +236,7 @@ test.describe('Story 9.1 Save a card note with Cmd+Enter (ATDD)', () => {
     expect(libraryBytes(server)).toBe(before)
 
     // Couldn't save: the line sits in the panel above the buttons, both values kept.
-    await page.route(`**${ADD_CARD_NOTE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, ADD_CARD_NOTE)
     await note.fill('Kept.')
     await pageField.fill('212–213')
     await note.press('Meta+Enter')

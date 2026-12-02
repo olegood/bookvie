@@ -9,7 +9,7 @@ import {
   type HomeUpNext,
 } from '../api/index.ts'
 import { announce, clearAnnouncements } from '../lib/announce.ts'
-import { pageRangeMessage, pageSavedCopy, parsePage } from '../lib/pageField.ts'
+import { pageSavedCopy, parsePage, whichPageMessage } from '../lib/pageField.ts'
 import { displacementOutcome } from '../lib/pause.ts'
 import { detailPrimary } from '../lib/startReading.ts'
 import { useAlertDialog } from '../lib/useAlertDialog.ts'
@@ -28,8 +28,6 @@ export type StartedState =
 
 const SAVING = 'Starting the book.'
 const PAGE_FIELD = 'page'
-/** The "Which page?" message when nothing is typed (the server's copy too). */
-const PAGE_REQUIRED = 'Which page? is required.'
 
 type Props = {
   bookId: string
@@ -107,9 +105,7 @@ function OpenStartDialog({ book, opened, mainBook, upNext, onCancel }: OpenProps
       // Checked here first; nothing is sent while the page is empty or out of range.
       const parsed = parsePage(page, book.pages)
       if (parsed === null) {
-        // A number input holding text it can't parse reports '' (`badInput`): that's out of range, not empty.
-        const empty = page.trim() === '' && !pageField.current?.validity.badInput
-        showPageInvalid(empty ? PAGE_REQUIRED : pageRangeMessage(book.pages))
+        showPageInvalid(whichPageMessage(page, book.pages, pageField.current?.validity.badInput ?? false))
         return
       }
       sentPage = parsed

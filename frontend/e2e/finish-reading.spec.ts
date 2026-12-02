@@ -36,7 +36,7 @@ import {
   storedLibrary,
 } from './home.ts'
 import { DELETE_BOOK, FINISH_READING, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, routeCouldntSave } from './library.ts'
 
 const PURPOSE = 'To see how Le Guin builds a world'
 const EARLIER = '2026-10-25T21:00:00+01:00'
@@ -351,13 +351,7 @@ test.describe('Story 3.6 Finish my Main book (automate)', () => {
   }) => {
     const server = await serverAtFakeToday(page, 'finish-couldnt-save', MAIN_AT_300)
     try {
-      await page.route(`**${FINISH_READING}`, (route) =>
-        route.fulfill({
-          status: 503,
-          contentType: 'application/json',
-          body: COULDNT_SAVE_BODY,
-        }),
-      )
+      await routeCouldntSave(page, FINISH_READING)
       const before = storedLibrary(server)
       await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
       await markFinished(page).click()

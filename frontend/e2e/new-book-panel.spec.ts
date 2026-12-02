@@ -10,13 +10,13 @@ import { ADD_BOOK } from './intents.ts'
 import {
   ACCENT,
   COULDNT_SAVE,
-  COULDNT_SAVE_BODY,
   fillFields,
   INK,
   newBookPanel,
   openEdit,
   openNewBook,
   openPaused,
+  routeCouldntSave,
   SCRIM,
 } from './library.ts'
 
@@ -406,13 +406,7 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [NEUROMANCER] })
-    await page.route(ADD_BOOK_ROUTE, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, ADD_BOOK)
     await page.goto(`${server.url}/catalog`)
     const panel = await openNewBook(page)
     await fillFields(panel, { ...DUNE, Subtitle: 'Book One', Tags: 'sci-fi' })

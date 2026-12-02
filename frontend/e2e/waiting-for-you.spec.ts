@@ -35,7 +35,7 @@ import {
   waitingPane,
 } from './home.ts'
 import { START_READING, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, routeCouldntSave } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -457,13 +457,7 @@ test.describe('Story 4.2 See every paused book in Waiting for you (ATDD)', () =>
       mainBookId: DUNE_ID,
       books: [DUNE_MAIN, LEFT_HAND_WAITING],
     })
-    await page.route(`**${START_READING}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, START_READING)
     const before = JSON.stringify(storedLibrary(server))
     await page.goto(`${server.url}/`)
     const pane = waitingPane(page)

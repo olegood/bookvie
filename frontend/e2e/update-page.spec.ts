@@ -31,7 +31,7 @@ import {
   storedLibrary,
 } from './home.ts'
 import { UPDATE_PAGE, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, routeCouldntSave } from './library.ts'
 
 const OUT_OF_RANGE = 'Page must be between 0 and 330.'
 const SAVED_212 = 'Page 212 of 330, 64%.'
@@ -196,13 +196,7 @@ test.describe('Story 3.3 Catch up with one page update (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer(MAIN_AT_150)
-    await page.route(`**${UPDATE_PAGE}`, (route) =>
-      route.fulfill({
-        status: 503,
-        contentType: 'application/json',
-        body: COULDNT_SAVE_BODY,
-      }),
-    )
+    await routeCouldntSave(page, UPDATE_PAGE)
     const before = libraryBytes(server)
     await page.goto(server.url)
     const field = pageField(page)
