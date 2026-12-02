@@ -11,7 +11,9 @@ Role = Literal["main", "upNext", "waiting"] | None
 
 
 class _View(BaseModel):
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True)
+    model_config = ConfigDict(
+        alias_generator=to_camel, populate_by_name=True, use_attribute_docstrings=True
+    )
 
 
 class LibraryMeter(_View):

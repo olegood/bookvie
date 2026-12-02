@@ -539,16 +539,26 @@ export interface components {
          * @description Which bookvie answers: its version, mode, data folder and (dev only) commit.
          */
         AppInfoView: {
-            /** Version */
+            /**
+             * Version
+             * @description ``bookvie.__version__``, passed in by the CLI (``views`` can't import the package's top level).
+             */
             version: string;
             /**
              * Mode
+             * @description ``dev`` exactly when the server was started with ``--dev``.
              * @enum {string}
              */
             mode: "dev" | "production";
-            /** Datadir */
+            /**
+             * Datadir
+             * @description The resolved data folder for display: ``~`` for the home folder, else absolute.
+             */
             dataDir: string;
-            /** Commit */
+            /**
+             * Commit
+             * @description The short git hash read once at a ``--dev`` start; ``None`` in production or without git.
+             */
             commit: string | null;
         };
         /**
@@ -556,8 +566,12 @@ export interface components {
          * @description What the Backup page shows.
          */
         BackupView: {
-            /** Lastexportat */
+            /**
+             * Lastexportat
+             * @description When the last complete export download finished; ``None`` before the first.
+             */
             lastExportAt: string | null;
+            /** @description How the last Dropbox backup went. */
             dropboxBackup: components["schemas"]["DropboxBackupView"];
         };
         /** Body_add_book_intent_api_intents_add_book_post */
@@ -722,7 +736,10 @@ export interface components {
             text: string;
             /** Pagestart */
             pageStart: number;
-            /** Pageend */
+            /**
+             * Pageend
+             * @description ``None`` for one page.
+             */
             pageEnd: number | null;
             /**
              * Createdat
@@ -762,39 +779,99 @@ export interface components {
             year: number | null;
             /** Tags */
             tags: string[];
-            /** Spinecolor */
+            /**
+             * Spinecolor
+             * @description The resolved color: user, else from cover, else curated (AD-11).
+             */
             spineColor: string;
             /** Spinecoloruser */
             spineColorUser: string | null;
-            /** Coverfile */
+            /**
+             * Coverfile
+             * @description ``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover.
+             */
             coverFile: string | null;
-            /** Spinecolorfromcover */
+            /**
+             * Spinecolorfromcover
+             * @description The color the cover gave (the "From cover" swatch); ``None`` without one.
+             */
             spineColorFromCover: string | null;
-            /** Hascover */
+            /**
+             * Hascover
+             * @description Whether a cover is recorded, as ``ShelfBook`` says: the domain flag Change color
+             *     reads. ``cover_file`` is only the path the page renders the image from.
+             */
             hasCover: boolean;
-            /** Finished */
+            /**
+             * Finished
+             * @description Whether any Reading is finished, as ``ShelfBook`` says (the "shown once read" note).
+             */
             finished: boolean;
-            /** Favourite */
+            /**
+             * Favourite
+             * @description Whether the Book is starred, as stored (FR-31): Book detail's star.
+             */
             favourite: boolean;
-            /** Latestfinishdate */
+            /**
+             * Latestfinishdate
+             * @description The most recent finish date: what the Edit book panel prefills in Finished on.
+             */
             latestFinishDate: string | null;
+            /** @description The Edit book panel's prefill: what ``edit_book`` takes back to commit the Book unchanged. */
             editForm: components["schemas"]["BookEditForm"];
-            /** Readings */
+            /**
+             * Readings
+             * @description In stored order; the client lists them newest first.
+             */
             readings: components["schemas"]["BookReading"][];
-            /** Role */
+            /**
+             * Role
+             * @description The Book's place in the reading plan, as the Confirm dialog names it.
+             *
+             *     ``main`` (Main book), else ``upNext`` (Up next wins over a paused Reading),
+             *     else ``waiting`` (the current, unfinished Reading of a Book that isn't
+             *     Main is paused, AD-19; a Side read's included), else ``None`` (no
+             *     unfinished Reading).
+             */
             role: ("main" | "upNext" | "waiting") | null;
-            /** Waitingpage */
+            /**
+             * Waitingpage
+             * @description The paused Reading's current page; set only when ``role`` is ``waiting``.
+             */
             waitingPage: number | null;
+            /**
+             * @description Set when ``role`` is ``main`` or ``waiting``, or ``upNext`` with a paused Reading:
+             *     the Reading the role is about.
+             */
             currentReading: components["schemas"]["CurrentReading"] | null;
-            /** Sideread */
+            /**
+             * Sideread
+             * @description Whether the Book is a Side read: **Remove from side** instead of **Mark as Side read**.
+             */
             sideRead: boolean;
-            /** Sidereadsfull */
+            /**
+             * Sidereadsfull
+             * @description Whether there are 3 Side reads and this Book isn't one of them: **Mark as Side read**
+             *     is disabled with "Up to 3 side reads.".
+             */
             sideReadsFull: boolean;
-            /** Cardnotes */
+            /**
+             * Cardnotes
+             * @description The Book's Card notes in page order: ``pageStart``, then ``createdAt``.
+             */
             cardNotes: components["schemas"]["BookCardNote"][];
-            /** Pagesleft */
+            /**
+             * Pagesleft
+             * @description Book-scope pages left (FR-15): ``pages − currentPage`` of the current (active or
+             *     paused) Reading, never below 0; all its pages when it has never been started; 0
+             *     when every Reading is finished. The "How long until…?" calculator counts it down.
+             */
             pagesLeft: number;
-            /** Measuredpace */
+            /**
+             * Measuredpace
+             * @description The library's Measured pace in pages a day (AD-6), not rounded: the client rounds
+             *     the calculator's prefill to one decimal. ``None`` when there is none.
+             */
             measuredPace: number | null;
         };
         /**
@@ -842,11 +919,20 @@ export interface components {
             startDate: string | null;
             /** Finishdate */
             finishDate: string | null;
-            /** Rating */
+            /**
+             * Rating
+             * @description 1 to 5 stars; ``null`` when unrated or not finished.
+             */
             rating: number | null;
-            /** Purposefulfilled */
+            /**
+             * Purposefulfilled
+             * @description The Finish dialog's answer; ``null`` when skipped or not finished.
+             */
             purposeFulfilled: ("yes" | "partly" | "notYet") | null;
-            /** Purpose */
+            /**
+             * Purpose
+             * @description The Reading's stored Purpose; ``null`` when it has none.
+             */
             purpose: string | null;
         };
         /**
@@ -858,9 +944,16 @@ export interface components {
             bookId: string;
             /** Title */
             title: string;
-            /** Spinecolor */
+            /**
+             * Spinecolor
+             * @description The resolved color: user, else from cover, else curated (AD-11); as stored, never
+             *     re-resolved here.
+             */
             spineColor: string;
-            /** Notes */
+            /**
+             * Notes
+             * @description In page order: ``pageStart``, then ``createdAt``.
+             */
             notes: components["schemas"]["BookCardNote"][];
         };
         /**
@@ -872,7 +965,11 @@ export interface components {
             bookId: string;
             /** Title */
             title: string;
-            /** Spinecolor */
+            /**
+             * Spinecolor
+             * @description The resolved color: user, else from cover, else curated (AD-11); as stored, never
+             *     re-resolved here.
+             */
             spineColor: string;
         };
         /**
@@ -880,8 +977,13 @@ export interface components {
          * @description The Card notes page: every note grouped by Book, or one Book's (FR-19).
          */
         CardNotesView: {
+            /** @description The Book the view is scoped to (``?book=<id>``); ``None`` unscoped. */
             scope: components["schemas"]["CardNotesScope"] | null;
-            /** Groups */
+            /**
+             * Groups
+             * @description One group per Book with notes, by title key, then Book id (AD-6). Scoped:
+             *     only that Book's group, or none when it has no notes.
+             */
             groups: components["schemas"]["CardNotesGroup"][];
         };
         /** CatalogView */
@@ -889,11 +991,25 @@ export interface components {
             meter: components["schemas"]["LibraryMeter"];
             /** Books */
             books: components["schemas"]["ShelfBook"][];
-            /** Tags */
+            /**
+             * Tags
+             * @description Every tag in the library once, ignoring case (the Tags suggestions).
+             */
             tags: string[];
-            /** Pagesleft */
+            /**
+             * Pagesleft
+             * @description Library-scope pages left (FR-15): the sum of every Book's Book-scope pages left.
+             *     Never-started Books count all their pages, every active or paused Reading (re-reads
+             *     and the Up next Book's included) counts ``pages − currentPage`` (never below 0), and
+             *     Books with only finished Readings count 0. Side read marks change nothing. Catalog's
+             *     "How long until…?" calculator counts it down.
+             */
             pagesLeft: number;
-            /** Measuredpace */
+            /**
+             * Measuredpace
+             * @description The library's Measured pace in pages a day (AD-6), not rounded, the same value as
+             *     the book view's. ``None`` when there is none.
+             */
             measuredPace: number | null;
         };
         /**
@@ -911,7 +1027,10 @@ export interface components {
             startDate: string | null;
             /** Currentpage */
             currentPage: number;
-            /** Percent */
+            /**
+             * Percent
+             * @description ``floor(currentPage × 100 ÷ pages)`` (AD-6).
+             */
             percent: number;
             /** Purpose */
             purpose: string | null;
@@ -931,13 +1050,25 @@ export interface components {
              * @enum {string}
              */
             state: "dev" | "none" | "uploaded" | "skipped" | "failed";
-            /** Reportat */
+            /**
+             * Reportat
+             * @description When the last run reported (``lastReport.at``).
+             */
             reportAt: string | null;
-            /** Lastuploadat */
+            /**
+             * Lastuploadat
+             * @description The last uploaded backup's own time (``lastUpload.backupAt``); ``None`` when none was uploaded.
+             */
             lastUploadAt: string | null;
-            /** Copies */
+            /**
+             * Copies
+             * @description How many copies Dropbox kept after the last upload; ``None`` when none was uploaded.
+             */
             copies: number | null;
-            /** Cause */
+            /**
+             * Cause
+             * @description Why the run failed; set only when ``state`` is ``failed``.
+             */
             cause: ("dropbox_signin" | "upload_incomplete" | "dropbox_full" | "backup_write" | "other") | null;
         };
         /**
@@ -998,7 +1129,10 @@ export interface components {
             authors: string[];
             /** Edition */
             edition: number;
-            /** Coverfile */
+            /**
+             * Coverfile
+             * @description ``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover.
+             */
             coverFile: string | null;
             /** Hascover */
             hasCover: boolean;
@@ -1006,13 +1140,26 @@ export interface components {
             pages: number;
             /** Currentpage */
             currentPage: number;
-            /** Percent */
+            /**
+             * Percent
+             * @description ``floor(currentPage × 100 ÷ pages)``, computed only here (AD-6).
+             */
             percent: number;
-            /** Daysleft */
+            /**
+             * Daysleft
+             * @description ``ceil(pages left ÷ Measured pace)``, at least 1; ``None`` without Measured pace,
+             *     at pace 0, or with no pages left (AD-6).
+             */
             daysLeft: number | null;
-            /** Lastprogressupdate */
+            /**
+             * Lastprogressupdate
+             * @description The current Reading's ``lastProgressUpdate``, as stored ("Last updated …").
+             */
             lastProgressUpdate: string | null;
-            /** Cardnotecount */
+            /**
+             * Cardnotecount
+             * @description How many Card notes the Main book has ("See card notes · N").
+             */
             cardNoteCount: number;
         };
         /**
@@ -1038,13 +1185,25 @@ export interface components {
             title: string;
             /** Authors */
             authors: string[];
-            /** Coverfile */
+            /**
+             * Coverfile
+             * @description ``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover.
+             */
             coverFile: string | null;
             /** Hascover */
             hasCover: boolean;
-            /** Paused */
+            /**
+             * Paused
+             * @description Whether the Book has a current (unfinished) Reading: **Resume** and "moves to
+             *     Waiting for you." when true, **Start reading** and a line from ``side_read`` when
+             *     false (a finished Book with no Reading in progress counts as never started).
+             */
             paused: boolean;
-            /** Sideread */
+            /**
+             * Sideread
+             * @description Whether the Book is a Side read: "stays on the side." instead of "returns to the
+             *     catalog." when a not-paused Up next is displaced.
+             */
             sideRead: boolean;
         };
         /** HomeView */
@@ -1052,17 +1211,55 @@ export interface components {
             meter: components["schemas"]["LibraryMeter"];
             /** Books */
             books: components["schemas"]["ShelfBook"][];
+            /** @description The Main book and its current Reading; ``None`` when there is no Main book. */
             mainBook: components["schemas"]["HomeMainBook"] | null;
+            /** @description The Up next Book; ``None`` when there is none (or it names the Main book). */
             upNext: components["schemas"]["HomeUpNext"] | null;
-            /** Waiting */
+            /**
+             * Waiting
+             * @description Waiting for you: every paused Reading except the Up next Book's, with no cap (FR-7, AD-6).
+             *
+             *     A Book is listed when its shelf role is ``waiting`` (a Side read and a
+             *     finished Book's paused re-read included). Ordered by ``pausedAt``, oldest
+             *     first (a Reading without one first of all), then by the title key, then
+             *     by Book id; the client renders it in this order. Empty when nothing is
+             *     waiting. ``pausedAt`` itself is never sent.
+             */
             waiting: components["schemas"]["HomeWaiting"][];
-            /** Sidereads */
+            /**
+             * Sidereads
+             * @description On the side: every Side read, in ``sideReadBookIds`` order (FR-8, UX-DR38).
+             *
+             *     A Side read that is also Up next or Waiting for you is listed here too.
+             *     Empty when there are none.
+             */
             sideReads: components["schemas"]["HomeSideRead"][];
-            /** Lastexportat */
+            /**
+             * Lastexportat
+             * @description When the last complete export finished (``local-state.json``); ``None`` before the first.
+             */
             lastExportAt: string | null;
-            /** Slicepriority */
+            /**
+             * Slicepriority
+             * @description Every Book id once, for Home's bookcase slice, in priority order (AD-6, AR80).
+             *
+             *     The head (the Main book, then Up next when it isn't the Main book; a role
+             *     naming a missing Book is skipped), then every other Book by its last
+             *     touch, newest first; ties by the title key, then the Books' stored order.
+             *     A Book's last touch is the latest of every Reading's ``lastProgressUpdate``,
+             *     ``startDate``, ``pausedAt`` and ``finishDate``, every Card note's
+             *     ``createdAt`` and the Book's ``createdAt``; a date counts as 00:00 that
+             *     day in the server's zone. ``slicePriority`` is the head followed by exactly
+             *     ``lastTouched``'s keys.
+             */
             slicePriority: string[];
-            /** Lasttouched */
+            /**
+             * Lasttouched
+             * @description The last touch of every Book after the head, by Book id (AR80, AR81).
+             *
+             *     The client sorts the run by these instants, newest first, keeping the
+             *     server's order on a tie; head ids are never listed.
+             */
             lastTouched: {
                 [key: string]: string;
             };
@@ -1081,9 +1278,15 @@ export interface components {
             title: string;
             /** Pages */
             pages: number;
-            /** Currentpage */
+            /**
+             * Currentpage
+             * @description The paused Reading's page.
+             */
             currentPage: number;
-            /** Percent */
+            /**
+             * Percent
+             * @description ``floor(currentPage × 100 ÷ pages)``, computed only on the server (AD-6).
+             */
             percent: number;
         };
         /**
@@ -1132,7 +1335,10 @@ export interface components {
             authors: string[];
             /** Pages */
             pages: number;
-            /** Edition */
+            /**
+             * Edition
+             * @description The Book's edition as stored; tells twin spines apart in their names.
+             */
             edition: number;
             /** Year */
             year: number | null;
@@ -1141,40 +1347,77 @@ export interface components {
              * Format: date-time
              */
             createdAt: string;
-            /** Spinecolor */
+            /**
+             * Spinecolor
+             * @description The resolved color: user, else from cover, else curated (AD-11).
+             */
             spineColor: string;
             /** Spinecoloruser */
             spineColorUser: string | null;
             /** Spinecolorfromcover */
             spineColorFromCover: string | null;
-            /** Hascover */
+            /**
+             * Hascover
+             * @description Whether the Book has a cover (the Spine popover's "From cover" swatch).
+             */
             hasCover: boolean;
-            /** Coverfile */
+            /**
+             * Coverfile
+             * @description ``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover (Catalog's Tiles).
+             */
             coverFile: string | null;
             /** Finished */
             finished: boolean;
-            /** Role */
+            /**
+             * Role
+             * @description The Book's place in the reading plan, as ``BookDetailView.role`` defines it.
+             */
             role: ("main" | "upNext" | "waiting") | null;
-            /** Currentpage */
+            /**
+             * Currentpage
+             * @description The current (unfinished) Reading's page; ``None`` without one.
+             */
             currentPage: number | null;
-            /** Percent */
+            /**
+             * Percent
+             * @description ``floor(currentPage × 100 ÷ pages)`` of the current Reading; ``None`` without one (AD-6).
+             */
             percent: number | null;
-            /** Waitingpage */
+            /**
+             * Waitingpage
+             * @description The paused Reading's current page; set only when ``role`` is ``waiting``.
+             */
             waitingPage: number | null;
-            /** Sideread */
+            /**
+             * Sideread
+             * @description Whether the Book is a Side read (``sideReadBookIds``): ", on the side" in its spine name.
+             */
             sideRead: boolean;
             /**
              * Type
+             * @description The Book's type as stored; read by Catalog's Type filter chips.
              * @enum {string}
              */
             type: "paperback" | "hardcover" | "ebook";
-            /** Language */
+            /**
+             * Language
+             * @description The Book's language as stored; read by Catalog's Language filter.
+             */
             language: string;
-            /** Tags */
+            /**
+             * Tags
+             * @description The Book's tags as stored; read by Catalog's Tag filter.
+             */
             tags: string[];
-            /** Publisher */
+            /**
+             * Publisher
+             * @description The Book's publisher as stored (trimmed by the book fields); read by Catalog's Publisher filter.
+             */
             publisher: string;
-            /** Favourite */
+            /**
+             * Favourite
+             * @description Whether the Book is starred, as stored (FR-31): the star, the spine mark and ", favourite".
+             */
             favourite: boolean;
         };
         /**
@@ -1182,7 +1425,10 @@ export interface components {
          * @description One month or year of the Stats bars: the finishes inside the range in that period.
          */
         StatsBucket: {
-            /** Period */
+            /**
+             * Period
+             * @description ``YYYY-MM`` for a month bucket, ``YYYY`` for a year bucket.
+             */
             period: string;
             /** Books */
             books: number;
@@ -1203,11 +1449,17 @@ export interface components {
             bookId: string;
             /** Title */
             title: string;
-            /** Firstauthor */
+            /**
+             * Firstauthor
+             * @description The Book's first author; ``""`` when it has none.
+             */
             firstAuthor: string;
             /** Authorcount */
             authorCount: number;
-            /** Coverfile */
+            /**
+             * Coverfile
+             * @description ``None`` when the Book has no cover.
+             */
             coverFile: string | null;
             /** Spinecolor */
             spineColor: string;
@@ -1216,9 +1468,15 @@ export interface components {
              * Format: date
              */
             finishDate: string;
-            /** Finishedpages */
+            /**
+             * Finishedpages
+             * @description The stored ``finishedPages``; a stored ``None`` is sent as 0 (AD-11).
+             */
             finishedPages: number;
-            /** Rating */
+            /**
+             * Rating
+             * @description ``None`` when the Reading is unrated.
+             */
             rating: number | null;
         };
         /**
@@ -1226,18 +1484,36 @@ export interface components {
          * @description What the Stats page shows for a range (FR-16, AD-6).
          */
         StatsView: {
-            /** Books */
+            /**
+             * Books
+             * @description How many finished Readings have their ``finishDate`` in the range (re-reads count again).
+             */
             books: number;
-            /** Pages */
+            /**
+             * Pages
+             * @description The sum of those Readings' stored ``finishedPages`` (``None`` counts as 0, AD-11).
+             */
             pages: number;
             /**
              * Bucket
+             * @description ``year`` when the range spans more than 24 calendar months, else ``month``. All
+             *     time spans the earliest finish to the latest; with no finishes it is ``month``.
              * @enum {string}
              */
             bucket: "month" | "year";
-            /** Buckets */
+            /**
+             * Buckets
+             * @description The bars' buckets, oldest first: one for every calendar month (or year) from the
+             *     range's start to its end, empty ones included as 0 books and 0 pages. All time runs
+             *     from the earliest finish's period to the latest's, and is ``[]`` with no finishes.
+             */
             buckets: components["schemas"]["StatsBucket"][];
-            /** Finishes */
+            /**
+             * Finishes
+             * @description One entry per finished Reading counted in ``books``, newest ``finishDate`` first,
+             *     then the server title key, then Book id, then the Readings' stored order. No
+             *     paging: All time sends every finish; ``[]`` with none.
+             */
             finishes: components["schemas"]["StatsFinish"][];
         };
     };

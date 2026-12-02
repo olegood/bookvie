@@ -302,6 +302,16 @@ def test_ac3_p1_the_openapi_schema_gives_stats_view_a_required_list_of_stats_fin
     assert finish["properties"]["finishedPages"]["type"] == "integer"
 
 
+def test_the_openapi_schema_documents_the_stats_bucket_period_format() -> None:
+    """The view models' field docstrings reach the OpenAPI, so schema.d.ts documents the period
+    format the client's ``splitPeriod`` depends on (deferred from the code review of story 6.4)."""
+    schemas = create_app().openapi()["components"]["schemas"]
+
+    period = schemas["StatsBucket"]["properties"]["period"]
+    assert period["description"] == "``YYYY-MM`` for a month bucket, ``YYYY`` for a year bucket."
+    assert "description" in schemas["StatsView"]["properties"]["buckets"]
+
+
 def _story_17_1_description() -> str:
     """``get_stats``'s description as Story 17.1 quotes it in ``epics.md``."""
     epic = _epic(17)
