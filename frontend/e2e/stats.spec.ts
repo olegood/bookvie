@@ -14,7 +14,7 @@
 // 00:30 Madrid, which is still 31 December in UTC (R-07).
 
 import { expect, startSeededServer, test } from './fixtures.ts'
-import { FAKE_TODAY, serverAtFakeToday, stopAndRemove } from './home.ts'
+import { FAKE_NOW, FAKE_TODAY, serverAtFakeToday, stopAndRemove } from './home.ts'
 import { recordStatus } from './catalog-filter.ts'
 import { FINISH_READING } from './intents.ts'
 import {
@@ -23,6 +23,7 @@ import {
   COULDNT_LOAD,
   dateField,
   figure,
+  finishedHeading,
   FLOW_7,
   nav,
   NEW_YEAR,
@@ -237,33 +238,54 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
   }) => {
     // Deferred from the build-auto review of story 17.1: Chromium commits each complete segment state while
     // a year is typed (0002, 0020, 0202, 2026). Each is a range that fetches; only the last one, once the
-    // fields rest for 500 ms, is spoken. fill() stands in for each segment state.
-    const server = await serverAtFakeToday(page, 'stats-custom-typing', FLOW_7)
+    // fields rest for 500 ms, is spoken. fill() stands in for each segment state. The clock is paused once
+    // Stats has loaded, so the pause and announce's 100 ms tick run only when the test says: a slow machine
+    // can't stretch a "keystroke" past the pause.
+    await page.clock.install({ time: FAKE_NOW })
+    const server = await startSeededServer(test.info(), 'stats-custom-typing', FLOW_7, {}, { fakeToday: FAKE_TODAY })
     try {
       await page.goto(`${server.url}/stats`)
       await expect(figure(page, '1,010')).toBeVisible()
       await preset(page, 'Custom').click()
       await expect(dateField(page, 'From')).toHaveValue('2026-01-01')
       await afterAnnounceDelay(page)
+      // A minute on: ahead of the running clock, and still the same day.
+      await page.clock.pauseAt(new Date(FAKE_NOW.getTime() + 60_000))
       const seen = await recordStatus(page)
 
-      // Each intermediate year's view lands before the next keystroke, as it does while a person types.
-      for (const year of ['0002', '0020', '0202']) {
-        const landed = statsRequestFor(page, { from: `${year}-10-15`, to: '2026-10-28' })
-        await dateField(page, 'From').fill(`${year}-10-15`)
+      // Each segment state's view renders, then 200 ms pass before the next keystroke: past announce's
+      // tick, inside the pause.
+      for (const date of ['0002-10-15', '0020-10-15', '0202-10-15', '2026-10-15']) {
+        const before = await finishedHeading(page).textContent()
+        const landed = statsRequestFor(page, { from: date, to: '2026-10-28' })
+        await dateField(page, 'From').fill(date)
         await (await (await landed).response())?.finished()
+        // TanStack Query hands the result to React through a setTimeout(0).
+        await expect
+          .poll(async () => {
+            await page.clock.runFor(1)
+            return finishedHeading(page).textContent()
+          })
+          .not.toBe(before)
+        await page.clock.runFor(200)
       }
-      const last = statsRequestFor(page, { from: '2026-10-15', to: '2026-10-28' })
-      await dateField(page, 'From').fill('2026-10-15')
-      await (await (await last).response())?.finished()
 
-      // The criterion: the rested range's line (Beloved alone), and no earlier year's line before it.
-      // An intermediate line could only come before this one, so the record is complete once it shows.
+      // The criterion: nothing spoken while the fields haven't rested, then only the rested range's line
+      // (Beloved alone).
+      expect((await seen()).filter(Boolean)).toEqual([])
+      await page.clock.runFor(1_000)
       await expect(page.getByRole('status')).toHaveText('1 book, 286 pages.')
       expect((await seen()).filter(Boolean)).toEqual(['1 book, 286 pages.'])
-      // A preset still speaks at once, with no pause.
+      // A preset still speaks after announce's tick alone, with no pause.
       await preset(page, 'This year').click()
-      await expect(page.getByRole('status')).toHaveText(/books?, [\d,]+ pages?\./)
+      await expect
+        .poll(async () => {
+          await page.clock.runFor(1)
+          return figure(page, '1,010').count()
+        })
+        .toBe(1)
+      await page.clock.runFor(200)
+      await expect(page.getByRole('status')).toHaveText('3 books, 1,010 pages.')
     } finally {
       await stopAndRemove(server)
     }
