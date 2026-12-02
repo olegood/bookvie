@@ -64,9 +64,9 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 - [x] `epics.md:2949`: the sentence is replaced, word for word as the spec gives it. This ATDD run made that change; it is the red step.
 - [x] `test_agent_book_write.py`: the four-case rule pin, added by this ATDD run (see above).
-- [ ] `backend/bookvie/agent/book_tools.py` `EDIT_BOOK`: change "can't be after today, and it can't be emptied" to "can't be after today, before its Reading's start, before an earlier Reading's finish, or after the current Reading's start, and it can't be emptied". Reflow the string pieces within ruff's line limit, keeping the text identical to `epics.md`. (AC-1)
-- [ ] `deferred-work.md`: add a `resolved:` line to the entry under "Deferred from: build-auto review of spec-book-tools-name-every-finish-date-rule". Add a new section for this spec with an AD-21 "spine drift" entry that gives the new wording. Don't edit the spine.
-- [ ] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_edit_book_finished_on.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-1, AC-2)
+- [x] `backend/bookvie/agent/book_tools.py` `EDIT_BOOK`: change "can't be after today, and it can't be emptied" to "can't be after today, before its Reading's start, before an earlier Reading's finish, or after the current Reading's start, and it can't be emptied". Reflow the string pieces within ruff's line limit, keeping the text identical to `epics.md`. (AC-1) The review of 2026-12-02 changed "before its Reading's start" to "before the start of the Reading it finishes" (Oleg's decision), in `epics.md` and the code alike.
+- [x] `deferred-work.md`: add a `resolved:` line to the entry under "Deferred from: build-auto review of spec-book-tools-name-every-finish-date-rule". Add a new section for this spec with an AD-21 "spine drift" entry that gives the new wording. Don't edit the spine.
+- [x] Run `cd backend && uv run pytest tests/test_agent_book_write.py tests/test_edit_book_finished_on.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, then `npm run check`. (AC-1, AC-2)
 
 ## Helper probes
 

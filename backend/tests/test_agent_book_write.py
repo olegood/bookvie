@@ -631,8 +631,8 @@ def _seed_reading_date_rule(builder: LibraryBuilder, rule: str) -> tuple[str, st
 def test_edit_book_refuses_a_finished_on_against_another_readings_date_as_its_route_does(
     connect_mcp: Callable[..., McpClient], tmp_path: Path, rule: str, finished_on: str, message: str
 ) -> None:
-    # [P1] edit_book's description: a finishedOn "can't be ... before its Reading's start,
-    # before an earlier Reading's finish, or after the current Reading's start". Each rule
+    # [P1] edit_book's description: a finishedOn "can't be ... before the start of the
+    # Reading it finishes, before an earlier Reading's finish, or after the current Reading's start". Each rule
     # is refused on finishedOn alone through the tool as through the route, and nothing
     # changes. Dates are before helpers.TODAY, so after-today never answers first.
     builder = LibraryBuilder()

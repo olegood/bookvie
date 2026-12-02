@@ -2,7 +2,7 @@
 title: "edit_book names the finish-date rules that compare it with other Readings' dates"
 type: 'bugfix'
 created: '2026-12-01'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_revision: '16675d24f005117093146377cc35b930e7c4f3f3'
@@ -20,7 +20,7 @@ deferred:
     evidence: |-
       Spine Check layer; backend/bookvie/intents/edit_book.py:111-112 enforces finished_before_start_message. Pre-existing. Recorded in deferred-work.md.
     location: >-
-      ARCHITECTURE-SPINE.md AD-19
+      _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md:328
     severity: low
 context:
   - '{project-root}/AGENTS.md'
@@ -33,7 +33,7 @@ context:
 **Problem:** Deferred from the build-auto review of `spec-book-tools-name-every-finish-date-rule.md` (`deferred-work.md`, its last entry). `_finished_on_failure` (`backend/bookvie/intents/edit_book.py:105-140`) refuses three `finishedOn` values that `edit_book`'s description never mentions: a date before its Reading's start, a latest finish before an earlier Reading's finish, and a finish (latest or back-filled) after the current Reading's start. An agent gets those 422s unwarned.
 
 **Approach:** Change one sentence in Story 12.4's `edit_book` Description line in `epics.md` first, then in `book_tools.py`:
-- "A finishedOn you set or change can't be after today, and it can't be emptied once the Book has been finished, even during a later Reading." becomes "A finishedOn you set or change can't be after today, before its Reading's start, before an earlier Reading's finish, or after the current Reading's start, and it can't be emptied once the Book has been finished, even during a later Reading."
+- "A finishedOn you set or change can't be after today, and it can't be emptied once the Book has been finished, even during a later Reading." becomes "A finishedOn you set or change can't be after today, before the start of the Reading it finishes, before an earlier Reading's finish, or after the current Reading's start, and it can't be emptied once the Book has been finished, even during a later Reading."
 
 ## Boundaries & Constraints
 
@@ -74,9 +74,33 @@ context:
 - Given the description as changed, when `cd backend && uv run pytest tests/test_agent_book_write.py` runs, then it passes, and it fails if the code string differs from `epics.md`.
 - Given the change, when `npm run check` runs, then it passes, with no change to any refusal, route or view.
 
+### Review Findings
+
+Code review, 2026-12-01 (`bmad-code-review`, new session; diff `16675d2..7636307`). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check. All five reported. 1 decision-needed (resolved as a patch), 2 patch, 2 defer, 5 rejected (10 findings in 8 lines; merged lines name every layer that raised them). The Verification Gap layer found no gaps. No manual AC: both ACs are commands. No follow-up risk (`followup_review_recommended: false`).
+
+Re-run in this session: `uv run pytest tests/test_agent_book_write.py` (Acceptance Auditor layer), 56 passed.
+
+Full check after the patches, 2026-12-02, this session: `npm run check` exit 0. check:py 2625 passed, check:e2e 1030 passed, check:api and smoke ok (the log prints no separate unit-test count). Focused re-run first: `uv run pytest tests/test_agent_book_write.py tests/test_edit_book_finished_on.py tests/test_agent_cover_url.py tests/test_home_recency.py -q`, 190 passed.
+
+- [x] [Review][Decision] "before its Reading's start" can be misread for a back-fill (edge-case+blind+acceptance) — `_finished_on_failure` (`backend/bookvie/intents/edit_book.py:106-107`) gives a back-fill on a Book with no finished Reading only the after-current-start check. The back-filled Reading has no start, so the phrase holds only vacuously. On a paused Book, the only Reading an agent can see is the current one, so it may read "its Reading" as that one. Together with "after the current Reading's start", the sentence then seems to rule out every date but the start day, and the agent may not attempt a valid back-fill. The build's residual risk and triage row 3 describe this the other way round (a warned refusal that never comes). The sentence is the frozen intent's, word for word, so only Oleg can change it. Resolved 2026-12-02: Oleg chose to change the wording, so this became a patch: "before the start of the Reading it finishes" in the intent, `epics.md:2949` and `EDIT_BOOK` (see Spec Change Log).
+- [x] [Review][Patch] Change "before its Reading's start" to "before the start of the Reading it finishes" (from the decision above) [`_bmad-output/planning-artifacts/epics.md:2949`, `backend/bookvie/agent/book_tools.py:142-146`] — also the test comment at `backend/tests/test_agent_book_write.py:634` and the two `deferred-work.md` quotes.
+- [x] [Review][Patch] The AD-19 drift entry gives no spine line [`_bmad-output/implementation-artifacts/deferred-work.md`, AD-19 entry; spec frontmatter `deferred[1].location`] — point both at the "Back-filled finishes in edit" bullet, `ARCHITECTURE-SPINE.md:328`, where the before-its-own-start rule belongs.
+- [x] [Review][Patch] The ATDD checklist's build items are still unticked [`_bmad-output/test-artifacts/atdd-checklist-edit-book-names-its-reading-date-finish-rules.md:67-69`] — the build did all three. The previous spec's build ticked its checklist the same way (`5006de4`).
+- [x] [Review][Defer] AD-21 "Edits are whole" still quotes the old sentence [`ARCHITECTURE-SPINE.md:353`] — deferred: spine drift, reconciled before the next epic. Already recorded by the build in `deferred-work.md`, so no second entry.
+- [x] [Review][Defer] AD-19 "Back-filled finishes in edit" doesn't state the before-its-own-start refusal [`ARCHITECTURE-SPINE.md:328`] — deferred: pre-existing spine drift, reconciled before the next epic. Already recorded by the build in `deferred-work.md`, so no second entry.
+
+**Rejected**
+- `false` (blind) Verification ran only two of the ATDD checklist's four test files. — `npm run check` runs the whole pytest suite, `test_agent_cover_url.py` and `test_home_recency.py` included, and the build recorded it as exit 0.
+- `low` (blind) The tie cases left to `bmad-testarch-automate` (a finish equal to the earlier finish or the current start, accepted through the tool) are recorded only in a rejected triage line. — Tool and route run the one `_finished_on_failure`. The route tests in `test_edit_book_finished_on.py` pin both ties, and automate reviews coverage itself. Recording a handoff adds a bookkeeping entry for a gap no one would hit.
+- `false` (blind) The AD-21 drift entry doesn't cite `epics.md:2949`. — The entry quotes the whole new sentence, which is all the reconciliation copies. AD-21 already says each description equals its `epics.md` text.
+- `false` (blind) The AD-19 entry reads as if this spec caused the drift. — The entry says "Pre-existing; the code is right."
+- `false` (blind) The `resolved:` line says "three refusals" for a four-case test, with no location. — The test pins three refusals; two of its cases cover the after-current-start one. The full test name is given and can be searched.
+
 ## Implementation Notes
 
 ## Spec Change Log
+
+- 2026-12-02, code review (Oleg's decision on the review's decision-needed finding): the Approach sentence's "before its Reading's start" becomes "before the start of the Reading it finishes". On a paused Book an agent could read "its Reading" as the current one, and the sentence then seemed to rule out every back-fill but the start day. `epics.md:2949`, `EDIT_BOOK` and the `deferred-work.md` quotes changed with it. No rule changed.
 
 ## Review Triage Log
 
