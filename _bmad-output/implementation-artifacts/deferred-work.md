@@ -944,6 +944,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-spine-names-tell-editions-apart.md`
   summary: The finish line and status ("Finished Dune."), the Spine popover heading and the Start dialog name a Book by title only, so two editions still sound alike there, although their spines are now told apart. Low.
   evidence: `frontend/src/lib/catalog.ts` `finishLine` and `finishStatus` take only the title; pre-existing, outside the spine-name fix.
+  resolved: 2026-12-02, accepted (Oleg). Each of these names the one Book just finished, opened or about to start, so the context tells the edition; the twin qualifier stays on names that list Books side by side. The real library has 8 twin pairs (all told apart on their spines). EXPERIENCE.md's Spine row records the rule. No code change.
 
 ## Deferred from: build-auto review of spec-8-1-see-my-catalog-as-covers (2026-11-13)
 
@@ -993,6 +994,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-3-give-books-without-a-cover-a-typeset-cover.md`
   summary: Two editions of a Book without a cover look identical in Tiles: the typeset cover and the caption show the same title and first author, and only the link's accessible name carries the edition. It extends the twin-names entry above (finish line, popover heading and Start dialog name a Book by title only) to the visible tiles. Low.
   evidence: `frontend/src/pages/CatalogTiles.tsx:69-72,186-189`; the Epic 8 retro behavior check (two Persuasion editions) and E8-R5 in `epic-8-retro-2026-11-13.md`.
+  resolved: 2026-12-02, accepted (Oleg). All 8 twin pairs in the real library have covers, so no two tiles look alike today; the link's accessible name still carries the edition. EXPERIENCE.md's Spine row records that a coverless twin shares its twin's typeset cover. No code change.
 
 ## Deferred from: review of spec-epic-8-retro-item-64-no-tree-wide-git-state-changes-in-story-steps (2026-11-14)
 
