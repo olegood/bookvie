@@ -994,6 +994,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-8-retro-item-64-no-tree-wide-git-state-changes-in-story-steps.md`
   summary: The ban on tree-wide git commands is prose only. A `permissions.deny` list (`Bash(git stash:*)`, `Bash(git restore:*)`, `Bash(git reset:*)`, `Bash(git clean:*)`, `Bash(git checkout -- *)`) or a PreToolUse Bash hook in `.claude/settings.json` would enforce it, subagents included. It would also block those commands outside story steps, so the call is Oleg's. Medium.
   evidence: Epic 8 PL-2 was stopped by the auto-mode classifier, not by an instruction; `.claude/settings.json` has hooks (`tea-enforce.cjs`) but no git deny rule (Blind Hunter, review of item 64).
+  resolved: 2026-12-02, Oleg chose deterministic enforcement in every session. `.claude/settings.json` denies `Bash(git stash *)`, `Bash(git reset *)`, `Bash(git clean *)`, `Bash(git switch *)` and `Bash(git checkout *)`, and runs `.claude/hooks/git-guard.cjs` as a PreToolUse hook on Bash. The hook splits the command as a shell does, so it also refuses `git restore` without `--staged`, `git -C <dir> …`, env prefixes, `bash -c "…"` and commands after `&&` or `;`, and it doesn't refuse a commit message or heredoc that only mentions one. `backend/tests/test_git_guard.py` pins the decisions and the settings, and AGENTS.md "Story pipeline" names the guard.
 
 ## Deferred from: review of spec-epic-8-retro-item-65-one-module-for-the-tiles-e2e-helpers (2026-11-14)
 
