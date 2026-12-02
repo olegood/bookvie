@@ -294,6 +294,33 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
     }
   })
 
+  test('[P2] a window-focus recovery that removes a focused Try again moves focus to the chart stop', async ({
+    page,
+  }) => {
+    // Deferred from the review of epic 17 retro item 112: Try again is a Stats control a refetch removes too.
+    const server = await serverAtFakeToday(page, 'stats-focus-try-again', BARS)
+    try {
+      await page.route('**/api/views/stats**', (route) =>
+        route.fulfill({ status: 503, contentType: 'text/plain', body: 'Service Unavailable' }),
+      )
+      await page.goto(`${server.url}/stats?range=thisMonth`)
+      const tryAgain = page.getByRole('main').getByRole('button', { name: 'Try again', exact: true })
+      await expect(page.getByRole('alert')).toHaveText(COULDNT_LOAD)
+      await tryAgain.focus()
+      await expect(tryAgain).toBeFocused()
+
+      // The server answers again: a window focus, not Try again, loads the range and removes the button.
+      await page.unroute('**/api/views/stats**')
+      await refetchOnFocus(page)
+      await expect(tryAgain).toHaveCount(0)
+
+      // The criterion: focus lands on the chart's Tab stop, this month's only bar, not on body.
+      await expect(bar(page, 'October 2026')).toBeFocused()
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
   test('[P1] the Stats nav link pressed from an address with period resets to a plain /stats in place', async ({
     page,
   }) => {

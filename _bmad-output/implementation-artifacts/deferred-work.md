@@ -1966,6 +1966,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-17-retro-item-112-rescue-focus-from-any-removed-stats-control.md`
   summary: Focus on Stats' Try again falls to `body` when a window-focus refetch recovers and the failure block unmounts; nothing reports that loss.
   evidence: Verification gap layer ("Other"), bmad-build review of epic 17 retro item 112; frontend/src/pages/StatsPage.tsx (the `stats.status === 'failed'` block). Pre-existing since Story 6.3, and not a control a dropped period removes, so outside item 112. A fix would report the button's removal into the same `loseFocus` rescue.
+  resolved: 2026-12-02. `frontend/src/pages/StatsPage.tsx` gives Try again a ref callback whose cleanup reports a focused removal to `loseFocus`, so the item-112 rescue moves focus to the chart's Tab stop, else the h1, once the recovered view settles. `frontend/e2e/stats-bars-focus.spec.ts` "a window-focus recovery that removes a focused Try again moves focus to the chart stop" failed before the change (focus left on body) and passes after it. A press on Try again is unchanged: it moves focus to `main` before the refetch.
 
 ## Deferred from: code review of spec-epic-17-retro-item-112-rescue-focus-from-any-removed-stats-control (2026-11-28)
 

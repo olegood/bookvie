@@ -201,12 +201,23 @@ function StatsBody() {
   const settled = shown !== null && stats.current && !stats.fetching
   const chart = useRef<StatsBarsHandle>(null)
   const page = useRef<HTMLDivElement>(null)
-  // Whether a control held focus when it left the document (a bar's button, Show the whole range or a row's
-  // link that a refetch removed), until the focus move below.
+  // Whether a control held focus when it left the document (a bar's button, Show the whole range, a row's
+  // link or Try again that a refetch removed), until the focus move below.
   const lostFocus = useRef(false)
   const loseFocus = useCallback(() => {
     lostFocus.current = true
   }, [])
+  // Try again is such a control too: a window-focus refetch that recovers removes it while it may hold focus.
+  // The cleanup runs before the node leaves the document, so it still holds focus here.
+  const tryAgainRef = useCallback(
+    (node: HTMLButtonElement | null) => {
+      if (node === null) return
+      return () => {
+        if (document.activeElement === node) loseFocus()
+      }
+    },
+    [loseFocus],
+  )
   // Whether this body has shown a selected bar: only then does a drop empty the status line it spoke.
   const shownPeriod = useRef(false)
 
@@ -290,7 +301,9 @@ function StatsBody() {
       {stats.status === 'failed' && (
         <div className={styles.failure}>
           <FailureMessage>{COULDNT_LOAD}</FailureMessage>
-          <Button onClick={tryAgain}>Try again</Button>
+          <Button ref={tryAgainRef} onClick={tryAgain}>
+            Try again
+          </Button>
         </div>
       )}
       {shown !== null && (
