@@ -67,6 +67,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-add-a-book-with-the-new-book-panel.md`
   summary: Check with NVDA and VoiceOver that the live regions still announce after they move into the open New book panel and back (medium, unverified).
   evidence: The regions' host node is reparented on open and close; some screen reader and browser pairs stop tracking a moved live region. The e2e test checks only where the regions sit in the DOM.
+  resolved: 2026-12-02, closed as out of reach (Oleg). No screen reader runs in this setup. The e2e test still pins where the regions sit in the DOM. No code change.
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-add-a-book-with-the-new-book-panel.md`
   summary: Add a timed e2e test that a pending "N books match." count is cancelled when the panel opens and when a book is added.
   evidence: `cancelCount()` in `CatalogPage` `openPanel`/`onAdded` has no reliable test; AC-5 starts recording after the 500 ms timer may already have fired.
@@ -373,6 +374,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/epic-3-retro-2026-11-06.md` (PL-5)
   summary: `spine-popover.spec.ts` "[P1] AC-1 at 1024px every popover is inside the viewport …" was reported as failing once under load in story 3.5. It did not reproduce: 30 of 30 at load about 65, 50 of 50 at about 45, and every run of the 5-times file burn-in passed. No race was found in it, so it is unchanged. If it fails again, keep the trace (`test-results/…/trace.zip`) and reopen this entry.
   evidence: Burn-ins on 2026-11-06 at commit `614887c` plus the home-slice fix, `--workers=4 --retries=0`.
+  resolved: 2026-12-02, closed (Oleg). It has not failed again since 2026-11-06. If it does, keep the trace and record it as a new entry.
 
 ## Deferred from: review of spec-epic-3-retro-item-26-split-bookcase-and-book-fields (2026-11-07)
 
@@ -954,6 +956,7 @@
   summary: A tile's visible caption (title, then the first author on its own line) isn't a contiguous word run of the link's accessible name, the spine's name ("Dune by Frank Herbert, not read yet"), so axe's `label-content-name-mismatch` (WCAG 2.5.3, Label in Name) flags every tile. DESIGN.md (caption: first author only, no "by") and EXPERIENCE.md (name: the spine's name) together can't satisfy the rule; a visually hidden " by " doesn't help, since axe reads only on-screen text. The build disabled that one rule for the Tiles pass of the Catalog axe test. Options: show "by" in the caption, drop the author from the visible caption's text run, or accept the finding. Needs a design decision. Medium.
   evidence: `frontend/e2e/catalog-pace-calculator.spec.ts` (`disableRules(['label-content-name-mismatch'])` for `tiles`); `frontend/src/pages/CatalogTiles.tsx` (the caption); `axe-core` `isLabelContainedInName`.
   decision: code review of Story 8.1 (2026-11-13): Oleg accepted it as designed. A single-user app whose user doesn't use voice control; the caption stays title + first author (DESIGN.md), and `label-content-name-mismatch` stays off for the tile links only. Reopen only if Oleg asks.
+  resolved: 2026-12-02, closed as accepted (Oleg), per the 2026-11-13 decision above. The caption stays title + first author, and `label-content-name-mismatch` stays off for the tile links only. No code change.
 - source_spec: `_bmad-output/implementation-artifacts/spec-8-1-see-my-catalog-as-covers.md`
   summary: Spine drift (AD-6, AD-15, Structural Seed, Capability map FR-25, Deferred → Cover thumbnails), reconciled before the next epic. The spine still calls the Tiles view planned and not built. It writes the cover URL as `/media/covers/<coverFile>`, although `coverFile` is the stored `covers/<name>` served at `/media/<coverFile>` (as in Home's and Book detail's views). It lists only Bookcase · List for `lib/catalogView` in the Seed, omits `pages/CatalogTiles`, and doesn't record that Epic 8's cover speed check passed (median 58 ms, zero layout shift). Low.
   evidence: ARCHITECTURE-SPINE.md lines 102, 382, 395-396 and 415; `backend/bookvie/views/models.py` `ShelfBook.cover_file`; `frontend/src/pages/CatalogTiles.tsx` (`coverSrc`); `frontend/src/lib/catalogView.ts` (spine check, build-auto review of Story 8.1).
@@ -1860,6 +1863,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-14-retro-item-98-fresh-carried-search-and-faded-box-name.md`
   summary: Item 98's "settled" means not fetching, not fetched. Two cases are accepted for now: a failed refetch ends fetching and keeps the cached copy, so a carried search announces the stale count, or a stale empty open box clears the carried text for good (E14-R2 again, but only on a refetch error); and the typed path reads whatever copy is shown when its 500 ms pause ends, so a refetch longer than the pause can make it speak a stale count. Both need a local server that errors or stalls during a Back or a box press. Accepted in the spec's Design Notes; recorded here so a later epic that reads a view on arrival (item 99's rule) can decide whether "settled" should mean "fetched". Low.
   evidence: Edge Case Hunter and Blind Hunter, code review of item 98; `frontend/src/pages/CardNotesPage.tsx` (`noGroups`, `settled`, `carriedLine`), `frontend/src/api/views.ts` (`fetching`), `frontend/src/lib/useSearchCount.ts`.
+  resolved: 2026-12-02, accepted (Oleg). The two stale-count cases stay as item 98's Design Notes accept them: "settled" means not fetching. No code change. A later epic that reads a view on arrival can reopen it in a new entry.
 
 ## Deferred from: code review of spec-15-1-carry-the-publisher-in-the-catalog-view (2026-11-25)
 
