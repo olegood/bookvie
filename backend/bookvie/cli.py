@@ -19,7 +19,7 @@ import uvicorn
 
 from bookvie import __version__, instance
 from bookvie.domain.clock import FakeClock, SystemClock
-from bookvie.http.app import STATIC_DIR, create_app
+from bookvie.http.app import DEV_VITE_PORT, STATIC_DIR, create_app
 from bookvie.instance import HOST
 from bookvie.intents import backups_folder
 from bookvie.store import StartupError, Store, ensure_writable
@@ -75,8 +75,17 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         "--dev",
         action="store_true",
         help=(
-            "development mode, used alongside the Vite dev server on :5173; "
-            f"refuses {DEFAULT_DATA_DIR}"
+            f"development mode, used alongside the Vite dev server on :{DEV_VITE_PORT} "
+            f"(or --vite-port); refuses {DEFAULT_DATA_DIR}"
+        ),
+    )
+    parser.add_argument(
+        "--vite-port",
+        type=int,
+        default=None,
+        help=(
+            f"with --dev: the Vite dev server's port, whose origin the server accepts "
+            f"(default: {DEV_VITE_PORT}); for a second dev stack beside the first"
         ),
     )
     parser.add_argument(
@@ -93,6 +102,14 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         args.data_dir = DEV_DATA_DIR if args.dev else DEFAULT_DATA_DIR
     if not 1 <= args.port <= 65535:
         parser.error(f"--port must be between 1 and 65535, got {args.port}")
+    if args.vite_port is None:
+        args.vite_port = DEV_VITE_PORT
+    elif not args.dev:
+        parser.error("--vite-port is only allowed with --dev")
+    if not 1 <= args.vite_port <= 65535:
+        parser.error(f"--vite-port must be between 1 and 65535, got {args.vite_port}")
+    if args.dev and args.vite_port == args.port:
+        parser.error(f"--vite-port and --port must differ, both are {args.port}")
     if args.fake_today is not None and not args.no_browser:
         parser.error("--fake-today is only allowed with --no-browser")
     args.data_dir = Path(args.data_dir).expanduser().resolve()
@@ -306,6 +323,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             data_dir=data_dir,
             port=args.port,
             dev=args.dev,
+            vite_port=args.vite_port,
             store=store,
             clock=clock,
             version=__version__,

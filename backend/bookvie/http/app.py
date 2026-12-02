@@ -87,8 +87,17 @@ EXPORT_PATH = "/api/export"
 EXPORT_HEADER = b"x-bookvie-export"
 EXPORT_HEADER_VALUE = "1"
 
-# Vite dev server origins, accepted only with `--dev`.
-DEV_ORIGINS = ("http://127.0.0.1:5173", "http://localhost:5173")
+# The Vite dev server's port by default; `--dev --vite-port N` names another,
+# so a second checkout can run its own Vite beside the first (L1156).
+DEV_VITE_PORT = 5173
+
+
+def dev_origins(vite_port: int = DEV_VITE_PORT) -> tuple[str, str]:
+    """The Vite dev server's two origins on ``vite_port``, accepted only with ``--dev``."""
+    return (f"http://127.0.0.1:{vite_port}", f"http://localhost:{vite_port}")
+
+
+DEV_ORIGINS = dev_origins()
 
 _NOT_BUILT = (
     "The bookvie web app has not been built. "
@@ -197,6 +206,7 @@ def create_app(
     data_dir: Path | None = None,
     port: int = 8765,
     dev: bool = False,
+    vite_port: int = DEV_VITE_PORT,
     store=None,
     clock: Clock | None = None,
     version: str = "",
@@ -223,7 +233,9 @@ def create_app(
     folder ``export_backup`` writes into (Story 12.6); ``cli.py`` resolves it
     from the data folder. Without it, the folder is derived from ``data_dir``
     by the same rule (:func:`bookvie.intents.backups_folder`), or is ``None``
-    when there is no ``data_dir``.
+    when there is no ``data_dir``. ``vite_port`` is the Vite dev server's port
+    whose origins a ``dev`` app accepts (``--vite-port``); without ``dev`` no
+    Vite origin is accepted.
     """
     static_dir = Path(static_dir).resolve()
     resolved_data_dir = str(Path(data_dir).resolve()) if data_dir is not None else None
@@ -275,7 +287,9 @@ def create_app(
     app.router.routes.append(_McpRoute(StreamableHTTPASGIApp(mcp_server.session_manager)))
     # Added first, so it runs inside the guard.
     app.add_middleware(BodySizeCap)
-    app.add_middleware(HostOriginGuard, port=port, extra_origins=DEV_ORIGINS if dev else ())
+    app.add_middleware(
+        HostOriginGuard, port=port, extra_origins=dev_origins(vite_port) if dev else ()
+    )
 
     @app.get("/api/health")
     async def health() -> dict[str, str | int | None]:

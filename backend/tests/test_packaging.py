@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from bookvie.cli import DEV_PORT, HOST
-from bookvie.http.app import STATIC_DIR
+from bookvie.http.app import DEV_VITE_PORT, STATIC_DIR
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 VITE_CONFIG = BACKEND_ROOT.parent / "frontend" / "vite.config.ts"
@@ -28,14 +28,20 @@ def test_vite_dev_proxy_targets_the_cli_server() -> None:
     if not VITE_CONFIG.is_file():
         pytest.skip("frontend sources are not next to the backend")
     config = VITE_CONFIG.read_text(encoding="utf-8")
-    match = re.search(r"const backend = \{\s*target: '([^']+)',\s*changeOrigin: true\s*\}", config)
+    match = re.search(
+        r"const backend = \{\s*target: `http://([0-9.]+):\$\{apiPort\}`,\s*changeOrigin: true\s*\}",
+        config,
+    )
     assert match, "vite.config.ts has no backend target with changeOrigin: true"
-    # Vite runs beside `bookvie --dev`, which defaults to its own port (Story 11.2).
-    assert match.group(1) == f"http://{HOST}:{DEV_PORT}"
+    # Vite runs beside `bookvie --dev`, which defaults to its own port (Story 11.2);
+    # BOOKVIE_API_PORT and BOOKVIE_VITE_PORT move a second dev stack (L1156).
+    assert match.group(1) == HOST
+    assert f"envPort('BOOKVIE_API_PORT', {DEV_PORT})" in config
+    assert f"envPort('BOOKVIE_VITE_PORT', {DEV_VITE_PORT})" in config
+    assert re.search(r"port:\s*vitePort\b", config), "Vite dev server ignores BOOKVIE_VITE_PORT"
     assert re.search(r"'/api':\s*backend", config), "/api is not proxied"
     assert re.search(r"'/media':\s*backend", config), "/media is not proxied"
     assert re.search(r"'/favicon.svg':\s*backend", config), "/favicon.svg is not proxied"
-    assert re.search(r"port:\s*5173\b", config), "Vite dev server is not on :5173"
 
 
 def test_wheel_ships_the_served_folder() -> None:

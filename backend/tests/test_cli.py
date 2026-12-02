@@ -304,6 +304,46 @@ def test_app_rejects_dev_origin_without_dev(
     assert response.status_code == 403
 
 
+def test_vite_port_defaults_to_5173_and_is_parsed_with_dev() -> None:
+    # L1156: a second checkout runs its own Vite beside the first.
+    assert cli.parse_args([]).vite_port == 5173
+    assert cli.parse_args(["--dev"]).vite_port == 5173
+    assert cli.parse_args(["--dev", "--port", "8767", "--vite-port", "5174"]).vite_port == 5174
+
+
+@pytest.mark.parametrize(
+    ("argv", "message"),
+    [
+        (["--vite-port", "5174"], "--vite-port is only allowed with --dev"),
+        (["--dev", "--vite-port", "0"], "--vite-port must be between 1 and 65535"),
+        (["--dev", "--vite-port", "65536"], "--vite-port must be between 1 and 65535"),
+        (["--dev", "--vite-port", "8766"], "--vite-port and --port must differ"),
+        (["--dev", "--port", "5174", "--vite-port", "5174"], "--vite-port and --port must differ"),
+    ],
+)
+def test_a_bad_vite_port_is_a_usage_error(
+    argv: list[str], message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with pytest.raises(SystemExit) as exc:
+        cli.parse_args(argv)
+    assert exc.value.code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_app_accepts_only_its_vite_port_origin_with_dev(
+    tmp_path: Path, fake_server: type[FakeServer], opened: list[str]
+) -> None:
+    # L1156: `--vite-port` moves the accepted Vite origin; the default one is then refused.
+    argv = ["--data-dir", str(tmp_path / "d"), "--no-browser", "--port", "8799", "--dev"]
+    cli.main([*argv, "--vite-port", "5174"])
+    app = fake_server.instances[0].config.app
+    client = TestClient(app, base_url="http://127.0.0.1:8799")
+    for origin in ("http://127.0.0.1:5174", "http://localhost:5174"):
+        assert client.get("/api/health", headers={"Origin": origin}).status_code == 200, origin
+    for origin in ("http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:5175"):
+        assert client.get("/api/health", headers={"Origin": origin}).status_code == 403, origin
+
+
 def test_app_gets_a_fake_clock_with_fake_today(
     tmp_path: Path, fake_server: type[FakeServer], opened: list[str]
 ) -> None:
