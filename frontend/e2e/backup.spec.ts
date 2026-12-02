@@ -14,6 +14,7 @@ import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Page, TestInfo } from '@playwright/test'
 import { expect, type Server, startSeededServer, test } from './fixtures.ts'
+import { AXE_TAGS } from './library.ts'
 
 const EXPORT_ALL = 'Export all data'
 const EXPORTING = 'Exporting…'
@@ -23,7 +24,6 @@ const DUNE = { title: 'Dune', authors: ['Frank Herbert'], pages: 412 }
 const RESTORE_EXPLANATION = 'Replaces everything here with the contents of an export file.'
 const COULDNT_EXPORT = "Couldn't export. Your data wasn't changed."
 const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const ZIP_SIGNATURE = Buffer.from([0x50, 0x4b, 0x03, 0x04])
 const COVER_FILE = 'covers/dune-cover.jpg'
 

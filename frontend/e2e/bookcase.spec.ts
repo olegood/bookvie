@@ -35,6 +35,7 @@ import {
   look,
 } from './bookcase.ts'
 import { sliceSpines } from './home.ts'
+import { AXE_TAGS } from './library.ts'
 
 test.describe('Story 1.10 Bookcase view (ATDD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -458,9 +459,7 @@ test.describe('Story 1.10 Bookcase view (ATDD)', () => {
       await page.goto(`${server.url}/catalog`)
       const [readFill, unreadFill] = await fills()
       expect(readFill, colorScheme).not.toBe(unreadFill)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
 

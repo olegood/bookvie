@@ -16,9 +16,8 @@ import { createServer, type ViteDevServer } from 'vite'
 import { expect, freePort, startSeededServer, test } from './fixtures.ts'
 import { devPill, elementsColored, mainNav, ROUTES, systemColor, watchAppInfo } from './dev-mode.ts'
 import { DUNE } from './home.ts'
-import { answerAppInfo, designComponentColor, rgbOf } from './library.ts'
+import { answerAppInfo, AXE_TAGS, designComponentColor, rgbOf } from './library.ts'
 
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const FRONTEND = fileURLToPath(new URL('..', import.meta.url))
 
 function wordmark(page: Page): Locator {

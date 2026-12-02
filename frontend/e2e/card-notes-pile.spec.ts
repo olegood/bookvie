@@ -16,7 +16,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE_ID } from './home.ts'
-import { openPaused, PAGE as PAGE_LIGHT, SCRIM } from './library.ts'
+import { AXE_TAGS, openPaused, PAGE as PAGE_LIGHT, SCRIM } from './library.ts'
 import {
   announcedNote,
   announcement,
@@ -44,7 +44,6 @@ import {
 /** `page` and the scrim in the dark theme (#191B18, rgba(25,27,24,0.60)). */
 const PAGE_DARK = 'rgb(25, 27, 24)'
 const SCRIM_DARK = 'rgba(25, 27, 24, 0.6)'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** A Book without notes: its block has no pile opener. */
 const EMMA = { id: '9c4d2b1a-7e6f-4a5b-8c9d-0e1f2a3b4c5d', title: 'Emma', authors: ['Jane Austen'], pages: 474 }

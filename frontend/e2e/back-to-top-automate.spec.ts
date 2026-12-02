@@ -11,9 +11,8 @@ import type { Locator, Page } from '@playwright/test'
 import { bookcase, search, spine } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
-import { ACCENT_DARK, bookId, INK_DARK, newBookPanel, SURFACE_INSET_DARK } from './library.ts'
+import { ACCENT_DARK, AXE_TAGS, bookId, INK_DARK, newBookPanel, SURFACE_INSET_DARK } from './library.ts'
 import { INPUT_BORDER_DARK } from './sort-direction.ts'
-import { AXE_TAGS } from './stats.ts'
 import { backToTop, LAST_NOTE, LONG_NOTES, LONG_SHELF, scrollToY } from './back-to-top.ts'
 
 function searchNotes(page: Page): Locator {

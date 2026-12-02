@@ -54,7 +54,7 @@ import {
   TIES_BY_AUTHOR,
   toggleInsets,
 } from './sort-direction.ts'
-import { AXE_TAGS } from './stats.ts'
+import { AXE_TAGS } from './library.ts'
 
 const RESTORED = 'Restored.'
 

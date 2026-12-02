@@ -17,6 +17,7 @@ The tests pin these names:
 """
 
 import json
+import tempfile
 import uuid
 from datetime import date, datetime
 from pathlib import Path
@@ -24,16 +25,23 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from hypothesis import HealthCheck, event, given, settings
+from hypothesis import strategies as st
 
+from bookvie.domain import Library, check_invariants
+from bookvie.domain.book_fields import parse_book_fields
 from bookvie.domain.clock import FakeClock
 from bookvie.http.app import create_app
-from bookvie.store import Store
+from bookvie.intents import IntentError
+from bookvie.intents.add_book import add_book, parse_add_book_intent
+from bookvie.store import Store, serialize
 from tests.builder import CURATED, LibraryBuilder
 from tests.helpers import (
     ADD_BOOK,
     BASE_URL,
     COULDNT_SAVE_BODY,
     DELETE_BOOK,
+    DUNE_ISBN13,
     TODAY,
     VALID,
     FaultyFs,
@@ -600,3 +608,136 @@ def test_a_broken_library_rule_on_add_is_500_and_commits_nothing(
     assert response.status_code == 500
     assert response.json()["error"]["code"] == "couldnt_save"
     assert library_bytes(data_dir) == before
+
+
+# --- property: any accepted add-book keeps the library sound ------------------
+
+
+def _mostly(valid: st.SearchStrategy[str], other: st.SearchStrategy[str]) -> st.SearchStrategy[str]:
+    """A form field: nine times in ten a value its rule accepts, else ``other``."""
+    return st.integers(0, 9).flatmap(lambda n: other if n == 0 else valid)
+
+
+def _padded(value: str) -> st.SearchStrategy[str]:
+    """``value`` as typed, maybe with spaces around it."""
+    return st.sampled_from([value, f" {value}", f"{value}  "])
+
+
+_typed = st.text(max_size=16)
+_named = st.text(min_size=1, max_size=16).filter(str.strip)
+_isbns = st.one_of(
+    st.text("0123456789", min_size=13, max_size=13),
+    st.tuples(st.text("0123456789", min_size=9, max_size=9), st.sampled_from("0123456789Xx")).map(
+        "".join
+    ),
+    st.sampled_from(["978 0 441 17271 9", "0-441-17271-X", "978-0-06-051275-3"]),
+)
+
+_forms = st.fixed_dictionaries(
+    {
+        "title": _mostly(_named | st.sampled_from(["Dune", "dune"]), st.sampled_from(["", "  "])),
+        "subtitle": _typed,
+        "pages": _mostly(
+            st.integers(1, 99_999).map(str).flatmap(_padded),
+            st.sampled_from(["0", "-3", "4.5", "x", ""]) | _typed,
+        ),
+        "authors": _mostly(
+            st.lists(_named, min_size=1, max_size=3).map(";".join) | st.just("Frank Herbert"),
+            st.sampled_from(["", ";;", " ; "]) | _typed,
+        ),
+        "language": _mostly(_named, st.sampled_from(["", " "])),
+        "publisher": _mostly(_named, st.sampled_from(["", " "])),
+        "type": _mostly(
+            st.sampled_from(["paperback", "hardcover", "ebook"]).flatmap(_padded),
+            st.sampled_from(["Paperback", "audiobook", ""]),
+        ),
+        "isbn": _mostly(
+            st.sampled_from(["", "  "]) | _isbns.flatmap(_padded), st.text("0123456789Xx- ")
+        ),
+        "year": _mostly(
+            st.just("") | st.integers(0, TODAY.year + 1).map("{:04d}".format).flatmap(_padded),
+            st.sampled_from(["2028", "65", "abcd"]) | st.text("0123456789 "),
+        ),
+        "finishedOn": _mostly(
+            st.just("") | st.dates(date(1900, 1, 1), TODAY).map(date.isoformat).flatmap(_padded),
+            st.sampled_from(["2026-10-31", "2026-02-30", "14/03/2026"]) | _typed,
+        ),
+        "tags": st.lists(
+            st.sampled_from(["sci-fi", " Sci-Fi ", "classics", "", "  "]) | st.text(max_size=6),
+            max_size=4,
+        ).map(",".join),
+        "spineColor": _mostly(
+            st.just("")
+            | st.text("0123456789abcdefABCDEF", min_size=6, max_size=6).map("#{}".format),
+            st.sampled_from(["#abc", "red"]) | _typed,
+        ),
+    },
+    optional={
+        "edition": _mostly(st.integers(1, 99).map(str).flatmap(_padded), st.sampled_from(["0", ""]))
+    },
+)
+
+
+@settings(
+    max_examples=200,
+    deadline=None,
+    suppress_health_check=[HealthCheck.too_slow, HealthCheck.function_scoped_fixture],
+)
+@given(form=_forms, confirm=st.booleans())
+def test_any_accepted_add_book_keeps_the_rules_and_round_trips(
+    form: dict[str, str], confirm: bool
+) -> None:
+    """ATDD 1.7 green-phase follow-up: fuzz every field of the New book form.
+
+    A refusal is ``invalid_fields`` (or ``duplicate_book`` when not confirmed) and
+    leaves ``library.json`` byte-for-byte unchanged. An accepted add stores the
+    parsed fields, ``check_invariants()`` accepts the library, and ``library.json``
+    is :func:`serialize` of it and reads back as the same library.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        data_dir = Path(tmp)
+        builder = LibraryBuilder()
+        builder.book(title="Dune", authors=["Frank Herbert"], isbn=DUNE_ISBN13, year=1965)
+        builder.write(data_dir)
+        store = Store.open(data_dir)
+        before = library_bytes(data_dir)
+        intent = parse_add_book_intent(json.dumps({**form, "confirmDuplicate": confirm}))
+        try:
+            book_id = add_book(store, FakeClock(TODAY), intent)
+        except IntentError as exc:
+            event(exc.body.code)
+            assert exc.body.code in ("invalid_fields", "duplicate_book"), exc.body.code
+            assert exc.body.code == "invalid_fields" or not confirm
+            assert library_bytes(data_dir) == before
+            return
+
+        event("accepted")
+        library = store.library
+        check_invariants(library)
+        data = library_bytes(data_dir)
+        assert data == serialize(library)
+        again = Library.model_validate_json(data)
+        assert again == library
+        assert serialize(again) == data
+
+        fields = parse_book_fields(form, TODAY)
+        assert not isinstance(fields, list), fields
+        (book,) = [b for b in library.books if b.id == book_id]
+        stored = (book.title, book.subtitle, book.pages, book.authors, book.edition)
+        assert stored == (
+            fields.title,
+            fields.subtitle,
+            fields.pages,
+            fields.authors,
+            fields.edition,
+        )
+        assert (book.language, book.publisher, book.type, book.isbn, book.year) == (
+            fields.language,
+            fields.publisher,
+            fields.type,
+            fields.isbn,
+            fields.year,
+        )
+        assert (book.tags, book.spine_color_user) == (fields.tags, fields.spine_color)
+        finishes = [reading.finish_date for reading in book.readings]
+        assert finishes == ([] if fields.finished_on is None else [fields.finished_on])

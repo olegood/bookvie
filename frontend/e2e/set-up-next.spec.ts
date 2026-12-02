@@ -24,9 +24,8 @@ import {
 } from './home.ts'
 import { spine } from './bookcase.ts'
 import { DELETE_BOOK, intentOf, requestsTo, SET_UP_NEXT, START_READING } from './intents.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const REPLACES = 'Replaces the current Up next.'
 const MAIN_CANT = "Your Main book can't be Up next."
 const GONE = "This book isn't in your catalog anymore."
@@ -100,7 +99,7 @@ async function routeCouldntSave(page: Page): Promise<void> {
     route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     }),
   )
 }
@@ -477,7 +476,7 @@ test.describe('Epic 4 retro item 43: Set as Up next, second review', () => {
       await route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       })
     })
     await page.goto(`${server.url}/catalog`)

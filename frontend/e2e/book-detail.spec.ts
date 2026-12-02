@@ -10,16 +10,24 @@ import type { Locator, Page } from '@playwright/test'
 import { spine, viewToggle } from './bookcase.ts'
 import { expect, type Server, test } from './fixtures.ts'
 import { EDIT_BOOK, intentOf, requestsTo } from './intents.ts'
-import { DUNE_ID, INK, catalogTitles, editPanel, openEdit, settled } from './library.ts'
+import {
+  AXE_TAGS,
+  catalogTitles,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  DUNE_ID,
+  DUNE_ISBN13,
+  editPanel,
+  INK,
+  openEdit,
+  settled,
+} from './library.ts'
 
 // DESIGN.md surface, light theme.
 const SURFACE = 'rgb(255, 255, 255)'
-const DUNE_ISBN13 = '9780441172719'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
 // DESIGN.md → Spine colors: the Clay swatch, as typed and as computed.
 const CLAY = { hex: '#9B6753', rgb: 'rgb(155, 103, 83)' }
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 function duplicateDialog(page: Page): Locator {
   return page.getByRole('alertdialog', { name: 'Possible duplicate', exact: true })
@@ -328,7 +336,7 @@ test.describe('Story 1.11 Book detail and Edit book (ATDD)', () => {
       await route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       })
     })
     await openBook(page, server, 'Dune')

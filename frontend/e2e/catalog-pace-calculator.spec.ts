@@ -19,11 +19,10 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { SWING_TIME, bookcase, spine, viewToggle } from './bookcase.ts'
 import { DUNE, mainAt, serverAtFakeToday, sizeOf, stopAndRemove } from './home.ts'
-import { fillFields, openNewBook } from './library.ts'
+import { AXE_TAGS, fillFields, openNewBook } from './library.ts'
 
 const LINK = 'How long until…?'
 const NOTHING_LEFT = 'Nothing left to read.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** Emma, 400 pages read from 1 to 20 September: finished, and a Measured pace of 20. */
 const EMMA = {

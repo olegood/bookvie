@@ -12,12 +12,10 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, mainBookCard, sizeOf, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, DELETE_BOOK, intentOf, requestsTo } from './intents.ts'
-import { INK_TERTIARY, settled } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, INK_TERTIARY, settled } from './library.ts'
 
 const SAVED = 'Card note saved.'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const BOOK_GONE = "This book isn't in your catalog anymore."
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** The Card note panel: a modal `dialog` named by its heading. */
 function cardNotePanel(page: Page): Locator {
   return page.getByRole('dialog', { name: 'Card note', exact: true })
@@ -286,7 +284,7 @@ test.describe('Story 5.1 Add a card note while reading', () => {
       await route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       })
     })
     await page.goto(`${server.url}/`)

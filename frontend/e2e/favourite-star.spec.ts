@@ -13,15 +13,7 @@ import type { Locator, Page } from '@playwright/test'
 import { bookcase, bookRows, finished, popover, search, shelfOf, spine, spines, viewToggle } from './bookcase.ts'
 import { chip, chipGroup, spineNames } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
-import {
-  COULDNT_SAVE,
-  COULDNT_SAVE_BODY,
-  favouriteStar,
-  routeCouldntSave,
-  spineMark,
-  starDrawn,
-  starShape,
-} from './favourite.ts'
+import { favouriteStar, routeCouldntSave, spineMark, starDrawn, starShape } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, slice, sliceRows, sliceSpines } from './home.ts'
 import { intentOf, requestsTo, SET_FAVOURITE, starBook } from './intents.ts'
@@ -29,6 +21,8 @@ import {
   ACCENT,
   ACCENT_DARK,
   bookId,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
   designColor,
   designComponentValue,
   DUNE_ID,

@@ -1,5 +1,6 @@
-// Shared by the specs that work with Books: the seeded ids, the catalog as the
-// API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
+// Shared by the specs that work with Books: the seeded ids and Dune's ISBN, the
+// axe tags every accessibility check runs, the couldn't-save line and its 503
+// body, the catalog as the API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
 // frontmatter, the `app-info` view a test answers in place of the server, and
 // `openPaused` (a page opened under Playwright's clock, paused once it shows),
 // and three measures: an element's first line box, a row's height without one
@@ -18,6 +19,20 @@ export function bookId(n: number): string {
 
 /** The id the specs seed Dune with, so a test can open its Book detail. */
 export const DUNE_ID = '6f1c1d2e-9a4b-4c3d-8e5f-0a1b2c3d4e5f'
+
+/** Ace's Dune ISBN-13, as stored. */
+export const DUNE_ISBN13 = '9780441172719'
+
+/** The WCAG 2.2 A and AA rule sets every axe check runs. */
+export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+/** The line a couldn't-save shows: nothing was committed. */
+export const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
+
+/** The whole body of a 500 or 503 `couldnt_save`. */
+export const COULDNT_SAVE_BODY = JSON.stringify({
+  error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE },
+})
 
 /** Every title in the catalog view, sorted. */
 export async function catalogTitles(page: Page, server: Server): Promise<string[]> {

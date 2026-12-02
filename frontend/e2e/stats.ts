@@ -5,11 +5,10 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page, Request } from '@playwright/test'
 import { ANNOUNCE_DELAY_MS } from '../src/lib/announce.ts'
 import { COVER_PNG } from './intents.ts'
-import { bookId } from './library.ts'
+import { AXE_TAGS, bookId } from './library.ts'
 
 export const STATS_API = '/api/views/stats'
 export const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
-export const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 export const PRESETS = ['This month', 'This year', 'Last year', 'All time', 'Custom']
 
 /** The chart's bar buttons (Story 17.2), the one place `label-content-name-mismatch` is set aside. */

@@ -36,13 +36,12 @@ import {
   storedLibrary,
 } from './home.ts'
 import { DELETE_BOOK, FINISH_READING, intentOf, requestsTo } from './intents.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
 const PURPOSE = 'To see how Le Guin builds a world'
 const EARLIER = '2026-10-25T21:00:00+01:00'
 const DIALOG = 'Finished The Left Hand of Darkness'
 const RATINGS = ['No rating', '1 star', '2 stars', '3 stars', '4 stars', '5 stars']
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const ALREADY_FINISHED = 'This reading is already finished.'
 const BOOK_GONE = "This book isn't in your catalog anymore."
 
@@ -356,7 +355,7 @@ test.describe('Story 3.6 Finish my Main book (automate)', () => {
         route.fulfill({
           status: 503,
           contentType: 'application/json',
-          body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+          body: COULDNT_SAVE_BODY,
         }),
       )
       const before = storedLibrary(server)

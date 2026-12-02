@@ -13,7 +13,7 @@ import path from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 // INK and INK_DARK: --color-ink in each theme (tokens.css): the failure line is ink, never red.
-import { INK, INK_DARK, catalogTitles } from './library.ts'
+import { AXE_TAGS, catalogTitles, COULDNT_SAVE, COULDNT_SAVE_BODY, INK, INK_DARK } from './library.ts'
 import {
   ANY_FILE,
   RESTORE_INTENT,
@@ -27,8 +27,6 @@ import {
 } from './restore.ts'
 
 const NEWER_VERSION = 'This export is from a newer version of bookvie. Nothing was changed.'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 // The library a refused restore must leave alone.
 const LEFT_HAND = { title: 'The Left Hand of Darkness', authors: ['Ursula K. Le Guin'], pages: 304 }
@@ -92,7 +90,7 @@ test.describe('Story 2.3 Refuse damaged, hostile or newer files (ATDD)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     await restoreFrom(page, archive)

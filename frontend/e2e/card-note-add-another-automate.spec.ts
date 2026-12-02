@@ -42,9 +42,9 @@ import {
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, mainBookCard, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, DELETE_BOOK, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
-import { settled } from './library.ts'
+import { AXE_TAGS, settled } from './library.ts'
 import { exportOf, restoreButton, restoreFrom } from './restore.ts'
-import { afterAnnounceDelay, AXE_TAGS } from './stats.ts'
+import { afterAnnounceDelay } from './stats.ts'
 
 const BOOK_GONE = "This book isn't in your catalog anymore."
 const RESTORED = 'Restored.'

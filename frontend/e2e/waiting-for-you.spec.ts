@@ -35,6 +35,7 @@ import {
   waitingPane,
 } from './home.ts'
 import { START_READING, requestsTo } from './intents.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -42,7 +43,6 @@ const LEFT_HAND_READING_ID = '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d'
 const DUNE_READING_ID = '0f9e8d7c-6b5a-4493-8271-605f4e3d2c1b'
 const RESUME_LEFT_HAND = 'Resume The Left Hand of Darkness'
 const LEFT_HAND_PURPOSE = 'To see how Le Guin builds a world'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** The Left Hand of Darkness paused at p.120 of 330 (36%) since 22 October, with a Purpose. */
 const LEFT_HAND_WAITING = {
@@ -453,7 +453,6 @@ test.describe('Story 4.2 See every paused book in Waiting for you (ATDD)', () =>
     page,
     seededServer,
   }) => {
-    const couldntSave = "Couldn't save. Your data wasn't changed."
     const server = await seededServer({
       mainBookId: DUNE_ID,
       books: [DUNE_MAIN, LEFT_HAND_WAITING],
@@ -462,7 +461,7 @@ test.describe('Story 4.2 See every paused book in Waiting for you (ATDD)', () =>
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: couldntSave } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     const before = JSON.stringify(storedLibrary(server))
@@ -474,8 +473,8 @@ test.describe('Story 4.2 See every paused book in Waiting for you (ATDD)', () =>
     const confirm = dialog.getByRole('button', { name: 'Resume', exact: true })
     await confirm.click()
 
-    await expect(page.getByRole('alert')).toHaveText(couldntSave)
-    await expect(dialog.getByText(couldntSave, { exact: true })).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText(COULDNT_SAVE)
+    await expect(dialog.getByText(COULDNT_SAVE, { exact: true })).toBeVisible()
     await expect(confirm).toBeFocused()
     await expect(waitingHeading(page, 1)).toBeVisible()
     expect(JSON.stringify(storedLibrary(server))).toBe(before)

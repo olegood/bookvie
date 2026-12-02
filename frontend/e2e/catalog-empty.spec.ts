@@ -7,6 +7,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { runDir } from './guard.ts'
 import { expect, freePort, seedLibrary, startServer, test } from './fixtures.ts'
+import { AXE_TAGS } from './library.ts'
 
 const CATALOG_VIEW = '**/api/views/catalog'
 const EMPTY_SHELF = 'Your shelf is empty. Add your first book.'
@@ -116,9 +117,7 @@ test.describe('Story 1.6 Catalog states (ATDD)', () => {
       await page.goto('/catalog')
       await expect(page.getByRole('heading', { level: 1, name: 'Catalog' })).toBeVisible()
 
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
   })

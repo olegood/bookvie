@@ -8,14 +8,9 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 import { DELETE_BOOK, requestsTo } from './intents.ts'
-import { DUNE_ID, catalogTitles, settled } from './library.ts'
+import { AXE_TAGS, catalogTitles, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, settled } from './library.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const CONSEQUENCE = 'Its readings and card notes are deleted too.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const COULDNT_SAVE_BODY = JSON.stringify({
-  error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE },
-})
 
 const NEUROMANCER_ID = '1b6e2c4a-3d5f-4e7a-9b8c-0d1e2f3a4b5c'
 const DISPOSSESSED_ID = '7c2d9e1f-4a6b-4c8d-a0e1-2f3a4b5c6d7e'

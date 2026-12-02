@@ -62,6 +62,8 @@ IMAGE_MESSAGE = "Cover must be an image file."
 FORMAT_MESSAGE = "Cover must be a JPEG, PNG or WebP image."
 TOO_LARGE_MESSAGE = "Cover must be 20 MB or smaller."
 COVER_LIMIT = 20 * 1024 * 1024
+COMMIT_FAULTS = ["create_temp", "write", "fsync", "close", "replace"]
+"""Every step of the document commit before its rename; a fault at any of them is 503."""
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 COVER_NAME = re.compile(rf"^covers/(?P<book>{_UUID})-(?P<minted>{_UUID})\.(?P<ext>jpg|png)$")
 # HEIC's ISO-BMFF header: a real image format Pillow can't decode without a plugin.
@@ -519,7 +521,7 @@ def test_ac11_p0_cover_paths_of_add_book_and_edit_book_keep_the_standard_intent_
     assert _cover_files(data_dir) == files
 
 
-@pytest.mark.parametrize("step", ["write", "fsync", "replace"])
+@pytest.mark.parametrize("step", COMMIT_FAULTS)
 def test_ac11_p0_a_failed_remove_cover_commit_keeps_the_cover(tmp_path: Path, step: str) -> None:
     # TR8 on remove-cover (F-S4): nothing lands and the old file is not deleted.
     old = seed_dune_with_cover(tmp_path)
@@ -537,7 +539,7 @@ def test_ac11_p0_a_failed_remove_cover_commit_keeps_the_cover(tmp_path: Path, st
     assert _temp_files(tmp_path) == []
 
 
-@pytest.mark.parametrize("step", ["write", "fsync", "replace"])
+@pytest.mark.parametrize("step", COMMIT_FAULTS)
 def test_ac11_p0_a_failed_delete_book_commit_keeps_the_book_and_its_cover(
     tmp_path: Path, step: str
 ) -> None:
@@ -556,6 +558,75 @@ def test_ac11_p0_a_failed_delete_book_commit_keeps_the_book_and_its_cover(
     assert _cover_files(tmp_path) == {old}
     assert (tmp_path / old).read_bytes() == old_bytes
     assert _temp_files(tmp_path) == []
+
+
+def _remove_cover(client: TestClient):
+    return _edit_with_cover(client, DUNE_ID, None, removeCover=True)
+
+
+def _delete_dune(client: TestClient):
+    return _post(client, DELETE_BOOK, {"bookId": DUNE_ID}, None)
+
+
+_DROPS_THE_COVER = {"remove-cover": _remove_cover, "delete-book": _delete_dune}
+"""The two intents that drop a Book's cover without writing a new one."""
+
+
+def _dropped(data_dir: Path, intent: str) -> None:
+    """The commit landed: the cover is gone from the Book, or the Book is gone."""
+    books = json.loads(library_bytes(data_dir))["books"]
+    if intent == "delete-book":
+        assert books == []
+    else:
+        (book,) = books
+        assert book["coverFile"] is None
+
+
+@pytest.mark.parametrize("intent", _DROPS_THE_COVER)
+def test_ac11_a_failed_folder_flush_after_dropping_a_cover_is_logged_and_still_200(
+    tmp_path: Path, intent: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # TR8 fsync_dir (deferred from the review of spec-refuse-cross-site-simple-gets):
+    # the rename is the commit, so a failed flush of the folder after it is logged,
+    # never rolled back, and the old cover is still deleted.
+    seed_dune_with_cover(tmp_path)
+    client = api_client(tmp_path, fs=FaultyFs("fsync_dir"))
+    capsys.readouterr()
+
+    response = _DROPS_THE_COVER[intent](client)
+
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
+    err = capsys.readouterr().err
+    assert re.search(r"^bookvie: couldn't flush .*library\.json", err, re.MULTILINE), err
+    _dropped(tmp_path, intent)
+    assert _cover_files(tmp_path) == set()
+    assert _temp_files(tmp_path) == []
+    assert_invariants(tmp_path)
+
+
+@pytest.mark.parametrize("intent", _DROPS_THE_COVER)
+def test_ac6_a_failed_cover_delete_after_dropping_a_cover_is_logged_still_200_and_swept(
+    tmp_path: Path, intent: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # AC-6 on remove-cover and delete-book, not only edit-book's cover replace.
+    data_dir = tmp_path / "data"
+    old = seed_dune_with_cover(data_dir)
+    client = api_client(data_dir, fs=CoverRemoveFaultFs())  # type: ignore[arg-type]
+
+    response = _DROPS_THE_COVER[intent](client)
+
+    err = capsys.readouterr().err
+    assert re.search(rf"^bookvie: .*{re.escape(Path(old).name)}", err, re.MULTILINE), err
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
+    _dropped(data_dir, intent)
+    assert_invariants(data_dir)
+    assert _cover_files(data_dir) == {old}  # left for the sweep
+
+    Store.open(data_dir)
+
+    assert _cover_files(data_dir) == set()
 
 
 # --- Green-phase follow-ups ------------------------------------------------------

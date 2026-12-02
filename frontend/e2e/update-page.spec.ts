@@ -31,8 +31,8 @@ import {
   storedLibrary,
 } from './home.ts'
 import { UPDATE_PAGE, intentOf, requestsTo } from './intents.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const OUT_OF_RANGE = 'Page must be between 0 and 330.'
 const SAVED_212 = 'Page 212 of 330, 64%.'
 const GAUGE_150 = '45%, page 150 of 330'
@@ -40,7 +40,6 @@ const GAUGE_212 = '64%, page 212 of 330'
 const EARLIER = '2026-10-25T21:00:00+01:00'
 const NOT_MAIN = "This book isn't your Main book anymore."
 const BOOK_GONE = "This book isn't in your catalog anymore."
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** The Left Hand of Darkness as the Main book at p.150, last updated three days before the fake today. */
 const MAIN_AT_150 = mainAt(150, {
@@ -201,7 +200,7 @@ test.describe('Story 3.3 Catch up with one page update (ATDD)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     const before = libraryBytes(server)
@@ -239,7 +238,7 @@ async function hold(page: Page, path: string, outcome: 'couldnt_save' | 'pass'):
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     })
   })
   return release

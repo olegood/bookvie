@@ -31,6 +31,7 @@ import {
   upNextPane,
 } from './home.ts'
 import { COVER_PNG, DELETE_BOOK, START_READING, requestsTo } from './intents.ts'
+import { AXE_TAGS } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -39,7 +40,6 @@ const DUNE_READING_ID = '0f9e8d7c-6b5a-4493-8271-605f4e3d2c1b'
 const RESUME_LEFT_HAND = 'Resume The Left Hand of Darkness'
 const LEFT_HAND_PURPOSE = 'To see how Le Guin builds a world'
 const LEFT_HAND_COVER = 'covers/left-hand.png'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 /** Dune paused at p.120 since 20 October, with a Purpose. */
 const DUNE_PAUSED = {

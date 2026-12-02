@@ -26,8 +26,7 @@ import {
 import { cardNotesBlock } from './card-note-keys.ts'
 import { expect, test } from './fixtures.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { bookId, rgbOf } from './library.ts'
-import { AXE_TAGS } from './stats.ts'
+import { AXE_TAGS, bookId, rgbOf } from './library.ts'
 import { answerAppInfo, NEWER_VERSION, noticeSentence, productionInfo } from './update-notice.ts'
 
 /** PILE_SHELF's Candide (5 notes, read), Dubliners (2 notes, unread, set by the user) and Austerlitz (no notes). */

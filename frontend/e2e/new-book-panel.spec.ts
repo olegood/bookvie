@@ -5,10 +5,23 @@
 
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
-import { ACCENT, INK, SCRIM, fillFields, newBookPanel, openNewBook } from './library.ts'
+import { storedLibrary } from './home.ts'
+import { ADD_BOOK } from './intents.ts'
+import {
+  ACCENT,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  fillFields,
+  INK,
+  newBookPanel,
+  openEdit,
+  openNewBook,
+  openPaused,
+  SCRIM,
+} from './library.ts'
 
-const ADD_BOOK = '**/api/intents/add-book'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
+/** A glob for `page.route` and `waitForRequest` that matches the add-book intent's URL. */
+const ADD_BOOK_ROUTE = `**${ADD_BOOK}`
 // DESIGN.md → Spine colors, in rotation order.
 const SWATCHES = {
   Sage: '#749076',
@@ -48,6 +61,8 @@ const DUNE = {
   Publisher: 'Chilton Books',
 }
 const NEUROMANCER = { title: 'Neuromancer', authors: ['William Gibson'], pages: 271 }
+/** Past the search pause (500 ms) and announce's tick together. */
+const PAST_THE_PAUSE_MS = 1_000
 
 type CatalogBody = { books: { title: string }[]; tags: string[] }
 
@@ -287,6 +302,67 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     expect((await catalog(page, server)).books.map((book) => book.title).sort()).toEqual(['Dune', 'Neuromancer'])
   })
 
+  test('[P1] AC-5 a Book added with every optional field stores each value and reads it back in Edit book', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: [NEUROMANCER] })
+    await page.goto(`${server.url}/catalog`)
+    const panel = await openNewBook(page)
+    await fillFields(panel, {
+      ...DUNE,
+      Subtitle: 'Book One',
+      Edition: '2',
+      ISBN: '978 0 441 17271 9',
+      Year: '1965',
+      'Finished on': '2025-03-14',
+      Tags: 'sci-fi, classics',
+    })
+    await panel.getByRole('combobox', { name: 'Type', exact: true }).selectOption('Hardcover')
+    await panel.getByRole('button', { name: 'Clay', exact: true }).click()
+
+    await panel.getByRole('button', { name: 'Add book', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Added Dune.')
+    await expect(panel).toBeHidden()
+
+    // Stored as typed, trimmed; Finished on back-fills one finished Reading.
+    const dune = storedLibrary(server).books.find((book) => book.title === 'Dune')!
+    expect({
+      subtitle: dune.subtitle,
+      edition: dune.edition,
+      type: dune.type,
+      isbn: dune.isbn,
+      year: dune.year,
+      tags: dune.tags,
+      spineColorUser: (dune.spineColorUser as string).toUpperCase(),
+      spineColor: (dune.spineColor as string).toUpperCase(),
+      finishes: dune.readings.map((reading) => reading.finishDate),
+    }).toEqual({
+      subtitle: 'Book One',
+      edition: 2,
+      type: 'hardcover',
+      isbn: '978 0 441 17271 9',
+      year: 1965,
+      tags: ['sci-fi', 'classics'],
+      spineColorUser: SWATCHES.Clay,
+      spineColor: SWATCHES.Clay,
+      finishes: ['2025-03-14'],
+    })
+
+    // Edit book reads every value back.
+    await page.goto(`${server.url}/book/${dune.id}`)
+    const edit = await openEdit(page)
+    await expect(edit.getByLabel('Subtitle', { exact: true })).toHaveValue('Book One')
+    await expect(edit.getByLabel('Edition', { exact: true })).toHaveValue('2')
+    await expect(edit.getByRole('combobox', { name: 'Type', exact: true })).toHaveValue('hardcover')
+    await expect(edit.getByLabel('ISBN', { exact: true })).toHaveValue('978 0 441 17271 9')
+    await expect(edit.getByLabel('Year', { exact: true })).toHaveValue('1965')
+    await expect(edit.getByLabel('Finished on', { exact: true })).toHaveValue('2025-03-14')
+    await expect(edit.getByLabel('Tags', { exact: true })).toHaveValue('sci-fi, classics')
+    await expect(edit.getByLabel('Spine color', { exact: true })).toHaveValue(new RegExp(`^${SWATCHES.Clay}$`, 'i'))
+    await expect(edit.getByRole('button', { name: 'Clay', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   test('[P0] AC-6 invalid fields save nothing, keep every value and name each field', async ({
     page,
     seededServer,
@@ -330,11 +406,11 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     seededServer,
   }) => {
     const server = await seededServer({ books: [NEUROMANCER] })
-    await page.route(ADD_BOOK, (route) =>
+    await page.route(ADD_BOOK_ROUTE, (route) =>
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     await page.goto(`${server.url}/catalog`)
@@ -364,7 +440,7 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
   }) => {
     const server = await seededServer({ books: [NEUROMANCER] })
     const message = 'Not saved. The form could not be read.'
-    await page.route(ADD_BOOK, (route) =>
+    await page.route(ADD_BOOK_ROUTE, (route) =>
       route.fulfill({
         status: 422,
         contentType: 'application/json',
@@ -456,6 +532,39 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     await expect(page.getByRole('main').getByRole('alert')).toHaveCount(0)
   })
 
+  test('[P1] a "N books match." count still waiting is dropped when the panel opens, and the add speaks only "Added Title."', async ({
+    page,
+    seededServer,
+  }) => {
+    // Under a paused clock, so the search pause (SEARCH_PAUSE_MS, 500 ms) runs
+    // only when the test says: the count is surely pending at the press.
+    const server = await seededServer({ books: [NEUROMANCER] })
+    await openPaused(page, `${server.url}/catalog`, page.getByRole('button', { name: 'New book', exact: true }))
+    const search = page.getByRole('searchbox', { name: 'Search titles', exact: true })
+    // Control: the same clock drives the pause, so the silence below is meaningful.
+    await search.fill('Neuro')
+    await page.clock.runFor(PAST_THE_PAUSE_MS)
+    await expect(page.getByRole('status')).toHaveText('1 book matches.')
+    await search.fill('Neur')
+    await recordRegion(page.getByRole('status'), 'status')
+
+    // Inside the pause: the count is waiting when New book opens the panel.
+    const panel = await openNewBook(page)
+    await page.clock.runFor(PAST_THE_PAUSE_MS)
+    await expect(panel.getByRole('status')).toHaveText('')
+    expect((await recordedTexts(page, 'status'))?.filter((text) => text !== '')).toEqual([])
+
+    // The add clears the search; no count follows "Added Dune.".
+    await fillFields(panel, DUNE)
+    await panel.getByRole('button', { name: 'Add book', exact: true }).click()
+    await expect(panel).toBeHidden()
+    await page.clock.runFor(PAST_THE_PAUSE_MS)
+    await expect(page.getByRole('status')).toHaveText('Added Dune.')
+    await page.clock.runFor(PAST_THE_PAUSE_MS)
+    await expect(page.getByRole('status')).toHaveText('Added Dune.')
+    expect((await recordedTexts(page, 'status'))?.filter((text) => text !== '')).toEqual(['Added Dune.'])
+  })
+
   test('[P1] AC-12 Add book is aria-disabled while the request is in flight and sends nothing more', async ({
     page,
     seededServer,
@@ -464,7 +573,7 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     let release!: () => void
     const held = new Promise<void>((resolve) => (release = resolve))
     let posts = 0
-    await page.route(ADD_BOOK, async (route) => {
+    await page.route(ADD_BOOK_ROUTE, async (route) => {
       posts += 1
       await held
       await route.continue()
@@ -473,7 +582,7 @@ test.describe('Story 1.8 New book panel (ATDD)', () => {
     const panel = await openNewBook(page)
     await fillFields(panel, DUNE)
     const addBook = panel.getByRole('button', { name: 'Add book', exact: true })
-    const sent = page.waitForRequest(ADD_BOOK)
+    const sent = page.waitForRequest(ADD_BOOK_ROUTE)
 
     await addBook.click()
     await sent

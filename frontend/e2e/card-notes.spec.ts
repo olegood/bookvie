@@ -13,11 +13,10 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard } from './home.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { openPaused } from './library.ts'
+import { AXE_TAGS, openPaused } from './library.ts'
 
 const EMMA_ID = '9c4d2b1a-7e6f-4a5b-8c9d-0e1f2a3b4c5d'
 const SAVED = 'Card note saved.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const NEUROMANCER_ID = '2a7b9c1d-3e4f-4a5b-9c6d-7e8f9a0b1c2d'
 
 /** Dune with four notes, seeded out of page order. The block shows the first three. */

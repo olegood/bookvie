@@ -24,8 +24,7 @@ import {
   searchField,
 } from './card-note-boxes.ts'
 import { expect, test } from './fixtures.ts'
-import { designComponentColor, openPaused, rgbOf } from './library.ts'
-import { AXE_TAGS } from './stats.ts'
+import { AXE_TAGS, designComponentColor, openPaused, rgbOf } from './library.ts'
 
 const [ATOMIC, DEEP_WORK, REFACTORING, TINY, WALDEN] = HABIT_BOXES
 

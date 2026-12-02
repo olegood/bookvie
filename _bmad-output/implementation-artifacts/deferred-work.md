@@ -61,6 +61,7 @@
   summary: The ATDD checklist's green-phase follow-up — a Hypothesis property test that any accepted add-book leaves a library `check_invariants()` accepts and that round-trips through `serialize` — was not added. Not a spec task; pick up with `bmad-testarch-automate`.
   evidence: no such test in `backend/tests/test_add_book.py`; listed in `_bmad-output/test-artifacts/atdd-checklist-1-7-accept-a-new-book-only-when-it-is-complete.md`.
   note: partly done by Epic 4 retro item 36 (`a773997`): the `add` rule in `backend/tests/test_reading_state_machine.py` checks `check_invariants()` and the on-disk round trip after every accepted add-book, but it varies only Pages and Finished on; fuzzing the other fields (ISBN, tags, spine color, year, subtitle) remains.
+  resolved: 2026-12-02, `backend/tests/test_add_book.py` `test_any_accepted_add_book_keeps_the_rules_and_round_trips`: a Hypothesis property test fuzzes every New book field (Title, Subtitle, Pages, Author(s), Edition, Language, Publisher, Type, ISBN, Year, Finished on, Tags, Spine color) and `confirmDuplicate`. A refusal is `invalid_fields` (or `duplicate_book` when not confirmed) and leaves `library.json` unchanged; an accepted add stores the parsed fields, passes `check_invariants()`, and `library.json` is `serialize` of the library and reads back as it. It fails when the ISBN is stored untrimmed.
 
 ## Deferred from: build review of spec-1-8-add-a-book-with-the-new-book-panel (2026-10-30)
 
@@ -71,6 +72,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-1-8-add-a-book-with-the-new-book-panel.md`
   summary: Add a timed e2e test that a pending "N books match." count is cancelled when the panel opens and when a book is added.
   evidence: `cancelCount()` in `CatalogPage` `openPanel`/`onAdded` has no reliable test; AC-5 starts recording after the 500 ms timer may already have fired.
+  resolved: 2026-12-02, `frontend/e2e/new-book-panel.spec.ts` "[P1] a "N books match." count still waiting is dropped when the panel opens, and the add speaks only "Added Title."": under a paused clock (`openPaused`), a search typed inside the pause stays silent once New book opens, and after the add `status` holds only "Added Dune.". It fails when `openPanel` drops `cancelCount()`. `onSaved`'s `cancelCount()` can't be reached from the UI on its own: the modal panel makes Search titles inert and opening already cancels the count, so the test pins what the add speaks rather than that call.
 
 ## Deferred from: build review of spec-1-9-get-warned-about-duplicates (2026-10-30)
 
@@ -127,6 +129,7 @@
   summary: Run the Spine popover's AC-1 checks (inside the viewport, at most 992px wide, pointer at the spine, shifted inward at the edges) on Home's bookcase slice.
   evidence: Home's bookcase is still a placeholder until Stories 3.1/3.5, so `e2e/spine-popover.spec.ts` opens spines on Catalog (`/`) only. The checklist line "AC-1 (deferred): the same checks on Home's slice" is unticked. Close it when Story 3.1 or 3.5 renders the slice, by running the same geometry checks there.
   note: partly done by Story 3.5: `frontend/e2e/home-slice.spec.ts` opens a slice popover, closes it with Esc and follows its spine on resize; the AC-1 geometry checks (inside the viewport, at most 992px, pointer at the spine, inward shift) on Home's slice remain.
+  resolved: 2026-12-02, `frontend/e2e/home-slice.spec.ts` "[P1] Story 1.14 AC-1 at 1024px every slice popover is inside the viewport, at most 992px wide, its pointer at the spine; shifted inward at both edges" opens the first and last spine of each of the slice's 3 rows. The checks are `expectPopoverPlaced` in `frontend/e2e/bookcase.ts`, which `spine-popover.spec.ts`'s Catalog AC-1 test now uses too. It fails when `placePopover` drops its left clamp.
 
 - source_spec: none
   summary: Fsync the parent folder after `mkdir` of the data folder, `covers/` and `.staging/` (Epic 1 retro action item 3, part b; same as the 2026-11-01 entry above).
@@ -143,9 +146,11 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-consolidate-test-helpers-and-cover-fault-tests.md`
   summary: Add TR8 fault tests on remove-cover and delete-book of a Book with a cover for the create_temp, close and fsync_dir steps, and for a failed post-commit remove (200, logged, swept at startup), which only edit-book's cover replace has today.
   evidence: The F-S4 tests cover write, fsync and replace only; FaultyFs supports the other steps, and test_ac6 (CoverRemoveFaultFs) exercises the post-commit remove only through edit-book.
+  resolved: 2026-12-02, `backend/tests/test_cover.py`: `test_ac11_p0_a_failed_remove_cover_commit_keeps_the_cover` and `test_ac11_p0_a_failed_delete_book_commit_keeps_the_book_and_its_cover` now run every step before the rename (`COMMIT_FAULTS`: create_temp, write, fsync, close, replace; 503, nothing changed, cover kept); `test_ac11_a_failed_folder_flush_after_dropping_a_cover_is_logged_and_still_200` (fsync_dir after the rename: 200, logged, committed, the cover deleted) and `test_ac6_a_failed_cover_delete_after_dropping_a_cover_is_logged_still_200_and_swept` (200, logged, the file swept at the next start) run on remove-cover and delete-book. They fail when a close fault is swallowed, when the fsync_dir fault propagates, or when a failed cover delete raises.
 - source_spec: `_bmad-output/implementation-artifacts/spec-consolidate-test-helpers-and-cover-fault-tests.md`
   summary: Share the remaining e2e duplicates (AXE_TAGS in 4 specs, COULDNT_SAVE in 5, COULDNT_SAVE_BODY in 2, DUNE_ISBN13 in 2) and rename new-book-panel's route-glob ADD_BOOK so it can't be confused with intents.ts's path.
   evidence: The retro's F-A9 list didn't name them; the Blind Hunter review of this spec found them after consolidation.
+  resolved: 2026-12-02, `frontend/e2e/library.ts` now exports `AXE_TAGS`, `COULDNT_SAVE`, `COULDNT_SAVE_BODY` and `DUNE_ISBN13`. The copies had grown to 49 definitions in 30 specs and three helpers; all of them went (the helpers' exported copies in `stats.ts`, `favourite.ts` and `card-note-keys.ts` too), as did seven inline `withTags([...])` lists, 22 inline `couldnt_save` bodies and `waiting-for-you.spec.ts`'s local `couldntSave`. `new-book-panel.spec.ts`'s route glob is `ADD_BOOK_ROUTE`, built from `intents.ts`'s `ADD_BOOK`. No test changed what it checks.
 
 ## Deferred from: review of spec-reconcile-architecture-spine-with-epic-1 (2026-11-03)
 
@@ -176,9 +181,11 @@
   summary: Add an on-load animation guard (`document.getAnimations()` is empty right after load) once something animates, with Epic 3's finish fill.
   evidence: Story 1.6 checklist (AC-14 and the AC-10 follow-up) planned it; no test exists at `06014dc`. Today the only animation is the popover fade, which runs on user action. Low.
   note: partly done by the Story 3.7 tests: `frontend/e2e/finish-moment.spec.ts` "[P1] AC-2 once played, the finish moment never plays again…" checks the finished spine doesn't animate after a reload, and `stats-bars.spec.ts` asserts no animations after a range change; a page-wide `document.getAnimations()`-empty-on-load guard remains.
+  resolved: 2026-12-02, `frontend/e2e/app-shell.spec.ts` "[P1] AC-14 nothing animates on load: every page starts with document.getAnimations() empty": with motion allowed, Home (a Main book at 64%), Catalog in Bookcase, List and Tiles, Book detail, Card notes, Stats and Backup each load with `document.getAnimations()` empty, and an init script records no `transitionrun` or `animationstart` from the first script on. It fails when the Main spine fill gets a `@starting-style` height.
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-1-trace-and-gate.md`
   summary: Add one e2e that adds a Book through the New book panel with every optional field (Subtitle, ISBN with spaces, Year, Tags, Spine color, Finished on) and reads each value back.
   evidence: Story 1.8 checklist AC-5. The UI add tests fill only the required fields plus Tags (`frontend/e2e/new-book-panel.spec.ts:213`); the optional fields are pinned at the API (`backend/tests/test_add_book.py:362`) and in edit mode. Low; CAT-E2E-002 itself is covered.
+  resolved: 2026-12-02, `frontend/e2e/new-book-panel.spec.ts` "[P1] AC-5 a Book added with every optional field stores each value and reads it back in Edit book": Subtitle, Edition, Type, ISBN with spaces, Year, Finished on, Tags and the Clay swatch, checked in `library.json` (with the back-filled finish) and prefilled in Edit book. It fails when the panel drops Year from the add.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-2-1-export-all-data-with-one-click.md`
   summary: Reconcile ARCHITECTURE-SPINE with Story 2.1's export. Four places differ. AD-1: `intents/export.py` reads `library.json` and covers itself instead of through `store/`; either route the reads through a store helper or amend AD-1. AD-4: `Store.record_export` writes `local-state.json` outside the lock. AD-14: only referenced covers are exported. AD-2/AD-15: the `local-state.json.tmp*` atomic write and its startup sweep are not described.

@@ -29,14 +29,16 @@ import {
   tagChip,
 } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
-import { COULDNT_SAVE, favouriteStar, routeCouldntSave, starShape } from './favourite.ts'
+import { favouriteStar, routeCouldntSave, starShape } from './favourite.ts'
 import { expect, test } from './fixtures.ts'
 import { slice } from './home.ts'
 import { SET_FAVOURITE, starBook } from './intents.ts'
 import {
   ACCENT,
   ACCENT_DARK,
+  AXE_TAGS,
   bookId,
+  COULDNT_SAVE,
   designColor,
   designComponentValue,
   FAVOURITE,
@@ -558,9 +560,7 @@ test.describe('Story 16.2 Show only my favourites (automate)', () => {
       for (const pressed of ['false', 'true']) {
         if (pressed === 'true') await favourites.click()
         await expect(favourites).toHaveAttribute('aria-pressed', pressed)
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-          .analyze()
+        const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         expect(violations.map(({ id, nodes }) => `${colorScheme} ${pressed}: ${id} (${nodes.length})`)).toEqual([])
       }
     }

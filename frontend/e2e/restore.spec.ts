@@ -21,7 +21,7 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { requestsTo } from './intents.ts'
-import { DUNE_ID, catalogTitles } from './library.ts'
+import { AXE_TAGS, catalogTitles, DUNE_ID } from './library.ts'
 import {
   ANY_FILE,
   REPLACE_ALL,
@@ -37,7 +37,6 @@ const RESTORING = 'Restoring…'
 const CONFIRM_HEADING = 'Replace all data with this file?'
 const CONFIRM_LINE = 'Your current books, readings and card notes will be replaced.'
 const RESTORED = 'Restored.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const NEUROMANCER_ID = '1b6e2c4a-3d5f-4e7a-9b8c-0d1e2f3a4b5c'
 const DUNE = { id: DUNE_ID, title: 'Dune', authors: ['Frank Herbert'], pages: 412 }

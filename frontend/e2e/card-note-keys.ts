@@ -8,7 +8,6 @@ import { DUNE, mainBookCard } from './home.ts'
 
 export const SAVED = 'Card note saved.'
 export const SAVING = 'Saving the card note.'
-export const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 
 export const FEAR_ID = 'a1e0c0de-0000-4000-8000-000000000012'
 export const BEGINNING_ID = 'a1e0c0de-0000-4000-8000-000000000042'

@@ -15,7 +15,7 @@ import { addCardNote, cardNotePanel } from './card-note-keys.ts'
 import { devPill, liveRegionText, systemColor, watchAppInfo } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND, mainAt, mainBookCard } from './home.ts'
-import { rgbOf } from './library.ts'
+import { AXE_TAGS, rgbOf } from './library.ts'
 import { afterAnnounceDelay } from './stats.ts'
 import {
   type Answer,
@@ -38,7 +38,6 @@ const LINE_DARK = rgbOf('#343831')
 const INK_DARK = rgbOf('#ECEAE3')
 /** Dev amber, light and dark: the DEV pill's fill (AppShell.module.css `.devPill`). */
 const AMBER = [rgbOf('#8C5E0E'), rgbOf('#EBC27A')]
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 function exportButton(page: Page) {
   return page.getByRole('main').getByRole('button', { name: 'Export all data', exact: true })

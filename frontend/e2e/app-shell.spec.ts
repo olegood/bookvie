@@ -3,7 +3,9 @@
 
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures.ts'
-import { designTokens } from './library.ts'
+import { finished } from './bookcase.ts'
+import { LEFT_HAND_ID, mainAt } from './home.ts'
+import { designTokens, DUNE_ID } from './library.ts'
 
 // DESIGN.md → Elevation & Depth keeps shadows and the scrim as literal values;
 // these are the custom properties tokens.css gives them.
@@ -235,6 +237,76 @@ test.describe('Story 1.6 app shell (ATDD)', () => {
     })
     expect(seconds.transition).toBeLessThanOrEqual(0.001)
     expect(seconds.animation).toBeLessThanOrEqual(0.001)
+  })
+
+  test('[P1] AC-14 nothing animates on load: every page starts with document.getAnimations() empty', async ({
+    page,
+    seededServer,
+  }) => {
+    // Motion allowed, so a transition or animation that ran on load would show.
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
+    // Every CSS transition or animation that starts, from the first script on.
+    await page.addInitScript(() => {
+      const started: string[] = []
+      ;(window as unknown as { motionStarted: string[] }).motionStarted = started
+      const note = (event: Event) => {
+        const target = event.target as Element
+        const what = event instanceof TransitionEvent ? event.propertyName : (event as AnimationEvent).animationName
+        started.push(`${event.type} ${target.tagName.toLowerCase()}.${target.getAttribute('class') ?? ''} ${what}`)
+      }
+      for (const type of ['transitionrun', 'animationstart']) document.addEventListener(type, note, true)
+    })
+    // A Main book at 64% (the filled spine), a finished Book with a card note, and an unread one.
+    const server = await seededServer(
+      mainAt(212, {
+        others: [
+          {
+            id: DUNE_ID,
+            title: 'Dune',
+            authors: ['Frank Herbert'],
+            pages: 412,
+            readings: finished(412),
+            cardNotes: [{ text: 'Fear is the mind-killer.', pageStart: 12 }],
+          },
+          { title: 'Neuromancer', authors: ['William Gibson'], pages: 271 },
+        ],
+      }),
+    )
+    const pages: [string, string | null][] = [
+      ['/', null],
+      ['/catalog', 'bookcase'],
+      ['/catalog', 'list'],
+      ['/catalog', 'tiles'],
+      [`/book/${LEFT_HAND_ID}`, null],
+      ['/card-notes', null],
+      ['/stats', null],
+      ['/backup', null],
+    ]
+    for (const [route, catalogView] of pages) {
+      const name = catalogView === null ? route : `${route} (${catalogView})`
+      await page.goto(`${server.url}/backup`)
+      if (catalogView !== null) {
+        await page.evaluate((view) => window.localStorage.setItem('bookvie.catalogView', view), catalogView)
+      }
+      // A fresh load of the page, its h1 shown and its views in, then two frames for anything that starts late.
+      await page.goto(`${server.url}${route}`)
+      await expect(page.getByRole('heading', { level: 1 }), name).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))),
+      )
+      const running = await page.evaluate(() =>
+        document.getAnimations().map((animation) => {
+          const target = (animation.effect as KeyframeEffect | null)?.target
+          const property = (animation as CSSTransition).transitionProperty ?? (animation as CSSAnimation).animationName
+          return `${target?.tagName.toLowerCase()}.${target?.getAttribute('class') ?? ''} ${property}`
+        }),
+      )
+      expect(running, name).toEqual([])
+      expect(await page.evaluate(() => (window as unknown as { motionStarted: string[] }).motionStarted), name).toEqual(
+        [],
+      )
+    }
   })
 
   test('[P2] AC-11 below 1024px the page scrolls horizontally instead of reflowing', async ({ page }) => {

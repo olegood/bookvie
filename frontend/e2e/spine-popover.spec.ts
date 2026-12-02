@@ -9,19 +9,14 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK, SET_SPINE_COLOR, attachCover, intentOf, requestsTo } from './intents.ts'
-import { DUNE_ID, rgbOf } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, rgbOf } from './library.ts'
 import { libraryBytes } from './home.ts'
-import { finished, search, shelfOf, spine, spines } from './bookcase.ts'
+import { centre, expectPopoverPlaced, finished, pointerOf, search, shelfOf, spine, spines } from './bookcase.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
-const COULDNT_SAVE_BODY = JSON.stringify({
-  error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE },
-})
 const BOOK_GONE = "This book isn't in your catalog anymore."
 const SWATCH_NAMES = ['Sage', 'Slate', 'Clay', 'Ochre', 'Plum', 'Teal', 'Moss', 'Stone']
 const SAGE = '#749076'
 const TEAL = '#4B7C7B'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const NEUROMANCER_ID = '1b6e2c4a-3d5f-4e7a-9b8c-0d1e2f3a4b5c'
 const DUNE_SPINE = 'Dune by Frank Herbert, finished'
@@ -331,16 +326,6 @@ test.describe('Story 1.14 Change a book’s color from the shelf (ATDD)', () => 
   })
 })
 
-/** The popover's pointer: its first child, a rotated square. */
-function pointerOf(card: Locator): Locator {
-  return card.locator(':scope > span[aria-hidden="true"]').first()
-}
-
-/** The horizontal centre of a box. */
-function centre(box: { x: number; width: number }): number {
-  return box.x + box.width / 2
-}
-
 test.describe('Story 1.14 Change a book’s color from the shelf (follow-ups)', () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -377,23 +362,7 @@ test.describe('Story 1.14 Change a book’s color from the shelf (follow-ups)', 
       await button.click()
       const card = page.getByRole('dialog')
       await expect(card).toBeVisible()
-      const viewport = page.viewportSize()!
-      const spineBox = (await button.boundingBox())!
-      const cardBox = (await card.boundingBox())!
-      expect(cardBox.width, name).toBeLessThanOrEqual(viewport.width - 32)
-      expect(cardBox.x, name).toBeGreaterThanOrEqual(16)
-      expect(cardBox.x + cardBox.width, name).toBeLessThanOrEqual(viewport.width - 16 + 0.5)
-      expect(cardBox.y, name).toBeGreaterThanOrEqual(16 - 0.5)
-      expect(cardBox.y + cardBox.height, name).toBeLessThanOrEqual(viewport.height - 16 + 0.5)
-      const pointer = (await pointerOf(card).boundingBox())!
-      expect(Math.abs(centre(pointer) - centre(spineBox)), name).toBeLessThanOrEqual(1)
-      if (name === rightmost.name) {
-        // Shifted inward: not centred on a spine this close to the right edge.
-        expect(centre(cardBox)).toBeLessThan(centre(spineBox) - 1)
-      }
-      // The pointer sits between the card and the spine.
-      if (cardBox.y > spineBox.y) expect(pointer.y).toBeLessThan(cardBox.y)
-      else expect(pointer.y + pointer.height).toBeGreaterThan(cardBox.y + cardBox.height)
+      await expectPopoverPlaced(page, button, card, name, name === rightmost.name ? 'right' : undefined)
       await page.keyboard.press('Escape')
       await expect(card).toBeHidden()
     }

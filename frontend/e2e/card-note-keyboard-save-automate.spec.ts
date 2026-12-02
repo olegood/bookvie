@@ -18,7 +18,6 @@ import {
   addCardNote,
   cardNotePanel,
   cardNotesBlock,
-  COULDNT_SAVE,
   countSubmits,
   DUNE_WITH_NOTES,
   editOf,
@@ -32,6 +31,7 @@ import {
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, DELETE_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
+import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
 const KEYS = 'Meta+Enter Control+Enter'
 
@@ -259,7 +259,7 @@ test.describe('Story 9.1 Save a card note with Cmd+Enter (automate)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     await page.goto(`${server.url}/book/${DUNE_ID}`)

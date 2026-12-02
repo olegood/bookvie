@@ -46,7 +46,7 @@ import {
   stopAndRemove,
 } from './home.ts'
 import { DELETE_BOOK } from './intents.ts'
-import { bookId, callTool } from './library.ts'
+import { AXE_TAGS, bookId, callTool } from './library.ts'
 import {
   BELOVED,
   BY_AUTHOR,
@@ -63,7 +63,6 @@ import {
   storeOnce,
   TITLE_Z_A,
 } from './sort-direction.ts'
-import { AXE_TAGS } from './stats.ts'
 import { focusWindow } from './update-notice.ts'
 
 /** SORT_SHELF by last touch: Beloved (added 15 Apr), Dune id 4 (finished 20 Mar), Emma (1 Mar), Dune id 3 (1 Feb), Kindred (10 Jan). */

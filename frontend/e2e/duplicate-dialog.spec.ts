@@ -7,11 +7,19 @@ import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { ADD_BOOK, intentOf, requestsTo } from './intents.ts'
-import { INK, INK_DARK, catalogTitles, fillFields, openNewBook } from './library.ts'
+import {
+  AXE_TAGS,
+  catalogTitles,
+  COULDNT_SAVE,
+  COULDNT_SAVE_BODY,
+  DUNE_ISBN13,
+  fillFields,
+  INK,
+  INK_DARK,
+  openNewBook,
+} from './library.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 // Ace's Dune: seeded as ISBN-13, typed as the ISBN-10 on older copies.
-const DUNE_ISBN13 = '9780441172719'
 const DUNE_ISBN10 = '0-441-17271-7'
 // Ace's 2005 Dune: another edition, so another ISBN.
 const DUNE_2005_ISBN13 = '978-0-441-01359-3'
@@ -265,7 +273,7 @@ test.describe('Story 1.9 Duplicate dialog (ATDD)', () => {
         : route.fulfill({
             status: 503,
             contentType: 'application/json',
-            body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+            body: COULDNT_SAVE_BODY,
           }),
     )
     await page.goto(`${server.url}/catalog`)
@@ -408,9 +416,7 @@ test.describe('Story 1.9 Duplicate dialog (automate)', () => {
         'color',
         ink,
       )
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
   })

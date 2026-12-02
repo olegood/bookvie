@@ -7,11 +7,7 @@
 
 import type { Locator, Page } from '@playwright/test'
 import { SET_FAVOURITE } from './intents.ts'
-
-export const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
-export const COULDNT_SAVE_BODY = JSON.stringify({
-  error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE },
-})
+import { COULDNT_SAVE_BODY } from './library.ts'
 
 /** Every set-favourite request answers 503 couldn't-save. */
 export async function routeCouldntSave(page: Page): Promise<void> {

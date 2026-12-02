@@ -31,10 +31,9 @@ import {
 } from './home.ts'
 import { DELETE_BOOK, EDIT_PURPOSE, START_READING, requestsTo } from './intents.ts'
 import { spine } from './bookcase.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const ALREADY_MAIN = 'This book is already your Main book.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT_READING_ID = 'c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f'
@@ -349,7 +348,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     const before = libraryBytes(server)
@@ -384,7 +383,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     await page.goto(`${server.url}/book/${DUNE_ID}`)
@@ -407,7 +406,7 @@ test.describe('Story 3.2 Start reading a book (ATDD)', () => {
       route.fulfill({
         status: 503,
         contentType: 'application/json',
-        body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+        body: COULDNT_SAVE_BODY,
       }),
     )
     await page.goto(`${server.url}/book/${DUNE_ID}`)
@@ -434,7 +433,7 @@ async function holdCouldntSave(page: Page, path: string): Promise<() => void> {
     await route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     })
   })
   return release

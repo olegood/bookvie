@@ -17,7 +17,14 @@
 //   background, on the Main spine too (DESIGN.md → Spine, key-home.html).
 
 import type { Locator, Page } from '@playwright/test'
-import { SPINE_EDGE, SPINE_UNREAD_FILL, SPINE_UNREAD_TEXT, TRANSPARENT, shelfOf } from './bookcase.ts'
+import {
+  expectPopoverPlaced,
+  SPINE_EDGE,
+  SPINE_UNREAD_FILL,
+  SPINE_UNREAD_TEXT,
+  TRANSPARENT,
+  shelfOf,
+} from './bookcase.ts'
 import { expect, test } from './fixtures.ts'
 import {
   DUNE,
@@ -528,6 +535,37 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await page.evaluate(() => window.dispatchEvent(new Event('scroll')))
     await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => resolve(null))))
     expect(await dialog.boundingBox()).toEqual(placed)
+  })
+
+  test('[P1] Story 1.14 AC-1 at 1024px every slice popover is inside the viewport, at most 992px wide, its pointer at the spine; shifted inward at both edges', async ({
+    page,
+    seededServer,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    const books = bigShelf()
+    Object.assign(books[169], { readings: [{ startDate: '2026-10-01', currentPage: 30 }] })
+    const server = await seededServer({ mainBookId: bookId(170), books })
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await page.goto(server.url)
+    await expect.poll(() => sliceRows(page).then((rows) => rows.length)).toBe(3)
+
+    // The first spine of each row (left edge) and the last (right edge).
+    const rows = await sliceRows(page)
+    const ends = rows.flatMap((row) => [
+      [row[0], 'left'],
+      [row.at(-1)!, 'right'],
+    ]) as [string, 'left' | 'right'][]
+
+    for (const [title, edge] of ends) {
+      const button = sliceSpine(page, title)
+      await button.scrollIntoViewIfNeeded()
+      await button.click()
+      const card = page.getByRole('dialog', { name: title, exact: true })
+      await expect(card).toBeVisible()
+      await expectPopoverPlaced(page, button, card, title, edge)
+      await page.keyboard.press('Escape')
+      await expect(card).toBeHidden()
+    }
   })
 
   test('[P2] AC-6 the Main spine fill moves its height over 600ms ease-out, and not at all under reduced motion', async ({

@@ -28,7 +28,7 @@ import {
 } from './catalog-filter.ts'
 import { expect, type Server, test } from './fixtures.ts'
 import { ADD_BOOK, editBook } from './intents.ts'
-import { bookId, designColor, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, designColor, rgbOf } from './library.ts'
 import { tileNames } from './tiles.ts'
 
 /**
@@ -564,9 +564,7 @@ test.describe('Story 15.2 Filter the catalog by publisher (automate)', () => {
         expect(look.count?.color).toBe(rgbOf(designColor(tertiary)))
         expect(look.row.color).toBe(rgbOf(designColor(ink)))
       }
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
   })

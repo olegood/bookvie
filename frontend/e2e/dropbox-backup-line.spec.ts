@@ -17,11 +17,10 @@ import { exportButton, exportCard } from './about-this-copy.ts'
 import { liveRegionText } from './dev-mode.ts'
 import { expect, type Server, startSeededServer, test } from './fixtures.ts'
 import { mainAt, mainBookCard, serverAtFakeToday, stopAndRemove } from './home.ts'
-import { callTool, designColor, rgbOf } from './library.ts'
+import { AXE_TAGS, callTool, designColor, rgbOf } from './library.ts'
 import { restoreFrom, zipFile } from './restore.ts'
 import { focusWindow } from './update-notice.ts'
 
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const DUNE = { title: 'Dune', authors: ['Frank Herbert'], pages: 412 }
 
 // UX-DR77, in AD-22's cause order: the words after "failed *when* · ".

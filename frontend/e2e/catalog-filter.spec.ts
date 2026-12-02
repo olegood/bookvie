@@ -35,7 +35,7 @@ import {
 } from './catalog-filter.ts'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK } from './intents.ts'
-import { ACCENT_DARK, bookId, sortSelect } from './library.ts'
+import { ACCENT_DARK, AXE_TAGS, bookId, sortSelect } from './library.ts'
 
 // DESIGN.md `accent-soft`, light theme (#E3EBE2).
 const ACCENT_SOFT = 'rgb(227, 235, 226)'
@@ -717,9 +717,7 @@ test.describe('Story 7.2 Filter my catalog (ATDD)', () => {
       for (const side of ['top', 'right', 'bottom', 'left']) {
         await expect(read).toHaveCSS(`border-${side}-color`, border)
       }
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
   })

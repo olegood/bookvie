@@ -26,12 +26,11 @@ import {
   waitingPane,
 } from './home.ts'
 import { PAUSE, requestsTo } from './intents.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
 const LEFT_HAND_READING_ID = '5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const HEADING = 'Pause The Left Hand of Darkness at p.212 (64%)?'
 const PAUSED_LINE = "Paused The Left Hand of Darkness at p.212. It's Up next."
 const RESUME_LEFT_HAND = 'Resume The Left Hand of Darkness'
@@ -103,7 +102,7 @@ async function routeCouldntSave(page: Page): Promise<void> {
     route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     }),
   )
 }

@@ -13,11 +13,10 @@ import { ABOUT, aboutCard, exportButton, serverAppInfo, wrapOf } from './about-t
 import { liveRegionText, watchAppInfo } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE } from './home.ts'
-import { answerAppInfo } from './library.ts'
+import { answerAppInfo, AXE_TAGS } from './library.ts'
 import { BUNDLE_VERSION, NEWER_VERSION } from './update-notice.ts'
 
 const RESTORE = 'Restore from file…'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 /** DESIGN.md → typography: `body-sm` and `section-label` are both this sans stack. */
 const SANS = 'system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif'
 /** A data folder outside the home folder, as an e2e server on macOS sends it, long enough to wrap. */

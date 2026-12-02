@@ -18,12 +18,10 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, libraryBytes, storedBook } from './home.ts'
 import { DELETE_CARD_NOTE, EDIT_CARD_NOTE, intentOf, requestsTo } from './intents.ts'
-import { settled } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, settled } from './library.ts'
 
 const SAVED = 'Card note saved.'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const NOTE_GONE = "This card note isn't there anymore."
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const FEAR_ID = 'a1e0c0de-0000-4000-8000-000000000012'
 const BEGINNING_ID = 'a1e0c0de-0000-4000-8000-000000000042'
@@ -84,7 +82,7 @@ async function failWith503(page: Page, path: string): Promise<void> {
     route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     }),
   )
 }

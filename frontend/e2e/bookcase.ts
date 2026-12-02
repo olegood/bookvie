@@ -1,7 +1,10 @@
 // Shared by the Story 1.10 bookcase specs: DESIGN.md colors, seed builders,
-// the bookcase locators by role and name, and the computed look of a spine.
+// the bookcase locators by role and name, the computed look of a spine, and
+// the Spine popover's AC-1 placement (Story 1.14), checked on Catalog and on
+// Home's slice.
 
 import type { Locator, Page } from '@playwright/test'
+import { expect } from './fixtures.ts'
 
 export { ACCENT, INK, SPINE_LABEL_STRIP, SPINE_UNREAD_TEXT } from './library.ts'
 
@@ -55,6 +58,47 @@ export function spine(page: Page, name: string): Locator {
 /** The Spine popover: a non-modal `dialog` named by the Book's title (moved from favourite-star.spec.ts in Story 16.2). */
 export function popover(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: title, exact: true })
+}
+
+/** The popover's pointer: its first child, a rotated square. */
+export function pointerOf(card: Locator): Locator {
+  return card.locator(':scope > span[aria-hidden="true"]').first()
+}
+
+/** The horizontal centre of a box. */
+export function centre(box: { x: number; width: number }): number {
+  return box.x + box.width / 2
+}
+
+/**
+ * Spine popover AC-1 (Story 1.14) for the open `card` of `spineButton`: inside
+ * the viewport with 16px to spare, at most the viewport width − 32px wide (992px
+ * at 1024), its pointer at the spine's centre and between the card and the
+ * spine. `shifted` names the edge the card must have moved in from: not
+ * centred on a spine this close to it.
+ */
+export async function expectPopoverPlaced(
+  page: Page,
+  spineButton: Locator,
+  card: Locator,
+  name: string,
+  shifted?: 'left' | 'right',
+): Promise<void> {
+  const viewport = page.viewportSize()!
+  const spineBox = (await spineButton.boundingBox())!
+  const cardBox = (await card.boundingBox())!
+  expect(cardBox.width, name).toBeLessThanOrEqual(viewport.width - 32)
+  expect(cardBox.x, name).toBeGreaterThanOrEqual(16)
+  expect(cardBox.x + cardBox.width, name).toBeLessThanOrEqual(viewport.width - 16 + 0.5)
+  expect(cardBox.y, name).toBeGreaterThanOrEqual(16 - 0.5)
+  expect(cardBox.y + cardBox.height, name).toBeLessThanOrEqual(viewport.height - 16 + 0.5)
+  const pointer = (await pointerOf(card).boundingBox())!
+  expect(Math.abs(centre(pointer) - centre(spineBox)), name).toBeLessThanOrEqual(1)
+  if (shifted === 'right') expect(centre(cardBox), name).toBeLessThan(centre(spineBox) - 1)
+  if (shifted === 'left') expect(centre(cardBox), name).toBeGreaterThan(centre(spineBox) + 1)
+  // The pointer sits between the card and the spine.
+  if (cardBox.y > spineBox.y) expect(pointer.y, name).toBeLessThan(cardBox.y)
+  else expect(pointer.y + pointer.height, name).toBeGreaterThan(cardBox.y + cardBox.height)
 }
 
 export function viewToggle(page: Page): Locator {

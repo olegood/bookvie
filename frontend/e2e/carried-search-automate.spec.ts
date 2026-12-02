@@ -37,9 +37,9 @@ import { announced, chip, H1, HABIT_LINE, HABITS_LINE, notes, searchTheShelf } f
 import { addCardNote, cardNotePanel, editOf, editPanel, noteItem, SAVED } from './card-note-keys.ts'
 import { mainNav } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
-import { bookId, openPaused } from './library.ts'
+import { AXE_TAGS, bookId, openPaused } from './library.ts'
 import { pile, pileOpener } from './pile.ts'
-import { AXE_TAGS, afterAnnounceDelay } from './stats.ts'
+import { afterAnnounceDelay } from './stats.ts'
 
 const [ATOMIC, , REFACTORING, , WALDEN] = HABIT_BOXES
 

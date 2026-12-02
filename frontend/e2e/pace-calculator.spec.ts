@@ -32,10 +32,10 @@ import {
   sizeOf,
   stopAndRemove,
 } from './home.ts'
+import { AXE_TAGS } from './library.ts'
 
 const HEADING = 'How long until…?'
 const NOTHING_LEFT = 'Nothing left to read.'
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 const EMMA_ID = '2a7e4b1c-8d3f-4e5a-9b6c-7d8e9f0a1b2c'
 /** Emma, 400 pages read from 1 to 20 September (20 days inclusive): Measured pace 20 pages a day. */

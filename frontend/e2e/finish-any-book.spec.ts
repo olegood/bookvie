@@ -30,12 +30,12 @@ import {
   waitingPane,
 } from './home.ts'
 import { FINISH_READING, requestsTo } from './intents.ts'
+import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
 const NEUROMANCER_ID = '4c1d2e3f-5a6b-4c7d-8e9f-a0b1c2d3e4f5'
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const EMMA_ID = '2a7e4b1c-8d3f-4e5a-9b6c-7d8e9f0a1b2c'
 const CYBERSPACE = 'To see where cyberspace began'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 
 /** Neuromancer paused at p.50 of 271 since 20 October, started 1 October, with a Purpose. */
 const NEUROMANCER_PAUSED = {
@@ -273,7 +273,7 @@ test.describe('Story 4.5 Mark any book finished from its page', () => {
         route.fulfill({
           status: 503,
           contentType: 'application/json',
-          body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+          body: COULDNT_SAVE_BODY,
         }),
       )
       const before = libraryBytes(server)

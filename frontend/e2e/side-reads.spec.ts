@@ -29,8 +29,8 @@ import {
   waitingPane,
 } from './home.ts'
 import { FINISH_READING, intentOf, MARK_SIDE_READ, requestsTo, START_READING, UNMARK_SIDE_READ } from './intents.ts'
+import { COULDNT_SAVE, COULDNT_SAVE_BODY } from './library.ts'
 
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 const FULL_HINT = 'Up to 3 side reads.'
 const PAGE_REQUIRED = 'Which page? is required.'
 const MAIN_CANT_SIDE = "Your Main book can't be a Side read."
@@ -101,7 +101,7 @@ async function routeCouldntSave(page: Page, path: string): Promise<void> {
     route.fulfill({
       status: 503,
       contentType: 'application/json',
-      body: JSON.stringify({ error: { kind: 'couldnt_save', code: 'couldnt_save', message: COULDNT_SAVE } }),
+      body: COULDNT_SAVE_BODY,
     }),
   )
 }

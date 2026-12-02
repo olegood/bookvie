@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 import { ADD_BOOK, COVER_PNG, DELETE_BOOK, EDIT_BOOK, attachCover, bodyOf, intentOf, requestsTo } from './intents.ts'
-import { DUNE_ID, newBookPanel, openEdit, rgbOf } from './library.ts'
+import { AXE_TAGS, DUNE_ID, newBookPanel, openEdit, rgbOf } from './library.ts'
 
 const MIB = 1024 * 1024
 
@@ -26,7 +26,6 @@ const GRAY_PNG = Buffer.from(
   'base64',
 )
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
-const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 // Dune as seeded, and as the Edit book panel prefills it.
 const DUNE = {

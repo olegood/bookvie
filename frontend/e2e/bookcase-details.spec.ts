@@ -8,7 +8,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
-import { PAGE, fillFields, openNewBook } from './library.ts'
+import { AXE_TAGS, fillFields, openNewBook, PAGE } from './library.ts'
 import {
   INK,
   ACCENT,
@@ -434,9 +434,7 @@ test.describe('Story 1.10 Bookcase view details (automate)', () => {
       await page.emulateMedia({ colorScheme })
       await page.goto(`${server.url}/catalog`)
       await expect(spines(page)).toHaveCount(500)
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
-        .analyze()
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
       expect(violations.map(({ id, nodes }) => `${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
     }
   })

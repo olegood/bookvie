@@ -19,11 +19,11 @@ import type { Browser, Locator, Page } from '@playwright/test'
 import { expect, test, type Server } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainBookCard, startDialog, storedBook } from './home.ts'
 import { PAUSE, requestsTo } from './intents.ts'
+import { COULDNT_SAVE } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
 const HOME_VIEW = '/api/views/home'
-const COULDNT_SAVE = "Couldn't save. Your data wasn't changed."
 /** At p.264 of 330 (80%), where the second context moves The Left Hand of Darkness. */
 const MOVED_PAUSE_HEADING = 'Pause The Left Hand of Darkness at p.264 (80%)?'
 

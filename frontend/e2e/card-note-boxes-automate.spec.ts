@@ -32,9 +32,8 @@ import { storedChoice } from './card-note-add-another.ts'
 import { systemColor } from './dev-mode.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { bookId, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, rgbOf } from './library.ts'
 import { exportOf, restoreButton, restoreFrom } from './restore.ts'
-import { AXE_TAGS } from './stats.ts'
 
 /** DESIGN.md → Elevation & Depth → Card note box front, light, as computed style writes a box-shadow. */
 const BOX_FRONT_SHADOW = 'rgba(0, 0, 0, 0.12) 0px -3px 0px 0px inset, rgba(43, 46, 42, 0.12) 0px 1px 2px 0px'
