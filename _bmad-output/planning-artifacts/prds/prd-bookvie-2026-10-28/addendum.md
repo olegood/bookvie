@@ -63,17 +63,14 @@ Sources are store listings, roadmap posts, and reviews from 2021 to 2024.
 ## Later backlog detail
 Brainstorm rules for the Later items in PRD §6.2, kept so whoever builds them doesn't have to rediscover them.
 
-### Sequences
-- **Sequence:** an optional ordered set of Books. Sequences can be created as plans before any of their Books is started.
-- **Progress:** A Sequence holds no progress of its own. Its progress comes from its Books' Readings.
-- **Topic:** open-ended, with no clock. Any Book not yet read can be skipped or reordered.
+### Timed Sequences
+The Topic Sequence, open-ended and with no clock, became FR-32 on 2026-12-18. FR-32 now holds the rules for what a Sequence is, its progress, its next Book and its pace. The rules below cover only what is still Later.
 - **Marathon:** a reading-time budget (for example, 24 hours). It can be extended or paused, has no overrun penalty, and ends with a recap card.
   - Starting a Marathon pauses the Main book. The Main book returns as Up next when the Marathon ends or is paused.
   - Paused Marathons join Waiting for you.
 - **Weekend sprint:** a calendar window (Saturday and Sunday), turned into a daily page target.
-- **Membership:** A Book can belong to many Sequences, and a Book read in one counts as read in all. Dropping a Book excludes it from that Sequence, and no record of the exclusion is kept.
-- **No auto-start:** Finishing a Book in a Sequence never starts the next one. The next Book is only offered as Up next, and the user confirms it through FR-5.
-- **Pace:** The quick pace calculator also works per Sequence (unread pages of its non-donated Books). Any scope with a deadline (a Weekend sprint or a deadline goal) also shows the pages/day needed to finish by that date.
+- **Membership:** A Book belongs to at most one Sequence (FR-32). This replaces the brainstorm's "many" (2026-12-18). Whoever builds Marathons and Weekend sprints decides whether one can borrow a Book that is already in a Sequence.
+- **Deadline pace:** Any scope with a deadline (a Weekend sprint or a deadline goal) also shows the pages/day needed to finish by that date.
 
 ### Reading time
 Entered by hand only, with quick chips (+15m, +30m, +1h). It's approximate and just for fun, and it's used by Marathons. Once the feature exists, the export includes it.
@@ -88,7 +85,7 @@ Entered by hand only, with quick chips (+15m, +30m, +1h). It's approximate and j
 - Donation applies to physical Books only.
 - A Donation records a destination type (university, public library shelf, gift, or public place), a free-text note, and a date.
 - A donated Book keeps its history and stats.
-- A donated unread Book stays grayed out in its Sequences, and its pages are excluded from Sequence progress.
+- A donated unread Book stays grayed out in its Sequence, and its pages are excluded from Sequence progress and pace.
 - Once Donation ships, the catalog shows each Book's Ownership and can be filtered by it.
 
 ### Wishlist

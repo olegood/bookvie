@@ -2,7 +2,7 @@
 title: bookvie PRD
 status: final
 created: 2026-10-28
-updated: 2026-11-29
+updated: 2026-12-18
 inputs:
   - _bmad-output/brainstorming/brainstorm-personal-library-tracker-2026-10-27/brainstorm-intent.md
   - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/prd-deltas.md
@@ -12,6 +12,7 @@ inputs:
   - _bmad-output/planning-artifacts/favourite-books-plan-2026-11-25.md
   - _bmad-output/planning-artifacts/stats-finished-books-plan-2026-11-27.md
   - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
+  - _bmad-output/planning-artifacts/reading-sequences-plan-2026-12-18.md
 assumptions: all confirmed by the user on 2026-10-28
 ---
 
@@ -43,6 +44,7 @@ The Must features (§6.1) deliver Visible progress, Simplicity, and the Purpose.
 - When something urgent interrupts, let me park the current book without losing my place, and keep reminding me of it.
 - Don't lose my Readings and Card notes to a dead disk, even when I forget to export.
 - Let me tell an agent where I am in a book, and ask it about my library, without opening the app.
+- Let me line up books to read in a row, mostly to learn a skill thoroughly, and show me how far I am through the whole line.
 
 ### 2.2 Non-Users (v1)
 Anyone other than the single user.
@@ -54,6 +56,7 @@ Anyone other than the single user.
 - **UJ-4. The user finishes a book.** The user enters the last page. bookvie asks whether the Purpose was fulfilled and asks for a 1–5 star rating, then counts every page of the Book toward the period it finished in.
 - **UJ-5. The user wonders "how long until…".** The user types 30 pages/day into the quick pace calculator in the catalog and sees the unread library finishing in about 9 months.
 - **UJ-6. The user talks to an agent.** In Claude Code the user says "I'm on page 212 of DDIA". The agent finds two editions, asks which one, and records the page. Then the user asks "which of my books on distributed systems can I finish in two months?", and the agent answers from the Books' tags, Purposes, pages left and the measured pace.
+- **UJ-7. The user learns a skill book by book.** The user lines up five Rust books as the Sequence *Learn Rust*, two of them already finished, and starts the third. When the user finishes it, the Sequence's bar on the main screen fills to 3 of 5 Books, and the fourth is waiting in Up next.
 
 ## 3. Glossary
 
@@ -63,8 +66,9 @@ Anyone other than the single user.
 - **Main book**: the single Book whose Reading is currently tracked. There is at most one Main book.
 - **Side read**: a marker on a Book showing that it's currently being read on the side. It doesn't change the Book's status and doesn't create a Reading.
 - **Pause**: puts the active Reading back on the shelf, keeps its current page, and records the date it was paused. Pause also covers interruption by an urgent book.
-- **Up next**: the single Book the user has chosen to read next. It can be unread, paused, or finished and queued for a re-read.
+- **Up next**: the single Book lined up to read next. The user chooses it, or bookvie puts it there: the Main book when it's paused or interrupted (FR-7), or a Sequence's next Book after a finish (FR-14). It can be unread, paused, or finished and queued for a re-read.
 - **Waiting for you**: the list of paused Readings, except the Up next Book's.
+- **Sequence**: a named, ordered list of Books to read in a row, mostly to learn one skill. It only groups Books: it has no Reading of its own and never changes theirs. A Book belongs to at most one Sequence (FR-32).
 - **Purpose**: one sentence written when a Reading starts, answering "what do I need to be able to do with this knowledge?"
 - **Catch-up**: entering, on a later visit, the current page reached.
 - **Bookcase**: a row of Book spines. Unread Books are outlined; read Books show their spine color.
@@ -98,7 +102,7 @@ The user can create, edit, and delete a Book.
   - When editing a Book, **Finished on** shows its most recent finish date, and changing it changes that date. Clearing it is refused: a finished Reading can't be un-finished.
   - Tags: many per Book, in a free-text, comma-separated field with suggestions from existing tags. Tags are shown on Book detail.
   - Editing Pages below the current page of an active or paused Reading, or below the highest Card note page, is refused with a message. Finished Readings keep the page count they finished with.
-  - Deleting a Book requires confirmation and removes its Readings and Card notes.
+  - Deleting a Book requires confirmation and removes its Readings and Card notes. A deleted Book also leaves its Sequence (FR-32).
 
 #### FR-3: Duplicate warning
 When a new Book matches an existing one, bookvie warns before saving.
@@ -134,6 +138,8 @@ The user can set one Book as Up next.
   - When a new Book takes over Up next, the displaced Book moves to Waiting for you if it has a paused Reading. If it has none and is a Side read, it stays on the side. Otherwise it returns to the catalog.
   - Waiting for you lists every paused Reading except the Up next Book's, oldest paused-at date first, with no cap. A paused Book that is Up next appears only in Up next, with Resume.
   - The user can resume any paused Reading at any time, from Waiting for you or from Up next. Resuming goes through the FR-5 confirmation, so there is still only one Main book.
+  - **Chosen by hand:** bookvie records whether the user chose the Up next Book. Setting it as Up next, in the app or through an agent, counts as choosing. A pause, an interruption, or a finish that fills Up next (FR-14) doesn't. The choice protects the Book only from that fill: a Main book that is interrupted or paused later still takes over Up next.
+  - **Keeping a Book there:** when a Book of a Sequence is Up next but wasn't chosen by hand, the user can choose it from its page, and it then stays through the next fill.
 
 #### FR-8: Side reads *(Should)*
 The user can mark up to 3 Books as Side reads.
@@ -168,7 +174,7 @@ On the next visit, bookvie shows the Main book's current page on the gauge ("p.N
 Both screens show the bookcase, one spine per Book. The catalog shows all of it, in the catalog sort order (FR-20; Author by default). The main screen shows a slice that keeps the Books in use right now at hand.
 - **Consequences:**
   - **The slice:** the Main book first, then the Up next Book, then every other Book by its last touch, most recent first. When there is no Main book or no Up next Book, the next Book in that order starts the run. Books touched at the same moment go by title A–Z, then in the order they're stored. The run fills shelf rows as the catalog does, and the slice shows the first 3 rows. The catalog's sort never orders it, and filters never apply to it. It looks like the catalog's bookcase and carries no label about its order.
-  - **Touch:** a Book is touched when a page is logged; a Reading is started, resumed, paused or finished; a Card note is added, edited or deleted; the Book is added or edited (its details, cover, spine color, star, Purpose, Side read mark, or set as Up next); or its page is opened. A change an agent makes counts the same (FR-28), but an agent only reading a Book doesn't, and neither does a restore or an export. A change counts from the moment it was made; where only a date is known, from the start of that day.
+  - **Touch:** a Book is touched when a page is logged; a Reading is started, resumed, paused or finished; a Card note is added, edited or deleted; the Book is added or edited (its details, cover, spine color, star, Purpose, Side read mark, or set as Up next); or its page is opened. A change an agent makes counts the same (FR-28), but an agent only reading a Book doesn't, and neither does a restore or an export. Planning isn't a touch either: changing a Sequence or its Books (FR-32) touches no Book, and neither does a finish filling Up next (FR-14), though the new Up next Book still takes its place right after the Main book. A change counts from the moment it was made; where only a date is known, from the start of that day.
   - **Kept outside the library:** when each Book was last edited is kept on this computer, and when it was last opened stays in this browser. Neither is part of an export (FR-22). After a restore on another computer (FR-23), the slice orders by what the library records: Readings, Card notes and when each Book was added. Another browser has no views, so the other touches alone order the slice.
   - **Moves when Home refreshes:** a touch moves its Book the next time Home shows the library again, after a save in the app or when the user comes back to the window after an agent's change. A Book pushed past the 3rd row leaves the slice.
   - Unread Books are outlined; read Books show their spine color (FR-1), stored exactly as chosen.
@@ -186,6 +192,9 @@ When the current page reaches the Book's last page, or the user marks a Reading 
   - The finish flow has a **Finished on** date: today by default, not in the future, and not before the Reading's start.
   - Any Reading can be marked finished from Book detail through the same flow, not only the Main book's. Finishing a Reading that isn't Main leaves the Main book unchanged and removes the Book from Up next and Waiting for you.
   - Only finishing the Main book leaves bookvie with no Main book until the user chooses one; bookvie then suggests the Up next Book.
+  - **The Sequence's next Book:** finishing the Main book puts the next Book of its Sequence (FR-32) in Up next, with its paused Reading if it has one. Nothing starts by itself. Finishing any other Reading never fills Up next.
+  - **When Up next stays as it is:** its Book was chosen by hand (FR-7), its Book is in no Sequence, the finished Book has no Sequence, or its Sequence has nothing left to read.
+  - **A replaced Book is named first:** when the fill replaces another Book, the finish flow says so before the user confirms. That Book goes where FR-7 sends a displaced Book and stays in its own Sequence.
   - Marking a Book with no Reading finished creates a back-filled Reading.
   - The Book counts as read.
   - *(Should)* The finish flow asks "Purpose fulfilled? yes / partly / not yet" (only if the Reading has a Purpose) and asks for a 1–5 star rating for this Reading. The user can skip both.
@@ -194,9 +203,10 @@ When the current page reaches the Book's last page, or the user marks a Reading 
 Realizes UJ-5.
 
 #### FR-15: Pace to finish date
-On a Book or in the catalog, the user can type a positive pages/day value and see the estimated finish date and duration. Both update as the user types.
+On a Book, in a Sequence, or in the catalog, the user can type a positive pages/day value and see the estimated finish date and duration. Both update as the user types.
 - **Consequences:**
   - **Book scope:** the pages left in its current Reading, or all its pages if it hasn't been started.
+  - **Sequence scope:** the Sequence's total pages minus its pages read, both counted as in FR-32, so re-reading a finished Book adds nothing.
   - **Library scope:** all pages of owned Books that have never been started, plus the pages left in every active or paused Reading, including re-reads. Donated Books and finished Books without an active Reading aren't counted.
   - When the input is zero, negative, or not a number, bookvie shows no result and no error message.
   - The field starts filled with the Measured pace (§3) when there is one, and is empty otherwise.
@@ -284,7 +294,7 @@ The main screen shows the Main book's uploaded cover, or the placeholder.
 ### 4.9 Backup and restore *(Must, from day one; Should where marked)*
 
 #### FR-22: One-click export
-With one action, the user can export all data to a single file: Books (including spine color), Readings (including finish dates, back-filled Readings, and each Reading's last progress update and paused-at date), Card notes, and cover images, plus any data from later features.
+With one action, the user can export all data to a single file: Books (including spine color), Readings (including finish dates, back-filled Readings, and each Reading's last progress update and paused-at date), Card notes, Sequences (FR-32), and cover images, plus any data from later features.
 - **Consequences:**
   - bookvie records the time of the last export and shows "Last export: N days ago" on the Backup page and on the main screen. It's informational only.
 
@@ -312,7 +322,7 @@ When the user asks, an agent backs up the library and uploads the backup to the 
 An agent can restore the library from a backup on this computer or in Dropbox, but only after the user has seen what the restore will lose and confirmed it twice, in ways the agent can't skip.
 - **Consequences:**
   - **The user picks:** the agent lists the backups on this computer (safety copies included) and in Dropbox. It may suggest the newest, but the user picks.
-  - **What will be lost:** before restoring, the user sees the backup's date, its Books, Card notes and covers, the current library's, and what the current library has that the backup lacks: the titles of the Books added since and the number of Card notes. A backup bookvie can't restore is refused with the same reason as in the UI (FR-23).
+  - **What will be lost:** before restoring, the user sees the backup's date, its Books, Card notes and covers, the current library's, and what the current library has that the backup lacks: the titles of the Books added since, the number of Card notes, and the names of the Sequences (FR-32). A backup bookvie can't restore is refused with the same reason as in the UI (FR-23).
   - **Two confirmations the agent can't skip:** Claude Code asks permission for every restore, and bookvie itself then asks the user directly, with the same summary. Anything other than an explicit yes to both refuses the restore and changes nothing; that includes a client that can't show bookvie's question. The agent's own question in the chat comes first, but it is neither of the two. The agent never retries a refused or unconfirmed restore on its own.
   - **Safety copy first:** before replacing anything, bookvie saves the current library as a safety copy in the backups folder and names it in the result. If the safety copy fails, nothing is restored. Safety copies stay on this computer and never replace or remove a daily backup. Restoring one undoes the restore.
   - **Backups folder only:** the agent restores only from the backups folder, including the Dropbox backups it downloaded there, and from no other file.
@@ -343,28 +353,49 @@ The user can see which version of bookvie is running and which library it uses, 
 Realizes UJ-1 and UJ-6.
 
 #### FR-28: Agents read and update the library through MCP
-An AI agent in Claude Code can read the library and record the user's reading through bookvie's agent tools, under the same rules as the UI and with no way to delete a Book or a Card note. Typical uses: "I'm on page X of Y"; the bookvie skills that add a Book or summarize its Card notes; "which Books do I need to read to learn X?"; "which Books on X can I finish in two months?"; "in what order should I read X, Y and Z?".
+An AI agent in Claude Code can read the library and record the user's reading through bookvie's agent tools, under the same rules as the UI and with no way to delete a Book or a Card note, or to remove a Sequence. Typical uses: "I'm on page X of Y"; the bookvie skills that add a Book or summarize its Card notes; "which Books do I need to read to learn X?"; "which Books on X can I finish in two months?"; "in what order should I read X, Y and Z?".
 - **Consequences:**
   - **On with the app:** the agent tools are available whenever bookvie runs, with nothing extra to start. When bookvie isn't running, the tools aren't available. A Development server offers its own tools against its own library (FR-26), so an agent trying something out never writes to the real library.
   - **One client:** Claude Code is the only supported client. The README gives the setup for the real app and for a Development server.
   - **Local only:** a request from another site or host is refused, like any other request to bookvie.
   - **Same rules as the UI:** a write through the agent tools follows the same rules as the same action in the UI, and is refused with the same reason and the same fields. Adding a likely duplicate (FR-3) is refused until the agent confirms it explicitly.
   - **Find, never guess:** an agent finds a Book with a free-text search (an abbreviation, an author, part of a title). The search returns every likely match with its edition and type, and an empty list when nothing matches. Every other tool names the Book by its id, so a page is never logged on the wrong edition.
-  - **What agents can do:** read the catalog, a Book, Home, Card notes and Stats for any period, with the finishes behind the numbers; start, update, pause and finish a Reading, choose Up next and edit a Purpose; add and edit Card notes; mark and unmark Side reads; add and edit Books; export a backup; upload it to Dropbox (FR-29); restore a backup, with two confirmations (FR-30).
-  - **What agents can't do:** delete a Book or a Card note, which stays in the UI behind its confirmation, or star and unstar a Book (FR-31). An agent can see whether a Book is starred.
+  - **What agents can do:** read the catalog, a Book, Home, Card notes and Stats for any period, with the finishes behind the numbers; start, update, pause and finish a Reading, choose Up next and edit a Purpose; add and edit Card notes; mark and unmark Side reads; add and edit Books; list, create and rename Sequences, and add, remove and reorder their Books (FR-32); export a backup; upload it to Dropbox (FR-29); restore a backup, with two confirmations (FR-30).
+  - **What agents can't do:** delete a Book or a Card note, or remove a Sequence, which stay in the UI behind their confirmations; or star and unstar a Book (FR-31). An agent can see whether a Book is starred and which Sequence it's in.
   - **Covers by address:** adding or editing a Book can take the web address of its cover, and bookvie downloads it. Only an image from a public address is accepted. A failed download leaves the new Book unsaved, or the edited Book unchanged, with a clear error.
   - **Backup to a folder:** an agent's export writes a dated backup file to a fixed backups folder (a separate one for a Development server) and says where it is. A second export on the same day replaces that day's file. It counts as the last export (FR-22), except the backup run's export, which never moves it (FR-29).
   - **Descriptions are the interface:** each tool's description says what it does and how to use it, for example that the Book's id comes from the search. A refusal gives the same reason and fields the UI would.
-  - **No planning tools:** reading lists, time-boxed plans and reading orders are questions the agent answers from what the read tools return: titles, tags, Purposes, Card notes, pages left and measured pace. Books have no topics; the agent matches titles and tags and fills in from its own knowledge of the books.
+  - **The agent plans, bookvie keeps the order:** bookvie has no tool that suggests a reading list, a time-boxed plan or a reading order. Those are questions the agent answers from what the read tools return: titles, tags, Purposes, Card notes, pages left and measured pace. Books have no topics; the agent matches titles and tags and fills in from its own knowledge of the books. When the user wants to keep an order, the agent can save it as a Sequence (FR-32). Time-boxed plans aren't saved.
+
+### 4.12 Reading sequences *(Should)*
+Realizes UJ-7.
+
+#### FR-32: Read Books in a row
+The user can line up Books in a Sequence and see how far they are through the whole line, by Books and by pages. There is still only one Main book, whether it's in a Sequence or read on its own.
+- **Consequences:**
+  - **A name and an order, nothing else:** a Sequence has a name and an ordered list of Books. It has no Purpose, dates, deadline or status. The name is required and unique, ignoring case. A Sequence can be empty.
+  - **Any Book, at most one Sequence:** the user can add any Book: unread, paused, Main, Up next, a Side read or finished. Adding a Book that is in another Sequence moves it. The user sees which Sequence it's in before adding it, and is told where it moved from.
+  - **Only grouping:** adding, moving, reordering or removing Books, and removing a Sequence, never change a Reading, the Main book or Up next.
+  - **Several at once:** the user can keep any number of Sequences and switch between them by starting a Book from another one, through the FR-5 confirmation.
+  - **Building one:** the user can add Books by title search in the Sequence or from a Book's page. Books can be reordered by dragging and, with the same result, from the keyboard. If the Sequence's Books changed elsewhere in the meantime, the new order is refused and the current one is shown, so no change is lost.
+  - **Progress:** each Sequence shows how many of its Books are finished, how many of its pages are read, and the percentage, rounded down. A Book with a finished Reading counts all its pages, even during a re-read, so progress never goes backwards when a re-read starts. Any other Book counts the current page of its active or paused Reading, or 0 without one.
+  - **The bar:** one bar shows the whole Sequence, with a segment for each Book, in order and as wide as its pages. A very short Book stays visible next to a very long one. Read pages are filled in the Book's spine color. Beside the bar, the same progress is given in words and numbers.
+  - **The next Book:** the first unfinished Book from the top, even when a later one was read early. The Sequence offers it with Start reading or Resume, and finishing the Main book can put it in Up next (FR-14).
+  - **Where it shows:** a Sequences page lists them all, in the order they were created. The main screen shows the bar of the Main book's Sequence or, without a Main book, the Up next Book's. Right after the Main book is finished, it keeps showing that Book's Sequence for the visit, so the user sees the bar fill. A Book in no Sequence shows no bar.
+  - **It stays until the user removes it:** a finished Sequence stays too. Removing one asks first and says that its Books and their Readings stay. No history of removed Sequences is kept. Taking a single Book out needs no confirmation.
+  - **Pace:** the quick pace calculator works for a Sequence (FR-15).
+  - **Agents** can build and change a Sequence but can't remove one (FR-28).
+  - **Backups:** Sequences are part of an export and come back with a restore (FR-22, FR-23), and so does whether the Up next Book was chosen by hand. A backup from before Sequences restores with none. Its Up next Book counts as chosen by hand, and so does the Book that was Up next when bookvie was upgraded.
+  - **Not included:** a Book in several Sequences; notes or a recap on a Sequence; a Sequence filter in the catalog; Sequences in Stats; and Marathons, Weekend sprints and deadlines, which stay in Later (§6.2).
 
 ## 5. Cross-Cutting NFRs
 - **Local-first:** bookvie runs in a browser on one laptop or desktop. No account and no network connection are needed for any feature. bookvie's only outbound request is a cover download that an agent asks for with the cover's web address (FR-28). The Dropbox backup (FR-29) is optional, needs a Dropbox account, and runs outside bookvie; no other feature depends on it. There's no database server, and all data lives locally. A Book saved from any browser on this machine appears in every other browser.
 - **Display:** The UI is in English only. The minimum viewport is 1024px; below that the page scrolls horizontally, and there's no phone layout. The user can choose a light, dark, or system theme.
 - **Accessibility deviation (accepted):** The 1024px minimum width doesn't meet WCAG 2.2 SC 1.4.10 Reflow; at 200–400% zoom the page scrolls horizontally. Accepted because bookvie has a single user, runs on desktop only, and phone layouts are Won't (§6.3).
 - **Speed:** Catch-up (one page update) takes under 30 seconds and at most 2 interactions after opening the app.
-- **Data safety:** No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A save that fails is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
+- **Data safety:** No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note, or removes a Sequence (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A save that fails is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
 - **Look and feel:** bookvie has its own tab icon, drawn for bookvie: a small shelf of three book spines on a plank, readable at 16×16, in the accent sage, with a lighter fill on a dark tab strip. A Development server shows the same drawing in amber (FR-26).
-- **Tone:** No guilt mechanics. bookvie has no streaks, no "you missed a day" message, and no red failure states. There are no greetings, exclamation marks, or praise. The finish copy is "Finished *X*." ("Finished *X* again." for a re-read), and the finish moment is a single ~600ms spine fill that never replays.
+- **Tone:** No guilt mechanics. bookvie has no streaks, no "you missed a day" message, and no red failure states. There are no greetings, exclamation marks, or praise. The finish copy is "Finished *X*." ("Finished *X* again." for a re-read), and the finish moment is a single ~600ms spine fill that never replays. The Book's segment in its Sequence's bar (FR-32) fills with it, as part of the same moment.
 
 ## 6. MVP Scope
 
@@ -375,7 +406,7 @@ The MVP is every FR tagged Must. Should items follow in priority order.
 Each item below is a one-line summary; the addendum has the full rules.
 - **Shelves:** one physical location per Book, assigned after cataloging. The catalog then shows all Books grouped by shelf.
 - **Goals:** book-count and page goals, including deadline goals.
-- **Sequences:** Topic, Marathon, and Weekend sprint, plus pace and deadline calculations per Sequence.
+- **Timed Sequences:** Marathon and Weekend sprint, plus deadline calculations per Sequence. Sequences without a clock are FR-32.
 - **Donation and the Past shelf:** physical Books only, with the Book's history kept.
 - **Wishlist:** a separate list. Ownership stays owned or donated.
 - **Progress visuals:** beyond the MVP bookcase (FR-24) and the tiles' progress bar (FR-25): a cover that fills with color as you read, an outline for wishlisted Books, a dust layer on long-unread Books, and a re-read badge.
@@ -392,7 +423,7 @@ Each item below is a one-line summary; the addendum has the full rules.
 - batch or in-app import (restore from an export file is the only import)
 - a session timer
 - per-day page logs
-- an abandoned status, or any history of abandons or of exclusions from Sequences
+- an abandoned status, or any history of abandons, of Books taken out of Sequences, or of removed Sequences
 - an audiobook format
 - email or push nudges
 
