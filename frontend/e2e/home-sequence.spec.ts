@@ -80,7 +80,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe("Story 19.2 Home's Sequence pane (ATDD)", () => {
-  test.skip("[P0] AC-6 under the Main book card the pane links its sequence with the place, the numbers and the bar; else it is Up next's, or not there", async ({
+  test("[P0] AC-6 under the Main book card the pane links its sequence with the place, the numbers and the bar; else it is Up next's, or not there", async ({
     page,
     seededServer,
   }) => {
@@ -121,7 +121,7 @@ test.describe("Story 19.2 Home's Sequence pane (ATDD)", () => {
     await expect(main(page).getByText(/sequence/i)).toHaveCount(0)
   })
 
-  test.skip('[P1] AC-7 while the sequences view loads, after it failed, or without that sequence, there is no pane and no word of it, and Home works', async ({
+  test('[P1] AC-7 while the sequences view loads, after it failed, or without that sequence, there is no pane and no word of it, and Home works', async ({
     page,
     seededServer,
   }) => {
@@ -172,7 +172,7 @@ test.describe("Story 19.2 Home's Sequence pane (ATDD)", () => {
 })
 
 test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
-  test.skip('[P0] AC-8 the segment waits at the earlier page while the Finish dialog is open, then fills with the spine over 600 ms, and the pane stays', async ({
+  test('[P0] AC-8 the segment waits at the earlier page while the Finish dialog is open, then fills with the spine over 600 ms, and the pane stays', async ({
     page,
     seededServer,
   }) => {
@@ -212,7 +212,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     expect(await segmentMotions(page)).toHaveLength(1)
   })
 
-  test.skip("[P0] AC-9 after Cancel, Esc, or a dialog that can't open the segment is full at once in its unread outline; after a failed save it stays; nothing is said as finished", async ({
+  test("[P0] AC-9 after Cancel, Esc, or a dialog that can't open the segment is full at once in its unread outline; after a failed save it stays; nothing is said as finished", async ({
     page,
     seededServer,
   }) => {
@@ -251,7 +251,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-10 from Mark finished the fill starts at the saved page; from the last page saved earlier only the edge changes', async ({
+  test('[P1] AC-10 from Mark finished the fill starts at the saved page; from the last page saved earlier only the edge changes', async ({
     page,
     seededServer,
   }) => {
@@ -280,7 +280,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     expect(await segmentMotions(page)).toEqual([])
   })
 
-  test.skip("[P1] AC-11 under reduced motion the segment is full at once; a finished re-read plays only the spine's ring and the count stays", async ({
+  test("[P1] AC-11 under reduced motion the segment is full at once; a finished re-read plays only the spine's ring and the count stays", async ({
     page,
     seededServer,
   }) => {
@@ -311,7 +311,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     expect(await spineFills(page)).toEqual([])
   })
 
-  test.skip('[P0] AC-12 after Done focus waits only for the home view; the spine and the segment start together once the sequences view is in, and the spine alone if it failed', async ({
+  test('[P0] AC-12 after Done focus waits only for the home view; the spine and the segment start together once the sequences view is in, and the spine alone if it failed', async ({
     page,
     seededServer,
   }) => {
@@ -355,7 +355,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     expect(await segmentMotions(page)).toEqual([])
   })
 
-  test.skip('[P0] AC-13 leaving Home, a reload and a started Book each end the visit: the pane follows currentSequenceId and nothing replays', async ({
+  test('[P0] AC-13 leaving Home, a reload and a started Book each end the visit: the pane follows currentSequenceId and nothing replays', async ({
     page,
     seededServer,
   }) => {
@@ -394,7 +394,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-14 a paused Book or a Side read finished from its page while another Book is Main plays nothing, and the pane follows the Main book', async ({
+  test('[P1] AC-14 a paused Book or a Side read finished from its page while another Book is Main plays nothing, and the pane follows the Main book', async ({
     page,
     seededServer,
   }) => {
@@ -425,7 +425,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     }
   })
 
-  test.skip("[P0] AC-16 after the sequence's last Book only the visit keeps the pane, at 5 of 5 Books; then it goes, or is Up next's", async ({
+  test("[P0] AC-16 after the sequence's last Book only the visit keeps the pane, at 5 of 5 Books; then it goes, or is Up next's", async ({
     page,
     seededServer,
   }) => {

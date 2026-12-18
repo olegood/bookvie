@@ -1,6 +1,8 @@
 /* DESIGN.md → Pace calculator: one surface-inset row holding the 80px
    "pages/day" field (styled as a Text field, tabular figures), its label in
-   body-sm / ink-secondary, and the result in body / ink. No error styling. */
+   body-sm / ink-secondary, and the result in body / ink. No error styling.
+   On an open sequence the stacked form, in a section pane without the inset:
+   the field and its label, the result under them, then the pages left. */
 .row {
   display: flex;
   align-items: center;
@@ -43,10 +45,31 @@
   color: var(--color-ink);
 }
 
+/* On an open sequence: the field's line, the result under it, the pages left. */
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.stacked .result {
+  display: block;
+  margin-top: var(--space-3);
+}
+
+.left {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.left,
 .nothing {
-  margin: 0;
   font-family: var(--font-body-sm-family);
   font-size: var(--font-body-sm-size);
   line-height: var(--font-body-sm-line-height);
   color: var(--color-ink-secondary);
+}
+
+.nothing {
+  margin: 0;
 }

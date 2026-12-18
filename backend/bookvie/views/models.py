@@ -186,6 +186,10 @@ class HomeView(_View):
     The client sorts the run by these instants, newest first, keeping the
     server's order on a tie; head ids are never listed.
     """
+    current_sequence_id: str | None
+    """The sequence Home's Sequence pane shows: the Main book's, or with no Main book the
+    Up next Book's, else ``None``. A Main book in no sequence gives ``None`` even when Up
+    next is in one (AR95). Only which one: the ``sequences`` view has everything in it."""
 
 
 class CatalogView(_View):

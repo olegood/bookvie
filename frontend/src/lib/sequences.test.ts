@@ -4,6 +4,7 @@ import type { SequenceBook, SequenceView, ShelfBook } from '../api/index.ts'
 import {
   addedStatus,
   afterRemoval,
+  barValueText,
   bookMeta,
   bookStatus,
   cardLine,
@@ -12,13 +13,18 @@ import {
   movedBy,
   movedStatus,
   moreResults,
+  numbersFit,
   numbersLine,
+  pagesLeftLine,
+  panePlace,
   placeLine,
   progressLine,
   removedStatus,
   removeSequenceLine,
   renamedStatus,
   rowStart,
+  segmentFill,
+  sequenceFinishStatus,
   sequenceSize,
   takenOutStatus,
   titleResults,
@@ -73,6 +79,56 @@ describe('the numbers', () => {
 
   it('are left out of an empty sequence', () => {
     assert.equal(numbersLine(sequence([])), null)
+  })
+})
+
+describe('the bar', () => {
+  it("reads the server's numbers as one value", () => {
+    const five = sequence(
+      ['1', '2', '3', '4', '5'].map((id) => book(id)),
+      { booksFinished: 2, pages: 1900, pagesRead: 840, percent: 44 },
+    )
+    assert.equal(barValueText(five), '2 of 5 Books, 840 of 1,900 pages, 44%')
+    const one = sequence([book('1')], { pages: 1, pagesRead: 0, percent: 0 })
+    assert.equal(barValueText(one), '0 of 1 Book, 0 of 1 page, 0%')
+    assert.equal(barValueText(sequence([])), null)
+  })
+
+  it('fills a segment to its page, never outside it', () => {
+    assert.equal(segmentFill(160, 400), 40)
+    assert.equal(segmentFill(0, 400), 0)
+    assert.equal(segmentFill(400, 400), 100)
+    // The Book lost pages since the page was held.
+    assert.equal(segmentFill(400, 300), 100)
+  })
+
+  it('has room for the numbers while every segment can be 16px wide, 4px apart', () => {
+    assert.equal(numbersFit(96, 5), true)
+    assert.equal(numbersFit(95.9, 5), false)
+    assert.equal(numbersFit(16, 1), true)
+  })
+})
+
+describe("the place in Home's pane", () => {
+  const books = (role: SequenceBook['role']) => ({ books: [book('1'), book('2', { role }), book('3')] })
+
+  it("is the Main book's, else the Up next Book's, else nothing", () => {
+    assert.equal(panePlace(books('main'), null), 'Book 2 of 3')
+    assert.equal(panePlace(books('upNext'), null), 'Up next: Book 2 of 3')
+    const both = { books: [book('1', { role: 'upNext' }), book('2', { role: 'main' })] }
+    assert.equal(panePlace(both, null), 'Book 2 of 2')
+    assert.equal(panePlace(books('waiting'), null), null)
+  })
+
+  it('is the finished Book right after a finish, whatever is Up next', () => {
+    assert.equal(panePlace(books('upNext'), 'Async Rust in Practice'), 'Async Rust in Practice finished')
+  })
+})
+
+describe('the pages left', () => {
+  it('are grouped, and one page is "1 page left"', () => {
+    assert.equal(pagesLeftLine(1060), '1,060 pages left')
+    assert.equal(pagesLeftLine(1), '1 page left')
   })
 })
 
@@ -237,6 +293,12 @@ describe('where focus goes after a removal', () => {
 })
 
 describe('what `status` says', () => {
+  it('adds the sequence to a finish, by its finished Books', () => {
+    const five = ['1', '2', '3', '4', '5'].map((id) => book(id))
+    assert.equal(sequenceFinishStatus(sequence(five, { booksFinished: 3 })), 'Learn Rust: 3 of 5 Books.')
+    assert.equal(sequenceFinishStatus(sequence([book('1')], { booksFinished: 1 })), 'Learn Rust: 1 of 1 Book.')
+  })
+
   const rust = sequence([book('1'), book('2')])
 
   it('after a sequence is created, renamed or removed', () => {

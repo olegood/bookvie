@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { useCatalogView, useSequencesView, type SequenceView, type ShelfBook } from '../api/index.ts'
 import Button from '../components/Button.tsx'
 import CouldntLoad from '../components/CouldntLoad.tsx'
+import PaceCalculator from '../components/PaceCalculator.tsx'
 import PageHeading from '../components/PageHeading.tsx'
+import SequenceBar from '../components/SequenceBar.tsx'
 import SequenceList from '../components/SequenceList.tsx'
 import SequenceNameDialog from '../components/SequenceNameDialog.tsx'
 import { announce } from '../lib/announce.ts'
@@ -35,6 +37,8 @@ function FailedSequence({ retry }: { retry: () => void }) {
 
 type OpenSequenceProps = {
   sequence: SequenceView
+  /** The library's, from the same view; `null` without one. */
+  measuredPace: number | null
   updatedAt: number
   /** The view is ready and not fetching: what is said once on arrival waits for it (AD-7). */
   settled: boolean
@@ -45,8 +49,9 @@ type OpenSequenceProps = {
   onStart: (bookId: string, opener: HTMLElement) => void
 }
 
-function OpenSequence({ sequence, updatedAt, settled, created, actions, onStart }: OpenSequenceProps) {
+function OpenSequence({ sequence, measuredPace, updatedAt, settled, created, actions, onStart }: OpenSequenceProps) {
   usePageTitle(sequence.name)
+  const paceId = useId()
   const view = useCatalogView()
   const catalog = view.status === 'ready' ? view.data.books : null
   const [query, setQuery] = useState('')
@@ -113,6 +118,9 @@ function OpenSequence({ sequence, updatedAt, settled, created, actions, onStart 
             <span className={styles.unit}>%</span>
           </p>
           <p className={styles.numbers}>{progressLine(sequence)}</p>
+          <div className={styles.bar}>
+            <SequenceBar sequence={sequence} open />
+          </div>
         </div>
       )}
       <div className={styles.columns}>
@@ -136,19 +144,29 @@ function OpenSequence({ sequence, updatedAt, settled, created, actions, onStart 
             />
           )}
         </div>
-        <AddBookPane
-          sequenceId={sequence.id}
-          catalog={catalog}
-          retry={view.status === 'failed' ? view.retry : null}
-          query={query}
-          onSearch={search}
-          searchRef={searchField}
-          pressed={pressed}
-          adding={adding === null ? null : pressedBook}
-          onAdd={add}
-          failedId={failed?.in === 'pane' ? failed.bookId : null}
-          alert={alert}
-        />
+        <div className={styles.side}>
+          {books.length > 0 && (
+            <section className={styles.pane} aria-labelledby={paceId}>
+              <h2 id={paceId} className={styles.paneHeading}>
+                How long until…?
+              </h2>
+              <PaceCalculator pagesLeft={sequence.pagesLeft} measuredPace={measuredPace} stacked />
+            </section>
+          )}
+          <AddBookPane
+            sequenceId={sequence.id}
+            catalog={catalog}
+            retry={view.status === 'failed' ? view.retry : null}
+            query={query}
+            onSearch={search}
+            searchRef={searchField}
+            pressed={pressed}
+            adding={adding === null ? null : pressedBook}
+            onAdd={add}
+            failedId={failed?.in === 'pane' ? failed.bookId : null}
+            alert={alert}
+          />
+        </div>
       </div>
     </div>
   )
@@ -158,7 +176,8 @@ function Sequence({ sequenceId }: { sequenceId: string }) {
   const view = useSequencesView()
   const location = useLocation()
   const navigate = useNavigate()
-  const sequence = view.status === 'ready' ? view.data.sequences.find(({ id }) => id === sequenceId) : undefined
+  const data = view.status === 'ready' ? view.data : null
+  const sequence = data?.sequences.find(({ id }) => id === sequenceId)
 
   const renameButton = useRef<HTMLButtonElement>(null)
   const removeButton = useRef<HTMLButtonElement>(null)
@@ -179,7 +198,7 @@ function Sequence({ sequenceId }: { sequenceId: string }) {
   }, [closes])
 
   const removal = useRemoveSequence({
-    sequences: view.status === 'ready' ? view.data.sequences : [],
+    sequences: data?.sequences ?? [],
     staysOpen: true,
     onCancelled: () => close(removeButton.current),
     onRemoved: ({ name }) => {
@@ -207,6 +226,7 @@ function Sequence({ sequenceId }: { sequenceId: string }) {
     content = (
       <OpenSequence
         sequence={sequence}
+        measuredPace={data?.measuredPace ?? null}
         updatedAt={view.updatedAt}
         settled={!view.fetching}
         created={wasCreated(location.state)}
@@ -254,9 +274,11 @@ function Sequence({ sequenceId }: { sequenceId: string }) {
 /**
  * An open sequence at `/sequences/:sequenceId` (EXPERIENCE.md → The open
  * sequence): the link back, the name as `h1` and title with **Rename** and
- * **Remove sequence**, the progress card, the Books in order
- * (`SequenceList`) and Add a Book (`AddBookPane`). With no Books a line stands
- * in for the list, and there is no progress card. Every number is the server's.
+ * **Remove sequence**, the progress card with the bar, the Books in order
+ * (`SequenceList`), and beside them "How long until…?" for the sequence's pages
+ * left (`PaceCalculator`) above Add a Book (`AddBookPane`). With no Books a line
+ * stands in for the list, and there is no progress card and no calculator.
+ * Every number is the server's.
  *
  * Moves, drops, **Remove**, **Add** and **Move here** go through
  * `lib/useSequenceSaves.ts`, one at a time. **Rename**, **Remove sequence**

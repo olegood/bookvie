@@ -44,7 +44,7 @@
 }
 
 .numbers {
-  margin: 0;
+  margin: 0 0 14px;
   font-family: var(--font-body-sm-family);
   font-size: var(--font-body-sm-size);
   font-weight: var(--font-body-sm-weight);

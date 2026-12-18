@@ -73,7 +73,7 @@ test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test.skip('[P0] AC-1 one segment per Book, as wide as its pages: full, filled to its page with a line, full in its unread outline, or empty', async ({
+  test('[P0] AC-1 one segment per Book, as wide as its pages: full, filled to its page with a line, full in its unread outline, or empty', async ({
     page,
     seededServer,
   }) => {
@@ -130,7 +130,7 @@ test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
     }
   })
 
-  test.skip('[P1] AC-2 a short Book is at least 16px wide, and a crowded bar gives every Book an equal share with no numbers; neither overflows', async ({
+  test('[P1] AC-2 a short Book is at least 16px wide, and a crowded bar gives every Book an equal share with no numbers; neither overflows', async ({
     page,
     seededServer,
   }) => {
@@ -189,7 +189,7 @@ test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
     }
   })
 
-  test.skip('[P0] AC-3 the bar is one progressbar in pages with the numbers as its text, no Tab stop and no popover; an empty sequence has none', async ({
+  test('[P0] AC-3 the bar is one progressbar in pages with the numbers as its text, no Tab stop and no popover; an empty sequence has none', async ({
     page,
     seededServer,
   }) => {
@@ -238,7 +238,7 @@ test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
 })
 
 test.describe('Story 19.2 How long the rest takes (ATDD)', () => {
-  test.skip('[P1] AC-4 "How long until…?" stands open above Add a Book with the measured pace, a result and the pages left, which a re-read doesn\'t raise', async ({
+  test('[P1] AC-4 "How long until…?" stands open above Add a Book with the measured pace, a result and the pages left, which a re-read doesn\'t raise', async ({
     page,
   }) => {
     // Read from 1 to 20 September: a Measured pace of 20 pages a day. In no sequence.
@@ -311,7 +311,7 @@ test.describe('Story 19.2 How long the rest takes (ATDD)', () => {
 })
 
 test.describe('Story 19.2 How the bar and the pane look (ATDD)', () => {
-  test.skip("[P1] AC-15 the card, the open sequence and Home's pane follow DESIGN.md in light and dark, at 1024px and under forced colors, with no axe violation", async ({
+  test("[P1] AC-15 the card, the open sequence and Home's pane follow DESIGN.md in light and dark, at 1024px and under forced colors, with no axe violation", async ({
     page,
     seededServer,
   }) => {

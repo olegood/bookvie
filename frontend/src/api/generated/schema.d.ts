@@ -1475,6 +1475,13 @@ export interface components {
             lastTouched: {
                 [key: string]: string;
             };
+            /**
+             * Currentsequenceid
+             * @description The sequence Home's Sequence pane shows: the Main book's, or with no Main book the
+             *     Up next Book's, else ``None``. A Main book in no sequence gives ``None`` even when Up
+             *     next is in one (AR95). Only which one: the ``sequences`` view has everything in it.
+             */
+            currentSequenceId: string | null;
         };
         /**
          * HomeWaiting

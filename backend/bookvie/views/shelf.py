@@ -275,6 +275,17 @@ def _side_reads(library: Library) -> list[HomeSideRead]:
     return rows
 
 
+def _current_sequence_id(
+    main_book: HomeMainBook | None, up_next: HomeUpNext | None, books: list[ShelfBook]
+) -> str | None:
+    """The sequence of the Book Home is about: the Main book, or without one Up next (AR95)."""
+    current = main_book or up_next
+    if current is None:
+        return None
+    sequence = next((book.sequence for book in books if book.id == current.id), None)
+    return sequence.id if sequence is not None else None
+
+
 def home(
     library: Library,
     last_export_at: datetime | None = None,
@@ -284,21 +295,23 @@ def home(
 
     The Main book, Up next, Waiting for you, On the side, "Last export", the Catalog's
     books and meter, the slice priority and its run's last touches (with the
-    ``recentEdits`` stamps, Story 18.2). The client orders ``books`` into the
-    slice's run and packs its first 3 rows.
+    ``recentEdits`` stamps, Story 18.2), and which sequence Home shows. The client
+    orders ``books`` into the slice's run and packs its first 3 rows.
     """
     view = catalog(library)
     slice_priority, last_touched = _slice_priority(library, recent_edits)
+    main_book, up_next = _main_book(library), _up_next(library)
     return HomeView(
         meter=view.meter,
         books=view.books,
-        main_book=_main_book(library),
-        up_next=_up_next(library),
+        main_book=main_book,
+        up_next=up_next,
         waiting=_waiting(library),
         side_reads=_side_reads(library),
         last_export_at=last_export_at,
         slice_priority=slice_priority,
         last_touched=last_touched,
+        current_sequence_id=_current_sequence_id(main_book, up_next, view.books),
     )
 
 

@@ -29,7 +29,6 @@ CASES: dict[str, tuple[str | None, str | None, str | None]] = {
 }
 
 
-@pytest.mark.skip(reason="Story 19.2 ATDD red phase: activate with the currentSequenceId task")
 @pytest.mark.parametrize("case", list(CASES))
 def test_ac5_p0_home_names_the_main_books_sequence_else_up_nexts_with_no_main_book(
     tmp_path: Path, case: str

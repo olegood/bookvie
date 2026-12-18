@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { pacePrefill, paceResult } from '../lib/pace.ts'
 import { useNow } from '../lib/relativeDay.ts'
+import { pagesLeftLine } from '../lib/sequences.ts'
 import styles from './PaceCalculator.module.css'
 
 /**
@@ -21,21 +22,27 @@ import styles from './PaceCalculator.module.css'
  *
  * The typed text is the state, so a view refetch keeps it; key the component
  * by the Book's id to reset it when another Book opens.
+ *
+ * `stacked` is the open sequence's form (UX-DR141), in a section pane: the
+ * field and its label on one line, the result under it, then "1,060 pages
+ * left", with or without a result.
  */
 export default function PaceCalculator({
   pagesLeft,
   measuredPace,
+  stacked = false,
 }: {
   pagesLeft: number
   measuredPace: number | null
+  stacked?: boolean
 }) {
   const [typed, setTyped] = useState(() => pacePrefill(measuredPace))
   const now = useNow()
   const fieldId = useId()
   const outputId = useId()
   if (pagesLeft <= 0) return <p className={styles.nothing}>Nothing left to read.</p>
-  return (
-    <div className={styles.row}>
+  const field = (
+    <>
       <input
         id={fieldId}
         className={styles.input}
@@ -49,9 +56,25 @@ export default function PaceCalculator({
       <label htmlFor={fieldId} className={styles.label}>
         pages/day
       </label>
-      <output htmlFor={fieldId} id={outputId} role="none" className={styles.result}>
-        {paceResult(pagesLeft, typed, now, measuredPace) ?? ''}
-      </output>
+    </>
+  )
+  const result = (
+    <output htmlFor={fieldId} id={outputId} role="none" className={styles.result}>
+      {paceResult(pagesLeft, typed, now, measuredPace) ?? ''}
+    </output>
+  )
+  if (stacked)
+    return (
+      <div className={styles.stacked}>
+        <div className={styles.field}>{field}</div>
+        {result}
+        <p className={styles.left}>{pagesLeftLine(pagesLeft)}</p>
+      </div>
+    )
+  return (
+    <div className={styles.row}>
+      {field}
+      {result}
     </div>
   )
 }

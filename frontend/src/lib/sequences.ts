@@ -13,17 +13,42 @@ const pages = (count: number) => `${formatCount(count)} ${count === 1 ? 'page' :
 
 type Progress = Pick<SequenceView, 'books' | 'booksFinished' | 'pages' | 'pagesRead' | 'percent'>
 
+const finishedOf = (sequence: Pick<Progress, 'books' | 'booksFinished'>) =>
+  `${formatCount(sequence.booksFinished)} of ${books(sequence.books.length)}`
+const readOf = (sequence: Pick<Progress, 'pages' | 'pagesRead'>) =>
+  `${formatCount(sequence.pagesRead)} of ${pages(sequence.pages)}`
+
 /** A card's numbers line, "2 of 5 Books · 840 of 1,900 pages · 44%"; `null` for an empty sequence. */
 export function numbersLine(sequence: Progress): string | null {
   if (sequence.percent === null) return null
-  const finished = `${formatCount(sequence.booksFinished)} of ${books(sequence.books.length)}`
-  return `${finished} · ${formatCount(sequence.pagesRead)} of ${pages(sequence.pages)} · ${sequence.percent}%`
+  return `${finishedOf(sequence)} · ${readOf(sequence)} · ${sequence.percent}%`
 }
 
 /** The progress card's line beside the percentage: "2 of 5 Books finished · 840 of 1,900 pages". */
 export function progressLine(sequence: Progress): string {
-  const finished = `${formatCount(sequence.booksFinished)} of ${books(sequence.books.length)} finished`
-  return `${finished} · ${formatCount(sequence.pagesRead)} of ${pages(sequence.pages)}`
+  return `${finishedOf(sequence)} finished · ${readOf(sequence)}`
+}
+
+// The bar.
+
+/** The bar's value for a screen reader, "2 of 5 Books, 840 of 1,900 pages, 44%"; `null` for an empty sequence. */
+export function barValueText(sequence: Progress): string | null {
+  if (sequence.percent === null) return null
+  return `${finishedOf(sequence)}, ${readOf(sequence)}, ${sequence.percent}%`
+}
+
+/** How far a segment is filled, in percent of its width, at `page` of `total`. */
+export function segmentFill(page: number, total: number): number {
+  return total <= 0 ? 0 : Math.min(100, Math.max(0, (page / total) * 100))
+}
+
+/** SequenceBar.module.css's segment width and gap (DESIGN.md → `components.sequence-bar`), in px. */
+const SEGMENT_MIN_WIDTH = 16
+const SEGMENT_GAP = 4
+
+/** Whether every segment of a bar `width` px wide is at least the minimum width, so their numbers show. */
+export function numbersFit(width: number, count: number): boolean {
+  return width >= count * SEGMENT_MIN_WIDTH + (count - 1) * SEGMENT_GAP
 }
 
 /** A card's last line: a Book, with the text before and after its title link and its button; or plain text. */
@@ -86,9 +111,33 @@ export function sequenceSize(count: number): string {
   return books(count)
 }
 
+const bookPlace = (place: number, count: number) => `Book ${formatCount(place)} of ${formatCount(count)}`
+
 /** The place line on a Book's page: "Book 3 of 5 in Learn Rust". */
 export function placeLine(place: { name: string; place: number; bookCount: number }): string {
-  return `Book ${formatCount(place.place)} of ${formatCount(place.bookCount)} in ${place.name}`
+  return `${bookPlace(place.place, place.bookCount)} in ${place.name}`
+}
+
+/**
+ * The place in Home's Sequence pane: "*X* finished" for the Book this visit
+ * finished; else "Book 3 of 5" for the Main book, or "Up next: Book 4 of 5"
+ * for the Up next Book. `null` when the sequence holds neither.
+ */
+export function panePlace(
+  sequence: { books: readonly Pick<SequenceBook, 'role'>[] },
+  finishedTitle: string | null,
+): string | null {
+  if (finishedTitle !== null) return `${finishedTitle} finished`
+  const count = sequence.books.length
+  const main = sequence.books.findIndex((book) => book.role === 'main')
+  if (main !== -1) return bookPlace(main + 1, count)
+  const upNext = sequence.books.findIndex((book) => book.role === 'upNext')
+  return upNext === -1 ? null : `Up next: ${bookPlace(upNext + 1, count)}`
+}
+
+/** Under the open sequence's pace calculator: "1,060 pages left". */
+export function pagesLeftLine(count: number): string {
+  return `${pages(count)} left`
 }
 
 /** The line under "Remove *X*?": what stays. */
@@ -152,6 +201,11 @@ export function afterRemoval(before: readonly string[], removed: string, now: re
 }
 
 // What `status` says.
+
+/** After a finish in a sequence, behind the finish's own line: "*Learn Rust*: 3 of 5 Books." */
+export function sequenceFinishStatus(sequence: Pick<SequenceView, 'name' | 'books' | 'booksFinished'>): string {
+  return `${sequence.name}: ${finishedOf(sequence)}.`
+}
 
 export function createdStatus(name: string): string {
   return `Created ${name}.`

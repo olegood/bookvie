@@ -30,6 +30,13 @@ type Props = {
    * Main, passing on the saved-page line the dialog's opening would silence.
    */
   onReachedLastPage?: (bookId: string, savedLine: string) => void
+  /**
+   * A save of the last page is about to be sent, from the page saved before
+   * it: the views refetch before the save resolves, so the owner holds the
+   * Book's segment from here. Returns what to call when that save won't reach
+   * `onReachedLastPage`.
+   */
+  onLastPageSending?: (bookId: string, fromPage: number) => () => void
   /** The page input, which the owner focuses when the Finish dialog is cancelled. */
   fieldRef?: Ref<HTMLInputElement>
 }
@@ -60,9 +67,19 @@ type Props = {
  * can't carry it). Home opens the dialog only if the view rendered after the
  * save still shows that Book as Main. Home hosts the Finish dialog, so it
  * outlives this field when a refetch empties the card. Each such save calls
- * it again, so the same page reopens it.
+ * it again, so the same page reopens it. Before it is sent, a save of the last
+ * page calls `onLastPageSending`; one that then fails, or whose field has gone,
+ * releases that hold.
  */
-export default function PageField({ bookId, currentPage, pages, percent, onReachedLastPage, fieldRef }: Props) {
+export default function PageField({
+  bookId,
+  currentPage,
+  pages,
+  percent,
+  onReachedLastPage,
+  onLastPageSending,
+  fieldRef,
+}: Props) {
   const fieldId = useId()
   const ofId = useId()
   const messageId = useId()
@@ -131,8 +148,11 @@ export default function PageField({ bookId, currentPage, pages, percent, onReach
     }
     inFlight.current = true
     setBusy(true)
+    const release = page === pages ? onLastPageSending?.(bookId, currentPage) : undefined
     const result = await sendPage(bookId, page)
     inFlight.current = false
+    const opensFinish = mounted.current && result.kind === 'ok' && result.reachedLastPage === true
+    if (!opensFinish) release?.()
     if (!mounted.current) {
       // The card went (the Main book was cleared elsewhere): say why in `alert`.
       if (result.kind !== 'ok') announce('alert', result.message)

@@ -4,6 +4,7 @@ import type { SequenceView } from '../api/index.ts'
 import { cardLine, numbersLine } from '../lib/sequences.ts'
 import Button from './Button.tsx'
 import MoreActionsMenu from './MoreActionsMenu.tsx'
+import SequenceBar from './SequenceBar.tsx'
 import styles from './SequenceCard.module.css'
 
 type Props = {
@@ -21,8 +22,8 @@ type Props = {
 /**
  * A card on the Sequences page (DESIGN.md → Sequence card; EXPERIENCE.md → The
  * Sequences page): the name as an `h2` link to the open sequence, its "⋯" with
- * **Rename** and **Remove sequence**, the numbers line, and one line about what
- * to read with its button.
+ * **Rename** and **Remove sequence**, the numbers line, the bar, and one line
+ * about what to read with its button.
  */
 export default function SequenceCard({ sequence, linkRef, moreRef, onRename, onRemove, removeRef, onStart }: Props) {
   const numbers = numbersLine(sequence)
@@ -45,6 +46,7 @@ export default function SequenceCard({ sequence, linkRef, moreRef, onRename, onR
         />
       </div>
       {numbers !== null && <p className={styles.numbers}>{numbers}</p>}
+      <SequenceBar sequence={sequence} />
       <div className={styles.line}>
         {line.kind === 'book' ? (
           <p className={styles.text}>

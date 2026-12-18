@@ -2203,3 +2203,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: A sequence name (and a Book title) with a line break is stored as sent and reaches bookvie's restore question, which is one plain-text paragraph.
   evidence: `intents/sequences.py` and `check_invariants` ask only for a trimmed, non-blank, unique name (AR86). No field in the app can send a line break; Story 19.4 lets agents name sequences, so decide it there.
+
+## Deferred from: build-auto review of spec-19-2-see-the-sequence-s-progress (2026-12-18)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (AD-7, AD-23), reconciled before the next epic: an intent sent from Home now also waits for the `sequences` view, so for a finish made on Home focus moves only once both views are in.
+  evidence: AD-7 says focus moves as soon as the home view is in, and AD-23 that the rest of Home is unaffected while the `sequences` view loads. AD-7 also has every intent wait for all the active views, and Home's pane makes `sequences` one of them, so **Done** and a page save stay busy until it answers. Both rules hold for an arrival from Book detail. The code follows the app-wide rule; the spine should say which one wins on Home. `frontend/src/api/intents.ts, frontend/src/pages/HomePage.tsx`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (AD-7, The hold), reconciled before the next epic: after **Done** on a last-page start, Home's pane stays on that Book's sequence until the new history entry is there.
+  evidence: AD-7 says a last-page start holds nothing and the visit starts at the entry **Done** makes. The views refetch before that entry exists, so without this the pane would jump to Up next's sequence for a few frames. Its segment is at the last page either way. The code is right. `frontend/src/pages/HomePage.tsx`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (AD-6, sequences), reconciled before the next epic: the list of what the client derives lacks the place in Home's pane, when the bar's numbers are left out, and "N pages left".
+  evidence: `panePlace` reads each row's `role` and its position (the Main book before Up next), `numbersFit` compares the bar's width with its Book count, and `pagesLeftLine` words the server's `pagesLeft`. The code is right. `frontend/src/lib/sequences.ts`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (Structural Seed and Capability Map, citing AD-6, AD-7 and AD-23), reconciled before the next epic: Story 19.2's modules and the calculator's new place aren't named.
+  evidence: Missing: `SequenceBar`, `SequencePane`, and `useFinishPhase` in `lib/useFinishMoment`, which the slice and the pane share. The map's FR-14 row lists only `intents/finish_reading`, and its FR-15 row has `PaceCalculator` only on Book detail and Catalog, without the open sequence and the `sequences` view's `pagesLeft` and `measuredPace`. The code is right. `frontend/src/components, frontend/src/lib/useFinishMoment.ts`.

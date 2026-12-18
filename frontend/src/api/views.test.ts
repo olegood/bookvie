@@ -35,6 +35,7 @@ describe('the home view', () => {
     lastExportAt: null,
     slicePriority: [],
     lastTouched: {},
+    currentSequenceId: null,
   }
 
   it("is keyed ['view', 'home'], so every intent refetches it", () => {

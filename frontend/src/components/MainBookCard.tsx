@@ -63,6 +63,7 @@ export default function MainBookCard({
   onStartUpNext,
   suggestRef,
   onReachedLastPage,
+  onLastPageSending,
   pageFieldRef,
   onPause,
   moreRef,
@@ -78,6 +79,7 @@ export default function MainBookCard({
   titleRef?: Ref<HTMLAnchorElement>
   emptyHeadingRef?: Ref<HTMLHeadingElement>
   onReachedLastPage?: (bookId: string, savedLine: string) => void
+  onLastPageSending?: (bookId: string, fromPage: number) => () => void
   pageFieldRef?: Ref<HTMLInputElement>
   onPause?: () => void
   moreRef?: Ref<HTMLButtonElement>
@@ -181,6 +183,7 @@ export default function MainBookCard({
             pages={book.pages}
             percent={book.percent}
             onReachedLastPage={onReachedLastPage}
+            onLastPageSending={onLastPageSending}
             fieldRef={pageFieldRef}
           />
           <ReentryLine

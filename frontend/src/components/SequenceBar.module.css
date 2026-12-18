@@ -1,0 +1,116 @@
+/* DESIGN.md → Sequence bar and components.sequence-bar: a segment is a spine
+   lying on its side, in step with Bookcase.module.css. The sizes are the
+   component's own literals (no new tokens); lib/sequences.ts repeats the
+   minimum width and the gap to know when the numbers fit. */
+.root {
+  --height: 20px;
+  /* Narrower only once a segment would be narrower than its gap: past a hundred Books. */
+  --gap: min(var(--space-1), 50% / var(--books));
+
+  width: 100%;
+}
+
+.open {
+  --height: 28px;
+}
+
+/* The segments, and the numbers under them on the same widths. */
+.row {
+  display: flex;
+  column-gap: var(--gap);
+}
+
+/* As wide as the Book's pages (`flex-grow`), at least 16px; when the Books
+   don't all fit at that, the minimum gives way to an equal share. */
+.slot {
+  flex: 1 0 0;
+  min-width: min(16px, (100% - (var(--books) - 1) * var(--gap)) / var(--books));
+}
+
+.segment {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: var(--height);
+  overflow: hidden;
+  border-radius: var(--radius-cover);
+}
+
+/* Not finished: the empty body in the unread outline. */
+.unread {
+  border: 1.5px solid var(--color-spine-unread-outline);
+  background: var(--color-spine-unread-fill);
+}
+
+.finished {
+  border: var(--hairline) solid var(--color-spine-edge);
+  background: var(--spine-color);
+}
+
+/* The pages read, ending in the line; on the last page the line stays inside. */
+.fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: min(var(--percent) + 2px, 100%);
+  border-right: 2px solid var(--color-spine-edge);
+  background: var(--spine-color);
+}
+
+/* At 0 pages: no fill and no line. */
+.none {
+  width: 0;
+  border-right: 0;
+}
+
+/* DESIGN.md → Finish fill: the only motion the bar has. */
+.filling {
+  transition: width 600ms ease-out;
+}
+
+.numbers {
+  margin-top: 6px;
+  font-family: var(--font-meta-family);
+  font-size: var(--font-meta-size);
+  font-weight: var(--font-meta-weight);
+  line-height: var(--font-meta-line-height);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-tertiary);
+}
+
+/* Centered under its segment, also when it is wider. */
+.numbers .slot {
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.numbers .current {
+  font-weight: 600;
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filling {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .segment {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+    background: Canvas;
+  }
+
+  .finished,
+  .fill {
+    background: CanvasText;
+  }
+
+  .fill {
+    border-right-color: CanvasText;
+  }
+}

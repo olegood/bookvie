@@ -17,12 +17,10 @@ import StartDialog from '../components/StartDialog.tsx'
 import { bookcaseName, finishLine, sliceName, spineMarker, spineNames, type SpineMarker } from '../lib/catalog.ts'
 import { nearestVisible, spineHeight } from '../lib/spine.ts'
 import { useFavourite, type FavouriteFlow } from '../lib/useFavourite.ts'
-import { useFinishMoment, type FinishMoment } from '../lib/useFinishMoment.ts'
+import { useFinishMoment, type FinishPlay } from '../lib/useFinishMoment.ts'
 import { useSliceRows } from '../lib/useSliceRows.ts'
 import { useSpinePopover } from '../lib/useSpinePopover.ts'
 import styles from './Bookcase.module.css'
-
-export type { FinishMoment }
 
 type Shared = {
   /** Already in display order: the bookcase order, or on Home the slice's run (AR81). */
@@ -56,7 +54,7 @@ type SliceProps = Shared & {
   /** The library meter, in the slice's header. Catalog shows it above the bookcase instead. */
   meter: LibraryMeter
   /** This Home visit's finish moment: played once, its header line kept while it is passed. */
-  finishing?: FinishMoment | null
+  finishing?: FinishPlay | null
 }
 
 type Props = CatalogProps | SliceProps
@@ -176,7 +174,7 @@ export default function Bookcase(props: Props) {
   const names = useMemo(() => spineNames(books), [books])
 
   const { spineMoment } = useFinishMoment({
-    finishing,
+    play: finishing,
     inSlice: (id) => rows.some((row) => row.includes(id)),
     buttons,
   })
@@ -352,7 +350,9 @@ export default function Bookcase(props: Props) {
         <h2 id={headingId} className={styles.heading}>
           Bookcase
         </h2>
-        {finishing !== null && <p className={styles.finishLine}>{finishLine(finishing.title, finishing.reread)}</p>}
+        {finishing !== null && (
+          <p className={styles.finishLine}>{finishLine(finishing.moment.title, finishing.moment.reread)}</p>
+        )}
         {props.slice !== undefined && <MeterBar meter={props.meter} />}
         {sliceMode && (
           <Link to="/catalog" className={styles.seeAll}>

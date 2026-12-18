@@ -7,8 +7,24 @@
 // (instant under reduced motion), on the already solid spine. A refetch or a
 // repack never replays it. The fill must show `from` on the first render, so
 // a new moment sets its phase during render.
+//
+// The phase lives above the slice (`useFinishPhase`, in Home), because the
+// Book's segment in Home's Sequence pane fills with the spine (Story 19.2):
+// both are drawn from the one phase, so they start in the same commit. For a
+// Book in a sequence the moment may have to wait for the `sequences` view
+// (`waiting`): the spine then stands at its old percentage, under reduced
+// motion too, and nothing starts.
 
-import { useCallback, useEffect, useRef, useState, type RefObject, type TransitionEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+  type TransitionEvent,
+} from 'react'
 import type { ShelfBook } from '../api/index.ts'
 import { prefersReducedMotion } from './motion.ts'
 
@@ -22,9 +38,20 @@ export type FinishMoment = { id: string; title: string; reread: boolean; fromPer
 /**
  * Where a finish moment stands: `from` (the Main-style fill at its old
  * percentage, one frame), `to` (filling to the whole spine), `done` (the solid
- * read spine); `ring` while the highlight ring is on.
+ * read spine); `ring` while the highlight ring is on. The Book's segment
+ * follows `fill` from the page the dialog was opened from.
  */
 type MomentPhase = { moment: FinishMoment; fill: 'from' | 'to' | 'done'; ring: boolean }
+
+/** This Home visit's moment and where it stands, shared by the slice and the Sequence pane. */
+export type FinishPlay = {
+  moment: FinishMoment
+  /** Not to start yet. Once `false` for a moment it stays so. */
+  waiting: boolean
+  fill: MomentPhase['fill']
+  ring: boolean
+  setPhase: Dispatch<SetStateAction<MomentPhase | null>>
+}
 
 /** How long the ring holds after the fill (or at once) before it fades. */
 const RING_HOLD_MS = 600
@@ -43,9 +70,48 @@ function fullyInViewport(element: Element, slack = 0): boolean {
   )
 }
 
+/**
+ * The phase of Home's finish moment, `null` without one. A new moment (a new
+ * object) starts its own phase; the same one through refetches and repacks
+ * keeps it, so it never replays.
+ */
+export function useFinishPhase(finishing: FinishMoment | null, waiting: boolean): FinishPlay | null {
+  const [phase, setPhase] = useState<MomentPhase | null>(null)
+  if (finishing !== null && phase?.moment !== finishing) {
+    const instant = finishing.reread || (!waiting && prefersReducedMotion())
+    setPhase({ moment: finishing, fill: instant ? 'done' : 'from', ring: false })
+  }
+
+  // The fill ends on its `transitionend`, or here if that never comes.
+  const fillRunning = phase?.fill === 'to'
+  useEffect(() => {
+    if (!fillRunning) return
+    const timer = setTimeout(() => setPhase(fillDone), FILL_FALLBACK_MS)
+    return () => clearTimeout(timer)
+  }, [fillRunning])
+
+  // Once the spine is solid, the ring holds, then fades (the `box-shadow` transition).
+  const ringHolding = phase?.fill === 'done' && phase.ring
+  useEffect(() => {
+    if (!ringHolding) return
+    const timer = setTimeout(
+      () => setPhase((current) => (current === null ? current : { ...current, ring: false })),
+      RING_HOLD_MS,
+    )
+    return () => clearTimeout(timer)
+  }, [ringHolding])
+
+  // A moment Home has dropped (another history entry) never starts.
+  if (finishing === null || phase?.moment !== finishing) return null
+  return { moment: finishing, waiting, fill: phase.fill, ring: phase.ring, setPhase }
+}
+
+const fillDone = (current: MomentPhase | null): MomentPhase | null =>
+  current?.fill === 'to' ? { ...current, fill: 'done' } : current
+
 type Options = {
-  /** This Home visit's finish moment, or `null`. */
-  finishing: FinishMoment | null
+  /** This Home visit's finish moment and its phase, or `null`. */
+  play: FinishPlay | null
   /** Whether the Book's spine is in one of the slice's rows. Called during render only; not an effect dependency. */
   inSlice: (id: string) => boolean
   /** The spine buttons, by Book id. */
@@ -71,17 +137,10 @@ type FinishMomentLook = {
   spineMoment: (book: ShelfBook, height: number) => SpineMoment
 }
 
-export function useFinishMoment({ finishing, inSlice, buttons }: Options): FinishMomentLook {
-  // The finish moment: a new one (a new object) starts its own phase; the same
-  // one through refetches and repacks keeps it, so it never replays.
-  const [phase, setPhase] = useState<MomentPhase | null>(null)
-  if (finishing !== null && phase?.moment !== finishing) {
-    const instant = finishing.reread || prefersReducedMotion()
-    setPhase({ moment: finishing, fill: instant ? 'done' : 'from', ring: false })
-  }
-  // A moment Home has dropped (another history entry) never starts.
-  const moment = finishing !== null && phase?.moment === finishing ? finishing : null
-  const momentInSlice = moment !== null && inSlice(moment.id)
+export function useFinishMoment({ play, inSlice, buttons }: Options): FinishMomentLook {
+  const moment = play?.moment ?? null
+  const setPhase = play?.setPhase
+  const ready = play !== null && !play.waiting && inSlice(play.moment.id)
   const momentStarted = useRef<FinishMoment | null>(null)
 
   // Scroll, then fill and ring. Runs a frame after the spine is in a row, so
@@ -93,7 +152,7 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
   // a fractional resting place off the fallback timer. A spine that never
   // fits starts on that timer.
   useEffect(() => {
-    if (moment === null || !momentInSlice || momentStarted.current === moment) return
+    if (moment === null || setPhase === undefined || !ready || momentStarted.current === moment) return
     momentStarted.current = moment
     const reduced = prefersReducedMotion()
     let frame = 0
@@ -108,9 +167,11 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
       begun = true
       stopListening()
       clearTimeout(fallback)
+      // A moment that waited under reduced motion still stands at its old fill: it is full at once.
+      const next = reduced ? 'done' : 'to'
       setPhase((current) =>
         current?.moment === moment
-          ? { ...current, fill: current.fill === 'from' ? 'to' : current.fill, ring: true }
+          ? { ...current, fill: current.fill === 'from' ? next : current.fill, ring: true }
           : current,
       )
     }
@@ -136,38 +197,18 @@ export function useFinishMoment({ finishing, inSlice, buttons }: Options): Finis
       // Cut short before it began (a remount): the next run may start it again.
       if (!begun && momentStarted.current === moment) momentStarted.current = null
     }
-  }, [moment, momentInSlice, buttons])
+  }, [moment, ready, buttons, setPhase])
 
-  // The fill ends on its `transitionend`, or here if that never comes.
-  const fillRunning = phase?.fill === 'to'
-  useEffect(() => {
-    if (!fillRunning) return
-    const timer = setTimeout(
-      () => setPhase((current) => (current?.fill === 'to' ? { ...current, fill: 'done' } : current)),
-      FILL_FALLBACK_MS,
-    )
-    return () => clearTimeout(timer)
-  }, [fillRunning])
-
-  // Once the spine is solid, the ring holds, then fades (the `box-shadow` transition).
-  const ringHolding = phase?.fill === 'done' && phase.ring
-  useEffect(() => {
-    if (!ringHolding) return
-    const timer = setTimeout(
-      () => setPhase((current) => (current === null ? current : { ...current, ring: false })),
-      RING_HOLD_MS,
-    )
-    return () => clearTimeout(timer)
-  }, [ringHolding])
-
-  const fillEnd = useCallback((event: TransitionEvent<HTMLButtonElement>) => {
-    if (event.propertyName !== 'height') return
-    setPhase((current) => (current?.fill === 'to' ? { ...current, fill: 'done' } : current))
-  }, [])
+  const fillEnd = useCallback(
+    (event: TransitionEvent<HTMLButtonElement>) => {
+      if (event.propertyName === 'height') setPhase?.(fillDone)
+    },
+    [setPhase],
+  )
 
   const spineMoment = (book: ShelfBook, height: number): SpineMoment => {
     // Only the moment still passed: a dropped one draws the solid read spine and never starts.
-    const own = moment !== null && moment.id === book.id ? phase : null
+    const own = play !== null && play.moment.id === book.id ? play : null
     // The finish moment draws the finished spine as a filling Main spine until it is solid.
     const momentFill = own !== null && own.fill !== 'done' && book.finished
     // From the old percentage of the body to the whole spine's height (the line goes past its top).
