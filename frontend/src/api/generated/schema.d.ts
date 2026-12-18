@@ -154,6 +154,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/views/sequences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sequences View
+         * @description Every sequence in creation order, with its Books in order and its progress (FR-32).
+         */
+        get: operations["sequences_view_api_views_sequences_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/views/stats": {
         parameters: {
             query?: never;
@@ -502,6 +522,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/intents/create-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Sequence Intent
+         * @description Line up Books in a new sequence (FR-32); a Book in another sequence moves here (``movedFrom``).
+         */
+        post: operations["create_sequence_intent_api_intents_create_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intents/rename-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rename Sequence Intent
+         * @description Rename a sequence in place (FR-32); a no-op for its current name.
+         */
+        post: operations["rename_sequence_intent_api_intents_rename_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intents/add-to-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Sequence Intent
+         * @description Put a Book at the end of a sequence (FR-32), out of any other one (``movedFrom``); a no-op
+         *     for a Book already in it.
+         */
+        post: operations["add_to_sequence_intent_api_intents_add_to_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intents/remove-from-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove From Sequence Intent
+         * @description Take a Book out of this sequence (FR-32); a no-op for a Book that isn't in it.
+         */
+        post: operations["remove_from_sequence_intent_api_intents_remove_from_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intents/reorder-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reorder Sequence Intent
+         * @description Store a sequence's whole order (FR-32); 409 ``sequence_changed`` unless it holds exactly
+         *     the Books that are in it now.
+         */
+        post: operations["reorder_sequence_intent_api_intents_reorder_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/intents/remove-sequence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove Sequence Intent
+         * @description Remove a sequence and keep its Books (FR-32); a no-op for one already gone.
+         */
+        post: operations["remove_sequence_intent_api_intents_remove_sequence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/intents/restore": {
         parameters: {
             query?: never;
@@ -595,6 +737,22 @@ export interface components {
              */
             intent?: string | null;
         };
+        /** Body_add_to_sequence_intent_api_intents_add_to_sequence_post */
+        Body_add_to_sequence_intent_api_intents_add_to_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"sequenceId": ..., "bookId": ...}: the sequence, and the Book to put at its end.
+             */
+            intent?: string | null;
+        };
+        /** Body_create_sequence_intent_api_intents_create_sequence_post */
+        Body_create_sequence_intent_api_intents_create_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"name": ..., "bookIds": [...]}: the new sequence's name, and its Books in reading order (may be empty).
+             */
+            intent?: string | null;
+        };
         /** Body_delete_book_intent_api_intents_delete_book_post */
         Body_delete_book_intent_api_intents_delete_book_post: {
             /**
@@ -661,6 +819,38 @@ export interface components {
             /**
              * Intent
              * @description JSON object {"bookId": ...}: the Main book to pause.
+             */
+            intent?: string | null;
+        };
+        /** Body_remove_from_sequence_intent_api_intents_remove_from_sequence_post */
+        Body_remove_from_sequence_intent_api_intents_remove_from_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"sequenceId": ..., "bookId": ...}: the sequence, and the Book to take out of it.
+             */
+            intent?: string | null;
+        };
+        /** Body_remove_sequence_intent_api_intents_remove_sequence_post */
+        Body_remove_sequence_intent_api_intents_remove_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"sequenceId": ...}: the sequence to remove.
+             */
+            intent?: string | null;
+        };
+        /** Body_rename_sequence_intent_api_intents_rename_sequence_post */
+        Body_rename_sequence_intent_api_intents_rename_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"sequenceId": ..., "name": ...}: the sequence and its new name.
+             */
+            intent?: string | null;
+        };
+        /** Body_reorder_sequence_intent_api_intents_reorder_sequence_post */
+        Body_reorder_sequence_intent_api_intents_reorder_sequence_post: {
+            /**
+             * Intent
+             * @description JSON object {"sequenceId": ..., "bookIds": [...]}: the sequence, and all its Books in their new order.
              */
             intent?: string | null;
         };
@@ -855,6 +1045,8 @@ export interface components {
              *     is disabled with "Up to 3 side reads.".
              */
             sideReadsFull: boolean;
+            /** @description The sequence the Book is in, or ``None``: the place line "Book 3 of 5 in Learn Rust". */
+            sequence: components["schemas"]["BookSequence"] | null;
             /**
              * Cardnotes
              * @description The Book's Card notes in page order: ``pageStart``, then ``createdAt``.
@@ -934,6 +1126,26 @@ export interface components {
              * @description The Reading's stored Purpose; ``null`` when it has none.
              */
             purpose: string | null;
+        };
+        /**
+         * BookSequence
+         * @description The sequence a Book is in, and its place there (Epic 19).
+         */
+        BookSequence: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Place
+             * @description Counted from 1.
+             */
+            place: number;
+            /**
+             * Bookcount
+             * @description How many Books the sequence holds.
+             */
+            bookCount: number;
         };
         /**
          * CardNotesGroup
@@ -1099,7 +1311,7 @@ export interface components {
          * ErrorCode
          * @enum {string}
          */
-        ErrorCode: "invalid_fields" | "couldnt_save" | "duplicate_book" | "book_not_found" | "pages_below_current_page" | "pages_below_card_note" | "cover_too_large" | "couldnt_export" | "restore_invalid" | "restore_newer_version" | "restore_unsafe" | "already_main" | "reading_already_finished" | "not_main_book" | "main_cannot_be_up_next" | "main_cannot_be_side_read" | "side_reads_full" | "card_note_not_found" | "restore_outside_backups" | "restore_not_confirmed" | "safety_copy_failed";
+        ErrorCode: "invalid_fields" | "couldnt_save" | "duplicate_book" | "book_not_found" | "pages_below_current_page" | "pages_below_card_note" | "cover_too_large" | "couldnt_export" | "restore_invalid" | "restore_newer_version" | "restore_unsafe" | "already_main" | "reading_already_finished" | "not_main_book" | "main_cannot_be_up_next" | "main_cannot_be_side_read" | "side_reads_full" | "card_note_not_found" | "restore_outside_backups" | "restore_not_confirmed" | "safety_copy_failed" | "sequence_not_found" | "sequence_name_taken" | "sequence_changed";
         /**
          * ErrorKind
          * @enum {string}
@@ -1299,6 +1511,18 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * MovedFrom
+         * @description A Book that left another sequence for the one the intent put it in (AD-23).
+         */
+        MovedFrom: {
+            /** Bookid */
+            bookId: string;
+            /** Sequenceid */
+            sequenceId: string;
+            /** Name */
+            name: string;
+        };
         /** OkResponse */
         OkResponse: {
             /**
@@ -1312,6 +1536,8 @@ export interface components {
             } | null;
             /** Reachedlastpage */
             reachedLastPage?: boolean | null;
+            /** Movedfrom */
+            movedFrom?: components["schemas"]["MovedFrom"][] | null;
         };
         /**
          * RestoreNotConfirmedReason
@@ -1319,6 +1545,98 @@ export interface components {
          * @enum {string}
          */
         RestoreNotConfirmedReason: "declined" | "cancelled" | "unsupported" | "expired" | "changed";
+        /**
+         * SequenceBook
+         * @description One Book of a sequence: a row of the open sequence's list.
+         *
+         *     The values mean what ``ShelfBook``'s do.
+         */
+        SequenceBook: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Firstauthor */
+            firstAuthor: string;
+            /** Authorcount */
+            authorCount: number;
+            /** Pages */
+            pages: number;
+            /**
+             * Pagesread
+             * @description What the Book adds to the sequence's progress: all its pages when finished, even
+             *     while it is re-read, else its current Reading's page, else 0 (AR89).
+             */
+            pagesRead: number;
+            /**
+             * Coverfile
+             * @description ``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover.
+             */
+            coverFile: string | null;
+            /** Spinecolor */
+            spineColor: string;
+            /** Finished */
+            finished: boolean;
+            /** Role */
+            role: ("main" | "upNext" | "waiting") | null;
+            /**
+             * Currentpage
+             * @description The current (unfinished) Reading's page; ``None`` without one.
+             */
+            currentPage: number | null;
+            /** Sideread */
+            sideRead: boolean;
+        };
+        /**
+         * SequenceView
+         * @description One sequence with its Books in reading order and its progress (AR89, AR90).
+         */
+        SequenceView: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Books */
+            books: components["schemas"]["SequenceBook"][];
+            /**
+             * Booksfinished
+             * @description How many of its Books have a finished Reading.
+             */
+            booksFinished: number;
+            /** Pages */
+            pages: number;
+            /** Pagesread */
+            pagesRead: number;
+            /**
+             * Percent
+             * @description ``floor(pagesRead × 100 ÷ pages)``; ``None`` with no Books.
+             */
+            percent: number | null;
+            /**
+             * Pagesleft
+             * @description ``pages − pagesRead``.
+             */
+            pagesLeft: number;
+            /**
+             * Nextbookid
+             * @description The first Book from the top that isn't finished; ``None`` when every one is, or
+             *     with no Books.
+             */
+            nextBookId: string | null;
+        };
+        /**
+         * SequencesView
+         * @description Every sequence, in creation order: the one source of their progress and rows.
+         */
+        SequencesView: {
+            /** Sequences */
+            sequences: components["schemas"]["SequenceView"][];
+            /**
+             * Measuredpace
+             * @description The library's Measured pace in pages a day (AD-6), as ``CatalogView`` sends it.
+             */
+            measuredPace: number | null;
+        };
         /** ShelfBook */
         ShelfBook: {
             /** Id */
@@ -1419,6 +1737,8 @@ export interface components {
              * @description Whether the Book is starred, as stored (FR-31): the star, the spine mark and ", favourite".
              */
             favourite: boolean;
+            /** @description The sequence the Book is in, or ``None``: what Add a Book offers for it. */
+            sequence: components["schemas"]["BookSequence"] | null;
         };
         /**
          * StatsBucket
@@ -1921,6 +2241,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sequences_view_api_views_sequences_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SequencesView"];
                 };
             };
             /** @description Refused by a library rule */
@@ -2950,6 +3326,366 @@ export interface operations {
         requestBody?: {
             content: {
                 "multipart/form-data": components["schemas"]["Body_unmark_side_read_intent_api_intents_unmark_side_read_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_sequence_intent_api_intents_create_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_sequence_intent_api_intents_create_sequence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    rename_sequence_intent_api_intents_rename_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_rename_sequence_intent_api_intents_rename_sequence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_to_sequence_intent_api_intents_add_to_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_to_sequence_intent_api_intents_add_to_sequence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_from_sequence_intent_api_intents_remove_from_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_remove_from_sequence_intent_api_intents_remove_from_sequence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reorder_sequence_intent_api_intents_reorder_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_reorder_sequence_intent_api_intents_reorder_sequence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkResponse"];
+                };
+            };
+            /** @description Refused by a library rule */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid fields */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Couldn't save */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_sequence_intent_api_intents_remove_sequence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_remove_sequence_intent_api_intents_remove_sequence_post"];
             };
         };
         responses: {

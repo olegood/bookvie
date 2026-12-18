@@ -1,0 +1,116 @@
+/* DESIGN.md → Sequence name dialog, Add to sequence dialog: the Confirm
+   dialog's frame, as the Start dialog's. */
+.dialog {
+  box-sizing: border-box;
+  width: var(--dialog-width);
+  max-width: calc(100vw - 2 * var(--space-6));
+  margin: auto;
+  padding: var(--space-6);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-overlay);
+}
+
+.dialog::backdrop {
+  background: var(--color-scrim);
+}
+
+.heading {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-panel-heading-family);
+  font-size: var(--font-panel-heading-size);
+  font-weight: var(--font-panel-heading-weight);
+  line-height: var(--font-panel-heading-line-height);
+  overflow-wrap: anywhere;
+}
+
+/* *X*: the book-title face. A sequence's name stays sans in a dialog. */
+.bookTitle {
+  font-family: var(--font-book-title-md-family);
+}
+
+.label {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-ink-secondary);
+}
+
+/* One option per line. A long list scrolls, with room for the radios' focus ring. */
+.options {
+  display: flex;
+  flex-direction: column;
+  max-height: 320px;
+  margin: 0 calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 6px 0;
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  line-height: var(--font-body-line-height);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* The native radio, 16px, tinted like the Checkbox; the focus ring is base.css's. */
+.radio {
+  flex: none;
+  align-self: flex-start;
+  width: 16px;
+  height: 16px;
+  margin: 4px 0 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+
+.size {
+  font-size: var(--font-body-sm-size);
+  color: var(--color-ink-tertiary);
+}
+
+.message {
+  margin: var(--space-1) 0 0;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-ink);
+}
+
+/* Name, after the options or alone. */
+.name {
+  margin-top: var(--space-3);
+}
+
+/* The live regions' host sits here, above the buttons, while the dialog is
+   open. A couldn't-save or refusal shows as one calm line in ink. */
+.regions[data-show-alert='true'] [role='alert'] {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: var(--space-4) 0 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  font-weight: var(--font-body-sm-weight);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-ink);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}

@@ -144,7 +144,7 @@ The backups folder follows the data folder: `~/bookvie-backups` for `~/bookvie-d
 bookvie gives agents three tools for this:
 
 - `list_local_backups` lists the backups on this computer that a restore can use, newest first. Those are the daily backups and safety copies in the backups folder, and the backups downloaded from Dropbox into its `from-dropbox/` folder.
-- `preview_restore` says what restoring a backup would lose, and changes nothing: the backup's time and counts, your library's counts now, the titles of the books added since and the number of card notes added since.
+- `preview_restore` says what restoring a backup would lose, and changes nothing: the backup's time and counts, your library's counts now, the titles of the books added since, the number of card notes added since and the names of the sequences added since.
 - `restore_backup` replaces the whole library with the backup, after both confirmations.
 
 To restore a backup that is only in Dropbox, bookvie-dropbox gives agents two more tools. `list_backups` lists the daily backups in bookvie's Dropbox folder, newest first, with each one's time, size and Dropbox content hash. `download_backup` downloads one of them by name. Its `target` says where it goes: `bookvie` puts it in `~/bookvie-backups/from-dropbox/`, and `bookvie-dev` in `~/bookvie-backups-dev/from-dropbox/`. The file appears there only once its size and content hash match Dropbox's copy; a verified download replaces an earlier download of the same name, while a download that doesn't match or breaks off leaves nothing behind and the earlier one stays as it was. `list_local_backups` then lists it with the kind `from_dropbox`. Neither tool deletes, moves or restores anything.
@@ -174,7 +174,7 @@ The [`bookvie-restore`](../.claude/skills/bookvie-restore/SKILL.md) skill walks 
 1. It makes sure bookvie is running, starting it if needed, as the other bookvie skills do.
 2. It lists the backups with `list_local_backups` and bookvie-dropbox's `list_backups`, as one numbered list, newest first: "Backups you can restore:", then each backup's date and time, kind (daily backup or safety copy), where it is (this computer, Dropbox, or both) and size. A backup that is both on this computer and in Dropbox is one row, restored from this computer. It shows the 10 newest; say show all to see the rest. It suggests the newest and waits for you to pick one: it never picks itself. When Dropbox can't be reached, it lists this computer's backups and says why.
 3. When you pick a backup that is only in Dropbox, it downloads it with `download_backup` into the backups folder's `from-dropbox/` (`~/bookvie-backups/from-dropbox/`, or `~/bookvie-backups-dev/from-dropbox/` on development). The file is kept only once it matches Dropbox's copy.
-4. It shows the preview from `preview_restore`: the backup's counts and your library's now, the books and card notes added since, which you'd lose, and that everything else changed since then goes back too.
+4. It shows the preview from `preview_restore`: the backup's counts and your library's now, the books, card notes and sequences added since, which you'd lose, and that everything else changed since then goes back too.
 5. It asks you in the chat. Only a yes goes on, to `restore_backup`, and then the two prompts below follow: Claude Code's permission prompt, then bookvie's question.
 6. It answers in one line: "Restored from the backup of 19 Nov, 09:02. Safety copy: ~/bookvie-backups/bookvie-pre-restore-2026-11-21T1004.zip", or why nothing was changed. It never retries a declined or refused restore by itself.
 
@@ -187,9 +187,9 @@ When the agent calls `restore_backup`, you see two prompts, in this order:
 1. **Claude Code's permission prompt**, from the `ask` rule. It names the tool, `restore_backup`, and the backup's path. Decline it and nothing is called.
 2. **bookvie's question**, one paragraph of plain text with Accept and Decline:
 
-   > Replace all data with the backup from 19 Nov, 09:02? You'd lose 3 books added since (Designing Data-Intensive Applications, Thinking in Systems, Atomic Habits), 18 card notes, and every other change since then. A safety copy of your current library is saved first.
+   > Replace all data with the backup from 19 Nov, 09:02? You'd lose 3 books added since (Designing Data-Intensive Applications, Thinking in Systems, Atomic Habits), 18 card notes, 1 sequence (SQL refresher), and every other change since then. A safety copy of your current library is saved first.
 
-   When nothing was added since the backup, the middle sentence reads "Every change since then goes back, such as pages reached." bookvie works out the counts and titles itself, from the exact file and your library as it is, so they're true even if the agent skipped its own preview.
+   When nothing was added since the backup, the middle sentence reads "Every change since then goes back, such as pages reached." bookvie works out the counts and names itself, from the exact file and your library as it is, so they're true even if the agent skipped its own preview.
 
 Only Accept restores. Decline, closing the question, or waiting more than 5 minutes changes nothing. So does a library or backup file that changed after the question was asked, or a bookvie restarted in between. Ask the agent again to get a fresh question.
 

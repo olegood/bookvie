@@ -93,6 +93,7 @@ def test_seeded_library(tmp_path: Path, library_builder: LibraryBuilder, view: s
             "tags": [],
             "publisher": "Publisher",
             "favourite": False,
+            "sequence": None,
         },
         {
             "id": ids["omens"],
@@ -121,6 +122,7 @@ def test_seeded_library(tmp_path: Path, library_builder: LibraryBuilder, view: s
             "tags": ["Fantasy", "humor"],
             "publisher": "Publisher",
             "favourite": False,
+            "sequence": None,
         },
         {
             "id": ids["emma"],
@@ -150,6 +152,7 @@ def test_seeded_library(tmp_path: Path, library_builder: LibraryBuilder, view: s
             "tags": ["fantasy", "Classics"],
             "publisher": "Publisher",
             "favourite": False,
+            "sequence": None,
         },
     ]
     if view == "catalog":

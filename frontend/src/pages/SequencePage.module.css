@@ -1,0 +1,135 @@
+/* DESIGN.md → Layout → Open sequence. */
+.page {
+  padding: var(--space-page-top) var(--space-page-x) var(--space-8);
+}
+
+.pageTitle {
+  margin: 0;
+  font-family: var(--font-page-title-family);
+  font-size: var(--font-page-title-size);
+  font-weight: var(--font-page-title-weight);
+  line-height: var(--font-page-title-line-height);
+  color: var(--color-ink);
+}
+
+.back {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-6);
+}
+
+/* Up to 3 lines, then an ellipsis. */
+.name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-book-title-lg-family);
+  font-size: var(--font-book-title-lg-size);
+  font-weight: var(--font-book-title-lg-weight);
+  line-height: var(--font-book-title-lg-line-height);
+  letter-spacing: var(--font-book-title-lg-letter-spacing);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-3);
+}
+
+/* The progress card: the percentage, and the numbers on its baseline. */
+.progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-top: 18px;
+  padding: var(--space-6);
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+.figure {
+  margin: 0;
+  font-family: var(--font-gauge-figure-family);
+  font-size: var(--font-gauge-figure-size);
+  font-weight: var(--font-gauge-figure-weight);
+  line-height: var(--font-gauge-figure-line-height);
+  letter-spacing: var(--font-gauge-figure-letter-spacing);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink);
+}
+
+.unit {
+  font-size: 20px;
+  color: var(--color-ink-tertiary);
+}
+
+.numbers {
+  margin: 0;
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  font-weight: var(--font-body-weight);
+  line-height: var(--font-body-line-height);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary);
+}
+
+/* The list beside the 320px side column. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--space-side-column);
+  gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-6);
+}
+
+.main {
+  min-width: 0;
+}
+
+/* An empty sequence: a card of the list's frame. */
+.empty {
+  margin: 0;
+  padding: 22px 24px;
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  font-weight: var(--font-body-weight);
+  line-height: var(--font-body-line-height);
+  color: var(--color-ink-secondary);
+}
+
+/* The live regions' slot after a failed save: one calm line in ink, under the
+   Book's row or result. No box until the line is there. */
+.alert [role='alert']:not(:empty) {
+  position: static;
+  width: auto;
+  height: auto;
+  margin: var(--space-2) 0;
+  overflow: visible;
+  clip-path: none;
+  white-space: normal;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  font-weight: var(--font-body-sm-weight);
+  line-height: var(--font-body-sm-line-height);
+  color: var(--color-ink);
+}

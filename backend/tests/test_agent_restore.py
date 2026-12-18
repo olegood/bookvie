@@ -749,6 +749,7 @@ def test_only_books_or_only_card_notes_added_names_just_those() -> None:
             current=counts,
             books_added_since=titles,
             card_notes_added_since=notes,
+            sequences_added_since=[],
         )
 
     tail = "A safety copy of your current library is saved first."

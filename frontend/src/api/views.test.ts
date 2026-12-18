@@ -164,6 +164,7 @@ const dune: BookDetailView = {
   currentReading: null,
   sideRead: false,
   sideReadsFull: false,
+  sequence: null,
   cardNotes: [],
   pagesLeft: 412,
   measuredPace: null,

@@ -78,7 +78,7 @@ const REREAD = { ...GROUND, title: 'Rust for Rustaceans', id: bookId(14) }
 const rereading = (more: object) => [...GROUND.readings, { startDate: '2026-10-02', currentPage: 12, ...more }]
 
 test.describe('Story 19.1 The open sequence (ATDD)', () => {
-  test.skip('[P1] AC-17 the open sequence has its name, its progress in numbers, its list and Add a Book; an empty one says so', async ({
+  test('[P1] AC-17 the open sequence has its name, its progress in numbers, its list and Add a Book; an empty one says so', async ({
     page,
     seededServer,
   }) => {
@@ -118,7 +118,7 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     await expect(search(page)).toBeVisible()
   })
 
-  test.skip('[P0] AC-18 each row has its number, title, author, pages and status, and only the next Book can be started from here', async ({
+  test('[P0] AC-18 each row has its number, title, author, pages and status, and only the next Book can be started from here', async ({
     page,
     seededServer,
   }) => {
@@ -180,7 +180,7 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     await expect(start).toHaveCount(0)
   })
 
-  test.skip('[P0] AC-19 Move up from the keyboard saves the order, says it, and keeps focus on the button, now at the end', async ({
+  test('[P0] AC-19 Move up from the keyboard saves the order, says it, and keeps focus on the button, now at the end', async ({
     page,
     seededServer,
   }) => {
@@ -222,7 +222,7 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     expect(reorders).toHaveLength(2)
   })
 
-  test.skip('[P0] AC-20 dragging a row by its handle shows where it lands and saves once; a drop in place, outside or after Esc does nothing', async ({
+  test('[P0] AC-20 dragging a row by its handle shows where it lands and saves once; a drop in place, outside or after Esc does nothing', async ({
     page,
     seededServer,
   }) => {
@@ -276,12 +276,13 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     await moveUp(page, SERVICES.title).press('Enter')
     await expect(listTitles(page).nth(3)).toHaveText(SERVICES.title)
     expect(reorders).toHaveLength(2)
-    expect((await announced()).slice(said).filter((text) => text !== '')).toEqual([
-      'Building Services in Rust is now Book 4 of 5.',
-    ])
+    // Polled: the line is said a moment after the list shows the move.
+    await expect
+      .poll(async () => (await announced()).slice(said).filter((text) => text !== ''))
+      .toEqual(['Building Services in Rust is now Book 4 of 5.'])
   })
 
-  test.skip('[P1] AC-21 Remove takes the Book out at once, says so, and moves focus to the next row, the previous one, then Search titles', async ({
+  test('[P1] AC-21 Remove takes the Book out at once, says so, and moves focus to the next row, the previous one, then Search titles', async ({
     page,
     seededServer,
   }) => {
@@ -305,7 +306,7 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     expect(storedSequences(server)).toEqual([['Learn Rust', []]])
   })
 
-  test.skip('[P0] AC-22 Add a Book finds Books by title and puts them at the end, moving one that is in another sequence', async ({
+  test('[P0] AC-22 Add a Book finds Books by title and puts them at the end, moving one that is in another sequence', async ({
     page,
     seededServer,
   }) => {
@@ -360,11 +361,18 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     // Taken out again before the text changes, it can be added back.
     await remove(page, PROGRAMMING.title).click()
     await expect(mainButton(page, 'Add Systems Programming Basics')).toBeVisible()
+    // Other text that matches it too: **Added** goes, and the row has no button.
+    await mainButton(page, 'Add Systems Programming Basics').click()
+    await expect(added).toBeVisible()
+    await search(page).fill('programming')
+    await expect(results).toContainText([PROGRAMMING.title])
+    await expect(results.first()).toContainText('In this sequence')
+    await expect(results.first().getByRole('button')).toHaveCount(0)
   })
 })
 
 test.describe('Story 19.1 Changed elsewhere, and failures (ATDD)', () => {
-  test.skip('[P0] AC-25 a move or drop on an order that changed elsewhere is refused, and the list shows the order now', async ({
+  test('[P0] AC-25 a move or drop on an order that changed elsewhere is refused, and the list shows the order now', async ({
     page,
     seededServer,
   }) => {
@@ -402,9 +410,16 @@ test.describe('Story 19.1 Changed elsewhere, and failures (ATDD)', () => {
     await expect(page.getByRole('alert')).toHaveText(STALE)
     await expect(bookRow(page, ASYNC.title)).toHaveCount(0)
     await expect(main(page).getByRole('heading', { level: 1 })).toBeFocused()
+    // Its row is gone too: the line is above the list, not only in the hidden region.
+    const stale = main(page).getByText(STALE, { exact: true })
+    await expect(stale).toBeVisible()
+    const [staleBox, listBox] = [(await stale.boundingBox())!, (await bookList(page).boundingBox())!]
+    expect(staleBox.height).toBeGreaterThan(10)
+    expect(staleBox.y + staleBox.height).toBeLessThanOrEqual(listBox.y)
+    expect(staleBox.x + staleBox.width).toBeLessThanOrEqual((await addPane(page).boundingBox())!.x)
   })
 
-  test.skip('[P1] AC-26 a sequence or a Book removed elsewhere is named, and the open sequence becomes Page not found', async ({
+  test('[P1] AC-26 a sequence or a Book removed elsewhere is named, and the open sequence becomes Page not found', async ({
     page,
     seededServer,
   }) => {
@@ -421,6 +436,12 @@ test.describe('Story 19.1 Changed elsewhere, and failures (ATDD)', () => {
     await expect(page.getByRole('alert')).toHaveText(BOOK_GONE)
     await expect(listTitles(page)).toHaveText(RUST_TITLES)
     await expect(search(page)).toHaveValue('systems')
+    // Its result is gone, and the pressed button with it: the line is under Search titles, which has the focus.
+    const gone = addPane(page).getByText(BOOK_GONE, { exact: true })
+    await expect(gone).toBeVisible()
+    expect((await gone.boundingBox())!.height).toBeGreaterThan(10)
+    expect(await topOf(gone)).toBeGreaterThanOrEqual(await bottomOf(search(page)))
+    await expect(search(page)).toBeFocused()
 
     // A sequence gone while the dialog on a Book's page is open: the dialog stays, with the list as it is now.
     await page.goto(`${server.url}/book/${MANAGERS.id}`)
@@ -443,9 +464,10 @@ test.describe('Story 19.1 Changed elsewhere, and failures (ATDD)', () => {
     await moveUp(page, OWNERSHIP.title).click()
     await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Page not found')
     await expect(page).toHaveTitle('Page not found — bookvie')
+    await expect(page.getByRole('alert')).toHaveText(SEQUENCE_GONE)
   })
 
-  test.skip('[P0] AC-27 a failed save shows its line where it happened, and leaves the list and the typed text as they were', async ({
+  test('[P0] AC-27 a failed save shows its line where it happened, and leaves the list and the typed text as they were', async ({
     page,
     seededServer,
   }) => {
@@ -501,7 +523,7 @@ test.describe('Story 19.1 Changed elsewhere, and failures (ATDD)', () => {
 })
 
 test.describe('Story 19.1 Flow 18 (ATDD)', () => {
-  test.skip('[P0] AC-31 Learn Rust, in a row: create it, add five Books, drag one to second place and start Book 3', async ({
+  test('[P0] AC-31 Learn Rust, in a row: create it, add five Books, drag one to second place and start Book 3', async ({
     page,
     seededServer,
   }) => {

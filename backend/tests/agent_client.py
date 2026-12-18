@@ -142,6 +142,10 @@ _EPIC_13_DESCRIBED = list(_EPIC_13_STORY_OF)
 # Epic 17's described tools, each with its story: Story 17.1's get_stats line replaces
 # Story 12.2's.
 _EPIC_17_STORY_OF = {"get_stats": "17.1"}
+# Epic 19's stories whose description lines are built, in order: each named tool's line
+# replaces an earlier story's (Story 19.1's get_book and preview_restore). Epic 19 also quotes
+# lines of stories not built yet, which don't count.
+_EPIC_19_STORIES = ("19.1",)
 _STORY_HEADING = re.compile(r"^### Story (\d+\.\d+):", re.M)
 
 
@@ -161,7 +165,8 @@ def _parse_descriptions() -> dict[str, str]:
     built yet, so only the lines in the stories that added a listed tool count.
     An Epic 13 line for an Epic 12 tool (Story 13.3's ``export_backup``) replaces it,
     and so does an Epic 17 line (Story 17.1's ``get_stats``): exactly one per tool in
-    its story.
+    its story. The built Epic 19 stories' lines replace theirs the same way
+    (:data:`_EPIC_19_STORIES`).
     """
     epic = _epic(12)
     found = list(_DESCRIPTION.finditer(epic))
@@ -219,14 +224,18 @@ def _parse_descriptions() -> dict[str, str]:
     )
     for tool in BOOK_TOOL_NAMES:
         descriptions[tool] = f"{descriptions[tool]} {additions[0]}"
+    for story in _EPIC_19_STORIES:
+        replaced = story_descriptions(story)
+        assert replaced, f"{EPICS_MD} Story {story} has no Description line"
+        assert set(replaced) <= set(descriptions), sorted(set(replaced) - set(descriptions))
+        descriptions.update(replaced)
     return descriptions
 
 
 def story_descriptions(story: str) -> dict[str, str]:
     """The bulleted ``Description:`` lines in one story's section of ``epics.md``, by tool.
 
-    Story 19.1's red leaf reads its two replaced descriptions here. :data:`DESCRIPTIONS`
-    learns them when the build makes the tools say so (AR99).
+    Story 19.1 replaces two descriptions (AR99); :data:`DESCRIPTIONS` reads them here too.
     """
     epic = _epic(int(story.split(".")[0]))
     return {

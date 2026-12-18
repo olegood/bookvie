@@ -96,7 +96,7 @@ def _view_favourites(client: Any, path: str) -> dict[str, Any]:
 # --- AC-1: version 4 and its migration -------------------------------------------
 
 
-def test_ac1_p0_a_version_3_library_loads_at_version_4_with_no_book_starred(
+def test_ac1_p0_a_version_3_library_loads_at_the_current_version_with_no_book_starred(
     tmp_path: Path,
 ) -> None:
     # [P0] AC-1. Startup: a v3 file is kept as library.v3.bak.json and upgraded.
@@ -108,27 +108,28 @@ def test_ac1_p0_a_version_3_library_loads_at_version_4_with_no_book_starred(
     store = Store.open(tmp_path)
 
     on_disk = json.loads(path.read_bytes())
-    assert on_disk["schemaVersion"] == 4
+    assert on_disk["schemaVersion"] == migrations.CURRENT_VERSION
     assert (tmp_path / "library.v3.bak.json").read_bytes() == original
     assert _favourites(tmp_path) == {DUNE_ID: False, NEUROMANCER_ID: False, PIRANESI_ID: False}
     assert path.read_bytes() == serialize(store.library)
-    assert migrations.CURRENT_VERSION == 4
-    assert SCHEMA_VERSION == 4
+    assert SCHEMA_VERSION == migrations.CURRENT_VERSION
     assert set(migrations.STEPS) == set(range(1, migrations.CURRENT_VERSION))
     # The step adds favourite and nothing else.
     before = json.loads(original)
-    for book in on_disk["books"]:
+    stepped = migrations.STEPS[3](json.loads(original))
+    assert stepped["schemaVersion"] == 4
+    for book in stepped["books"]:
         book.pop("favourite")
-    assert {**on_disk, "schemaVersion": 3} == before
+    assert {**stepped, "schemaVersion": 3} == before
 
-    # Restore: a v3 archive restores at version 4, no Book starred, and no .bak is kept.
+    # Restore: a v3 archive restores at the current version, no Book starred, and no .bak is kept.
     target = tmp_path / "target"
     LibraryBuilder().write(target)
     restored = post_restore(
         api_client(target), zip_archive({"library.json": original, "covers/": None})
     )
     assert restored.status_code == 200, restored.text[:300]
-    assert json.loads(library_bytes(target))["schemaVersion"] == 4
+    assert json.loads(library_bytes(target))["schemaVersion"] == migrations.CURRENT_VERSION
     assert set(_favourites(target).values()) == {False}
     assert not (target / "library.v3.bak.json").exists()
 

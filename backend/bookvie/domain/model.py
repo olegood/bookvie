@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 
 BookType = Literal["paperback", "hardcover", "ebook"]
 PurposeFulfilled = Literal["yes", "partly", "notYet"]
@@ -107,11 +107,21 @@ class Book(_Model):
         return latest
 
 
+class Sequence(_Model):
+    """Books to read one after another (FR-32, AD-23): a name and an order, nothing computed."""
+
+    id: str
+    name: str
+    book_ids: list[str]
+
+
 class Library(_Model):
     schema_version: int
     main_book_id: str | None
     up_next_book_id: str | None
     side_read_book_ids: list[str]
+    sequences: list[Sequence]
+    """In creation order, which is the order shown."""
     books: list[Book]
 
     @classmethod
@@ -121,6 +131,7 @@ class Library(_Model):
             main_book_id=None,
             up_next_book_id=None,
             side_read_book_ids=[],
+            sequences=[],
             books=[],
         )
 
@@ -131,6 +142,13 @@ class Library(_Model):
     def book(self, book_id: str) -> Book | None:
         index = self.book_index(book_id)
         return None if index is None else self.books[index]
+
+    def sequence(self, sequence_id: str) -> Sequence | None:
+        return next((s for s in self.sequences if s.id == sequence_id), None)
+
+    def sequence_of(self, book_id: str) -> Sequence | None:
+        """The one sequence holding the Book, or ``None``."""
+        return next((s for s in self.sequences if book_id in s.book_ids), None)
 
     def replace_book(self, book: Book) -> None:
         """Put ``book`` in place of the stored Book with its id, keeping its position.

@@ -31,7 +31,7 @@ function option(dialog: Locator, name: string): Locator {
 }
 
 test.describe('Story 19.1 From a Book to a sequence (ATDD)', () => {
-  test.skip('[P1] AC-23 a Book in a sequence has its place line and Move to another sequence; any other Book has Add to sequence', async ({
+  test('[P1] AC-23 a Book in a sequence has its place line and Move to another sequence; any other Book has Add to sequence', async ({
     page,
     seededServer,
   }) => {
@@ -57,7 +57,7 @@ test.describe('Story 19.1 From a Book to a sequence (ATDD)', () => {
     await expect(spine(page, 'Systems Programming Basics by N. Petrov, not read yet')).toBeVisible()
   })
 
-  test.skip('[P0] AC-24 the dialog puts the Book at the end of the chosen sequence, or in a new one, in one save', async ({
+  test('[P0] AC-24 the dialog puts the Book at the end of the chosen sequence, or in a new one, in one save', async ({
     page,
     seededServer,
   }) => {

@@ -14,7 +14,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from bookvie.domain import Library
-from bookvie.domain.model import SCHEMA_VERSION, Book, CardNote, Reading, ReadingSegment
+from bookvie.domain.model import SCHEMA_VERSION, Book, CardNote, Reading, ReadingSegment, Sequence
 from bookvie.store import (
     CouldntSave,
     OsFileSystem,
@@ -61,10 +61,11 @@ def test_serialize_book_golden_bytes(library_builder: LibraryBuilder) -> None:
     )  # fmt: skip
     library_builder.main(book)
     expected = """{
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "mainBookId": "b1",
   "upNextBookId": null,
   "sideReadBookIds": [],
+  "sequences": [],
   "books": [
     {
       "id": "b1",
@@ -190,12 +191,14 @@ _books = _model(
     readings=st.lists(_readings, max_size=2),
     card_notes=st.lists(_notes, max_size=2),
 )
+_sequences = _model(Sequence, id=_text, name=_text, book_ids=st.lists(_text, max_size=3))
 _libraries = _model(
     Library,
     schema_version=st.just(SCHEMA_VERSION),
     main_book_id=_opt(_text),
     up_next_book_id=_opt(_text),
     side_read_book_ids=st.lists(_text, max_size=4),
+    sequences=st.lists(_sequences, max_size=2),
     books=st.lists(_books, max_size=3),
 )
 
@@ -336,7 +339,7 @@ def _valid_doc() -> dict:
 
 def test_newer_file_is_refused(tmp_path: Path) -> None:
     doc = _valid_doc()
-    doc["schemaVersion"] = 5
+    doc["schemaVersion"] = 6
     _refused(tmp_path, json.dumps(doc).encode(), "newer than this bookvie supports")
 
 
@@ -361,7 +364,7 @@ def test_invalid_file_is_refused(tmp_path: Path, raw: bytes, reason: str) -> Non
 
 def _newer() -> bytes:
     doc = _valid_doc()
-    doc["schemaVersion"] = 5
+    doc["schemaVersion"] = 6
     return json.dumps(doc).encode()
 
 
@@ -382,7 +385,7 @@ def _broken_rule() -> bytes:
         (lambda: b'{"schemaVersion": 0}', "has an unknown schemaVersion 0"),
         (
             _newer,
-            "has schemaVersion 5, which is newer than this bookvie supports (4); update bookvie",
+            "has schemaVersion 6, which is newer than this bookvie supports (5); update bookvie",
         ),
         (
             _broken_rule,

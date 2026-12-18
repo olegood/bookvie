@@ -34,21 +34,28 @@ type AlertDialog = {
   }
 }
 
-// An unchecked radio isn't a Tab stop: Tab reaches a radio group at its checked radio.
-function isTabStop(element: HTMLElement): boolean {
-  return !(element instanceof HTMLInputElement && element.type === 'radio' && !element.checked)
+const isRadio = (element: Element | null): element is HTMLInputElement =>
+  element instanceof HTMLInputElement && element.type === 'radio'
+
+// A radio group is one Tab stop: its checked radio, or the first while none is checked. Every other
+// control is its own.
+function tabStop(element: HTMLElement, controls: readonly HTMLElement[]): HTMLElement {
+  if (!isRadio(element)) return element
+  const group = controls.filter(isRadio).filter((radio) => radio.name === element.name)
+  return group.find((radio) => radio.checked) ?? group[0] ?? element
 }
 
 // Tab and Shift+Tab cycle between the dialog's buttons and fields.
 function keepFocusInside(event: KeyboardEvent<HTMLDialogElement>): void {
   if (event.key !== 'Tab') return
-  const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, textarea')).filter(
-    isTabStop,
-  )
-  const first = controls[0]
-  const last = controls.at(-1)
+  const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button, input, textarea'))
+  const stops = controls.filter((control) => tabStop(control, controls) === control)
+  const first = stops[0]
+  const last = stops.at(-1)
   if (!first || !last) return
-  const active = document.activeElement
+  // Whichever radio holds focus, it counts as its group.
+  const focused = document.activeElement
+  const active = focused instanceof HTMLElement ? tabStop(focused, controls) : null
   if (event.shiftKey && active === first) {
     event.preventDefault()
     last.focus()

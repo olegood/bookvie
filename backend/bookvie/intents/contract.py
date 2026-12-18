@@ -1,6 +1,6 @@
 """The AD-9 response envelope and error codes.
 
-Success is ``{ok: true, ids?, reachedLastPage?}``. Every ``/api`` failure is
+Success is ``{ok: true, ids?, reachedLastPage?, movedFrom?}``. Every ``/api`` failure is
 ``{error: {kind, code, message, fields?, duplicates?}}``. The server owns all
 message copy.
 Intents raise :class:`IntentError`; ``http`` turns it into a JSON response.
@@ -57,6 +57,9 @@ class ErrorCode(StrEnum):
     RESTORE_OUTSIDE_BACKUPS = "restore_outside_backups"
     RESTORE_NOT_CONFIRMED = "restore_not_confirmed"
     SAFETY_COPY_FAILED = "safety_copy_failed"
+    SEQUENCE_NOT_FOUND = "sequence_not_found"
+    SEQUENCE_NAME_TAKEN = "sequence_name_taken"
+    SEQUENCE_CHANGED = "sequence_changed"
 
 
 class RestoreNotConfirmedReason(StrEnum):
@@ -99,11 +102,23 @@ class ErrorResponse(_Wire):
     error: ErrorBody
 
 
+class MovedFrom(_Wire):
+    """A Book that left another sequence for the one the intent put it in (AD-23)."""
+
+    book_id: str
+    sequence_id: str
+    name: str
+    """The name of the sequence it left."""
+
+
 class OkResponse(_Wire):
     ok: Literal[True]
     ids: dict[str, str] | None = None
     """The new ids a client needs next, by name, e.g. ``{"bookId": "<uuid>"}``; an id no client uses is not returned."""
     reached_last_page: bool | None = None
+    moved_from: list[MovedFrom] | None = None
+    """``create-sequence`` and ``add-to-sequence``: each Book that left another sequence, in
+    the order sent; left out when none did."""
 
 
 class IntentError(Exception):
@@ -222,6 +237,63 @@ def card_note_not_found() -> IntentError:
             kind=ErrorKind.REFUSAL,
             code=ErrorCode.CARD_NOTE_NOT_FOUND,
             message=CARD_NOTE_NOT_FOUND_MESSAGE,
+        ),
+    )
+
+
+SEQUENCE_NOT_FOUND_MESSAGE = "This sequence isn't there anymore."
+
+
+def sequence_not_found() -> IntentError:
+    """409 ``sequence_not_found``: a sequence removed meanwhile, e.g. in another tab."""
+    return IntentError(
+        409,
+        ErrorBody(
+            kind=ErrorKind.REFUSAL,
+            code=ErrorCode.SEQUENCE_NOT_FOUND,
+            message=SEQUENCE_NOT_FOUND_MESSAGE,
+        ),
+    )
+
+
+SEQUENCE_CHANGED_MESSAGE = (
+    "This sequence was changed somewhere else, so the new order wasn't saved. "
+    "This is the order now."
+)
+
+
+def sequence_changed() -> IntentError:
+    """409 ``sequence_changed``: a new order that doesn't hold exactly the sequence's Books now."""
+    return IntentError(
+        409,
+        ErrorBody(
+            kind=ErrorKind.REFUSAL,
+            code=ErrorCode.SEQUENCE_CHANGED,
+            message=SEQUENCE_CHANGED_MESSAGE,
+        ),
+    )
+
+
+SEQUENCE_NAME_FIELD = "name"
+SEQUENCE_BOOKS_FIELD = "bookIds"
+SEQUENCE_LABELS = {SEQUENCE_NAME_FIELD: "Name", SEQUENCE_BOOKS_FIELD: "Books"}
+
+
+def sequence_name_taken(name: str) -> IntentError:
+    """409 ``sequence_name_taken``, with one ``name`` field, as :func:`pages_refusal` does.
+
+    ``name`` is the other sequence's, as stored.
+    """
+    errors = [
+        FieldError(field=SEQUENCE_NAME_FIELD, message=f"There is already a sequence named {name}.")
+    ]
+    return IntentError(
+        409,
+        ErrorBody(
+            kind=ErrorKind.REFUSAL,
+            code=ErrorCode.SEQUENCE_NAME_TAKEN,
+            message=fields_summary(errors, SEQUENCE_LABELS),
+            fields=errors,
         ),
     )
 

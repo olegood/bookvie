@@ -3,6 +3,7 @@
 // background refetch keeps the last data and reports nothing.
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import type { components } from './generated/schema.d.ts'
 
 type Schemas = components['schemas']
@@ -27,10 +28,16 @@ export type StatsView = Schemas['StatsView']
 export type StatsBucket = Schemas['StatsBucket']
 export type StatsFinish = Schemas['StatsFinish']
 export type AppInfoView = Schemas['AppInfoView']
+export type SequencesView = Schemas['SequencesView']
+export type SequenceView = Schemas['SequenceView']
+export type SequenceBook = Schemas['SequenceBook']
+/** The sequence a Book is in and its place there, as the catalog, home and book views carry it. */
+export type BookSequence = Schemas['BookSequence']
 
 export interface Views {
   home: HomeView
   catalog: CatalogView
+  sequences: SequencesView
   backup: BackupView
   'app-info': AppInfoView
 }
@@ -99,6 +106,69 @@ export function useHomeViewFetchedAfterMount(): boolean {
 
 export function useCatalogView(): ViewState<CatalogView> {
   return useView('catalog')
+}
+
+/**
+ * The `sequences` view as shown, and what a page needs to know about where it
+ * came from (AD-7, AR92).
+ */
+export type SequencesViewState = ViewState<SequencesView> & {
+  /**
+   * The data comes from a fetch that succeeded after the caller mounted: only
+   * then does a missing sequence mean it is gone. A later failed refetch keeps it.
+   */
+  fresh: boolean
+  /**
+   * Any fetch is in flight, a background one included: a one-shot read on
+   * arrival waits until the view is ready and this is `false` (AD-7).
+   */
+  fetching: boolean
+  /**
+   * The last fetch has settled and failed, so a `ready` view is a copy kept
+   * after it. `false` while the next one runs: an earlier failure says nothing
+   * about that one.
+   */
+  fetchFailed: boolean
+  /** When the data shown was fetched, to compare with `useSequencesFetchState`; 0 without data. */
+  updatedAt: number
+  /** Fetches again: for a page that can't use the copy it has. */
+  refetch: () => void
+}
+
+export function useSequencesView(): SequencesViewState {
+  const client = useQueryClient()
+  const [updatedAtMount] = useState(() => client.getQueryState(viewKey('sequences'))?.dataUpdatedAt ?? 0)
+  // 'always': refetch on mount even if a later default makes cached data count as fresh.
+  const query = useQuery({
+    queryKey: viewKey('sequences'),
+    queryFn: () => fetchView('sequences'),
+    refetchOnMount: 'always',
+  })
+  return {
+    ...toViewState<SequencesView>(query),
+    fresh: query.dataUpdatedAt > updatedAtMount,
+    fetching: query.isFetching,
+    fetchFailed: query.status === 'error' && !query.isFetching,
+    updatedAt: query.dataUpdatedAt,
+    refetch: () => void query.refetch(),
+  }
+}
+
+/** The `sequences` view as the cache holds it, which a component may render a tick later. */
+export interface SequencesFetchState {
+  data: SequencesView | undefined
+  /** The last fetch failed: `data` is the copy from before it. */
+  failed: boolean
+  updatedAt: number
+}
+
+/** Reads the `sequences` view's cache right now: once an intent has resolved, how its refetch went. */
+export function useSequencesFetchState(): () => SequencesFetchState {
+  const client = useQueryClient()
+  return () => {
+    const state = client.getQueryState<SequencesView>(viewKey('sequences'))
+    return { data: state?.data, failed: state?.status === 'error', updatedAt: state?.dataUpdatedAt ?? 0 }
+  }
 }
 
 export function useBackupView(): ViewState<BackupView> {

@@ -3,7 +3,8 @@
 The request carries ``{"bookId": ...}`` in a JSON part named ``intent``,
 parsed like ``edit-book``'s. In one commit the Book goes (its Readings and
 Card notes are nested in it), ``mainBookId`` / ``upNextBookId`` become
-``null`` when they name it, and its ``sideReadBookIds`` entry is dropped.
+``null`` when they name it, its ``sideReadBookIds`` entry is dropped and it
+leaves its sequence, which stays even when that empties it (AD-23).
 Nothing is promoted into a vacated pointer (CAT-API-007).
 
 409 ``book_not_found`` when the Book is gone, checked inside the commit.
@@ -32,7 +33,7 @@ def parse_delete_book_intent(raw: str | None) -> DeleteBookIntent:
 
 
 def delete_book(store: Store, intent: DeleteBookIntent) -> None:
-    """Remove the Book and every pointer naming it, in one commit."""
+    """Remove the Book, every pointer naming it and its place in a sequence, in one commit."""
     book_id = intent.book_id
 
     def change(library: Library) -> None:
@@ -46,5 +47,8 @@ def delete_book(store: Store, intent: DeleteBookIntent) -> None:
         library.side_read_book_ids = [
             other for other in library.side_read_book_ids if other != book_id
         ]
+        sequence = library.sequence_of(book_id)
+        if sequence is not None:
+            sequence.book_ids.remove(book_id)
 
     commit(store, change, touch=None, clock=None)

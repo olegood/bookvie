@@ -185,7 +185,6 @@ def _commits(log: list[str]) -> int:
 # --- AC-1: version 5 and its migration, the export and the restore -------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: schemaVersion 5 doesn't exist (AR86)")
 def test_ac1_p0_a_version_4_library_becomes_version_5_with_no_sequences_and_they_survive_a_restore(
     tmp_path: Path,
 ) -> None:
@@ -248,7 +247,6 @@ BROKEN: dict[str, list[dict[str, Any]]] = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: there is no sequence rule to break (AR86)")
 @pytest.mark.parametrize("case", list(BROKEN))
 def test_ac2_p0_a_file_that_breaks_a_sequence_rule_is_refused_at_startup_and_on_restore(
     tmp_path: Path, case: str
@@ -277,7 +275,6 @@ def test_ac2_p0_a_file_that_breaks_a_sequence_rule_is_refused_at_startup_and_on_
 # --- AC-3: the six intents change nothing but the sequences ----------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: the six sequence intents don't exist (AR87)")
 def test_ac3_p0_the_six_intents_change_only_the_sequences_and_touch_no_book(
     tmp_path: Path,
 ) -> None:
@@ -329,7 +326,6 @@ def test_ac3_p0_the_six_intents_change_only_the_sequences_and_touch_no_book(
 # --- AC-4: a move is one commit ---------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: no answer carries movedFrom (AR88)")
 def test_ac4_p0_moving_a_book_is_one_commit_and_the_answer_names_the_sequence_it_left(
     tmp_path: Path,
 ) -> None:
@@ -478,7 +474,6 @@ NO_OPS: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: the sequence refusals don't exist (AR88)")
 @pytest.mark.parametrize("case", [*REFUSALS, *NO_OPS, "own-name-in-another-case"])
 def test_ac5_p1_each_refusal_names_its_code_and_fields_and_each_no_op_commits_nothing(
     tmp_path: Path, case: str
@@ -515,7 +510,6 @@ def test_ac5_p1_each_refusal_names_its_code_and_fields_and_each_no_op_commits_no
 # --- AC-6: reorder-sequence's precondition ---------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: reorder-sequence doesn't exist (AR88)")
 def test_ac6_p0_a_reorder_with_other_books_than_the_sequence_holds_now_is_refused(
     tmp_path: Path,
 ) -> None:
@@ -550,7 +544,6 @@ def test_ac6_p0_a_reorder_with_other_books_than_the_sequence_holds_now_is_refuse
 # --- AC-7: deleting a Book ---------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: there is no sequence to leave (AR87)")
 def test_ac7_p0_deleting_a_book_takes_it_out_of_its_sequence_in_the_same_commit(
     tmp_path: Path,
 ) -> None:
@@ -592,7 +585,6 @@ def _totals(sequence: dict[str, Any]) -> tuple[Any, ...]:
     return tuple(sequence.get(key) for key in TOTALS)
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: GET /api/views/sequences is a 404 (AR90)")
 def test_ac8_p0_a_sequence_counts_a_finished_book_whole_even_while_it_is_re_read(
     tmp_path: Path,
 ) -> None:
@@ -600,7 +592,8 @@ def test_ac8_p0_a_sequence_counts_a_finished_book_whole_even_while_it_is_re_read
     builder = LibraryBuilder()
     builder.book(id=REREAD, title="Piranesi", authors=["Susanna Clarke", "A. Reader"], pages=272)
     _finished(builder, REREAD, 272)
-    builder.book(id=DUNE_ID, **DUNE)
+    cover = f"covers/{DUNE_ID}.png"
+    builder.book(id=DUNE_ID, cover_file=cover, **DUNE)
     builder.reading(DUNE_ID, current_page=412, paused_at="2026-10-05")
     builder.book(id=PROGRESS, title="The Left Hand of Darkness", pages=330)
     builder.reading(PROGRESS, current_page=90)
@@ -642,6 +635,7 @@ def test_ac8_p0_a_sequence_counts_a_finished_book_whole_even_while_it_is_re_read
         "currentPage": 0,
         "sideRead": False,
     }
+    assert [row["coverFile"] for row in counted["books"]] == [None, cover, None, None]
     assert [(row["role"], row["currentPage"], row["sideRead"]) for row in counted["books"]] == [
         ("main", 0, False),
         ("waiting", 412, False),
@@ -658,7 +652,6 @@ def test_ac8_p0_a_sequence_counts_a_finished_book_whole_even_while_it_is_re_read
     assert _totals(_sequences(client)[0]) == (1, 1314, 774, 58, 540, DUNE_ID)
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: GET /api/views/sequences is a 404 (AR90)")
 def test_ac9_p1_the_view_of_no_sequences_an_empty_one_and_a_finished_one(tmp_path: Path) -> None:
     # [P1] AC-9
     none = tmp_path / "none"
@@ -681,7 +674,6 @@ def test_ac9_p1_the_view_of_no_sequences_an_empty_one_and_a_finished_one(tmp_pat
 # --- AC-10: a Book's place in its sequence, on every view ------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: no view carries a Book's sequence (AR90)")
 def test_ac10_p1_every_view_of_a_book_carries_its_sequence_and_place_or_null(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -744,7 +736,6 @@ def _question(client: McpClient, path: str) -> str:
     return next(iter(requests.values()), {}).get("params", {}).get("message", "")
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: preview_restore names no sequence (AR91)")
 def test_ac28_p0_a_restore_through_an_agent_names_every_sequence_it_would_lose(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -807,7 +798,6 @@ def test_ac28_p0_a_restore_through_an_agent_names_every_sequence_it_would_lose(
     assert "Your current books, readings, card notes and sequences will be replaced." in page
 
 
-@pytest.mark.skip(reason="RED: Story 19.1 not built: both tools keep their old words (AR99)")
 def test_ac29_p1_get_book_and_preview_restore_say_what_they_answer_now(
     mcp_client: McpClient,
 ) -> None:

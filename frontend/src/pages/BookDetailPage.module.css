@@ -167,6 +167,15 @@
   color: var(--color-ink);
 }
 
+/* The place line, under the metadata and tags: "Book 3 of 5 in Learn Rust". */
+.place {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  line-height: var(--font-body-sm-line-height);
+  overflow-wrap: anywhere;
+}
+
 .block {
   margin-top: 26px;
   padding-top: var(--space-5);

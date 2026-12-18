@@ -51,7 +51,14 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
       await page.goto(server.url)
 
       // The criterion: the full Epic 6 order.
-      await expect(nav(page).getByRole('link')).toHaveText(['Home', 'Catalog', 'Stats', 'Card notes', 'Backup'])
+      await expect(nav(page).getByRole('link')).toHaveText([
+        'Home',
+        'Catalog',
+        'Sequences',
+        'Stats',
+        'Card notes',
+        'Backup',
+      ])
 
       await nav(page).getByRole('link', { name: 'Stats', exact: true }).click()
       await expect(page).toHaveURL(`${server.url}/stats`)

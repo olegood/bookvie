@@ -239,10 +239,6 @@ class LibraryBuilder:
         return sequence["id"]
 
     def _with_sequences(self) -> dict[str, Any]:
-        # RED (Story 19.1): until ``Library`` has ``sequences``, a seed leaves them out, so a
-        # red leaf reaches its first assertion. The build drops the condition with the field.
-        if "sequences" not in Library.model_fields:
-            return self._doc
         return {**self._doc, "sequences": self._sequences}
 
     # --- output ------------------------------------------------------------

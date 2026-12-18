@@ -15,17 +15,17 @@ import styles from './MoreActionsMenu.module.css'
 
 export type MenuItem = { label: string; onSelect: () => void }
 
-const NAME = 'More actions'
-
 type Props = {
   items: readonly MenuItem[]
+  /** The accessible name of "⋯" and its menu; with several on a page, each names its own item. */
+  name?: string
   /** The "⋯" button, which the owner focuses (Cancel, a failure). */
   buttonRef?: Ref<HTMLButtonElement>
 }
 
 /**
  * The "⋯" menu (EXPERIENCE.md → Main book card, Pause): a `button-secondary`
- * 32×32 icon button named "More actions" (`aria-haspopup="menu"`,
+ * 32×32 icon button named "More actions", or `name` (`aria-haspopup="menu"`,
  * `aria-expanded`) and a `role="menu"` list of the same name. Opening it
  * focuses the first item; ArrowDown and ArrowUp move with wrap, Home and End
  * jump to the first and last item. Esc, or a press outside the menu, closes
@@ -35,7 +35,7 @@ type Props = {
  * Choosing an item closes the menu, focus back on "⋯", before its `onSelect`
  * runs, so a dialog it opens is the only overlay.
  */
-export default function MoreActionsMenu({ items, buttonRef }: Props) {
+export default function MoreActionsMenu({ items, name = 'More actions', buttonRef }: Props) {
   const menuId = useId()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
@@ -133,7 +133,7 @@ export default function MoreActionsMenu({ items, buttonRef }: Props) {
       <Button
         ref={button}
         className={styles.more}
-        aria-label={NAME}
+        aria-label={name}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
@@ -146,7 +146,7 @@ export default function MoreActionsMenu({ items, buttonRef }: Props) {
           ref={menu}
           id={menuId}
           role="menu"
-          aria-label={NAME}
+          aria-label={name}
           className={styles.menu}
           onKeyDown={onKeyDown}
           onBlur={onBlur}

@@ -100,7 +100,7 @@ If `download_backup` answers an error, its text is JSON with a `cause` and a `me
 
 ## 4. Preview
 
-Call `preview_restore({path})` with the pick's local `path`. It changes nothing, and answers the backup's `backupTime`, the counts of the `backup` and of the library as it is now (`current`), each with `books`, `cardNotes` and `covers`, the titles of the Books added since (`booksAddedSince`) and the number of Card notes added since (`cardNotesAddedSince`).
+Call `preview_restore({path})` with the pick's local `path`. It changes nothing, and answers the backup's `backupTime`, the counts of the `backup` and of the library as it is now (`current`), each with `books`, `cardNotes` and `covers`, the titles of the Books added since (`booksAddedSince`), the number of Card notes added since (`cardNotesAddedSince`) and the names of the sequences added since (`sequencesAddedSince`).
 
 Show the preview in these words, with the file's name from its `path`, the row's where words ("this computer", "Dropbox" or "this computer and Dropbox") and the backup's time. Write `backupTime` as step 2 does, wherever it appears here (the first line, the "You'd lose" line and the "Everything else" line): "19 Nov, 09:02", in local time, 24-hour, with the year when it isn't this year:
 
@@ -111,13 +111,14 @@ Restore bookvie-backup-2026-11-19.zip (Dropbox, 19 Nov, 09:02)?
 You'd lose what was added since 19 Nov, 09:02:
   3 books: Designing Data-Intensive Applications; Thinking in Systems; Atomic Habits
   18 card notes
+  1 sequence: SQL refresher
 Everything else changed since 19 Nov, 09:02, such as pages reached, goes back to how it was then.
 A safety copy of your current library is saved first.
 ```
 
-- Counts with a thousands comma. "1 book", "1 card note", "1 cover".
-- Up to 5 titles from `booksAddedSince`, in its order, separated by "; ", then "and *N* more": "7 books: A; B; C; D; E; and 2 more". Leave out the books line when `booksAddedSince` is empty, and the card notes line when `cardNotesAddedSince` is 0.
-- When `booksAddedSince` is empty and `cardNotesAddedSince` is 0, the "You'd lose" block becomes one line, "No books or card notes were added since 19 Nov, 09:02.", and the "Everything else" line stays, because pages reached and other edits still go back.
+- Counts with a thousands comma. "1 book", "1 card note", "1 sequence", "1 cover".
+- Up to 5 titles from `booksAddedSince`, in its order, separated by "; ", then "and *N* more": "7 books: A; B; C; D; E; and 2 more". The sequence names from `sequencesAddedSince` follow the same rule: "7 sequences: A; B; C; D; E; and 2 more". Leave out the books line when `booksAddedSince` is empty, the card notes line when `cardNotesAddedSince` is 0 and the sequences line when `sequencesAddedSince` is empty. The lines keep this order: books, card notes, sequences.
+- When `booksAddedSince` and `sequencesAddedSince` are empty and `cardNotesAddedSince` is 0, the "You'd lose" block becomes one line, "No books, card notes or sequences were added since 19 Nov, 09:02.", and the "Everything else" line stays, because pages reached and other edits still go back.
 
 If `preview_restore` answers an error, report it as step 6 says and stop.
 

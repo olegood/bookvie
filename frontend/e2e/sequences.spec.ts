@@ -83,7 +83,7 @@ const NO_SEQUENCES = 'No sequences yet. Line up Books to read one after another.
 const STAYS = 'It stays here until you remove it.'
 
 test.describe('Story 19.1 The Sequences page (ATDD)', () => {
-  test.skip('[P1] AC-11 Sequences is right after Catalog in the nav, and the current item on the page and on an open sequence', async ({
+  test('[P1] AC-11 Sequences is right after Catalog in the nav, and the current item on the page and on an open sequence', async ({
     page,
     seededServer,
   }) => {
@@ -111,7 +111,7 @@ test.describe('Story 19.1 The Sequences page (ATDD)', () => {
     await expect(current).toHaveText(['Sequences'])
   })
 
-  test.skip('[P2] AC-12 with no sequences the page says so, over its only New sequence button', async ({
+  test('[P2] AC-12 with no sequences the page says so, over its only New sequence button', async ({
     page,
     seededServer,
   }) => {
@@ -137,7 +137,7 @@ test.describe('Story 19.1 The Sequences page (ATDD)', () => {
     expect(await topOf(create)).toBeLessThan(await bottomOf(heading))
   })
 
-  test.skip('[P0] AC-13 a card per sequence in creation order, each with its numbers and the line and button of the first row that matches', async ({
+  test('[P0] AC-13 a card per sequence in creation order, each with its numbers and the line and button of the first row that matches', async ({
     page,
     seededServer,
   }) => {
@@ -212,7 +212,7 @@ test.describe('Story 19.1 The Sequences page (ATDD)', () => {
     await expect(page).toHaveURL(`${server.url}/book/${HARD.id}`)
   })
 
-  test.skip('[P0] AC-14 New sequence saves a trimmed name and opens the empty sequence on Search titles; an empty or taken name is refused', async ({
+  test('[P0] AC-14 New sequence saves a trimmed name and opens the empty sequence on Search titles; an empty or taken name is refused', async ({
     page,
     seededServer,
   }) => {
@@ -255,7 +255,7 @@ test.describe('Story 19.1 The Sequences page (ATDD)', () => {
     await expect(create).toBeFocused()
   })
 
-  test.skip('[P1] AC-15 Rename keeps the sequence where it is, an unchanged name sends nothing, and focus returns to the opener', async ({
+  test('[P1] AC-15 Rename keeps the sequence where it is, an unchanged name sends nothing, and focus returns to the opener', async ({
     page,
     seededServer,
   }) => {
@@ -301,7 +301,7 @@ test.describe('Story 19.1 The Sequences page (ATDD)', () => {
     expect(renames).toHaveLength(1)
   })
 
-  test.skip('[P0] AC-16 Remove sequence asks first with the right words, then removes the sequence and keeps its Books', async ({
+  test('[P0] AC-16 Remove sequence asks first with the right words, then removes the sequence and keeps its Books', async ({
     page,
     seededServer,
   }) => {
@@ -363,7 +363,7 @@ const cardValue = (key: string) => designComponentValue('sequence-card', key)
 const rowValue = (key: string) => designComponentValue('sequence-row', key)
 
 test.describe('Story 19.1 How sequences look (ATDD)', () => {
-  test.skip('[P1] AC-30 the two pages and every dialog follow DESIGN.md in light and dark, at 1024px and under forced colors, with no axe violation', async ({
+  test('[P1] AC-30 the two pages and every dialog follow DESIGN.md in light and dark, at 1024px and under forced colors, with no axe violation', async ({
     page,
     seededServer,
   }) => {

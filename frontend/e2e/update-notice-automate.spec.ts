@@ -222,6 +222,8 @@ test.describe('Story 11.4 Tell me when a tab is older than the app (automate)', 
             - listitem:
               - link "Catalog"
             - listitem:
+              - link "Sequences"
+            - listitem:
               - link "Stats"
             - listitem:
               - link "Card notes"

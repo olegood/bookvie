@@ -11,10 +11,11 @@ from tests.builder import CURATED, LibraryBuilder
 
 def test_empty_library_is_the_current_document() -> None:
     assert Library.empty().model_dump(by_alias=True) == {
-        "schemaVersion": 4,
+        "schemaVersion": 5,
         "mainBookId": None,
         "upNextBookId": None,
         "sideReadBookIds": [],
+        "sequences": [],
         "books": [],
     }
 
@@ -51,8 +52,8 @@ def test_builder_defaults_are_valid(library_builder: LibraryBuilder) -> None:
 
 def test_populate_by_name_and_alias() -> None:
     by_alias = Library.model_validate_json(
-        '{"schemaVersion": 4, "mainBookId": null, "upNextBookId": null,'
-        ' "sideReadBookIds": [], "books": []}'
+        '{"schemaVersion": 5, "mainBookId": null, "upNextBookId": null,'
+        ' "sideReadBookIds": [], "sequences": [], "books": []}'
     )
     assert by_alias == Library.empty()
 

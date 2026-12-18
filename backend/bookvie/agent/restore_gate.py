@@ -37,8 +37,8 @@ TOKEN_LIFETIME = timedelta(minutes=5)
 """How long the user has to answer bookvie's question."""
 MODERN_PROTOCOL_VERSION = "2026-07-28"
 """The first MCP revision whose ``InputRequiredResult`` can carry the question."""
-SHOWN_TITLES = 5
-"""The most added titles the question names; the rest are "and N more"."""
+SHOWN_NAMES = 5
+"""The most added Books, and sequences, the question names; the rest are "and N more"."""
 
 _MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
@@ -136,36 +136,44 @@ def short_when(at: datetime, today: date) -> str:
     return f"{local.day} {_MONTHS[local.month - 1]}{year}, {local:%H:%M}"
 
 
-def _titles(titles: Sequence[str]) -> str:
-    shown = ", ".join(titles[:SHOWN_TITLES])
-    more = len(titles) - SHOWN_TITLES
+def _names(names: Sequence[str]) -> str:
+    """Up to :data:`SHOWN_NAMES` Book titles or sequence names, then "and N more"."""
+    shown = ", ".join(names[:SHOWN_NAMES])
+    more = len(names) - SHOWN_NAMES
     return f"{shown}, and {more} more" if more > 0 else shown
 
 
+def _lost(preview: RestorePreview) -> list[tuple[str, str]]:
+    """The kinds the restore would lose, in UX-DR146's order, each as its count and its names
+    in parentheses (``""`` for Card notes, which have none)."""
+    titles, sequences = preview.books_added_since, preview.sequences_added_since
+    return [
+        (f"{count:,} {noun}{'' if count == 1 else 's'}", names)
+        for count, noun, names in (
+            (len(titles), "book", f" ({_names(titles)})"),
+            (preview.card_notes_added_since, "card note", ""),
+            (len(sequences), "sequence", f" ({_names(sequences)})"),
+        )
+        if count
+    ]
+
+
 def confirmation_text(preview: RestorePreview, today: date) -> str:
-    """UX-DR80's question for ``preview``, one plain-text paragraph.
+    """UX-DR80's question for ``preview``, as UX-DR146 amends it, one plain-text paragraph.
 
     "Replace all data with the backup from 19 Nov, 09:02? You'd lose 3 books
-    added since (A, B, C), 18 card notes, and every other change since then.
-    A safety copy of your current library is saved first." With nothing
-    added, the middle sentence is "Every change since then goes back, such as
-    pages reached."; with only Books or only Card notes added, it names only
-    those.
+    added since (A, B, C), 18 card notes, 1 sequence (SQL refresher), and
+    every other change since then. A safety copy of your current library is
+    saved first." Only the kinds that would be lost are named, and "added
+    since" follows the first. With nothing added, the middle sentence is
+    "Every change since then goes back, such as pages reached."
     """
     when = short_when(preview.backup_time, today)
-    titles = preview.books_added_since
-    count = preview.card_notes_added_since
-    books = "1 book" if len(titles) == 1 else f"{len(titles):,} books"
-    notes = "1 card note" if count == 1 else f"{count:,} card notes"
-    if titles and count:
-        lost = (
-            f"You'd lose {books} added since ({_titles(titles)}), {notes}, "
-            "and every other change since then."
-        )
-    elif titles:
-        lost = f"You'd lose {books} added since ({_titles(titles)}), and every other change since then."
-    elif count:
-        lost = f"You'd lose {notes} added since, and every other change since then."
+    kinds = _lost(preview)
+    if kinds:
+        (first, names), *rest = kinds
+        parts = [f"{first} added since{names}", *(count + named for count, named in rest)]
+        lost = f"You'd lose {', '.join(parts)}, and every other change since then."
     else:
         lost = "Every change since then goes back, such as pages reached."
     return (

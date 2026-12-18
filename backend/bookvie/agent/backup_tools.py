@@ -111,9 +111,9 @@ PREVIEW_RESTORE = AgentTool(
     description=(
         "Check a backup from list_local_backups without changing anything, and say what "
         "restoring it would lose: the backup's time and counts, the current library's counts, "
-        "the titles of the Books added since and the number of Card notes added since. Show this "
-        "to the user before you ask about restoring. A file bookvie can't restore is refused "
-        "with the same reason as the Backup page."
+        "the titles of the Books added since, the number of Card notes added since and the names "
+        "of the sequences added since. Show this to the user before you ask about restoring. A "
+        "file bookvie can't restore is refused with the same reason as the Backup page."
     ),
     model=PathArguments,
     run=_preview_restore,

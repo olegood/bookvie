@@ -11,6 +11,7 @@ from .models import (
     BookDetailView,
     BookEditForm,
     BookReading,
+    BookSequence,
     CardNotesGroup,
     CardNotesScope,
     CardNotesView,
@@ -21,10 +22,14 @@ from .models import (
     HomeMainBook,
     HomeView,
     LibraryMeter,
+    SequenceBook,
+    SequencesView,
+    SequenceView,
     ShelfBook,
     StatsBucket,
     StatsView,
 )
+from .sequences import sequences
 from .shelf import book_detail, catalog, cover_path, home, home_for, require_book_detail
 from .stats import IsoDate, check_stats_range, stats
 
@@ -36,6 +41,7 @@ __all__ = [
     "BookDetailView",
     "BookEditForm",
     "BookReading",
+    "BookSequence",
     "CardNotesGroup",
     "CardNotesScope",
     "CardNotesView",
@@ -47,6 +53,9 @@ __all__ = [
     "HomeView",
     "IsoDate",
     "LibraryMeter",
+    "SequenceBook",
+    "SequenceView",
+    "SequencesView",
     "ShelfBook",
     "StatsBucket",
     "StatsView",
@@ -62,5 +71,6 @@ __all__ = [
     "home_for",
     "require_book_detail",
     "require_card_notes",
+    "sequences",
     "stats",
 ]

@@ -16,8 +16,11 @@ type SearchCount = {
   cancel: () => void
 }
 
-/** `line(query)` is read when the pause ends, so it sees the notes on screen then. */
-export function useSearchCount(line: (query: string) => string): SearchCount {
+/**
+ * `line(query)` is read when the pause ends, so it sees the notes on screen then; `null` says nothing
+ * (what is searched isn't loaded).
+ */
+export function useSearchCount(line: (query: string) => string | null): SearchCount {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const latest = useRef(line)
   useEffect(() => {
@@ -37,7 +40,8 @@ export function useSearchCount(line: (query: string) => string): SearchCount {
       if (query.trim() === '') return
       timer.current = setTimeout(() => {
         timer.current = undefined
-        announce('status', latest.current(query))
+        const count = latest.current(query)
+        if (count !== null) announce('status', count)
       }, SEARCH_PAUSE_MS)
     },
     [cancel],

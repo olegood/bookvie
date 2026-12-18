@@ -18,7 +18,7 @@ from fastapi import HTTPException
 from starlette.requests import Request
 
 from bookvie.domain.clock import FakeClock
-from bookvie.domain.model import CardNote, Library
+from bookvie.domain.model import CardNote, Library, Sequence
 from bookvie.http.api import BODY_LIMIT, _http_error
 from bookvie.http.app import create_app
 from bookvie.intents.intent_model import MALFORMED_INTENT_MESSAGE
@@ -35,6 +35,9 @@ from tests.helpers import (
 
 NOTE_ID = "0c1d2e3f-4a5b-4c6d-8e7f-8091a2b3c4d5"
 """The Card note :func:`_ready` gives Dune for ``edit-card-note`` and ``delete-card-note``."""
+
+SEQUENCE_ID = "5e0c1d2e-3f4a-4b5c-8d6e-7f8091a2b3c4"
+"""The sequence :func:`_ready` seeds for the intents that act on one (Story 19.1)."""
 
 NOW = FakeClock(TODAY)
 
@@ -65,14 +68,21 @@ INTENT_ROUTES = {
         "page": "2",
     },
     "delete-card-note": {"bookId": DUNE_ID, "cardNoteId": NOTE_ID},
+    "create-sequence": {"name": "Arrakis", "bookIds": [DUNE_ID]},
+    "rename-sequence": {"sequenceId": SEQUENCE_ID, "name": "Deserts"},
+    "add-to-sequence": {"sequenceId": SEQUENCE_ID, "bookId": DUNE_ID},
+    "remove-from-sequence": {"sequenceId": SEQUENCE_ID, "bookId": DUNE_ID},
+    "reorder-sequence": {"sequenceId": SEQUENCE_ID, "bookIds": []},
+    "remove-sequence": {"sequenceId": SEQUENCE_ID},
     "restore": {},
 }
 """Each intent route with an intent it would accept for the seeded Dune.
 
 ``edit-purpose`` and ``finish-reading`` need a current Reading and
 ``update-page`` and ``pause`` a Main book, so their tests start Dune first;
-``edit-card-note`` and ``delete-card-note`` need Dune's note :data:`NOTE_ID`
-(:func:`_ready`).
+``edit-card-note`` and ``delete-card-note`` need Dune's note :data:`NOTE_ID`,
+and every sequence intent but ``create-sequence`` the empty sequence
+:data:`SEQUENCE_ID` (:func:`_ready`).
 """
 
 MALFORMED_INTENT = {
@@ -147,6 +157,12 @@ def _ready(client, route: str) -> None:
             library.replace_book(book.model_copy(update={"card_notes": [note]}))
 
         client.app.state.store.apply(add_note)
+    if "sequenceId" in INTENT_ROUTES[route]:
+
+        def add_sequence(library: Library) -> None:
+            library.sequences = [Sequence(id=SEQUENCE_ID, name="Sand", book_ids=[])]
+
+        client.app.state.store.apply(add_sequence)
 
 
 def test_the_table_lists_every_intent_route() -> None:

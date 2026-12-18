@@ -8,6 +8,8 @@ type Props = {
   inputRef?: Ref<HTMLInputElement>
   /** The visible label that names the field ("Search titles" unless given). */
   label?: string
+  /** The label above a field as wide as its column, where there is no room beside it (Add a Book). */
+  stacked?: boolean
 }
 
 /**
@@ -15,7 +17,7 @@ type Props = {
  * placeholder. Esc in a non-empty field clears it. `label` reuses it as
  * Search card notes.
  */
-export default function SearchTitles({ value, onChange, inputRef, label = 'Search titles' }: Props) {
+export default function SearchTitles({ value, onChange, inputRef, label = 'Search titles', stacked = false }: Props) {
   const id = useId()
   const keyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && value !== '') {
@@ -24,7 +26,7 @@ export default function SearchTitles({ value, onChange, inputRef, label = 'Searc
     }
   }
   return (
-    <div className={styles.search}>
+    <div className={stacked ? `${styles.search} ${styles.stacked}` : styles.search}>
       <label htmlFor={id} className={styles.label}>
         {label}
       </label>

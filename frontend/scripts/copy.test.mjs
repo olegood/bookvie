@@ -87,6 +87,10 @@ const DEV_AMBER = new Set(['#8c5e0e', '#ebc27a'])
 // favourite star and nothing else, never a warning or a message.
 const FAVOURITE_GOLD = new Set(['#9a7120', '#d2a54e'])
 
+// The app's one drag and drop (EXPERIENCE.md → Interaction Primitives, Story 19.1): reordering the Books
+// of a sequence, where Move up and Move down do the same. Drag code lives in this file and nowhere else.
+const SEQUENCE_LIST = 'frontend/src/components/SequenceList.tsx'
+
 /** Red or warning colors in CSS: named, or a saturated hex with a red-orange hue. */
 const redColors = (css) =>
   css.flatMap(({ file, source }) => [
@@ -109,15 +113,18 @@ const hoverOnly = (css) =>
       .map((m) => `${file}: ${m[1].trim()}`),
   )
 
+const DRAG_AND_DROP = /\bdraggable\b|\bonDrag\w*|\bonDrop\b/
 const FORBIDDEN_CODE = [
   /(document|window)\.addEventListener\(\s*['"]key(down|up|press)['"]/, // global key handlers
   /\.key\s*===?\s*['"][A-Za-z0-9/?]['"]/, // single-character shortcuts
-  /\bdraggable\b|\bonDrag\w*|\bonDrop\b/, // drag and drop
+  DRAG_AND_DROP,
 ]
 
 const forbiddenCode = (code) =>
   code.flatMap(({ file, source }) =>
-    FORBIDDEN_CODE.filter((rule) => rule.test(source)).map((rule) => `${file}: ${rule}`),
+    FORBIDDEN_CODE.filter((rule) => rule.test(source))
+      .filter((rule) => rule !== DRAG_AND_DROP || file !== SEQUENCE_LIST)
+      .map((rule) => `${file}: ${rule}`),
   )
 
 describe('copy and interaction guard', () => {
@@ -147,6 +154,31 @@ describe('copy and interaction guard', () => {
       source: withoutComments(readFileSync(file, 'utf8')),
     }))
     assert.deepEqual(forbiddenCode(code), [])
+    assert.ok(
+      code.some(({ file, source }) => file === SEQUENCE_LIST && DRAG_AND_DROP.test(source)),
+      'the one file with drag code was scanned',
+    )
+  })
+
+  it("[P1] AC-20 drag code is allowed in the sequence list's file only, and no other rule is lifted there", () => {
+    const source = '<span draggable onDragStart={start} />'
+    assert.deepEqual(forbiddenCode([{ file: SEQUENCE_LIST, source }]), [])
+    assert.deepEqual(
+      forbiddenCode(
+        [
+          'frontend/src/components/SequenceCard.tsx',
+          'frontend/src/pages/SequencePage.tsx',
+          'frontend/src/pages/SequenceList.tsx',
+        ].map((file) => ({ file, source })),
+      ).map((hit) => hit.split(': ')[0]),
+      [
+        'frontend/src/components/SequenceCard.tsx',
+        'frontend/src/pages/SequencePage.tsx',
+        'frontend/src/pages/SequenceList.tsx',
+      ],
+    )
+    const shortcut = "document.addEventListener('keydown', cancelDrag)"
+    assert.equal(forbiddenCode([{ file: SEQUENCE_LIST, source: shortcut }]).length, 1)
   })
 
   it('[P2] AC-14 each detector flags its known-bad sample and passes the calm one next to it', () => {

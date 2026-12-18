@@ -12,12 +12,15 @@ from bookvie.domain import (
     Book,
     Library,
     Reading,
+    SequencePlace,
     current_reading,
     days_left,
+    is_finished,
     measured_pace,
     pages_left,
     percent,
     reading_status,
+    sequence_places,
     title_key,
 )
 from bookvie.domain.book_fields import merge_tags
@@ -29,6 +32,7 @@ from .models import (
     BookDetailView,
     BookEditForm,
     BookReading,
+    BookSequence,
     CatalogView,
     CurrentReading,
     HomeMainBook,
@@ -42,15 +46,30 @@ from .models import (
 )
 
 
-def _finished(book: Book) -> bool:
-    return any(reading.finished for reading in book.readings)
-
-
 def _has_cover(book: Book) -> bool:
     return book.cover_file is not None
 
 
-def _shelf_book(library: Library, book: Book) -> ShelfBook:
+def _book_sequence(place: SequencePlace | None) -> BookSequence | None:
+    """The ``sequence`` of a Book standing at ``place``, or ``None`` for one in no sequence."""
+    if place is None:
+        return None
+    sequence = place.sequence
+    return BookSequence(
+        id=sequence.id,
+        name=sequence.name,
+        place=place.place,
+        book_count=len(sequence.book_ids),
+    )
+
+
+def pace_of(library: Library) -> float | None:
+    """The library's Measured pace as the views send it (AD-6)."""
+    pace = measured_pace(library)
+    return None if pace is None else float(pace)
+
+
+def _shelf_book(library: Library, book: Book, place: SequencePlace | None) -> ShelfBook:
     role, waiting_page = _role(library, book)
     reading = current_reading(book)
     return ShelfBook(
@@ -69,7 +88,7 @@ def _shelf_book(library: Library, book: Book) -> ShelfBook:
         spine_color_from_cover=book.spine_color_from_cover,
         has_cover=_has_cover(book),
         cover_file=book.cover_file,
-        finished=_finished(book),
+        finished=is_finished(book),
         role=role,
         current_page=reading.current_page if reading else None,
         percent=percent(reading.current_page, book.pages) if reading else None,
@@ -80,12 +99,13 @@ def _shelf_book(library: Library, book: Book) -> ShelfBook:
         tags=list(book.tags),
         publisher=book.publisher,
         favourite=book.favourite,
+        sequence=_book_sequence(place),
     )
 
 
 def _meter(library: Library) -> LibraryMeter:
     return LibraryMeter(
-        finished=sum(1 for book in library.books if _finished(book)),
+        finished=sum(1 for book in library.books if is_finished(book)),
         total=len(library.books),
     )
 
@@ -97,13 +117,13 @@ def catalog(library: Library) -> CatalogView:
     Library-scope pages left is the sum of every Book's Book-scope pages left
     (FR-15), so the two scopes can't disagree.
     """
-    pace = measured_pace(library)
+    places = sequence_places(library)
     return CatalogView(
         meter=_meter(library),
-        books=[_shelf_book(library, b) for b in library.books],
+        books=[_shelf_book(library, b, places.get(b.id)) for b in library.books],
         tags=merge_tags(tag for b in library.books for tag in b.tags),
         pages_left=sum(pages_left(b) for b in library.books),
-        measured_pace=None if pace is None else float(pace),
+        measured_pace=pace_of(library),
     )
 
 
@@ -367,7 +387,6 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
     latest = book.latest_finished()
     role, reading = _role_reading(library, book)
     side_read = book.id in library.side_read_book_ids
-    pace = measured_pace(library)
     return BookDetailView(
         id=book.id,
         title=book.title,
@@ -386,7 +405,7 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
         cover_file=book.cover_file,
         spine_color_from_cover=book.spine_color_from_cover,
         has_cover=_has_cover(book),
-        finished=_finished(book),
+        finished=is_finished(book),
         favourite=book.favourite,
         latest_finish_date=latest.finish_date if latest else None,
         edit_form=_edit_form(book, latest.finish_date if latest else None),
@@ -406,9 +425,10 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
         current_reading=_current_reading(book, role, reading),
         side_read=side_read,
         side_reads_full=not side_read and len(library.side_read_book_ids) >= MAX_SIDE_READS,
+        sequence=_book_sequence(sequence_places(library).get(book.id)),
         card_notes=card_note_views(book),
         pages_left=pages_left(book),
-        measured_pace=None if pace is None else float(pace),
+        measured_pace=pace_of(library),
     )
 
 

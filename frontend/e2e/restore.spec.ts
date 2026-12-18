@@ -35,7 +35,7 @@ import {
 
 const RESTORING = 'Restoring…'
 const CONFIRM_HEADING = 'Replace all data with this file?'
-const CONFIRM_LINE = 'Your current books, readings and card notes will be replaced.'
+const CONFIRM_LINE = 'Your current books, readings, card notes and sequences will be replaced.'
 const RESTORED = 'Restored.'
 
 const NEUROMANCER_ID = '1b6e2c4a-3d5f-4e7a-9b8c-0d1e2f3a4b5c'

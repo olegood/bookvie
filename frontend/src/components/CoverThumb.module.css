@@ -1,0 +1,57 @@
+/* The 44×64 cover thumbnail of a list row (DESIGN.md → Stats finished list, Sequence list). */
+.thumb {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 44px;
+  height: 64px;
+}
+
+/* Until the image arrives: a flat fill. */
+.loading {
+  border-radius: var(--radius-cover);
+  background: var(--color-surface-inset);
+}
+
+/* The cover as is: contained at the bottom of the box, with a hairline. */
+.cover {
+  display: block;
+  box-sizing: border-box;
+  width: 44px;
+  height: 64px;
+  object-fit: contain;
+  object-position: bottom;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-cover);
+  visibility: hidden;
+}
+
+.coverLoaded {
+  visibility: visible;
+}
+
+/*
+ * The typeset cover (typesetCover.module.css) with no text. Read only: a
+ * `spine-label-strip` plate 5px in from the sides, 19px from the top and 18px
+ * tall, measured from the box's outer edge, so the border comes off (absolute
+ * children sit inside it).
+ */
+.plate {
+  position: absolute;
+  top: calc(19px - 1px);
+  left: calc(5px - 1px);
+  right: calc(5px - 1px);
+  height: 18px;
+  border-radius: var(--catalog-tile-typeset-plate-radius);
+  background: var(--color-spine-label-strip);
+}
+
+@media (forced-colors: active) {
+  .cover {
+    border-color: CanvasText;
+  }
+
+  .plate {
+    background: Canvas;
+  }
+}

@@ -8,7 +8,7 @@ one step and bumps ``CURRENT_VERSION``.
 import copy
 from collections.abc import Callable
 
-CURRENT_VERSION = 4
+CURRENT_VERSION = 5
 
 
 def _add_start_page(doc: dict) -> dict:
@@ -57,10 +57,25 @@ def _add_favourite(doc: dict) -> dict:
     return doc
 
 
+def _add_sequences(doc: dict) -> dict:
+    """v4 to v5: there is no sequence yet, so the library gets ``sequences: []``.
+
+    ``sequences`` goes right after ``sideReadBookIds``, the key order the model writes.
+    """
+    upgraded = {}
+    for key, value in doc.items():
+        upgraded[key] = value
+        if key == "sideReadBookIds":
+            upgraded["sequences"] = []
+    upgraded["schemaVersion"] = 5
+    return upgraded
+
+
 STEPS: dict[int, Callable[[dict], dict]] = {
     1: _add_start_page,
     2: _add_earlier_segments,
     3: _add_favourite,
+    4: _add_sequences,
 }
 
 

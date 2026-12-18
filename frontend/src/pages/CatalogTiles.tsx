@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState, type CSSProperties, type ReactNode, typ
 import { Link } from 'react-router'
 import type { ShelfBook } from '../api/index.ts'
 import FavouriteStar from '../components/FavouriteStar.tsx'
+import typeset from '../components/typesetCover.module.css'
 import { coverSrc } from '../lib/bookDetail.ts'
 import { spineNames, tilesName } from '../lib/catalog.ts'
 import type { FavouriteFlow } from '../lib/useFavourite.ts'
@@ -67,7 +68,7 @@ function TypesetCover({ title, author, finished, color }: TypesetCoverProps) {
   const style: CSSProperties & Record<'--typeset-color', string> = { '--typeset-color': color }
   return (
     <div
-      className={`${styles.typeset} ${finished ? styles.typesetRead : styles.typesetUnread}`}
+      className={`${typeset.typeset} ${finished ? typeset.read : typeset.unread}`}
       style={finished ? style : undefined}
     >
       <div className={finished ? `${styles.plate} ${styles.plateRead}` : styles.plate}>

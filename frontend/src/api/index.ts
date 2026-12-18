@@ -50,10 +50,19 @@ export {
   type ErrorCode,
   type FieldError,
   type IntentResult,
+  type MovedFrom,
 } from './envelope.ts'
 export { COULDNT_EXPORT_MESSAGE, ExportError, exportAll, refreshLastExport } from './export.ts'
 export { sendIntent } from './intents.ts'
 export { restore } from './restore.ts'
+export {
+  useAddToSequence,
+  useCreateSequence,
+  useRemoveFromSequence,
+  useRemoveSequence,
+  useRenameSequence,
+  useReorderSequence,
+} from './sequences.ts'
 export { createQueryClient } from './queryClient.ts'
 export {
   useBackupView,
@@ -68,6 +77,8 @@ export {
   useHomeView,
   useHomeViewFetchedAfterMount,
   useOptionalBookView,
+  useSequencesFetchState,
+  useSequencesView,
   useStatsView,
   statsViewKey,
   fetchStatsView,
@@ -76,6 +87,7 @@ export {
   type BookCardNote,
   type BookDetailView,
   type BookReading,
+  type BookSequence,
   type BookViewState,
   type CardNotesGroup,
   type CardNotesScope,
@@ -91,6 +103,10 @@ export {
   type HomeWaiting,
   type HomeView,
   type LibraryMeter,
+  type SequenceBook,
+  type SequencesView,
+  type SequencesViewState,
+  type SequenceView,
   type ShelfBook,
   type ShownStats,
   type StatsBucket,

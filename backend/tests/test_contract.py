@@ -310,6 +310,9 @@ def test_openapi_error_enums(openapi: dict) -> None:
         "restore_outside_backups",
         "restore_not_confirmed",
         "safety_copy_failed",
+        "sequence_not_found",
+        "sequence_name_taken",
+        "sequence_changed",
     ]
     kinds = ["refusal", "couldnt_save", "couldnt_export"]
     assert schemas["ErrorCode"]["enum"] == codes
@@ -332,7 +335,7 @@ def test_openapi_documents_the_envelope_not_fastapi_errors(openapi: dict) -> Non
     assert "ValidationError" not in schemas
     assert schemas["ErrorBody"]["required"] == ["kind", "code", "message"]
     assert schemas["OkResponse"]["required"] == ["ok"]
-    assert set(schemas["OkResponse"]["properties"]) == {"ok", "ids", "reachedLastPage"}
+    assert set(schemas["OkResponse"]["properties"]) == {"ok", "ids", "reachedLastPage", "movedFrom"}
     ids = schemas["OkResponse"]["properties"]["ids"]["anyOf"][0]
     assert ids == {"type": "object", "additionalProperties": {"type": "string"}}
     operations = [("get", "/api/views/home"), ("get", "/api/views/catalog")]

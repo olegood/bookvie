@@ -73,6 +73,30 @@ export async function statusSeen(page: Page): Promise<{ text: string; focused: s
   return page.evaluate(() => (window as unknown as { statusSeen: { text: string; focused: string }[] }).statusSeen)
 }
 
+/**
+ * Records the text of any added element that says "Page not found" from now on, for as long as the
+ * document lives: a not-found page that shows for a moment between two pages is caught too.
+ */
+export async function recordNotFound(page: Page): Promise<string[]> {
+  const notFound: string[] = []
+  await page.exposeFunction('sawNotFound', (text: string) => notFound.push(text))
+  await page.evaluate(() => {
+    const report = (window as unknown as { sawNotFound: (text: string) => void }).sawNotFound
+    // Read the added nodes, not the live DOM: a not-found page replaced
+    // within the same task would be gone by the time the callback runs.
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of Array.from(record.addedNodes)) {
+          if (node instanceof HTMLElement && /Page not found/.test(node.textContent ?? '')) {
+            void report(node.textContent ?? '')
+          }
+        }
+      }
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+  return notFound
+}
+
 /** The y of the element's top edge. */
 export async function topOf(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()

@@ -220,7 +220,7 @@ def test_the_skill_shows_the_preview_in_its_words_and_calls_restore_backup_only_
 
     assert PREVIEW_FIRST.search(flat), "no Restore *file* (*source*, *date, time*)? line"
     assert EVERYTHING_ELSE.search(flat)
-    assert "No books or card notes were added since" in flat
+    assert "No books, card notes or sequences were added since" in flat
     assert re.search(r"\bup to 5\b", flat, re.I) and re.search(r"and \*?N\*? more", flat)
     assert re.search(r"\b1 book\b", flat) and re.search(r"\b1 card note\b", flat)
 
@@ -240,7 +240,7 @@ def test_the_skill_shows_the_preview_in_its_words_and_calls_restore_backup_only_
     assert all(is_health_or_probe(line) and line in start for line in curl_lines(skill))
 
     # The preview's fields the skill reads are the ones preview_restore answers.
-    for field in ("`booksAddedSince`", "`cardNotesAddedSince`"):
+    for field in ("`booksAddedSince`", "`cardNotesAddedSince`", "`sequencesAddedSince`"):
         assert field in body, field
     scene = Scene(tmp_path, connect_mcp)
     preview = structured_of(scene.client.answer(PREVIEW_RESTORE, {"path": scene.path(DAILY)}))
@@ -419,8 +419,9 @@ def test_a_preview_with_nothing_added_says_so_and_keeps_the_everything_else_line
     # [P1] I/O matrix "Preview, nothing added"
     preview_step = _step("Preview")
     (nothing,) = [line for line in preview_step.splitlines() if "is 0, the" in line]
-    assert "`booksAddedSince` is empty and `cardNotesAddedSince` is 0" in nothing, nothing
-    assert "No books or card notes were added since 19 Nov, 09:02." in nothing, nothing
+    both = "`booksAddedSince` and `sequencesAddedSince` are empty and `cardNotesAddedSince` is 0"
+    assert both in nothing, nothing
+    assert "No books, card notes or sequences were added since 19 Nov, 09:02." in nothing, nothing
     assert 'the "Everything else" line stays' in nothing, nothing
 
     # For real: a library unchanged since the backup previews with nothing added.

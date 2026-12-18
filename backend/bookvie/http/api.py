@@ -51,11 +51,13 @@ from bookvie.intents import (
     UploadedCover,
     add_book,
     add_card_note,
+    add_to_sequence,
     book_answer,
     build_export,
     card_note_answer,
     couldnt_save,
     cover_too_large,
+    create_sequence,
     delete_book,
     delete_card_note,
     edit_book,
@@ -71,6 +73,8 @@ from bookvie.intents import (
     page_answer,
     parse_add_book_intent,
     parse_add_card_note_intent,
+    parse_add_to_sequence_intent,
+    parse_create_sequence_intent,
     parse_delete_book_intent,
     parse_delete_card_note_intent,
     parse_edit_book_intent,
@@ -79,6 +83,10 @@ from bookvie.intents import (
     parse_finish_reading_intent,
     parse_mark_side_read_intent,
     parse_pause_intent,
+    parse_remove_from_sequence_intent,
+    parse_remove_sequence_intent,
+    parse_rename_sequence_intent,
+    parse_reorder_sequence_intent,
     parse_restore_intent,
     parse_set_favourite_intent,
     parse_set_spine_color_intent,
@@ -89,6 +97,10 @@ from bookvie.intents import (
     pause,
     prepare_cover,
     record_export,
+    remove_from_sequence,
+    remove_sequence,
+    rename_sequence,
+    reorder_sequence,
     restore,
     restore_unsafe,
     set_favourite,
@@ -378,6 +390,12 @@ def card_notes_view(request: Request, book: str | None = None) -> views.CardNote
     """Every Card note grouped by Book, or one Book's with ``book``; 404 ``book_not_found``
     when that Book is gone."""
     return views.require_card_notes(request.app.state.store.library, book)
+
+
+@router.get("/views/sequences", response_model=views.SequencesView)
+def sequences_view(request: Request) -> views.SequencesView:
+    """Every sequence in creation order, with its Books in order and its progress (FR-32)."""
+    return views.sequences(request.app.state.store.library)
 
 
 @router.get("/views/stats", response_model=views.StatsView)
@@ -728,6 +746,136 @@ def unmark_side_read_intent(
     """Take a Book out of the Side reads (FR-8); a no-op for a Book that isn't one."""
     parsed = parse_unmark_side_read_intent(intent)
     unmark_side_read(request.app.state.store, request.app.state.clock, parsed)
+    return ok()
+
+
+@router.post(
+    "/intents/create-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def create_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=(
+                'JSON object {"name": ..., "bookIds": [...]}: the new sequence\'s name, and its '
+                "Books in reading order (may be empty)."
+            ),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Line up Books in a new sequence (FR-32); a Book in another sequence moves here (``movedFrom``)."""
+    parsed = parse_create_sequence_intent(intent)
+    sequence_id, moved = create_sequence(request.app.state.store, parsed)
+    return OkResponse(ok=True, ids={"sequenceId": sequence_id}, moved_from=moved or None)
+
+
+@router.post(
+    "/intents/rename-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def rename_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=(
+                'JSON object {"sequenceId": ..., "name": ...}: the sequence and its new name.'
+            ),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Rename a sequence in place (FR-32); a no-op for its current name."""
+    parsed = parse_rename_sequence_intent(intent)
+    rename_sequence(request.app.state.store, parsed)
+    return ok()
+
+
+@router.post(
+    "/intents/add-to-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def add_to_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=(
+                'JSON object {"sequenceId": ..., "bookId": ...}: the sequence, and the Book to '
+                "put at its end."
+            ),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Put a Book at the end of a sequence (FR-32), out of any other one (``movedFrom``); a no-op
+    for a Book already in it."""
+    parsed = parse_add_to_sequence_intent(intent)
+    moved = add_to_sequence(request.app.state.store, parsed)
+    return OkResponse(ok=True, moved_from=moved or None)
+
+
+@router.post(
+    "/intents/remove-from-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def remove_from_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=(
+                'JSON object {"sequenceId": ..., "bookId": ...}: the sequence, and the Book to '
+                "take out of it."
+            ),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Take a Book out of this sequence (FR-32); a no-op for a Book that isn't in it."""
+    parsed = parse_remove_from_sequence_intent(intent)
+    remove_from_sequence(request.app.state.store, parsed)
+    return ok()
+
+
+@router.post(
+    "/intents/reorder-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def reorder_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=(
+                'JSON object {"sequenceId": ..., "bookIds": [...]}: the sequence, and all its Books '
+                "in their new order."
+            ),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Store a sequence's whole order (FR-32); 409 ``sequence_changed`` unless it holds exactly
+    the Books that are in it now."""
+    parsed = parse_reorder_sequence_intent(intent)
+    reorder_sequence(request.app.state.store, parsed)
+    return ok()
+
+
+@router.post(
+    "/intents/remove-sequence", response_model=OkResponse, response_model_exclude_none=True
+)
+def remove_sequence_intent(
+    request: Request,
+    intent: Annotated[
+        str | None,
+        Form(
+            media_type="multipart/form-data",
+            description=('JSON object {"sequenceId": ...}: the sequence to remove.'),
+        ),
+    ] = None,
+) -> OkResponse:
+    """Remove a sequence and keep its Books (FR-32); a no-op for one already gone."""
+    parsed = parse_remove_sequence_intent(intent)
+    remove_sequence(request.app.state.store, parsed)
     return ok()
 
 

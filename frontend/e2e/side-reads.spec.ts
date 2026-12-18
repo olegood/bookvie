@@ -90,6 +90,7 @@ test.describe('Story 4.7 Keep a few side reads', () => {
       'Set as Up next',
       'Mark finished',
       'Mark as Side read',
+      'Add to sequence',
       'Add card note',
       'Edit',
       'Delete',

@@ -1,0 +1,87 @@
+/* DESIGN.md → Sequence card and components.sequence-card. The name's size is
+   the component's own literal (no new tokens). */
+.card {
+  min-width: 0;
+  padding: 22px 24px;
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+}
+
+/* The name and "⋯" on one 32px line: the menu's own box takes no height. */
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 32px;
+}
+
+.name {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-book-title-md-family);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name a {
+  color: var(--color-ink);
+  text-decoration-line: none;
+}
+
+.name a:hover,
+.name a:focus-visible {
+  text-decoration-line: underline;
+}
+
+/* The ellipsis clips the ring; it goes inside the line instead. */
+.name a:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.numbers {
+  margin: 0;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  font-weight: var(--font-body-sm-weight);
+  line-height: var(--font-body-sm-line-height);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary);
+}
+
+/* The last line keeps its button's height without one. */
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--button-height);
+  margin-top: var(--space-3);
+}
+
+.text {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  font-weight: var(--font-body-sm-weight);
+  line-height: var(--font-body-sm-line-height);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary);
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-family: var(--font-book-title-sm-family);
+  font-size: var(--font-book-title-sm-size);
+  font-weight: var(--font-book-title-sm-weight);
+  color: var(--color-ink);
+}
+
+.action {
+  flex: none;
+  margin-left: auto;
+}

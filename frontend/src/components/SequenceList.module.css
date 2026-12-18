@@ -1,0 +1,214 @@
+/* DESIGN.md → Sequence list and components.sequence-row. The row's sizes are
+   the component's own literal values (no new tokens). */
+.card {
+  position: relative;
+  min-width: 0;
+  border: var(--hairline) solid var(--color-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface);
+  container-type: inline-size;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  padding: 12px 18px 12px 14px;
+}
+
+.row + .row {
+  border-top: var(--hairline) solid var(--color-line);
+}
+
+/* The Main book's tint keeps inside the card's corners. */
+.row:first-child {
+  border-top-left-radius: calc(var(--radius-xl) - var(--hairline));
+  border-top-right-radius: calc(var(--radius-xl) - var(--hairline));
+}
+
+.row:last-child {
+  border-bottom-left-radius: calc(var(--radius-xl) - var(--hairline));
+  border-bottom-right-radius: calc(var(--radius-xl) - var(--hairline));
+}
+
+.main {
+  background: var(--color-surface-inset);
+}
+
+/* The row stays in place while it is dragged: no shadow, no lift. */
+.dragged {
+  opacity: 0.5;
+}
+
+.line {
+  display: grid;
+  grid-template-columns: 24px auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'handle number cover text status buttons';
+  align-items: center;
+  column-gap: 14px;
+}
+
+.handle {
+  grid-area: handle;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 24px;
+  color: var(--color-input-border);
+  cursor: grab;
+}
+
+.dots {
+  width: 10px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.number {
+  grid-area: number;
+  min-width: 2ch;
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  font-weight: var(--font-body-weight);
+  line-height: var(--font-body-line-height);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--color-ink-secondary);
+}
+
+.cover {
+  grid-area: cover;
+}
+
+.text {
+  grid-area: text;
+  min-width: 0;
+}
+
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-family: var(--font-book-title-md-family);
+  font-size: var(--font-book-title-md-size);
+  font-weight: var(--font-book-title-md-weight);
+  line-height: var(--font-book-title-md-line-height);
+  color: var(--color-ink);
+  text-decoration-line: none;
+  overflow-wrap: anywhere;
+}
+
+.title:hover,
+.title:focus-visible {
+  text-decoration-line: underline;
+}
+
+.meta,
+.status {
+  margin: 0;
+  font-family: var(--font-body-sm-family);
+  font-size: var(--font-body-sm-size);
+  font-weight: var(--font-body-sm-weight);
+  line-height: var(--font-body-sm-line-height);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-secondary);
+}
+
+.status {
+  grid-area: status;
+  text-align: right;
+}
+
+.main .status {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.buttons {
+  grid-area: buttons;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.buttons .compact {
+  height: 30px;
+  margin-right: var(--space-2);
+  padding: 0 var(--space-3);
+}
+
+.buttons .icon {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+
+.buttons .icon[aria-disabled='true'] {
+  color: var(--color-ink-tertiary);
+}
+
+.glyph {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+/* Where the dragged Book will land: over the hairline between two rows. */
+.dropLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--color-accent);
+  pointer-events: none;
+}
+
+/* A narrow list: each status on its own line under "author · N pages". */
+@container (width < 840px) {
+  .line {
+    grid-template-columns: 24px auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'handle number cover text buttons'
+      'handle number cover status buttons';
+  }
+
+  .text {
+    align-self: end;
+  }
+
+  .status {
+    align-self: start;
+    text-align: left;
+  }
+}
+
+@media (forced-colors: active) {
+  /* The status text carries the Main book's row. */
+  .main {
+    background: Canvas;
+  }
+
+  .handle {
+    color: CanvasText;
+  }
+
+  .dropLine {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  .buttons .icon[aria-disabled='true'] {
+    color: GrayText;
+  }
+}

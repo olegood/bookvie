@@ -67,6 +67,9 @@ class RestorePreview(_Wire):
     """The titles of the Books in the current library and not in the backup, in catalog order."""
     card_notes_added_since: int
     """The Card notes (on any Book) in the current library and not in the backup."""
+    sequences_added_since: list[str]
+    """The names of the sequences in the current library and not in the backup, by id, in the
+    Sequences page's order; one in both, renamed or with other Books since, isn't named."""
 
 
 class RestoredBackup(_Wire):
@@ -144,6 +147,7 @@ def _preview(store: Store, staged: StagedRestore, at: datetime) -> RestorePrevie
     backup, current = staged.library, store.library
     backup_books = {book.id for book in backup.books}
     backup_notes = {note.id for book in backup.books for note in book.card_notes}
+    backup_sequences = {sequence.id for sequence in backup.sequences}
     return RestorePreview(
         backup_time=at,
         backup=_counts(backup),
@@ -152,6 +156,7 @@ def _preview(store: Store, staged: StagedRestore, at: datetime) -> RestorePrevie
         card_notes_added_since=sum(
             1 for book in current.books for note in book.card_notes if note.id not in backup_notes
         ),
+        sequences_added_since=[s.name for s in current.sequences if s.id not in backup_sequences],
     )
 
 

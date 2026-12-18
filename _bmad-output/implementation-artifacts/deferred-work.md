@@ -2159,3 +2159,29 @@
   summary: Spine drift (AD-6, Stats address, "Announcements"), reconciled before the next epic. The spine says a range change speaks the range line; a change typed into Custom's From or To now speaks it only once the fields rest for `SEARCH_PAUSE_MS` (500 ms), as `useSearchCount` does.
   evidence: `frontend/src/pages/StatsPage.tsx` (`typedDate`, the announce effect); `ARCHITECTURE-SPINE.md:139`. Done outside a story, as direct work, on Oleg's decision; the code is right.
   resolved: 2026-12-02, spine reconciliation before Epic 19. AD-6 Stats "Announcements" now says a range change typed into Custom's From or To speaks the range line only once the fields rest for `SEARCH_PAUSE_MS` (500 ms), each keystroke restarting the pause, as `useSearchCount` does, matching `frontend/src/pages/StatsPage.tsx:123-143` (`ARCHITECTURE-SPINE.md`).
+
+## Deferred from: build-auto review of spec-19-1-put-books-in-a-sequence (2026-12-18)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (AD-7), reconciled before the next epic: the router-state hand-off of the Sequences pages isn't described.
+  evidence: AD-7 lists the finish, last-page-start and carried-search hand-offs; `sequenceCreated` and `sequenceRemoved` are new, cleared from the history entry once used. The code is right. `frontend/src/lib/sequenceHandOff.ts`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (AD-6), reconciled before the next epic: the typeset cover is no longer in Tiles only, and the Stats finished list no longer has its own.
+  evidence: The open sequence's rows show it too, as DESIGN.md → Sequence list asks; Stats and the rows share `CoverThumb`, and Tiles shares `typesetCover.module.css`. The code is right. `frontend/src/components/CoverThumb.tsx, frontend/src/components/typesetCover.module.css`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (AD-23), reconciled before the next epic: Counting names `views/shelf` `_finished`, which Story 19.1 removed.
+  evidence: `shelf.py` and the `sequences` view call `domain/sequences.is_finished` directly, so the rule is still in one place. The code is right. `backend/bookvie/domain/sequences.py, backend/bookvie/views/shelf.py`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (Structural Seed, citing AD-6 and AD-7), reconciled before the next epic: the `lib/` and `components/` lines lack Story 19.1's files.
+  evidence: Missing: `sequences`, `useSequenceSaves` (AD-7's one save at a time), `sequenceHandOff`, `useSequenceForm`, `useRemoveSequence`, `useStartFromList`; `SequenceList` (the one drag file), `SequenceCard`, `SequenceNameDialog`, `AddToSequenceDialog`, `CouldntLoad`, `CoverThumb`. `frontend/src/lib, frontend/src/components`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: README.md still says the app has five pages and lists the nav without Sequences.
+  evidence: Stories don't edit README.md, so it needs its own docs change once the epic's pages are settled. `README.md:51`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: `delete-book.spec.ts` holds its own copy of the observer that `recordNotFound` in `e2e/library.ts` now shares.
+  evidence: Story 19.1 may change only the existing tests the Epic 19 gate names, and this spec isn't one. Replace the inline observer with the helper. `frontend/e2e/delete-book.spec.ts:180-196`.

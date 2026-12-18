@@ -266,6 +266,7 @@ def test_a_backup_from_dropbox_previews_and_restores_and_its_safety_copy_preview
         "current": THEN,
         "booksAddedSince": [],
         "cardNotesAddedSince": 0,
+        "sequencesAddedSince": [],
     }, back
     assert datetime.fromisoformat(back["backupTime"]) == NOW
 

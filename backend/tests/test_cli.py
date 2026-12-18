@@ -708,8 +708,8 @@ def test_shutdown_waits_for_write_lock_then_removes_lock(
 # --- Story 1.4: the one-file store ----------------------------------------
 
 EMPTY_LIBRARY = (
-    b'{\n  "schemaVersion": 4,\n  "mainBookId": null,\n  "upNextBookId": null,\n'
-    b'  "sideReadBookIds": [],\n  "books": []\n}\n'
+    b'{\n  "schemaVersion": 5,\n  "mainBookId": null,\n  "upNextBookId": null,\n'
+    b'  "sideReadBookIds": [],\n  "sequences": [],\n  "books": []\n}\n'
 )
 
 
@@ -733,13 +733,13 @@ def test_newer_library_exits_1_without_serving(
 ) -> None:
     data_dir = tmp_path / "d"
     data_dir.mkdir()
-    raw = EMPTY_LIBRARY.replace(b'"schemaVersion": 4', b'"schemaVersion": 5')
+    raw = EMPTY_LIBRARY.replace(b'"schemaVersion": 5', b'"schemaVersion": 6')
     (data_dir / "library.json").write_bytes(raw)
     assert cli.main(["--data-dir", str(data_dir), "--no-browser"]) == 1
     err = capsys.readouterr().err.strip().splitlines()
     assert err == [
-        f"bookvie: {data_dir / 'library.json'}: has schemaVersion 5, which is newer than "
-        "this bookvie supports (4); update bookvie"
+        f"bookvie: {data_dir / 'library.json'}: has schemaVersion 6, which is newer than "
+        "this bookvie supports (5); update bookvie"
     ]
     assert (data_dir / "library.json").read_bytes() == raw
     assert fake_server.instances == []

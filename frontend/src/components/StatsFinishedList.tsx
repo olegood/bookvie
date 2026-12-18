@@ -1,8 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { StatsFinish } from '../api/index.ts'
-import { coverSrc } from '../lib/bookDetail.ts'
 import { finishAuthor, finishMeta, finishRowName } from '../lib/stats.ts'
+import CoverThumb from './CoverThumb.tsx'
 import RatingStars from './RatingStars.tsx'
 import styles from './StatsFinishedList.module.css'
 
@@ -90,7 +90,7 @@ function FinishRow({ finish }: { finish: StatsFinish }) {
   return (
     <Link to={`/book/${finish.bookId}`} className={styles.row} aria-label={finishRowName(finish)}>
       {/* Keyed by the cover, so a new cover starts loading again. */}
-      <Thumbnail key={finish.coverFile ?? ''} coverFile={finish.coverFile} spineColor={finish.spineColor} />
+      <CoverThumb key={finish.coverFile ?? ''} coverFile={finish.coverFile} spineColor={finish.spineColor} finished />
       {/* The spaces keep the words apart in the row's text; the flex row doesn't render them. */}{' '}
       <span className={styles.text}>
         <span className={styles.title}>{finish.title}</span>
@@ -111,45 +111,5 @@ function FinishRow({ finish }: { finish: StatsFinish }) {
         <span className={styles.rating}>{finish.rating !== null && <RatingStars rating={finish.rating} />}</span>
       </span>
     </Link>
-  )
-}
-
-type CoverState = 'loading' | 'loaded' | 'failed'
-
-/**
- * The 44 × 64 thumbnail: the stored cover, contained at the bottom with a
- * hairline, or, without a cover or when it fails to load, the read typeset
- * cover with no text (a finished Book is always read). Decorative: the row's
- * name says what it is.
- */
-function Thumbnail({ coverFile, spineColor }: { coverFile: string | null; spineColor: string }) {
-  const [state, setState] = useState<CoverState>('loading')
-  // A cached cover can finish before React listens for `load`.
-  const imageRef = useCallback((img: HTMLImageElement | null) => {
-    if (img && img.complete && img.naturalWidth > 0) setState('loaded')
-  }, [])
-  if (coverFile === null || state === 'failed') {
-    const style: CSSProperties & Record<'--typeset-color', string> = { '--typeset-color': spineColor }
-    return (
-      <span className={styles.thumb} aria-hidden="true">
-        <span className={styles.typeset} style={style}>
-          <span className={styles.plate} />
-        </span>
-      </span>
-    )
-  }
-  return (
-    <span className={state === 'loaded' ? styles.thumb : `${styles.thumb} ${styles.loading}`} aria-hidden="true">
-      <img
-        ref={imageRef}
-        className={state === 'loaded' ? `${styles.cover} ${styles.coverLoaded}` : styles.cover}
-        src={coverSrc(coverFile)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        onLoad={() => setState('loaded')}
-        onError={() => setState('failed')}
-      />
-    </span>
   )
 }

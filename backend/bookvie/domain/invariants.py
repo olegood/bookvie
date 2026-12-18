@@ -2,7 +2,7 @@
 
 :func:`check_invariants` raises :class:`InvariantViolation` for the first rule
 the library breaks. ``rule`` is a stable identifier for tests and logs;
-``message`` names the offending Book, or the repeated id.
+``message`` names the offending Book or sequence, or the repeated id.
 """
 
 from .book_fields import isbn_ok
@@ -27,6 +27,45 @@ def _first_repeat(ids: list[str]) -> str | None:
             return item
         seen.add(item)
     return None
+
+
+def _check_sequences(library: Library, book_ids: set[str]) -> None:
+    """AD-18's sequence rules (Epic 19)."""
+    repeated = _first_repeat([sequence.id for sequence in library.sequences])
+    if repeated is not None:
+        raise InvariantViolation(
+            "unique_sequence_ids", f"Sequence id {repeated} is used more than once"
+        )
+    for sequence in library.sequences:
+        # create-sequence and rename-sequence store the name with str.strip() applied.
+        if not sequence.name.strip():
+            raise InvariantViolation(
+                "sequence_name_required", f"Sequence {sequence.id} has no name"
+            )
+        if sequence.name != sequence.name.strip():
+            raise InvariantViolation(
+                "sequence_name_trimmed",
+                f"Sequence {sequence.id} has a name with whitespace around it",
+            )
+        for book_id in sequence.book_ids:
+            if book_id not in book_ids:
+                raise InvariantViolation(
+                    "sequence_book_exists",
+                    f"Sequence {sequence.id} holds {book_id}, which is not a Book",
+                )
+    repeated = _first_repeat([sequence.name.casefold() for sequence in library.sequences])
+    if repeated is not None:
+        raise InvariantViolation(
+            "unique_sequence_names",
+            f"Sequence name {repeated} is used more than once, ignoring case",
+        )
+    repeated = _first_repeat(
+        [book_id for sequence in library.sequences for book_id in sequence.book_ids]
+    )
+    if repeated is not None:
+        raise InvariantViolation(
+            "book_in_one_sequence", f"Book {repeated} is in the sequences more than once"
+        )
 
 
 def check_invariants(library: Library) -> None:
@@ -75,6 +114,8 @@ def check_invariants(library: Library) -> None:
             "side_reads_max",
             f"{len(library.side_read_book_ids)} Side reads; at most {MAX_SIDE_READS} are allowed",
         )
+
+    _check_sequences(library, ids)
 
     for book in library.books:
         # add-book and edit-book store every field with str.strip() applied, the title,

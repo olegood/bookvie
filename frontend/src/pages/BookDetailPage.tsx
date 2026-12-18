@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type RefObject } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 import {
   useBookView,
   useCachedBookView,
@@ -8,6 +8,7 @@ import {
   type BookCardNote,
   type BookDetailView,
 } from '../api/index.ts'
+import AddToSequenceDialog from '../components/AddToSequenceDialog.tsx'
 import Button from '../components/Button.tsx'
 import ChangeColor from '../components/ChangeColor.tsx'
 import Cover from '../components/Cover.tsx'
@@ -33,6 +34,7 @@ import { COULDNT_LOAD } from '../lib/copy.ts'
 import { detailOffersFinish, finishedStatus } from '../lib/markFinished.ts'
 import { useNavigatedHere, usePageTitle } from '../lib/page.ts'
 import { recordView } from '../lib/recentlyViewed.ts'
+import { placeLine } from '../lib/sequences.ts'
 import { REPLACES_UP_NEXT, SETTING_UP_NEXT } from '../lib/setUpNext.ts'
 import { sideReadLabel } from '../lib/sideRead.ts'
 import { detailPrimary } from '../lib/startReading.ts'
@@ -82,9 +84,12 @@ type BookDetailProps = {
   /** Opens the Finish dialog, which the page hosts so a refetch to not-found keeps it. */
   onFinish: () => void
   finishButton: RefObject<HTMLButtonElement | null>
+  /** Opens the Add to sequence dialog, hosted by the page too. */
+  onAddToSequence: () => void
+  sequenceButton: RefObject<HTMLButtonElement | null>
 }
 
-function BookDetail({ book, onDelete, onFinish, finishButton }: BookDetailProps) {
+function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, sequenceButton }: BookDetailProps) {
   usePageTitle(book.title)
   const catalog = useCatalogView()
   const tags = catalog.status === 'ready' ? catalog.data.tags : NO_TAGS
@@ -242,6 +247,9 @@ function BookDetail({ book, onDelete, onFinish, finishButton }: BookDetailProps)
             )}
             {/* Below Mark as Side read / Remove from side, or where it was once a refetch has removed it. */}
             <div ref={sideReadSlot} className={styles.regions} data-show-alert={sideReadFailed ? 'true' : undefined} />
+            <Button ref={sequenceButton} onClick={onAddToSequence}>
+              {book.sequence === null ? 'Add to sequence' : 'Move to another sequence'}
+            </Button>
             <Button ref={cardNoteButton} onClick={openCardNote}>
               Add card note
             </Button>
@@ -282,6 +290,11 @@ function BookDetail({ book, onDelete, onFinish, finishButton }: BookDetailProps)
                 </li>
               ))}
             </ul>
+          )}
+          {book.sequence !== null && (
+            <p className={styles.place}>
+              <Link to={`/sequences/${book.sequence.id}`}>{placeLine(book.sequence)}</Link>
+            </p>
           )}
           {current !== null && (
             <section className={styles.block} aria-labelledby={currentId}>
@@ -361,7 +374,8 @@ function BookDetail({ book, onDelete, onFinish, finishButton }: BookDetailProps)
  * then **Pause** for the Main book, then **Mark finished** for the Main
  * book, a Book with a Reading in progress or a Book never finished
  * (`lib/markFinished.ts`), then **Mark as Side read** or **Remove from
- * side** unless the Book is Main, then **Add card note** (always), then
+ * side** unless the Book is Main, then **Add to sequence**, or **Move to
+ * another sequence** when the Book is in one, and **Add card note** (both always), then
  * **Edit**, then **Delete**); the Book on the right. An unknown id shows
  * the not-found page. The title is set by the child that renders, never
  * here: child effects run first, so a title set here would overwrite the
@@ -430,6 +444,12 @@ function BookDetail({ book, onDelete, onFinish, finishButton }: BookDetailProps)
  * Side read** stays focusable with `aria-disabled="true"` and the visible
  * hint "Up to 3 side reads." as its description; a press does nothing.
  *
+ * **Add to sequence** / **Move to another sequence** opens the Add to
+ * sequence dialog (`components/AddToSequenceDialog.tsx`), hosted by the page
+ * as the Finish dialog is. Any close returns focus to the button; after a save
+ * `status` says the Book's place, which the link under the tags ("Book 3 of 5
+ * in Learn Rust") shows too.
+ *
  * Delete (`lib/useDeleteFlow.tsx`): once `delete-book` is sent, the refetched view may already say the
  * Book is gone before the request resolves. Until the outcome is known the
  * page renders nothing rather than the not-found page; on success it
@@ -456,6 +476,29 @@ export default function BookDetailPage() {
     const target = finishButton.current ?? document.getElementById('main')
     target?.focus()
   }, [finishRefocus])
+
+  // The Book the Add to sequence dialog is open for, by the title it had then; hosted here for the same reason.
+  const [sequencing, setSequencing] = useState<{ id: string; title: string } | null>(null)
+  const sequenceButton = useRef<HTMLButtonElement>(null)
+  const sequencedLine = useRef<string | null>(null)
+  const [sequencingClosed, setSequencingClosed] = useState(0)
+
+  // Once the dialog has unmounted: focus, then what it saved. The button is gone when the Book is.
+  useEffect(() => {
+    if (sequencingClosed === 0) return
+    const target = sequenceButton.current ?? document.querySelector<HTMLElement>('main h1')
+    target?.focus()
+    const line = sequencedLine.current
+    sequencedLine.current = null
+    if (line !== null) announce('status', line)
+  }, [sequencingClosed])
+
+  const closeSequencing = useCallback((line: string | null) => {
+    sequencedLine.current = line
+    setSequencing(null)
+    setSequencingClosed((count) => count + 1)
+  }, [])
+  const cancelSequencing = useCallback(() => closeSequencing(null), [closeSequencing])
 
   // A view counts as use on Home, in this browser (AR83): recorded once per
   // page key and Book, decided on the first settled view of the visit (AD-7):
@@ -526,25 +569,38 @@ export default function BookDetailPage() {
   const finishDialog = finishingId === bookId && (
     <FinishDialog bookId={bookId} onCancel={cancelFinish} onFinishedHere={onFinishedHere} />
   )
+  const sequenceDialog = sequencing?.id === bookId && (
+    <AddToSequenceDialog
+      bookId={sequencing.id}
+      title={sequencing.title}
+      onCancel={cancelSequencing}
+      onSaved={closeSequencing}
+    />
+  )
   let content
   // While the delete is out, any non-ready view (missing, or a failed refetch) renders nothing.
   if (view.status === 'loading' || (deleting && view.status !== 'ready')) content = null
   else if (view.status === 'missing') content = <NotFoundPage />
   else if (view.status === 'failed') content = <FailedBook retry={view.retry} />
-  else
+  else {
+    const { id, title } = view.data
     content = (
       <BookDetail
-        key={view.data.id}
+        key={id}
         book={view.data}
         onDelete={onDelete}
         onFinish={() => setFinishingId(bookId)}
         finishButton={finishButton}
+        onAddToSequence={() => setSequencing({ id, title })}
+        sequenceButton={sequenceButton}
       />
     )
+  }
   return (
     <>
       {content}
       {finishDialog}
+      {sequenceDialog}
     </>
   )
 }

@@ -11,12 +11,19 @@ export type FieldError = Schemas['FieldError']
 export type DuplicateMatch = Schemas['DuplicateMatch']
 export type ErrorBody = Schemas['ErrorBody']
 export type OkResponse = Schemas['OkResponse']
+export type MovedFrom = Schemas['MovedFrom']
 
 // The only copy the client owns: used when no server message arrived at all.
 export const COULDNT_SAVE_MESSAGE = "Couldn't save. Your data wasn't changed."
 
 export type IntentResult =
-  | { kind: 'ok'; ids: Record<string, string>; reachedLastPage: boolean }
+  | {
+      kind: 'ok'
+      ids: Record<string, string>
+      reachedLastPage: boolean
+      /** The Books the save took out of another sequence, and which; left out when there are none. */
+      movedFrom?: MovedFrom[]
+    }
   | {
       kind: 'refusal'
       status: number
@@ -59,13 +66,28 @@ function isDuplicateMatch(value: unknown): value is DuplicateMatch {
   )
 }
 
+function isMovedFrom(value: unknown): value is MovedFrom {
+  return (
+    isObject(value) &&
+    typeof value.bookId === 'string' &&
+    typeof value.sequenceId === 'string' &&
+    typeof value.name === 'string'
+  )
+}
+
 /** The outcome of a parsed body with an HTTP status; pure, for tests. */
 export function toIntentResult(status: number, body: unknown): IntentResult {
   if (!isObject(body)) return couldntSave()
   const success = status >= 200 && status < 300
   if (success) {
     if (body.ok !== true) return couldntSave()
-    return { kind: 'ok', ids: readIds(body.ids), reachedLastPage: body.reachedLastPage === true }
+    const movedFrom = Array.isArray(body.movedFrom) ? body.movedFrom.filter(isMovedFrom) : []
+    return {
+      kind: 'ok',
+      ids: readIds(body.ids),
+      reachedLastPage: body.reachedLastPage === true,
+      ...(movedFrom.length > 0 ? { movedFrom } : {}),
+    }
   }
   const error = body.error
   if (!isObject(error) || typeof error.code !== 'string' || typeof error.message !== 'string') {

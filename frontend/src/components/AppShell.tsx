@@ -77,6 +77,11 @@ export default function AppShell({ children }: { children?: ReactNode }) {
                 </NavLink>
               </li>
               <li className={styles.item}>
+                <NavLink to="/sequences" className={styles.link}>
+                  Sequences
+                </NavLink>
+              </li>
+              <li className={styles.item}>
                 <StatsNavLink />
               </li>
               <li className={styles.item}>

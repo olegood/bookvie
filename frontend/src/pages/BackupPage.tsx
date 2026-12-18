@@ -31,7 +31,7 @@ const RESTORE = 'Restore from file…'
 const RESTORING = 'Restoring…'
 const RESTORE_EXPLANATION = 'Replaces everything here with the contents of an export file.'
 const CONFIRM_HEADING = 'Replace all data with this file?'
-const CONFIRM_LINES = ['Your current books, readings and card notes will be replaced.'] as const
+const CONFIRM_LINES = ['Your current books, readings, card notes and sequences will be replaced.'] as const
 const REPLACE_ALL = 'Replace all data'
 const RESTORED = 'Restored.'
 

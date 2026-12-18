@@ -23,6 +23,17 @@ class LibraryMeter(_View):
     total: int
 
 
+class BookSequence(_View):
+    """The sequence a Book is in, and its place there (Epic 19)."""
+
+    id: str
+    name: str
+    place: int
+    """Counted from 1."""
+    book_count: int
+    """How many Books the sequence holds."""
+
+
 class ShelfBook(_View):
     id: str
     title: str
@@ -64,6 +75,8 @@ class ShelfBook(_View):
     """The Book's publisher as stored (trimmed by the book fields); read by Catalog's Publisher filter."""
     favourite: bool
     """Whether the Book is starred, as stored (FR-31): the star, the spine mark and ", favourite"."""
+    sequence: BookSequence | None
+    """The sequence the Book is in, or ``None``: what Add a Book offers for it."""
 
 
 class HomeMainBook(_View):
@@ -335,6 +348,8 @@ class BookDetailView(_View):
     side_reads_full: bool
     """Whether there are 3 Side reads and this Book isn't one of them: **Mark as Side read**
     is disabled with "Up to 3 side reads."."""
+    sequence: BookSequence | None
+    """The sequence the Book is in, or ``None``: the place line "Book 3 of 5 in Learn Rust"."""
     card_notes: list[BookCardNote]
     """The Book's Card notes in page order: ``pageStart``, then ``createdAt``."""
     pages_left: int
@@ -433,6 +448,57 @@ class StatsView(_View):
     """One entry per finished Reading counted in ``books``, newest ``finishDate`` first,
     then the server title key, then Book id, then the Readings' stored order. No
     paging: All time sends every finish; ``[]`` with none."""
+
+
+class SequenceBook(_View):
+    """One Book of a sequence: a row of the open sequence's list.
+
+    The values mean what ``ShelfBook``'s do.
+    """
+
+    id: str
+    title: str
+    first_author: str
+    author_count: int
+    pages: int
+    pages_read: int
+    """What the Book adds to the sequence's progress: all its pages when finished, even
+    while it is re-read, else its current Reading's page, else 0 (AR89)."""
+    cover_file: str | None
+    """``covers/<name>``, served at ``/media/<coverFile>``; ``None`` without a cover."""
+    spine_color: str
+    finished: bool
+    role: Role
+    current_page: int | None
+    """The current (unfinished) Reading's page; ``None`` without one."""
+    side_read: bool
+
+
+class SequenceView(_View):
+    """One sequence with its Books in reading order and its progress (AR89, AR90)."""
+
+    id: str
+    name: str
+    books: list[SequenceBook]
+    books_finished: int
+    """How many of its Books have a finished Reading."""
+    pages: int
+    pages_read: int
+    percent: int | None
+    """``floor(pagesRead × 100 ÷ pages)``; ``None`` with no Books."""
+    pages_left: int
+    """``pages − pagesRead``."""
+    next_book_id: str | None
+    """The first Book from the top that isn't finished; ``None`` when every one is, or
+    with no Books."""
+
+
+class SequencesView(_View):
+    """Every sequence, in creation order: the one source of their progress and rows."""
+
+    sequences: list[SequenceView]
+    measured_pace: float | None
+    """The library's Measured pace in pages a day (AD-6), as ``CatalogView`` sends it."""
 
 
 class BookCandidate(_View):
