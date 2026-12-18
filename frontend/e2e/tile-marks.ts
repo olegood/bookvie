@@ -19,7 +19,7 @@ export { bookId, coversLoaded, type Rect, storeTiles, tileItem, tiles } from './
 export type Rgb = [number, number, number]
 
 /** An `rgb(r, g, b)` CSS color as a tuple; throws on any other form. */
-function rgbOf(css: string): Rgb {
+export function rgbOf(css: string): Rgb {
   const match = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(css)
   if (!match) throw new Error(`not an rgb(r, g, b) color: ${css}`)
   return [Number(match[1]), Number(match[2]), Number(match[3])]

@@ -19,7 +19,6 @@
 // Any other text is the typed number.
 
 import AxeBuilder from '@axe-core/playwright'
-import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import {
   DUNE,
@@ -32,9 +31,8 @@ import {
   sizeOf,
   stopAndRemove,
 } from './home.ts'
-import { AXE_TAGS } from './library.ts'
+import { AXE_TAGS, paceCalculator, paceField, paceOutput } from './library.ts'
 
-const HEADING = 'How long until…?'
 const NOTHING_LEFT = 'Nothing left to read.'
 
 const EMMA_ID = '2a7e4b1c-8d3f-4e5a-9b6c-7d8e9f0a1b2c'
@@ -62,21 +60,6 @@ const FAHRENHEIT = {
 /** Dune and Fahrenheit 451: pages left 412 at a Measured pace of 100/3. */
 const FRACTIONAL_PACE = { books: [DUNE, FAHRENHEIT] }
 
-/** Book detail's calculator: a `region` named by its heading. */
-function calculator(page: Page): Locator {
-  return page.getByRole('main').getByRole('region', { name: HEADING, exact: true })
-}
-
-/** The "pages/day" field: a text field, so any typed text reaches it (AC-4). */
-function paceField(page: Page): Locator {
-  return calculator(page).getByRole('textbox', { name: 'pages/day', exact: true })
-}
-
-/** The result: an `output` element inside the block. */
-function result(page: Page): Locator {
-  return calculator(page).locator('output')
-}
-
 test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
   test('[P1] AC-2 Book detail shows "How long until…?" with an 80px pages/day field prefilled with Measured pace and an output', async ({
     page,
@@ -85,12 +68,12 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
     try {
       await page.goto(`${server.url}/book/${DUNE_ID}`)
 
-      await expect(calculator(page)).toBeVisible()
+      await expect(paceCalculator(page)).toBeVisible()
 
       await expect(paceField(page)).toHaveValue('20')
       expect((await sizeOf(paceField(page))).width).toBe(80)
       // The prefill already gives a result: 412 ÷ 20 → 21 days.
-      await expect(result(page)).toHaveText('About 21 days · 18 November')
+      await expect(paceOutput(page)).toHaveText('About 21 days · 18 November')
       // The output has no role of its own: the field is described by it.
       await expect(paceField(page)).toHaveAccessibleDescription('About 21 days · 18 November')
       // With a result in the output, the shell's region is still the only `status`.
@@ -111,24 +94,24 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
 
       // "3": 412 ÷ 3 → 138 days (round(4.53) months), 28 Oct + 138 = 15 March 2027.
       await paceField(page).press('3')
-      await expect(result(page)).toHaveText('About 5 months · March 2027')
+      await expect(paceOutput(page)).toHaveText('About 5 months · March 2027')
 
       // "30": 412 ÷ 30 → 14 days, 11 November, this year so no year.
       await paceField(page).press('0')
-      await expect(result(page)).toHaveText('About 14 days · 11 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
       await expect(paceField(page)).toHaveAccessibleDescription('About 14 days · 11 November')
 
       // A decimal pace: 412 ÷ 12.5 → ceil(32.96) = 33 days.
       await paceField(page).fill('12.5')
-      await expect(result(page)).toHaveText('About 33 days · 30 November')
+      await expect(paceOutput(page)).toHaveText('About 33 days · 30 November')
 
       // 412 days: round(13.54) = 14 months, 14 December 2027.
       await paceField(page).fill('1')
-      await expect(result(page)).toHaveText('About 14 months · December 2027')
+      await expect(paceOutput(page)).toHaveText('About 14 months · December 2027')
 
       // 412 ÷ 0.5 = 824 days: round(27.07) = 27 months, round(2.25) = 2 years, 29 January 2029.
       await paceField(page).fill('0.5')
-      await expect(result(page)).toHaveText('About 2 years · January 2029')
+      await expect(paceOutput(page)).toHaveText('About 2 years · January 2029')
     } finally {
       await stopAndRemove(server)
     }
@@ -144,17 +127,17 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
       // The criterion's input: the field to type into.
       await expect(paceField(page)).toBeEditable()
       await paceField(page).fill('30')
-      await expect(result(page)).toHaveText('About 14 days · 11 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
       // Read borders without focus, so an error border can't hide behind the focus border.
       await paceField(page).blur()
       const validBorder = await paceField(page).evaluate((element) => getComputedStyle(element).borderColor)
 
       await paceField(page).fill('0')
-      await expect(result(page)).toHaveText('')
+      await expect(paceOutput(page)).toHaveText('')
 
       for (const typed of ['-5', 'abc', '']) {
         await paceField(page).fill(typed)
-        await expect(result(page), typed).toHaveText('')
+        await expect(paceOutput(page), typed).toHaveText('')
         await expect(paceField(page), typed).toHaveAccessibleDescription('')
         await expect(paceField(page), typed).not.toHaveAttribute('aria-invalid', 'true')
         await paceField(page).blur()
@@ -163,8 +146,8 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
         )
       }
       // No message anywhere: the block holds only its heading and the field's label.
-      await expect(calculator(page).getByRole('alert')).toHaveCount(0)
-      await expect(calculator(page)).toHaveText(/^How long until…\?\s*pages\/day\s*$/)
+      await expect(paceCalculator(page).getByRole('alert')).toHaveCount(0)
+      await expect(paceCalculator(page)).toHaveText(/^How long until…\?\s*pages\/day\s*$/)
     } finally {
       await stopAndRemove(server)
     }
@@ -176,11 +159,11 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
       // Emma is finished with no unfinished Reading: pages left 0.
       await page.goto(`${server.url}/book/${EMMA_ID}`)
 
-      await expect(calculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
+      await expect(paceCalculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
 
-      await expect(calculator(page).getByText(/^About /)).toHaveCount(0)
-      await expect(calculator(page).getByRole('textbox')).toHaveCount(0)
-      await expect(calculator(page).locator('output')).toHaveCount(0)
+      await expect(paceCalculator(page).getByText(/^About /)).toHaveCount(0)
+      await expect(paceCalculator(page).getByRole('textbox')).toHaveCount(0)
+      await expect(paceCalculator(page).locator('output')).toHaveCount(0)
     } finally {
       await stopAndRemove(server)
     }
@@ -193,7 +176,7 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
 
       await expect(paceField(page)).toBeVisible()
       await expect(paceField(page)).toHaveValue('')
-      await expect(result(page)).toHaveText('')
+      await expect(paceOutput(page)).toHaveText('')
       // Exactly one live `status` region on the page: the shell's.
       await expect(page.getByRole('status')).toHaveCount(1)
     } finally {
@@ -206,9 +189,9 @@ test.describe('Story 6.1 See when this book will be finished (ATDD)', () => {
     try {
       await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
 
-      await expect(calculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
-      await expect(calculator(page).getByRole('textbox')).toHaveCount(0)
-      await expect(calculator(page).locator('output')).toHaveCount(0)
+      await expect(paceCalculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
+      await expect(paceCalculator(page).getByRole('textbox')).toHaveCount(0)
+      await expect(paceCalculator(page).locator('output')).toHaveCount(0)
     } finally {
       await stopAndRemove(server)
     }
@@ -222,16 +205,16 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
     const server = await serverAtFakeToday(page, 'pace-finish-in-place', PACED)
     try {
       await page.goto(`${server.url}/book/${DUNE_ID}`)
-      await expect(result(page)).toHaveText('About 21 days · 18 November')
+      await expect(paceOutput(page)).toHaveText('About 21 days · 18 November')
 
       await page.getByRole('main').getByRole('button', { name: 'Mark finished', exact: true }).click()
       const dialog = page.getByRole('dialog', { name: 'Finished Dune', exact: true })
       await dialog.getByRole('button', { name: 'Done', exact: true }).click()
       await expect(dialog).toHaveCount(0)
 
-      await expect(calculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
-      await expect(calculator(page).getByRole('textbox')).toHaveCount(0)
-      await expect(calculator(page).locator('output')).toHaveCount(0)
+      await expect(paceCalculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
+      await expect(paceCalculator(page).getByRole('textbox')).toHaveCount(0)
+      await expect(paceCalculator(page).locator('output')).toHaveCount(0)
     } finally {
       await stopAndRemove(server)
     }
@@ -247,7 +230,7 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       // 100 pages over 3 days: 33.33… shown as "33.3".
       await expect(paceField(page)).toHaveValue('33.3')
       // 412 ÷ 100/3 → ceil(12.36) = 13 days, 28 Oct + 13 = 10 November (E6-R1: the exact pace while untouched).
-      await expect(result(page)).toHaveText('About 13 days · 10 November')
+      await expect(paceOutput(page)).toHaveText('About 13 days · 10 November')
     } finally {
       await stopAndRemove(server)
     }
@@ -266,14 +249,14 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
       await expect(paceField(page)).toHaveValue('33.3')
       // 28 Oct + 9 = 6 November, the same 9 days as Home.
-      await expect(result(page)).toHaveText('About 9 days · 6 November')
+      await expect(paceOutput(page)).toHaveText('About 9 days · 6 November')
 
       // Typed by hand, the field's own number counts: 300 ÷ 33.3 → ceil(9.01) = 10 days.
       await paceField(page).fill('33.30')
-      await expect(result(page)).toHaveText('About 10 days · 7 November')
+      await expect(paceOutput(page)).toHaveText('About 10 days · 7 November')
       // Back to the prefill's text, it is the exact pace again.
       await paceField(page).fill('33.3')
-      await expect(result(page)).toHaveText('About 9 days · 6 November')
+      await expect(paceOutput(page)).toHaveText('About 9 days · 6 November')
     } finally {
       await stopAndRemove(server)
     }
@@ -286,13 +269,13 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       await page.goto(`${server.url}/book/${DUNE_ID}`)
       await paceField(page).fill('30')
       // 412 ÷ 30 → 14 days from 28 October.
-      await expect(result(page)).toHaveText('About 14 days · 11 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
 
       await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
       // Still 14 days, now counted from 29 October.
-      await expect(result(page)).toHaveText('About 14 days · 12 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 12 November')
       await expect(paceField(page)).toHaveValue('30')
     } finally {
       await stopAndRemove(server)
@@ -304,7 +287,7 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
     try {
       await page.goto(`${server.url}/book/${DUNE_ID}`)
       await paceField(page).fill('30')
-      await expect(result(page)).toHaveText('About 14 days · 11 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
 
       // Network-first: listen for the refetch before the focus that triggers it.
       const refetch = page.waitForResponse(
@@ -314,7 +297,7 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       await refetch
 
       await expect(paceField(page)).toHaveValue('30')
-      await expect(result(page)).toHaveText('About 14 days · 11 November')
+      await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
     } finally {
       await stopAndRemove(server)
     }
@@ -329,12 +312,12 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
         await page.emulateMedia({ colorScheme })
 
         await page.goto(`${server.url}/book/${DUNE_ID}`)
-        await expect(result(page)).toHaveText('About 21 days · 18 November')
+        await expect(paceOutput(page)).toHaveText('About 21 days · 18 November')
         let { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
         expect(violations.map(({ id, nodes }) => `${colorScheme} Dune: ${id} (${nodes.length})`)).toEqual([])
 
         await page.goto(`${server.url}/book/${EMMA_ID}`)
-        await expect(calculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
+        await expect(paceCalculator(page).getByText(NOTHING_LEFT, { exact: true })).toBeVisible()
         ;({ violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze())
         expect(violations.map(({ id, nodes }) => `${colorScheme} Emma: ${id} (${nodes.length})`)).toEqual([])
       }

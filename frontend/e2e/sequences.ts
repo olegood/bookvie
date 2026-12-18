@@ -22,6 +22,9 @@ export const LEARN_RUST = sequenceId(1)
 export const LEADERSHIP = sequenceId(2)
 export const SQL_REFRESHER = sequenceId(3)
 
+/** The `sequences` view, as a route to hold, fail or rewrite. */
+export const SEQUENCES_VIEW = '**/api/views/sequences'
+
 const MAIN_READING = { startDate: '2026-10-01', currentPage: 160 }
 const PAUSED_READING = { startDate: '2026-09-01', currentPage: 90, pausedAt: '2026-10-05' }
 

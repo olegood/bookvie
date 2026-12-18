@@ -1,6 +1,7 @@
 // Shared by the specs that work with Books: the seeded ids and Dune's ISBN, the
 // axe tags every accessibility check runs, the couldn't-save line, its 503
-// body and a route that answers with it, Book detail's buttons, a recorder of
+// body and a route that answers with it, a route held until it is released, a
+// view that fails, the pace calculator where it is always expanded, Book detail's buttons, a recorder of
 // the `status` line with where focus was, an element's top and bottom, the
 // catalog as the API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
 // frontmatter, the `app-info` view a test answers in place of the server, and
@@ -41,6 +42,37 @@ export async function routeCouldntSave(page: Page, path: string): Promise<void> 
   await page.route(`**${path}`, (route) =>
     route.fulfill({ status: 503, contentType: 'application/json', body: COULDNT_SAVE_BODY }),
   )
+}
+
+/** Holds every request to `path` until the returned function lets them go on. */
+export async function holdRoute(page: Page, path: string): Promise<() => void> {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(path, async (route) => {
+    await held
+    await route.continue()
+  })
+  return () => release()
+}
+
+/** Answers every request to `path` with a 500: that view can't be loaded. */
+export async function failView(page: Page, path: string): Promise<void> {
+  await page.route(path, (route) => route.fulfill({ status: 500, body: '' }))
+}
+
+/** The "How long until…?" block, where it is always expanded: a `region` named by its heading. */
+export function paceCalculator(page: Page): Locator {
+  return page.getByRole('main').getByRole('region', { name: 'How long until…?', exact: true })
+}
+
+/** Its "pages/day" field: a text field, so any typed text reaches it. */
+export function paceField(page: Page): Locator {
+  return paceCalculator(page).getByRole('textbox', { name: 'pages/day', exact: true })
+}
+
+/** Its result: the `output` element. */
+export function paceOutput(page: Page): Locator {
+  return paceCalculator(page).locator('output')
 }
 
 /** Book detail's own buttons, in `main`, by exact name. */

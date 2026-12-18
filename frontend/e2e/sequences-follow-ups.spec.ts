@@ -30,6 +30,8 @@ import {
   bottomOf,
   COULDNT_SAVE,
   detailButton,
+  failView,
+  holdRoute,
   recordNotFound,
   rgbOf,
   routeCouldntSave,
@@ -60,6 +62,7 @@ import {
   removeDialog,
   RUST_TITLES,
   sequenceDialog,
+  SEQUENCES_VIEW,
   sequenceUrl,
   SERVICES,
   SHELF,
@@ -68,7 +71,6 @@ import {
 } from './sequences.ts'
 import { thumbnailLook } from './stats.ts'
 
-const SEQUENCES_VIEW = '**/api/views/sequences'
 const CATALOG_VIEW = '**/api/views/catalog'
 const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
 const BOOK_GONE = "This book isn't in your catalog anymore."
@@ -77,22 +79,9 @@ const ADD_DIALOG = `Add ${PROGRAMMING.title} to a sequence`
 /** The window regains focus, which refetches the views on screen. */
 const refocusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
-const failView = (page: Page, view: string) => page.route(view, (route) => route.fulfill({ status: 500, body: '' }))
-
 /** Lets an announcement's delay (ANNOUNCE_DELAY_MS, 100 ms) pass in the page's own timers. */
 const letAnnouncementsPass = (page: Page) =>
   page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 300)))
-
-/** Holds every request to `path` until the returned function lets them go on. */
-async function holdRoute(page: Page, path: string): Promise<() => void> {
-  let release = () => {}
-  const held = new Promise<void>((resolve) => (release = resolve))
-  await page.route(path, async (route) => {
-    await held
-    await route.continue()
-  })
-  return () => release()
-}
 
 /** From any page to a Book's, client-side, so the views' cache is kept. Needs the Catalog's List view. */
 async function openFromCatalog(page: Page, title: string): Promise<void> {
