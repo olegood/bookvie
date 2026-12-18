@@ -2,7 +2,7 @@
 name: bookvie
 description: Personal, local-first desktop web app for one reader's home library and reading. Birch Morning direction — bright, flat, Nordic; a pale birch bookcase where read books are colored and unread books are outlined.
 status: final
-updated: 2026-11-29
+updated: 2026-12-18
 colors:
   # Light theme (default tokens). Dark twins carry the -dark suffix.
   page: '#F6F4EF'
@@ -575,6 +575,62 @@ components:
     spine-mark-radius: 2px
     spine-mark-bottom: 6px
     spine-mark-star-color: '{components.favourite-star.tile-on}'
+  sequence-bar:
+    # Epic 19. A segment is a spine lying on its side: the same fill, edge and unread outline.
+    height: 20px
+    height-open: 28px
+    gap: '{spacing.1}'
+    segment-min-width: 16px
+    segment-radius: '{rounded.cover}'
+    read-edge: '1px solid {colors.spine-edge}'
+    unread-fill: '{colors.spine-unread-fill}'
+    unread-outline: '1.5px solid {colors.spine-unread-outline}'
+    fill-line: '2px solid {colors.spine-edge}'
+    number: '{typography.meta}'
+    number-color: '{colors.ink-tertiary}'
+    number-current-color: '{colors.ink}'
+    number-current-weight: '600'
+    number-gap: 6px
+  sequence-card:
+    background: '{colors.surface}'
+    border: '1px solid {colors.line}'
+    radius: '{rounded.xl}'
+    padding: '22px 24px'
+    gap: '{spacing.4}'
+    # Serif at a size of its own: literals, not typography primitives, so tokens.css doesn't change.
+    name-family: 'ui-serif, Georgia, "Iowan Old Style", serif'
+    name-size: 22px
+    name-line-height: 28px
+    name-weight: '500'
+    name-color: '{colors.ink}'
+    numbers: '{typography.body-sm}'
+    numbers-color: '{colors.ink-secondary}'
+  sequence-pane:
+    padding: '20px 24px 24px'
+    name-size: 20px
+    name-line-height: '1.2'
+    name-weight: '500'
+    place: '{typography.body-sm}'
+    place-color: '{colors.ink-secondary}'
+  sequence-row:
+    divider: '1px solid {colors.line}'
+    padding: '12px 18px 12px 14px'
+    gap: 14px
+    current-background: '{colors.surface-inset}'
+    handle-color: '{colors.input-border}'
+    handle-target: 24px
+    thumbnail-width: 44px
+    thumbnail-height: 64px
+    title: '{typography.book-title-md}'
+    meta: '{typography.body-sm}'
+    meta-color: '{colors.ink-secondary}'
+    status-main-color: '{colors.accent}'
+    status-main-weight: '600'
+    button-size: 32px
+    button-gap: 6px
+    drag-opacity: 0.5
+    drop-line: '2px solid {colors.accent}'
+    status-inline-min: 840px
 ---
 
 # bookvie — Design Spine
@@ -593,7 +649,7 @@ The central image is the bookcase. Books stand on birch planks as narrow spines.
 Style rules in one line each:
 
 - Flat surfaces separated by hairlines and tone, not shadows.
-- Sans-serif for everything the app says; serif only for book titles, which belong to the books.
+- Sans-serif for everything the app says; serif only for book titles, which belong to the books, and for the names the reader gives to sequences of books.
 - One accent, sage, meaning "your action" and "your progress". A development server adds one more color, dev amber, and only to say "this is not your real library" (Colors → Dev amber). Production never shows it. A filled favourite star is gold (Colors → Favourite gold); gold is never text, a border, a background or a message.
 - Color on the shelf belongs to the books. Chrome stays neutral so the spines carry the color.
 - Light and dark themes share one layout. Dark is the same room in the evening: the birch plank becomes walnut, read spines keep their exact colors.
@@ -679,6 +735,8 @@ Text pairs (target 4.5):
 | `ink-tertiary` on `page` | 5.08 | 6.35 |
 | `ink-tertiary` on `accent-soft` — not used | 4.59 | 4.39 ✗ |
 | `accent` link on `surface` | 5.46 | 6.87 |
+| `accent` status on `surface-inset` (the Main book's sequence row) | 5.18 | 7.29 |
+| `ink-secondary` on `surface-inset` (that row's author line) | 5.82 | 8.08 |
 | `on-accent` on `accent` (button label) | 5.46 | 7.45 |
 | `ink` on `accent-soft` (selected toggle label) | 11.30 | 9.96 |
 | `spine-unread-text` on `spine-unread-fill` | 4.70 | 5.60 |
@@ -711,6 +769,10 @@ Non-text pairs (target 3.0):
 | `accent-soft` track vs `surface` — decorative; the figure or "p.N of M" text carries the value | 1.22 | 1.29 |
 | Dimmed monthly-bar fill (`accent` at 0.35) vs `accent-soft` track — decorative; the value label above it stays at full contrast and the bar's name carries the numbers | 1.56 | 1.90 |
 | Selected monthly-bar fill vs a dimmed one — decorative; the highlight ring and `aria-pressed` carry the selection | 2.87 | 2.79 |
+| Sequence-bar segment, unread outline (`spine-unread-outline`) vs `surface` | 3.80 | 3.32 |
+| Sequence-bar segment, finished edge (`spine-edge`) vs `surface`, any fill | 7.05 | 4.39 |
+| Sequence-bar fill line (`spine-edge`) vs `spine-unread-fill`, any fill | 6.87 | 4.23 |
+| Drag handle (`input-border`) vs `surface` / the current row's `surface-inset` | 3.80 / 3.61 | 3.53 / 3.75 |
 
 The marker dot is identified against its own `marker-ring`, and the focus ring by its internal `accent`-to-`page` edge, so neither depends on the spine fill (which may be any color).
 
@@ -779,6 +841,7 @@ Under `forced-colors: active`:
 - Favourite star: every star, the chip's included, uses `forced-color-adjust: none` with a `CanvasText` fill (starred) or stroke (unstarred); on covers and spines it sits on a `Canvas` halo or square. The shape, filled or outline, carries the state. The Favourites chip is a chip and keeps its border indicator.
 - Catalog tiles: the finished ribbon and the reading bar's fill use `forced-color-adjust: none` with `CanvasText`, the bar's track becomes `Canvas` with a `CanvasText` outline, the typeset cover becomes `Canvas` with a `CanvasText` border, its text `CanvasText`, and the cover hairline and the loading box's border become `CanvasText`.
 - Stats: the dimmed bars' opacity is dropped, so every fill looks the same, and the selected bar's highlight ring becomes a 2px `Highlight` outline at offset 0, which then carries the selection alone. A bar's focus ring takes the system color at `{components.monthly-bar.selected-focus-offset}`. In the finished list, the typeset cover becomes `Canvas` with a `CanvasText` border, as on a tile, and the rating stars follow Book detail's Readings.
+- Sequence bar: segment fills use `forced-color-adjust: none` with `CanvasText`, like a read spine; every segment keeps a `CanvasText` outline with a `Canvas` fill, and the fill line is `CanvasText`. The drag handle and the drop line become `CanvasText`, and the current row's tint is dropped (its status text carries it). A finished segment and a full but unfinished one look the same here; the numbers line and the list's status tell them apart.
 
 Read and unread stay distinct.
 
@@ -787,20 +850,20 @@ Read and unread stay distinct.
 Two families, both system stacks, nothing to download:
 
 - **Sans** (`system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif`) — every word the app says: nav, labels, numbers, buttons, spine labels.
-- **Serif** (`ui-serif, Georgia, "Iowan Old Style", serif`) — book titles only, wherever a title is shown as a title (Main book card, popover, Up next, lists, Card notes groups). Spine labels stay sans for legibility at 11px.
+- **Serif** (`ui-serif, Georgia, "Iowan Old Style", serif`) — book titles, wherever a title is shown as a title (Main book card, popover, Up next, lists, Card notes groups), and sequence names shown as names (a sequence card, Home's Sequence pane, the open sequence's `h1`). Nothing else. Spine labels stay sans for legibility at 11px.
 
 | Role | Token | Where |
 |---|---|---|
 | Wordmark | `{typography.wordmark}` | "bookvie" in the top nav, after a small `accent` square; on a dev server the DEV pill follows the word |
 | Nav | `{typography.nav}` / `{typography.nav-active}` | Top nav items |
-| Page title | `{typography.page-title}` | Visible `h1` on Catalog, Stats, Card notes, Backup, Book detail (Book detail's `h1` is the book title in `book-title-lg`). Home's `h1` "Home" is visually hidden. |
+| Page title | `{typography.page-title}` | Visible `h1` on Catalog, Sequences, Stats, Card notes, Backup, Book detail (Book detail's `h1` is the book title in `book-title-lg`, and an open sequence's is its name in the same style). Home's `h1` "Home" is visually hidden. |
 | Page header | `{typography.page-header}` | Home date line ("Wednesday, 28 October"), `ink-secondary` |
 | Panel heading | `{typography.panel-heading}` | Side panel and dialog headings ("New book", "Possible duplicate"); a book title inside one is set in `book-title-md` |
 | Main book title | `{typography.book-title-lg}` | Main book card, Book detail; clamped to 3 lines with an ellipsis |
 | Book title, medium | `{typography.book-title-md}` | Spine popover, dialog headings that name a book |
 | Book title, small | `{typography.book-title-sm}` | Up next, Waiting for you, On the side (clamped to 2 lines), List view, Card notes groups, a Card note box's label (2 lines) |
 | Author | `{typography.author}` | Author line on the Main book card and Book detail, `ink-secondary` |
-| Gauge figure | `{typography.gauge-figure}` | "64%" on the Main book card; the "%" at 20px in `ink-tertiary`; the two big Stats numbers |
+| Gauge figure | `{typography.gauge-figure}` | "64%" on the Main book card and an open sequence; the "%" at 20px in `ink-tertiary`; the two big Stats numbers |
 | Page field | `{typography.page-field}` | The number in the page field; tabular figures (`font-variant-numeric: tabular-nums`) |
 | Pile text | `{typography.pile-text}` | The single Card note shown in the pile |
 | Body | `{typography.body}` | Default text, Card note text |
@@ -819,7 +882,7 @@ Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 36 (`{spacing.1}`–`{spacing.8}`). Comp
 - **Top nav.** Full-width bar, `{spacing.topbar-height}` tall: a "Skip to content" link (visible on focus only), wordmark (with the DEV pill on a dev server), nav items, theme toggle pushed right.
 - **Update notice.** When shown, a full-width band directly under the top nav and above the page, pushing the page down. It never overlaps content.
 - **Page.** `{spacing.page-x}` side padding, `{spacing.page-top}` top padding.
-- **Home.** A header line (the date in `page-header`, for example, "Wednesday, 28 October"; no greeting) above a two-column grid: Main book card (fluid) beside a `{spacing.side-column}` (320px) column of section panes; gap `{spacing.6}`. Below the grid, full width, the bookcase slice (up to 3 shelf rows, the Main book first; order: EXPERIENCE.md → Bookcase → Home slice). Mock: [key-home](mockups/key-home.html).
+- **Home.** A header line (the date in `page-header`, for example, "Wednesday, 28 October"; no greeting) above a two-column grid: Main book card (fluid), with the Sequence pane `{spacing.4}` under it when there is one, beside a `{spacing.side-column}` (320px) column of section panes; gap `{spacing.6}`. Below the grid, full width, the bookcase slice (up to 3 shelf rows, the Main book first; order: EXPERIENCE.md → Bookcase → Home slice). Mock: [key-home](mockups/key-home.html).
 - **Catalog.** Full width: `h1` "Catalog"; toolbar row 1 (Search titles with its visible label, Sort select with its direction toggle joined to it, view toggle, **New book** at the right); toolbar row 2 (filter chips, "Clear filters" link when any filter is on); the library meter; the collapsed pace calculator link; then the bookcase, the list or the tiles. Mocks: [key-catalog](mockups/key-catalog.html), [key-catalog-tiles](mockups/key-catalog-tiles.html). Both predate the Sort direction toggle, which only this document specifies (Components → Sort direction toggle).
 - **Book detail.** One `surface` card, two columns (see Components → Book detail). Mock: [key-book-detail](mockups/key-book-detail.html).
 - **Bookcase.** Shelf rows `{spacing.shelf-row-height}` tall, spines bottom-aligned on the plank, `{spacing.spine-gap}` between spines, 12px inner padding at row ends. About 35 spines fit one plank at 1280px; the row count follows the viewport width.
@@ -827,6 +890,8 @@ Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 36 (`{spacing.1}`–`{spacing.8}`). Comp
 - **Tiles.** A grid on the plain `page` background (no card, no planks): `repeat(auto-fill, minmax({components.catalog-tile.cover-min-width}, 1fr))`, `{components.catalog-tile.column-gap}` between columns and `{components.catalog-tile.row-gap}` between rows. That gives 5 columns at 1024px, 7 at 1280px and 8 at 1440px. Each tile's cover box is the column width at 2:3, so every box in the grid has the same size and the grid never moves while covers load. Covers sit at the bottom of the box, so a row of mixed shapes shares one bottom line. Reference: [catalog-tiles-reference](imports/catalog-tiles-reference.png).
 - **Card notes.** `h1` "Card notes"; the "In *X*" chip under it (open box only); then the toolbar: Search card notes with its visible label, then, unscoped only, the Card notes view toggle and the Card notes count line, `{spacing.4}` apart. Then the boxes or the list. **Boxes:** a grid on the plain `page` background, `repeat(auto-fill, {components.card-note-box.width})`, left-aligned, `{components.card-note-box.column-gap}` between columns and `{components.card-note-box.row-gap}` between rows. That gives 4 columns at 1024px and 5 at 1280px and 1440px. Every box has the same size, so the grid never moves when a search changes. **The open box:** the open box strip runs the full width of the window directly under the app shell, above the page's top padding. Mocks: Components → Card note box.
 - **Stats.** One left-aligned column, `{spacing.5}` between blocks: `h1` "Stats"; the range picker (with From and To under it for Custom); the two big numbers; the monthly bars at full width; then the finished list's `h2` and **Show the whole range** (Stats finished list → Heading) and the list at full width. Mock: [epic17-options](mockups/epic17-options.html) (row R2, bar B2).
+- **Sequences.** `h1` "Sequences" with **New sequence** (`button-primary`) at the right end of its line, then the cards in one full-width column, `{components.sequence-card.gap}` apart.
+- **Open sequence.** "← All sequences" link; the `h1` with **Rename** and **Remove sequence** (`button-secondary`) at the right end of its line; the progress card, full width; then, `{spacing.6}` below, two columns: the list (fluid) and a `{spacing.side-column}` column with "How long until…?" and Add a Book, `{spacing.4}` apart; gap `{spacing.6}`. Mock for both: [epic19-sequences](mockups/epic19-sequences.html) (A, B).
 - **Side panel.** Anchored to the right edge over the current page (Catalog for New book, Book detail for Edit book), full height below the top nav. The panel body sets `scroll-padding-bottom` to the sticky footer's height, so a focused field is never hidden behind the footer.
 
 ## Elevation & Depth
@@ -849,7 +914,7 @@ Soft but not round: furniture, not toys. `{rounded.spine}` is a four-value radiu
 |---|---|---|
 | `{rounded.plank}` | 2px | Birch plank |
 | `{rounded.spine}` | 3px 3px 0 0 | Spines |
-| `{rounded.cover}` | 4px | Cover images and the no-cover placeholder; a Card note box's label and cards |
+| `{rounded.cover}` | 4px | Cover images and the no-cover placeholder; a Card note box's label and cards; sequence-bar segments |
 | `{rounded.sm}` | 6px | Toggle options, small inputs |
 | `{rounded.md}` | 9px | Buttons, page field, theme toggle, form fields |
 | `{rounded.lg}` | 12px | Popover, dialogs, Card notes, page-field container |
@@ -862,7 +927,7 @@ Visual specs. Behavior lives in EXPERIENCE.md → Component Patterns, under the 
 
 | Component | Visual spec |
 |---|---|
-| **Top nav** | `{components.top-nav}`. "Skip to content" link first (visible only on focus, `surface` chip with `focus-ring`). Items: Home · Catalog · Stats · Card notes · Backup. Active item: `ink`, weight 600, 2px `accent` underline flush with the bar's bottom hairline. Inactive: `ink-secondary`. |
+| **Top nav** | `{components.top-nav}`. "Skip to content" link first (visible only on focus, `surface` chip with `focus-ring`). Items: Home · Catalog · Sequences · Stats · Card notes · Backup. Active item: `ink`, weight 600, 2px `accent` underline flush with the bar's bottom hairline. Inactive: `ink-secondary`. |
 | **Favicon** | See [Favicon](#favicon) below. |
 | **DEV pill** | `{components.dev-pill}`. Only on a dev server. The text "DEV" in `section-label` (uppercase, 12px, weight 600, 0.08em tracking) in `{components.dev-pill.foreground}`, on a `{components.dev-pill.background}` fill with `rounded.sm` corners and `4px 7px` padding. It sits `{spacing.2}` after the word "bookvie", centered on the wordmark's line. Its height follows the text (line-height 1 plus the padding, about 20px). Text, not color alone, says what it is. The same on every page; no hover, not interactive. Mock: [epic11-options](mockups/epic11-options.html) P1; the mock's 11px/700 text is superseded by `section-label`. |
 | **Update notice** | `{components.update-notice}`. A full-width `surface` band under the top nav with a `line` hairline at the bottom, its text aligned with the page's `{spacing.page-x}` padding. One sentence in `body-sm`/`ink` ("bookvie was updated to 1.2.0. Reload to use it."), then, `{spacing.4}` after it, **Reload** as the compact `button-secondary` of the Section pane rows (30px tall, `body-sm`, `0 {spacing.3}` padding). No icon, no close button, no amber, no accent fill: it's news, not a warning. Mock: [epic11-options](mockups/epic11-options.html) N1. |
@@ -897,24 +962,28 @@ Visual specs. Behavior lives in EXPERIENCE.md → Component Patterns, under the 
 | **New book panel** | `{components.side-panel}` with `side-panel` shadow. Header: "New book" (or "Edit book") in `panel-heading`, close "×" icon button. Body: one column of Text fields in Agent Label Contract order; Finished on is a date field; Tags is a text field with a suggestion list (`surface`, `rounded.lg`, `body-sm`). Spine color row: hex field plus the "From cover" chip and the eight swatches. Sticky footer: **Add book** (or **Save changes**) `button-primary`, **Cancel** `button-secondary`. |
 | **Duplicate dialog** | `{components.dialog}`, centered, 440px. Heading "Possible duplicate", one sentence naming the matching Books (serif title, author, ISBN if present). Buttons right-aligned: **Don't add** (`button-secondary`), **Add anyway** (`button-primary`). No icon, no warning color. |
 | **Start dialog** | `{components.dialog}`, 480px. Heading "Start *X*?" or "Resume *X*?" with *X* in serif. Up to two trade-off lines in `body`: "This pauses *Y* at p.120 (64%)." and "*Z* moves to Waiting for you.", "*Z* stays on the side." or "*Z* returns to the catalog." The "Which page?" number field (Text field, 110px). Optional Purpose field (one line, label "Purpose (optional)", hint in `ink-tertiary`). Buttons: **Start reading** or **Resume** (`button-primary`), **Cancel**. |
-| **Finish dialog** | `{components.dialog}`, 440px. Heading "Finished *X*" in serif. **Finished on** date field (Text field). "Purpose fulfilled?" as a three-option radio group styled as a segmented control (yes · partly · not yet), with the Purpose sentence quoted above it in `ink-secondary`. "Rating" as five star radios: outline stars in `input-border`; selected and lower stars are filled `accent` (shape change, not only color); the "No rating" text option comes first. Buttons: **Done** (`button-primary`), **Cancel**. |
+| **Finish dialog** | `{components.dialog}`, 440px. Heading "Finished *X*" in serif. **Finished on** date field (Text field). "Purpose fulfilled?" as a three-option radio group styled as a segmented control (yes · partly · not yet), with the Purpose sentence quoted above it in `ink-secondary`. "Rating" as five star radios: outline stars in `input-border`; selected and lower stars are filled `accent` (shape change, not only color); the "No rating" text option comes first. A line about Up next, when one applies (EXPERIENCE.md → Finish dialog), sits above the buttons in `body`, with titles in serif, like the Start dialog's trade-off lines. Buttons: **Done** (`button-primary`), **Cancel**. |
 | **Card note panel** | `{components.card-note}` styled as an index card: `surface`, `rounded.lg`, 360px wide, small dialog. Heading "Card note" or "Edit card note" in `panel-heading`. Fields: Note (multi-line, `body`), Page. Under Page, add mode only: the **Add another** Checkbox, with the running count ("2 notes saved", `meta`/`ink-tertiary`, `{components.card-note.saved-count}`) right-aligned on the same line, shown after the first save in an opening. Buttons: **Save note**, **Cancel**; edit mode adds a **Delete** `button-secondary` at the left and has no checkbox or count. |
 | **Card notes list** | Notes grouped under serif book titles (on Book detail, the Card notes block uses the same notes, ungrouped). Each note is a `card-note`: text in `body`, page ref ("p.42" or "pp.42–45") below as a compact `{components.chip}` button in `meta` (accessible name "Open p.42 in the pile"; opens the pile at that note, EXPERIENCE.md → Card notes list). Search matches are `<mark>`: `accent-soft` background plus weight 600 and a 1px `accent` underline. Scope chip ("In *X*", removable) when scoped to one Book. |
 | **Pile** | Modal on `page` with `dialog` radius and shadow, over the scrim. A **Close** `button-secondary` (text label, not only a glyph) at the top right. One `card-note` at a time, centered, larger (`pile-text`), its page ref ("p.42" or "pp.42–45") below the text in `meta`, `ink-tertiary` (plain text, not the list's chip button), a faint stacked-card edge behind it (two 1px `line` offsets). Controls below: Previous · "N of M" · Next, and an order control (Page order · Shuffled) styled as a segmented control. At either end the inactive button keeps its shape with `ink-tertiary` text. Mock: [key-book-detail](mockups/key-book-detail.html) (Alternate); it predates Story 5.4, which drops its live region on the card (EXPERIENCE.md → Pile) and the Book title inside the card (the title is in the heading). |
-| **Pace calculator** | Collapsed: `link` "How long until…?". Expanded: inline row on `surface-inset` — "pages/day" field (Text field, 80px; `type="text"` with `inputmode="decimal"`, so any text can be typed), result in `body` ("About 9 months · July 2027"). No error styling. With nothing left to read, "Nothing left to read." in `body-sm` / `ink-secondary` replaces the row. |
+| **Pace calculator** | Collapsed: `link` "How long until…?". Expanded (always, on Book detail and an open sequence): inline row on `surface-inset` — "pages/day" field (Text field, 80px; `type="text"` with `inputmode="decimal"`, so any text can be typed), result in `body` ("About 9 months · July 2027"). No error styling. With nothing left to read, "Nothing left to read." in `body-sm` / `ink-secondary` replaces the row. On an open sequence it is a section pane: field and "pages/day" on one line, the result under it, then "1,060 pages left" in `body-sm`/`ink-secondary`. |
 | **Stats range picker** | Segmented presets (This month · This year · Last year · All time · Custom); Custom reveals two date fields ("From", "To"). |
 | **Monthly bars** | `{components.monthly-bar}`. One vertical bar per month (one per year for ranges over 24 months), height proportional to pages finished; value label above the bar in `meta`; period label below. Two big numbers above the chart: books finished, pages finished, in `gauge-figure` with `meta` captions. Selected, dimmed and focused bars: [Monthly bars](#monthly-bars) below. |
 | **Stats finished list** | See [Stats finished list](#stats-finished-list) below. |
+| **Sequence bar** | See [Sequence bar](#sequence-bar) below. |
+| **Sequence card**, **Sequence list**, **Add a Book**, **Sequence pane** | See [Sequences](#sequences) below. |
+| **Sequence name dialog** | `{components.dialog}`, 440px. Heading "New sequence" or "Rename sequence" in `panel-heading`; one Text field, **Name**; **Create sequence** or **Save** (`button-primary`), **Cancel**. |
+| **Add to sequence dialog** | `{components.dialog}`, 440px. Heading "Add *X* to a sequence" or "Move *X* to another sequence" with *X* in serif. Native radios tinted like the Checkbox, one per line in `body`/`ink`, the sequence's name in sans (it is an option here, not a title) and its size after it in `body-sm`/`ink-tertiary`; the list scrolls beyond 320px. **New sequence** is the last option, with the **Name** Text field under it when chosen. **Add** or **Move** (`button-primary`), **Cancel**. |
 | **Backup page** | Three blocks on `surface` cards, stacked: Export (one `button-primary` "Export all data", "Last export: N days ago" below in `meta`/`ink-tertiary`, and the Dropbox backup line under it), Restore (`button-secondary` "Restore from file…", one-line explanation), and About this copy. |
 | **About this copy** | `{components.about-card}`. The third Backup card, same frame as the other two. Heading "ABOUT THIS COPY" in `section-label`/`ink-tertiary`. Line 1 in `body-sm`/`ink-secondary`: "bookvie 1.1.0"; on a dev server "bookvie 1.1.0 (a1b2c3d) · Development server", the parts joined by " · " (space, middle dot, space, as in the tab title), not a drawn dot. Line 2, same style: "Data folder: ~/bookvie-data"; a long path wraps at any character (`overflow-wrap: anywhere`) inside the card. All sans, no monospace. This third card supersedes plan D9's "under Last export" placement (Oleg's pick B1). Mock: [epic11-options](mockups/epic11-options.html) B1, which shows the dev text on two lines and predates the " · " rule. |
 | **Dropbox backup line** | `{components.dropbox-backup-line}`. A second `meta` line in the Export card, directly under "Last export", in the same left alignment; it wraps inside the card (a Failed reason can take two lines). Failed in `ink` (`text-color-strong`), like "Couldn't save"; every other state in `ink-tertiary`, like "Last export". Text only: no dot, glyph, icon, badge shape, tint or color, so it needs no forced-colors rule. The pattern "Dropbox backup: *detail*" carries it. Commands in a Failed reason stay in the body font, not monospace. Supersedes the colored dots in plan D11 (Oleg) and, since 2026-11-23, the five-state auto-backup line. |
 | **Busy button** | Busy state of Export and Restore: the label reads "Exporting…" or "Restoring…", the button stays `accent` at 60% opacity, and there is no spinner animation. |
 | **Failure message** | One line in `body-sm`/`ink` below the action that failed, for example, "Couldn't save. Your data wasn't changed." No icon, no red, no colored box. |
-| **Confirm dialog** | `{components.dialog}` for Restore, Delete book, Delete card note, and Pause (when Pause displaces an Up next). Heading states the consequence; confirm button labelled with the action ("Replace all data", "Delete book", "Delete card note", "Pause") in `button-primary`; **Cancel** beside it. No red. |
+| **Confirm dialog** | `{components.dialog}` for Restore, Delete book, Delete card note, Remove sequence, and Pause (when Pause displaces an Up next). Heading states the consequence; confirm button labelled with the action ("Replace all data", "Delete book", "Delete card note", "Remove sequence", "Pause") in `button-primary`; **Cancel** beside it. No red. |
 | **Empty state** | Bare bookcase: two or three empty birch planks on `shelf-wall`, the sentence "Your shelf is empty. Add your first book." in `body`/`ink-secondary`, and a **New book** `button-primary`. |
 | **Focus ring** | `{components.focus-ring}` on every focusable element; spines use the two-tone `{components.spine.focus-ring}`. Never removed. |
 | **Highlight ring** | `{components.highlight-ring}`: 2px `page` gap then 2px `accent` ring. Used on a newly added spine or row and on the spine during the finish moment. |
-| **Finish fill** | The finished spine fills with its color bottom to top, about 600 ms ease-out, with the highlight ring, then stays solid. Visual reference: the dark panel of [birch-v2-light-dark](mockups/birch-v2-light-dark.html) and the end state in [key-home](mockups/key-home.html) (Alternate 1). |
+| **Finish fill** | The finished spine fills with its color bottom to top, about 600 ms ease-out, with the highlight ring, then stays solid. The Book's segment in Home's Sequence pane fills left to right over the same time, without a ring, from the page it was held at (EXPERIENCE.md → Home's Sequence pane → The fill). Visual reference: the dark panel of [birch-v2-light-dark](mockups/birch-v2-light-dark.html) and the end state in [key-home](mockups/key-home.html) (Alternate 1). |
 
 ### Favicon
 
@@ -1014,8 +1083,8 @@ Visual specs. Behavior lives in EXPERIENCE.md → Component Patterns, under the 
 
 Accepted layout; mock [key-book-detail](mockups/key-book-detail.html). Mirrors the Main book card.
 
-- **Left column (200px):** cover or no-cover placeholder; under it the action stack: one state-aware `button-primary`, then `button-secondary` actions in this order: Set as Up next, Pause, Mark finished, Mark as Side read or Remove from side, Add card note, Edit, Delete. Edit Purpose is not in the stack; it is the `link` in the Current reading block.
-- **Right column, top:** title in `book-title-lg` (the page `h1`) with the favourite star after it on the first line (Favourite star), subtitle, author in `author`, metadata grid in `body-sm`/`ink-secondary` (Pages, Edition when it isn't 1, Language, Publisher, Type, ISBN, Year), Tags as plain `chip`s.
+- **Left column (200px):** cover or no-cover placeholder; under it the action stack: one state-aware `button-primary`, then `button-secondary` actions in this order: Set as Up next, Pause, Mark finished, Mark as Side read or Remove from side, Add to sequence or Move to another sequence, Add card note, Edit, Delete. Edit Purpose is not in the stack; it is the `link` in the Current reading block.
+- **Right column, top:** title in `book-title-lg` (the page `h1`) with the favourite star after it on the first line (Favourite star), subtitle, author in `author`, metadata grid in `body-sm`/`ink-secondary` (Pages, Edition when it isn't 1, Language, Publisher, Type, ISBN, Year), Tags as plain `chip`s. A Book in a sequence then has the `link` "Book 3 of 5 in Learn Rust" in `body-sm`, all sans.
 - **Right column, blocks:** separated by hairlines, each under a `section-label` heading:
   - **Current reading:** status, gauge when active or paused, Purpose with an "Edit Purpose" `link`.
   - **Card notes (N):** Search card notes field, then up to the first three notes as `card-note`s in a three-column grid, each with an Edit `button-secondary`; below them the `link`s "Go through as a pile" and "See all card notes".
@@ -1047,6 +1116,43 @@ The Books behind the Stats numbers (Epic 17). The bar that narrows them: [Monthl
 - **No motion.** Selecting and dimming happen at once.
 - **Name and labels.** A bar's name spells out its labels ("March 2026, 3 books, 1,335 pages" over "1,335" and "Mar"), so the short visible labels are not one run in the name. This is the accepted exception to the name-holds-the-visible-text rule (UX-DR109): axe's `label-content-name-mismatch` is excluded for the chart's bar buttons only, and the visually hidden table gives the same numbers (Oleg, Story 17.2, 2026-11-27).
 
+### Sequence bar
+
+`{components.sequence-bar}`. A sequence's Books as one row of segments (Epic 19). A segment is drawn like a spine lying on its side, so the bar reads as the same books in the same colors. Mock: [epic19-sequences](mockups/epic19-sequences.html) (E, both themes).
+
+- **Size:** `{components.sequence-bar.height}` tall on a sequence card and on Home, `{components.sequence-bar.height-open}` on the open sequence. The bar is as wide as its card's content.
+- **Segment width:** in proportion to the Book's pages (`flex: <pages> 1 0`), `{components.sequence-bar.gap}` apart, never narrower than `{components.sequence-bar.segment-min-width}`. When the Books don't all fit at that minimum, the minimum gives way to an equal share, so the bar never overflows or wraps: `min-width: min({components.sequence-bar.segment-min-width}, (100% − gaps) ÷ Books)`.
+- **Finished:** filled with the Book's exact spine color, `{components.sequence-bar.read-edge}` all round.
+- **Not finished:** `{components.sequence-bar.unread-fill}` with `{components.sequence-bar.unread-outline}`. Pages read fill it from the left in the Book's exact spine color, ending in `{components.sequence-bar.fill-line}`, like the Main book's spine. At 0 pages there is no fill and no line. On its last page but not finished it is full and keeps the unread outline and the line.
+- **No label strip:** a segment carries no text. Its contrast comes from the edge line and the outline, never from the fill (Colors → Contrast).
+- **Numbers** (open sequence only): each Book's number centered `{components.sequence-bar.number-gap}` under its segment, in `{components.sequence-bar.number}`/`{components.sequence-bar.number-color}`, tabular figures; the Main book's in `{components.sequence-bar.number-current-color}` at weight `{components.sequence-bar.number-current-weight}`. When segments go below the minimum width, the numbers are left out.
+- **Dark theme:** the same layout. Fills are the same in both themes; the edge, outline and empty fill take their dark twins.
+- **Motion:** only the fill after a finish (Finish fill). Any other change is instant.
+
+### Sequences
+
+Mock: [epic19-sequences](mockups/epic19-sequences.html), approved by Oleg 2026-12-18. Where it differs, the spines win. In the mock:
+
+- the Home header, page field label and theme toggle don't follow this spine;
+- the pace result leaves out the year (a date next year reads "23 January 2027");
+- unread Books' covers are drawn in color (the spine: outlined, as on tiles);
+- the bars give percentages in `aria-valuenow` (the spine: pages), and the list is named "Books in this sequence" (the spine: "Books in *Learn Rust*");
+- the shelf in D lacks the "Finished *X*." line.
+
+The parts:
+
+- **Sequence card:** `{components.sequence-card}`. Line 1: the name in serif, `{components.sequence-card.name-size}` at weight `{components.sequence-card.name-weight}`, as a link in `ink` (underline on hover and focus only), and the "⋯" icon button of the Main book card at the right end. Then the numbers line in `{components.sequence-card.numbers}`/`{components.sequence-card.numbers-color}` with tabular figures, the bar, and the last line: text in `body-sm`/`ink-secondary` with the Book title as a serif `link` in `book-title-sm`/`ink`, and at its right end **Start reading**, **Resume** or **Remove sequence** as a `button-secondary`, 42px tall. The line keeps that height without a button.
+- **Progress card** (open sequence): a `surface` card with `{spacing.6}` padding. The percentage in `gauge-figure` at the left, "2 of 5 Books finished · 840 of 1,900 pages" in `body`/`ink-secondary` at the right on the same baseline, then the bar with its numbers.
+- **Sequence list:** one `surface` card, `{rounded.xl}`, holding `{components.sequence-row}` rows divided by hairlines. Left to right: the drag handle (six dots in `{components.sequence-row.handle-color}`, grab cursor, `{components.sequence-row.handle-target}` wide target); the number, right-aligned, `body`/`ink-secondary`; the cover at `{components.sequence-row.thumbnail-width}` × `{components.sequence-row.thumbnail-height}`, or the typeset cover of the Stats finished list, whose unread variant is the Catalog tile's without text; the title in `{components.sequence-row.title}`, up to 2 lines and then an ellipsis, over "author · N pages"; the status; the compact **Start reading** or **Resume** (30px `button-secondary`) on the next Book's row; then **Move up**, **Move down** and **Remove** as `{components.sequence-row.button-size}` square icon buttons (up arrow, down arrow, ×), `{components.sequence-row.button-gap}` apart.
+- **The Main book's row** has a `{components.sequence-row.current-background}` background, and its status is `{components.sequence-row.status-main-color}` at weight `{components.sequence-row.status-main-weight}`. Every other status is `ink-secondary`.
+- **Narrow list:** when the list is narrower than `{components.sequence-row.status-inline-min}` (a window under about 1256px), every row's status moves to its own line under "author · N pages", so at 1024px the title still has about 200px.
+- **A disabled arrow** (first or last Book) keeps its shape with an `ink-tertiary` glyph, like the Pile's end buttons.
+- **Dragging:** the row stays in place at `{components.sequence-row.drag-opacity}` opacity, and `{components.sequence-row.drop-line}` runs the list's full width between the rows where the Book will land. No shadow, no lift, no sliding rows.
+- **Add a Book:** a section pane with the heading "ADD A BOOK", the field with its label above it (the column is too narrow for a label at the left), its results below, and hairline-divided result rows: title in `book-title-sm`, "author · N pages" or "In Leadership" in `meta`/`ink-secondary`, and a 30px `button-secondary` at the right. **Added** keeps the button's shape with `ink-tertiary` text.
+- **Sequence pane** (Home): a section pane with `{components.sequence-pane.padding}`, the heading "SEQUENCE", then one line: the name in serif at `{components.sequence-pane.name-size}`, the place in `{components.sequence-pane.place}`/`{components.sequence-pane.place-color}`, and the numbers line at the right end; the bar under it. When the line is too narrow, the numbers line wraps under the name.
+- **Long names:** a sequence's name is one line with an ellipsis on a card and in Home's pane, and up to 3 lines as the open sequence's `h1`.
+- **Empty:** "No sequences yet. …" and "No Books in this sequence yet. …" are plain text in `body`/`ink-secondary`, in a `surface` card of the same frame, with no planks and no illustration; **New sequence** under the first is `button-primary`.
+
 ## Do's and Don'ts
 
 | Do | Don't |
@@ -1054,7 +1160,7 @@ The Books behind the Stats numbers (Epic 17). The bar that narrows them: [Monthl
 | Keep color for the books; chrome stays neutral | Color chrome, headings, or status badges (except the DEV pill, see Colors → Dev amber, and the filled favourite star, see Colors → Favourite gold); the Dropbox backup line is words only |
 | Use gold only to fill the favourite star | Gold text, borders, backgrounds, badges, gold rating stars or a gold outline for an unstarred Book; animate the star |
 | Use sage only for actions, progress, focus, selection and search matches | Use sage decoratively or as a warning |
-| Serif for book titles only | Serif for UI text or numbers |
+| Serif for book titles and sequence names only | Serif for UI text or numbers |
 | Same 28px width for every spine; height in 8px steps within 120–200px | Variable widths, page-count-based widths, heights outside the range |
 | Show every read spine in its exact color — user-set, from cover, or curated — with the `spine-edge` line and the label strip | Lighten, darken or clamp a book's color for contrast, or put the title straight on the fill |
 | Keep `spine-edge` fixed per theme so it is at least 3:1 against the wall for any fill | Derive the edge from the fill (fails for fills near the wall color) |
@@ -1068,6 +1174,7 @@ The Books behind the Stats numbers (Epic 17). The bar that narrows them: [Monthl
 | Show a tile's cover as is, with status by ribbon and bar | Dim, desaturate, crop or tint covers to show status |
 | When a Card note box fades, keep its "M of N" pill or count, its accessible name and a full-strength focus ring | Let the fade alone say "no match", or fade the focus ring with the box |
 | When a Stats bar is selected, ring it and dim only the other bars' fills | Dim the other bars' value or period labels, or let the dimming alone say which bar is selected |
+| Draw a sequence's segments in the books' exact colors, with the edge line or the unread outline | A sage sequence bar, a check mark or badge on a finished sequence, or text on a segment |
 | Same layout in light and dark; read spine fills and label strips identical in both (only `spine-edge` has a dark twin) | Theme-specific layouts or recolored read spines |
 
 ## Direction history
