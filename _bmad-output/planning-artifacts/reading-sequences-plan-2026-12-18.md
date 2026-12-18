@@ -4,6 +4,7 @@ status: agreed
 created: 2026-12-18
 source: party-mode session (Mary, John, Sally, Winston, Amelia, Murat) with Oleg
 idea: Oleg, 2026-12-18 → "group books in a reading pile and see the progress of the pile"
+mockups: https://claude.ai/artifact/9xJiZwV9wHY88k4aqjYQpo (Sally, approved by Oleg 2026-12-18)
 ---
 
 # Reading sequences — plan
@@ -43,6 +44,9 @@ Let Oleg line up Books to read in a row, mostly to learn a skill thoroughly, and
 | D15 | **Pace calculator per sequence** on the Sequences page: pages left = total pages − pages read, as D5 counts them. | Oleg's call (Murat). |
 | D16 | **Reordering works by drag and from the keyboard**, with Move up and Move down. | Amelia: drag alone shuts out the keyboard. |
 | D21 | **A standalone Book keeps Up next**, even when a start or a pause put it there. The fill replaces only Books that belong to a sequence. | Oleg's call: hopping between sequences is a move, but a novel interrupted for a sequence is still the Book to go back to. |
+| D22 | **The Sequences link sits right after Catalog** in the top nav: Home · Catalog · Sequences · Stats · Card notes · Backup. | Oleg's call, from the mockups (Sally). |
+| D23 | **In "Add a Book", a Book that is in another sequence says so** ("In Leadership") and its button reads "Move here" instead of "Add". | Oleg's call, from the mockups (Sally): he knows about the move before he clicks (D2). |
+| D24 | **Remove sequence is a visible button** on a finished sequence's card and on the open sequence's page. Each card's "⋯" menu holds Rename and Remove sequence. | Oleg's call, from the mockups (Sally). The menu's contents are Amelia's reading; the mockup doesn't show them. |
 
 ### Defaults filled in while writing
 
@@ -60,6 +64,14 @@ Out of scope:
 - A Purpose, notes, dates or a recap on a sequence.
 - A Book in several sequences, and any history of removed sequences.
 - A Sequence filter in the Catalog, and sequences in Stats.
+
+### Mockups
+
+Oleg approved [Sally's canvas](https://claude.ai/artifact/9xJiZwV9wHY88k4aqjYQpo) as drawn. Its five artboards are the Sequences page, one sequence open, Home while reading, Home right after a finish, and the bar up close in light and dark. Titles, authors and page counts are sample data. It also settles these details for step 1:
+
+- The open sequence's bar has each Book's number under its segment, matching the list below it. The list has a drag handle, Move up, Move down and Remove on each row.
+- Home's bar pane says "Book 3 of 5" while reading, and "*Title* finished" right after a finish.
+- A card names the Book being read ("Reading now"), else the next one ("Next") with Resume or Start reading.
 
 ## 3. How Up next behaves
 
@@ -81,7 +93,7 @@ Each step is its own skill run, in a fresh context.
 | Step | Artifact | Change | Skill |
 |---|---|---|---|
 | 0 | Spine | Before Epic 19's first story: confirm `deferred-work.md` has no unresolved "spine drift" entries. | — |
-| 1 | EXPERIENCE.md | Sequences page (list, one sequence, empty states), the bar and its accessible text, the bar on Home (D12), adding from Book detail and by title search, moving (D2), reordering (D16), the Remove dialog (D14), the Finish outcome (D9), the sixth nav link. | `bmad-ux` (update) |
+| 1 | EXPERIENCE.md | Sequences page (list, one sequence, empty states), the bar and its accessible text, the bar on Home (D12), adding from Book detail and by title search, moving (D2), reordering (D16), the Remove dialog (D14), the Finish outcome (D9), the nav link (D22). Follow the approved mockups. | `bmad-ux` (update) |
 | 2 | DESIGN.md | The segmented bar: height, gaps, minimum width, outline and fill, in both themes. | `bmad-ux` (update) |
 | 3 | PRD | New **FR-32: Reading sequences**. Amend FR-7 and FR-14 (the fill), FR-15 (sequence scope), FR-28 (agents can and can't, "No planning tools"), the Up next glossary entry, §6.2 and the addendum's Sequences rules. | `bmad-prd` (update) |
 | 4 | Architecture spine | AD-18: `sequences`, the Up next flag and their invariants. AD-13: the migrations. AD-3: the new intents. AD-6: progress, next Book and pages left are the server's. AD-21: the tools, and deliberately none that removes a sequence. Capability map row for FR-32. | `bmad-architecture` (update) |
@@ -93,7 +105,7 @@ Issue #9 (Edit a Reading) comes after this epic (Oleg, 2026-12-18).
 
 ## 5. Story cut (Epic 19)
 
-**19.1 Put Books in a sequence.** D1–D4, D7, D14, D16–D20:
+**19.1 Put Books in a sequence.** D1–D4, D7, D14, D16–D20, D22–D24:
 
 - Domain and store: `sequences: [{id, name, bookIds}]` on the Library, and a migration that adds an empty list. Invariants: unique sequence ids and names, every Book id exists, no Book twice across all sequences.
 - Intents, one per user action: `create-sequence`, `rename-sequence`, `add-to-sequence`, `remove-from-sequence`, `reorder-sequence`, `remove-sequence`. `reorder-sequence` sends the whole order and is refused when its Books aren't the sequence's Books now (another tab or an agent changed it). `delete-book` also drops the Book from its sequence.
