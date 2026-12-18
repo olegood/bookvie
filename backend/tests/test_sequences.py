@@ -695,6 +695,25 @@ def test_ac9_p1_the_view_of_no_sequences_an_empty_one_and_a_finished_one(tmp_pat
     assert _totals(finished) == (2, 680, 680, 100, 0, None)
 
 
+def test_ac8_p2_a_book_on_its_last_page_is_100_percent_and_still_next_and_one_page_short_is_99(
+    tmp_path: Path,
+) -> None:
+    # [P2] AC-8
+    builder = LibraryBuilder()
+    for book, page in ((GROUND, 300), (OWNERSHIP, 299)):
+        builder.book(id=book, pages=300)
+        builder.reading(book, current_page=page, paused_at="2026-10-05")
+    builder.sequence("Last page", [GROUND])
+    builder.sequence("One page short", [OWNERSHIP])
+    builder.write(tmp_path)
+
+    last_page, short = _sequences(api_client(tmp_path))
+
+    assert _totals(last_page) == (0, 300, 300, 100, 0, GROUND)
+    # 299 of 300 pages is 99.7%: rounded down, so only every page reads 100%.
+    assert _totals(short) == (0, 300, 299, 99, 1, OWNERSHIP)
+
+
 # --- AC-10: a Book's place in its sequence, on every view ------------------------------------
 
 

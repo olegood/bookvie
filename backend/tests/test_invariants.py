@@ -580,3 +580,40 @@ def test_distinct_ids_pass(library_builder: LibraryBuilder) -> None:
     library_builder.card_note(book)
     library_builder.card_note(book)
     _passes(library_builder)
+
+
+# --- sequences: names, and each Book in at most one ------------------------
+
+# Each broken layout as ``(name, the numbers of its Books, overrides)`` per sequence. Book 9
+# doesn't exist.
+BROKEN_SEQUENCES: dict[str, tuple[str, list[tuple[str, list[int], dict[str, str]]]]] = {
+    "repeated-id": ("unique_sequence_ids", [("Rust", [], {"id": "s"}), ("SQL", [], {"id": "s"})]),
+    "empty-name": ("sequence_name_required", [("", [], {})]),
+    "blank-name": ("sequence_name_required", [(" \t", [], {})]),
+    "untrimmed-name": ("sequence_name_trimmed", [("Rust ", [], {})]),
+    "missing-book": ("sequence_book_exists", [("Rust", [1, 9], {})]),
+    "same-name-ignoring-case": ("unique_sequence_names", [("Straße", [], {}), ("STRASSE", [], {})]),
+    "book-twice-in-one": ("book_in_one_sequence", [("Rust", [1, 1], {})]),
+    "book-in-two": ("book_in_one_sequence", [("Rust", [1], {}), ("SQL", [2, 1], {})]),
+}
+
+
+@pytest.mark.parametrize("case", list(BROKEN_SEQUENCES))
+def test_each_broken_sequence_rule_fails_under_its_own_name(
+    library_builder: LibraryBuilder, case: str
+) -> None:
+    """Story 19.1 AC-2: startup and restore say only that a rule is broken; the rule is named here."""
+    rule, layout = BROKEN_SEQUENCES[case]
+    for n in (1, 2):
+        library_builder.book(id=f"book-{n}")
+    for name, books, overrides in layout:
+        library_builder.sequence(name, [f"book-{n}" for n in books], **overrides)
+    _fails(library_builder, rule)
+
+
+def test_sequences_with_different_names_and_books_pass(library_builder: LibraryBuilder) -> None:
+    """An empty sequence, and a Book in none, are fine."""
+    first, second, _ = (library_builder.book() for _ in range(3))
+    library_builder.sequence("Rust", [second, first])
+    library_builder.sequence("Rust 2")
+    _passes(library_builder)

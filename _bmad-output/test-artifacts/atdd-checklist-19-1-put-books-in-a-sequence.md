@@ -158,17 +158,17 @@ This run changes none of them. The gate's list (Epic 19 intro) was checked by ru
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-2: each rule's own `InvariantViolation` name, as a unit case.
-- [ ] AC-13: an all-finished sequence whose Book is being re-read as Main reads "Reading now …".
-- [ ] AC-16: focus goes to the previous card when the last is removed, and to **New sequence** when none is left.
-- [ ] AC-18: "Finished · Up next, paused …, on the side" and the other Side read combinations; the read and unread typeset covers at 44 × 64.
-- [ ] AC-19: a disabled arrow's `ink-tertiary` glyph.
-- [ ] AC-20: a drag downwards, and to the last place.
-- [ ] AC-22: exactly 8 matches show no "more" line; "1 book matches" if the wording has a singular.
-- [ ] AC-24: an empty and a taken name in the Add to sequence dialog; its list scrolls beyond 320px; a 503 keeps the choice and the name.
-- [ ] AC-26: rename, reorder and remove on a sequence that is gone; a view fetch that fails does not turn the page into "Page not found" (AR92).
-- [ ] AC-27: a failed rename and a failed removal from the open sequence.
-- [ ] AC-30: long names (one line with an ellipsis on a card, 3 lines in the `h1`); a title about 200px wide at 1024px; the handle in `CanvasText` under forced colors.
+- [x] AC-2: each rule's own `InvariantViolation` name, as a unit case. (done: `backend/tests/test_invariants.py:602`)
+- [x] AC-13: an all-finished sequence whose Book is being re-read as Main reads "Reading now …". (done: `frontend/src/lib/sequences.test.ts:80`)
+- [x] AC-16: focus goes to the previous card when the last is removed, and to **New sequence** when none is left. (done: `frontend/e2e/sequences-follow-ups.spec.ts:945`)
+- [x] AC-18: "Finished · Up next, paused …, on the side" and the other Side read combinations; the read and unread typeset covers at 44 × 64. (done: `frontend/src/lib/sequences.test.ts:153`, every status with and without a Side read; the covers `frontend/e2e/sequences-follow-ups.spec.ts:562`)
+- [x] AC-19: a disabled arrow's `ink-tertiary` glyph. (done: `frontend/e2e/sequences-automate.spec.ts:136`)
+- [x] AC-20: a drag downwards, and to the last place. (done: `frontend/e2e/sequences-follow-ups.spec.ts:405`, its last step; a shorter drag down `frontend/src/lib/sequences.test.ts:212`)
+- [x] AC-22: exactly 8 matches show no "more" line; "1 book matches" if the wording has a singular. (done: `frontend/e2e/sequences-automate.spec.ts:109`)
+- [x] AC-24: an empty and a taken name in the Add to sequence dialog; its list scrolls beyond 320px; a 503 keeps the choice and the name. (done: `frontend/e2e/sequences-follow-ups.spec.ts:138`; the scrolling list `frontend/e2e/sequences-automate.spec.ts:37`)
+- [x] AC-26: rename, reorder and remove on a sequence that is gone; a view fetch that fails does not turn the page into "Page not found" (AR92). (done: rename and the failed fetch `frontend/e2e/sequences-follow-ups.spec.ts:600`; reorder `frontend/e2e/open-sequence.spec.ts:422`; remove `frontend/e2e/sequences-automate.spec.ts:75` and `:92`)
+- [x] AC-27: a failed rename and a failed removal from the open sequence. (done: `frontend/e2e/sequences-follow-ups.spec.ts:631`)
+- [x] AC-30: long names (one line with an ellipsis on a card, 3 lines in the `h1`); a title about 200px wide at 1024px; the handle in `CanvasText` under forced colors. (done: `frontend/e2e/sequences-follow-ups.spec.ts:963`; the title `frontend/e2e/sequences-automate.spec.ts:161`; the handle `frontend/e2e/sequences-follow-ups.spec.ts:907`)
 
 ## Earlier leaves
 
@@ -238,16 +238,16 @@ This run changes none of them. The gate's list (Epic 19 intro) was checked by ru
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `Library.sequences`, its rules in `check_invariants`, the 4 to 5 step, `SCHEMA_VERSION` and `CURRENT_VERSION` 5; the builder's condition dropped. (AC-1, AC-2)
-- [ ] The six intents and routes, three error codes, `movedFrom`; `delete_book` takes the Book out. No touch. (AC-3 to AC-7)
-- [ ] `views/sequences`, `sequence` on `ShelfBook` and the book view, `api:gen`. (AC-8 to AC-10)
-- [ ] The nav item, the Sequences page, the name dialog and the Confirm dialog. (AC-11 to AC-16)
-- [ ] The open sequence: rows, Move up and down, the drag in one file with its guard exception, Remove, Add a Book. (AC-17 to AC-22)
-- [ ] Book detail's place line and the Add to sequence dialog. (AC-23, AC-24)
-- [ ] Stale orders, things that are gone, failed saves. (AC-25 to AC-27)
-- [ ] `sequencesAddedSince`, the question, the skill, the guide, the Backup page's line, both descriptions. (AC-28, AC-29)
-- [ ] The look, then Flow 18. (AC-30, AC-31)
-- [ ] The gate's tests above; un-skip the 31 leaves as each part lands, seeing each one red first; `npm run check`.
+- [x] `Library.sequences`, its rules in `check_invariants`, the 4 to 5 step, `SCHEMA_VERSION` and `CURRENT_VERSION` 5; the builder's condition dropped. (AC-1, AC-2) (done: `backend/tests/test_sequences.py:188`, `:251`)
+- [x] The six intents and routes, three error codes, `movedFrom`; `delete_book` takes the Book out. No touch. (AC-3 to AC-7) (done: `backend/tests/test_sequences.py:278` to `:571`)
+- [x] `views/sequences`, `sequence` on `ShelfBook` and the book view, `api:gen`. (AC-8 to AC-10) (done: `backend/tests/test_sequences.py:612` to `:720`)
+- [x] The nav item, the Sequences page, the name dialog and the Confirm dialog. (AC-11 to AC-16) (done: `frontend/e2e/sequences.spec.ts:86` to `:304`)
+- [x] The open sequence: rows, Move up and down, the drag in one file with its guard exception, Remove, Add a Book. (AC-17 to AC-22) (done: `frontend/e2e/open-sequence.spec.ts:81` to `:309`; the guard `frontend/scripts/copy.test.mjs:163`)
+- [x] Book detail's place line and the Add to sequence dialog. (AC-23, AC-24) (done: `frontend/e2e/add-to-sequence.spec.ts:34`, `:60`)
+- [x] Stale orders, things that are gone, failed saves. (AC-25 to AC-27) (done: `frontend/e2e/open-sequence.spec.ts:375` to `:470`)
+- [x] `sequencesAddedSince`, the question, the skill, the guide, the Backup page's line, both descriptions. (AC-28, AC-29) (done: `backend/tests/test_sequences.py:782`, `:844`)
+- [x] The look, then Flow 18. (AC-30, AC-31) (done: `frontend/e2e/sequences.spec.ts:366`, `frontend/e2e/open-sequence.spec.ts:526`)
+- [x] The gate's tests above; un-skip the 31 leaves as each part lands, seeing each one red first; `npm run check`. (done: none of the 31 leaves is skipped in this run's `npm run check`, which passes)
 
 **Run:** `cd backend && uv run pytest tests/test_sequences.py`; `cd frontend && npx playwright test e2e/sequences.spec.ts e2e/open-sequence.spec.ts e2e/add-to-sequence.spec.ts` (`--headed` or `--debug` to watch).
 

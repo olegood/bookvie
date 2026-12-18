@@ -1,78 +1,75 @@
 ---
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-03c-aggregate', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
-lastSaved: '2026-12-02'
-storyId: 'edit-book-names-its-reading-date-finish-rules'
-storyKey: 'spec-edit-book-names-its-reading-date-finish-rules'
+lastSaved: '2026-12-18'
+storyId: '19.1'
+storyKey: '19-1-put-books-in-a-sequence'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-edit-book-names-its-reading-date-finish-rules.md (Intent, Always/Never, I/O matrix, ACs, Spec Change Log, Review Findings)
-  - _bmad-output/test-artifacts/atdd-checklist-edit-book-names-its-reading-date-finish-rules.md
+  - _bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md (Intent, Always/Never, I/O matrix, ACs, Review Findings, Auto Run Result)
+  - _bmad-output/test-artifacts/atdd-checklist-19-1-put-books-in-a-sequence.md (Test Strategy, Green-phase follow-ups)
+  - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/DESIGN.md (Sequences, Add to sequence dialog), epics.md (UX-DR133)
   - _bmad/tea/config.yaml
-  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one", pytest half)
-  - backend/bookvie/agent/book_tools.py (EDIT_BOOK), intents/edit_book.py (_finished_on_failure, _before_earlier_finish, _after_current_start)
-  - backend/tests/test_agent_book_write.py (_seed_reading_date_rule, the four-case refusal test), test_agent_write.py (_route_answer, _tool_answer, same_ids), builder.py (LibraryBuilder), helpers.py, test_edit_book_finished_on.py
-  - resources/knowledge: test-levels-framework.md, test-priorities-matrix.md, data-factories.md, selective-testing.md, ci-burn-in.md, test-quality.md (core; skimmed. No Playwright Utils, no Pact)
+  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
+  - backend/bookvie/domain/{invariants,model,sequences}.py, intents/sequences.py, views/sequences.py
+  - frontend/src/pages/{SequencePage,SequencesPage,AddBookPane}.tsx, components/{SequenceList,AddToSequenceDialog}.tsx and their CSS, lib/{sequences,useSequenceSaves,useIntentRequest}.ts, lib/useRemoveSequence.tsx
+  - backend/tests/{test_sequences,test_invariants,builder}.py, frontend/e2e/{sequences,open-sequence,add-to-sequence,sequences-follow-ups}.spec.ts, frontend/e2e/sequences.ts, frontend/src/lib/sequences.test.ts
 ---
 
-# Automation Summary: edit_book names the finish-date rules that compare it with other Readings' dates
+# Automation Summary: Story 19.1 Put Books in a sequence
 
 ## Preflight
 
-- **Done at HEAD:** the spec's frontmatter at HEAD (`a13e406`, the code review's commit) reads `status: 'done'`, and the tree was clean. The spec is standalone (deferred from Story 12.4) and has no `development_status` key.
-- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`, `backend/pyproject.toml`). The change is one sentence in an MCP tool description: backend only, no browser surface.
-- **Framework:** pytest. Playwright isn't used by this run.
-- **Mode:** BMad-Integrated, from the spec, its ATDD checklist and its review findings.
-- **Config:** `tea_use_playwright_utils: false`, `tea_use_pactjs_utils: false`; `tea_browser_automation: auto`, but there is no UI change, so no browser exploration; `tea_execution_mode: auto`.
+- **Done at HEAD:** `sprint-status.yaml` at HEAD (`618de06`, the code review's commit) reads `19-1-put-books-in-a-sequence: done`, and the tree was clean. This session also finished that review after its own conversation was cleared: it recorded the result and committed it before this run began.
+- **Stack:** fullstack (`frontend/package.json` with React and `playwright.config.ts`, `backend/pyproject.toml`). **Frameworks:** pytest, node:test, Playwright (Chromium).
+- **Mode:** BMad-Integrated.
+- **Config:** `tea_use_playwright_utils: false`, `tea_use_pactjs_utils: false`; `tea_execution_mode: auto`. No CLI browser exploration: the pages and their roles were read from the specs and the source.
 
 ## Coverage plan
 
-Already pinned before this run: the description, character for character, by `test_agent_book_write.py:301` against `DESCRIPTIONS["edit_book"]` (read from `epics.md`), and by `test_agent_cover_url.py` and `test_home_recency.py`. Each refusal the sentence names, through the tool as through the route, by the ATDD's four-case `test_edit_book_refuses_a_finished_on_against_another_readings_date_as_its_route_does` (`:631`). The route's ties by `test_edit_book_finished_on.py` (`:318`, `:151` and neighbours).
+The ATDD leaves, the build's and the review's already cover the 31 criteria. This run took the checklist's 11 "Green-phase follow-ups", found which were still open, and added one boundary of the count.
 
-The gap: nothing pinned through the tool the dates the sentence does *not* rule out. The code review changed "before its Reading's start" to "before the start of the Reading it finishes" (Oleg's decision, 2026-12-02) precisely so an agent wouldn't read a back-fill before the current start as refused; and it left the tool-side ties to this step.
-
-| Target | Level | Priority | Leaf |
+| Target | Level | Priority | Test |
 |---|---|---|---|
-| A back-fill on a paused Book, dated before the current Reading's start, is stored | API (MCP contract) | P2 | `test_edit_book_stores_a_finished_on_the_reading_date_rules_allow_as_its_route_does[back-fill-before-the-current-start]` (`backend/tests/test_agent_book_write.py:688`) |
-| A back-fill on the current Reading's start day is stored | API (MCP contract) | P2 | `[back-fill-on-the-current-start-day]` |
-| The latest finish moved onto an earlier Reading's finish day is stored | API (MCP contract) | P2 | `[latest-on-the-earlier-finish-day]` |
-| The latest finish moved onto the current Reading's start day is stored | API (MCP contract) | P2 | `[latest-on-the-current-start-day]` |
+| AC-2: each of the six sequence rules fails under its own name, 8 cases; valid sequences pass | Unit | P1 | `backend/tests/test_invariants.py:602`, `:614` |
+| AC-8: a Book on its last page, not finished, is 100% and still next; 299 of 300 pages is 99% | API | P2 | `backend/tests/test_sequences.py:698` |
+| AC-24: 15 options scroll at 320px; Up from the first reaches **New sequence** and shows it; the buttons stay on screen | E2E | P1 | `frontend/e2e/sequences-automate.spec.ts:37` |
+| AC-26: **Remove** and **Add** on a sequence removed elsewhere, 2 cases: the line in `alert`, Page not found, focus on the `h1` | E2E | P1 | `:75` |
+| AC-26: **Remove sequence** on one already removed elsewhere ends on Sequences, "Removed *X*." | E2E | P1 | `:92` |
+| AC-22: exactly 8 matches have no "more" line, 9 have one; "1 book matches." | E2E | P1 | `:109` |
+| AC-19: a disabled arrow's glyph is `ink-tertiary` in both themes, `GrayText` under forced colors | E2E | P2 | `:136` |
+| AC-30: at 1024px every title's column is at least 190px, beside **Resume** too; a long title stops at 2 lines | E2E | P2 | `:161` |
 
-Each case sends the same form to the tool and the route on twin libraries, with `same_ids` restarting the minted ids, and asserts: the route answers `ok`, the tool's answer equals it, both libraries hold the same bytes, the library changed, invariants hold, and the date is stored as a Reading's `finishDate`.
+**Already covered, not repeated:** AC-13 (a re-read of an all-finished sequence), AC-16 (focus after the last card), AC-18 (statuses, covers), AC-20 (a drag down), AC-27 (failed rename and removal), and AC-30's long names and handle. The checklist names each one's test.
 
-**Scope:** selective. One parametrized test beside the ATDD's refusal test, reusing its seed. No e2e leaf: the description has no browser surface.
-
-**Priority:** P2. The refusals are P1-pinned; these pin their boundaries and the reading of the sentence the review chose.
-
-**Generation:** sequential, in this session. One small leaf in one file didn't justify an API subagent, so no 3A or 3B subagent ran and no temp JSON was written.
+**Scope:** selective. **Generation:** sequential, in this session: seven small targets didn't justify subagents, so no temp JSON was written.
 
 ## Files
 
-- **Updated:** `backend/tests/test_agent_book_write.py`: the new parametrized test (`:675-726`), and the refusal test's comment reflowed to the 100-column limit (the review's wording change had left one line at 109).
-- **Updated:** this summary.
-- **ATDD checklist:** `atdd-checklist-edit-book-names-its-reading-date-finish-rules.md` was fully ticked by the code review; `grep -cF '[ ]'` gives 0. Nothing to tick or retire.
-- **Production code:** none changed. The mutation probes below edited `backend/bookvie/intents/edit_book.py` and reverted the same edits; `cmp` against a scratchpad copy showed it restored byte for byte, and `git status` then listed only the test file.
+- **Added:** `frontend/e2e/sequences-automate.spec.ts` (7 tests).
+- **Updated:** `backend/tests/test_invariants.py` (9 cases), `backend/tests/test_sequences.py` (1 test), the ATDD checklist, this summary.
+- **ATDD checklist:** all 21 open lines ticked with their tests; `grep -cF '[ ]'` gives 0.
+- **Production code:** none changed. The mutations below were reverted by the same script, and `git status` then listed only test files.
 - **deferred-work.md:** unchanged. No production defect found.
 
 ## Helpers
 
-- **Reused:** `_seed_reading_date_rule` (the ATDD's seed, three of its four rules), `LibraryBuilder`, `PAUSED_FORM`, `_route_answer`/`_tool_answer`, `same_ids`, `library_bytes`, `stored_book`, `assert_invariants`.
-- **Added:** none.
+- **Reused:** `sequence`, `sequenceId`, `sequenceUrl`, `listTitles`, `mainButton`, `addPane`, `sequenceDialog`, `removeDialog`, `nameField`, `storedSequences`, `SHELF`, `THREE_SEQUENCES` (`sequences.ts`); `search` (`bookcase.ts`), `systemColor` (`dev-mode.ts`), `sendIntent` (`intents.ts`), `bookId`, `designColor`, `detailButton`, `rgbOf` (`library.ts`); `LibraryBuilder.sequence`, `_fails`, `_passes`, `_sequences`, `_totals`.
+- **Added:** none. `SEQUENCE_GONE` is a local string, as in `open-sequence.spec.ts`, and `BROKEN_SEQUENCES` is the new test's cases: `test_sequences.py`'s `BROKEN` holds raw JSON for whole files and doesn't name the rules.
 
 ## Validation
 
-- `uv run pytest tests/test_agent_book_write.py -q -k "reading_date_rules_allow or another_readings_date"`: 8 passed.
-- **Mutation probe 1** (a tie with the earlier finish refused, `_before_earlier_finish` `>=` → `>`): `[latest-on-the-earlier-finish-day]` failed. Reverted.
-- **Mutation probe 2** (the current start day refused, `_after_current_start` `<=` → `<`): `[back-fill-on-the-current-start-day]` and `[latest-on-the-current-start-day]` failed. Reverted.
-- **Mutation probe 3** (a back-fill before the current start refused, in `_finished_on_failure`'s no-finished-Reading branch): `[back-fill-before-the-current-start]` failed. Reverted.
-- `uv run ruff format` and `uv run ruff check` on the file: clean.
-- `npm run check:py`: 2629 passed (the review's 2625 plus the 4 new leaves).
-- No Playwright run and no CLI browser session, so nothing to clean up. No temp artifact outside the scratchpad.
+- `sequences-automate.spec.ts` three times over: 21 of 21 passed. `test_invariants.py` and `test_sequences.py`: 197 passed.
+- **Mutations, backend:** renaming each of the six rules, and rounding the percentage to the nearest, each failed the matching test.
+- **Mutations, client:** 10, each with a rebuild. Nine made a test fail: no height limit on the options, no focus on the `h1` when the page goes, no navigation after the removal, the "more" line at 8, a limit of 9, the disabled arrow's two colors, a third title line, the status always beside the buttons.
+- **The one that survived:** `useSequenceSaves`' own announcement on unmount. `useIntentRequest.run` says the same line when the page has already gone, and that is the path these tests take.
+- Prettier, `tsc`, oxlint and ruff: clean.
+- `npm run check`, 2026-12-18, on the final tests: exit 0. pytest 2838 passed, unit 532 passed, e2e 1119 passed (none skipped), smoke ok. That is the review's 2828 and 1112 plus this run's 10 and 7.
 
 ## Assumptions and risks
 
-- The seeded dates are all before `tests.helpers.TODAY`, so the after-today rule never answers first; if `TODAY` moved before 2026-10-01 the start-day cases would hit it.
-- The form spreads `PAUSED_FORM`, as the refusal tests do, so it relies on that form's other fields matching `LibraryBuilder`'s defaults (raised and rejected as low in an earlier review). A drift fails loudly.
+- DESIGN.md says the dialog's list "scrolls beyond 320px". The list's own height is pinned at 320px; its box is 328px, with 4px on each side for the radios' focus ring.
+- "About 200px" for a title is pinned as at least 190px. It measures 229px beside **Resume** and 323px elsewhere.
 
 ## Next
 
-No further step for this spec. Spine drift for AD-21 and AD-19 waits in `deferred-work.md` for the reconciliation before the next epic.
+Story 19.2 can start: 19.1 isn't the epic's last story. The spine drift entries in `deferred-work.md` wait for the reconciliation before the next epic.
