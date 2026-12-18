@@ -2208,7 +2208,7 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, AD-23), reconciled before the next epic: an intent sent from Home now also waits for the `sequences` view, so for a finish made on Home focus moves only once both views are in.
-  evidence: AD-7 says focus moves as soon as the home view is in, and AD-23 that the rest of Home is unaffected while the `sequences` view loads. AD-7 also has every intent wait for all the active views, and Home's pane makes `sequences` one of them, so **Done** and a page save stay busy until it answers. Both rules hold for an arrival from Book detail. The code follows the app-wide rule; the spine should say which one wins on Home. `frontend/src/api/intents.ts, frontend/src/pages/HomePage.tsx`.
+  evidence: AD-7 says focus moves as soon as the home view is in, and AD-23 that the rest of Home is unaffected while the `sequences` view loads. AD-7 also has every intent wait for all the active views, and Home's pane makes `sequences` one of them, so **Done** and a page save stay busy until it answers. Both rules hold for an arrival from Book detail. The code follows the app-wide rule; the spine should say which one wins on Home. `frontend/src/api/intents.ts, frontend/src/pages/HomePage.tsx`. Decided by Oleg in the code review, 2026-12-18: the app-wide wait wins on Home, so the spine should say that a finish made on Home moves focus once both views are in.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, The hold), reconciled before the next epic: after **Done** on a last-page start, Home's pane stays on that Book's sequence until the new history entry is there.
@@ -2221,3 +2221,17 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (Structural Seed and Capability Map, citing AD-6, AD-7 and AD-23), reconciled before the next epic: Story 19.2's modules and the calculator's new place aren't named.
   evidence: Missing: `SequenceBar`, `SequencePane`, and `useFinishPhase` in `lib/useFinishMoment`, which the slice and the pane share. The map's FR-14 row lists only `intents/finish_reading`, and its FR-15 row has `PaceCalculator` only on Book detail and Catalog, without the open sequence and the `sequences` view's `pagesLeft` and `measuredPace`. The code is right. `frontend/src/components, frontend/src/lib/useFinishMoment.ts`.
+
+## Deferred from: code review of spec-19-2-see-the-sequence-s-progress (2026-12-18)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (AD-7, The hold and Two views, one moment), reconciled before the next epic: neither rule excepts a Book that was finished before.
+  evidence: AD-7 has the held Book's segment keep the page saved before, and the waiting spine and segment never drawn full. For a re-read both are full all along and only the ring waits, as EXPERIENCE.md → State Patterns (Finish moment, re-read) says. The code is right. `frontend/src/pages/HomePage.tsx, frontend/src/lib/useFinishMoment.ts`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: Spine drift (AD-7, The visit and Two views, one moment), reconciled before the next epic: the spine doesn't say what happens when another tab makes a Book Main during the finish moment.
+  evidence: The visit ends when the home view has a Main book, but the moment waits for the `sequences` view, and a later refetch doesn't stop or hide it. The code lets the end of the visit win: a waiting moment starts at once without the sequence's line, and a running segment stops being drawn as filling. Read from the code; it needs a second tab within that second. `frontend/src/pages/HomePage.tsx`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
+  summary: The e2e helper for "the window regains focus" is written again in each spec, with two different events.
+  evidence: `refocus` in `home-sequence-follow-ups.spec.ts` and inline code in `finish-moment`, `home`, `reentry`, `side-reads` and `set-up-next` dispatch `visibilitychange`; `refocusWindow` in `sequences-follow-ups.spec.ts` dispatches `focus`. Put one in `e2e/library.ts`, in a test change of its own.

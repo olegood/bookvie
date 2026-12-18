@@ -20,8 +20,9 @@ import styles from './PaceCalculator.module.css'
  * second live region to the page, and a line that changes on every keystroke
  * shouldn't be announced. The field is described by it instead.
  *
- * The typed text is the state, so a view refetch keeps it; key the component
- * by the Book's id to reset it when another Book opens.
+ * The typed text is the state, so a view refetch keeps it; a field nobody has
+ * typed in follows Measured pace, which a cached view may hold an old value
+ * of. Key the component by the Book's id to reset it when another Book opens.
  *
  * `stacked` is the open sequence's form (UX-DR141), in a section pane: the
  * field and its label on one line, the result under it, then "1,060 pages
@@ -36,7 +37,9 @@ export default function PaceCalculator({
   measuredPace: number | null
   stacked?: boolean
 }) {
-  const [typed, setTyped] = useState(() => pacePrefill(measuredPace))
+  // `null` until something is typed.
+  const [edited, setEdited] = useState<string | null>(null)
+  const typed = edited ?? pacePrefill(measuredPace)
   const now = useNow()
   const fieldId = useId()
   const outputId = useId()
@@ -50,7 +53,7 @@ export default function PaceCalculator({
         inputMode="decimal"
         autoComplete="off"
         value={typed}
-        onChange={(event) => setTyped(event.target.value)}
+        onChange={(event) => setEdited(event.target.value)}
         aria-describedby={outputId}
       />
       <label htmlFor={fieldId} className={styles.label}>

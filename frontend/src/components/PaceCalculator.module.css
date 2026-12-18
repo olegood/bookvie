@@ -52,8 +52,10 @@
   gap: var(--space-3);
 }
 
+/* One line high with no result too, so clearing the field moves nothing below it. */
 .stacked .result {
   display: block;
+  min-height: 1lh;
   margin-top: var(--space-3);
 }
 

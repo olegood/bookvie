@@ -4,7 +4,10 @@
 // dropped because another Book became Main, a save that failed or whose field
 // has gone; a home or `sequences` refetch that failed; a `sequences` view that
 // comes late with no cached copy; a re-read; and a Book in no sequence, which
-// waits for nothing. Then the bar's numbers on a resize, and a long name.
+// waits for nothing. From the code review: what a visit that waits over a
+// cached copy shows, a re-read that waits, reduced motion frame by frame, and
+// Home pressed while on Home. Then the bar's numbers on a resize, a long name
+// and a long finished title, and the open sequence's pace field.
 //
 // As there, Up next is Leadership's, chosen by hand, so only the finish visit
 // can keep the pane on Learn Rust.
@@ -12,7 +15,8 @@
 import type { Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
-import { recordFillScrollY, twoFrames } from './finish-moment.ts'
+import { mainNav } from './dev-mode.ts'
+import { recordFillScrollY, ringed, twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sliceSpine, startDialog } from './home.ts'
 import { PAUSE, sendIntent, SET_UP_NEXT, START_READING, UPDATE_PAGE } from './intents.ts'
@@ -23,6 +27,8 @@ import {
   detailButton,
   failView,
   holdRoute,
+  paceField,
+  paceOutput,
   routeCouldntSave,
   topOf,
 } from './library.ts'
@@ -49,6 +55,7 @@ import {
   HARD,
   HOOD,
   LEADERSHIP_SEQUENCE,
+  LEARN_RUST,
   LEARN_RUST_SEQUENCE,
   PROGRAMMING,
   sequence,
@@ -74,13 +81,14 @@ const fillAt = (page: Page, at: number) => async () => (await fillsOf(sequenceBa
 const paintAt = async (page: Page, at: number) =>
   (await paintOf(sequenceBar(sequencePane(page)), RUST_COLORS, barPalette('light')))[at]
 
-type PaneFrame = { name: string; place: string; fill: number }
+type PaneFrame = { name: string; place: string; fill: number; solid: boolean; dialog: boolean }
 
 /**
  * Runs in the page before any script: on each animation frame, what Home's
  * Sequence pane shows (its name, its place and how far the segment in `color`
- * is filled) goes into `window.paneFrames` when it has changed. A frame in
- * between two states that no web-first assertion would catch is in it.
+ * is filled), whether the Book's spine below is solid in that color, and
+ * whether a dialog is open, goes into `window.paneFrames` when it has changed.
+ * A frame in between two states that no web-first assertion would catch is in it.
  */
 function recordPaneFrames(color: string): void {
   const store = window as unknown as { paneFrames: PaneFrame[] }
@@ -101,6 +109,10 @@ function recordPaneFrames(color: string): void {
       name: pane.querySelector('a')?.textContent ?? '',
       place: pane.querySelector('a + p')?.textContent ?? '',
       fill: Math.round(share * 100) / 100,
+      solid: Array.from(document.querySelectorAll('main li button')).some(
+        (spine) => getComputedStyle(spine).backgroundColor === color,
+      ),
+      dialog: document.querySelector('dialog[open]') !== null,
     }
     if (JSON.stringify(store.paneFrames.at(-1)) !== JSON.stringify(frame)) store.paneFrames.push(frame)
   }
@@ -120,6 +132,25 @@ async function doneWithAGap(page: Page, title: string): Promise<void> {
   await twoFrames(page)
   await expect(finishDialog(page, title)).toBeVisible()
   release()
+}
+
+/**
+ * Home, so the `sequences` view is cached, then **Done** from Async Rust's own
+ * page with that view held: Home is back with the older copy. Returns the release.
+ */
+async function finishOverACachedCopy(page: Page, url: string): Promise<() => void> {
+  await page.goto(url)
+  await expect(sequencePane(page)).toBeVisible()
+  await mainBookCard(page).getByRole('link', { name: ASYNC.title, exact: true }).click()
+  await detailButton(page, 'Mark finished').click()
+  const dialog = finishDialog(page, ASYNC.title)
+  await expect(dialog).toBeVisible()
+  const release = await holdRoute(page, SEQUENCES_VIEW)
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(mainBookCard(page).getByText('No Main book.', { exact: true })).toBeVisible()
+  await expect(sliceSpine(page, ASYNC.title)).toHaveAccessibleName(ASYNC_SPINE)
+  await twoFrames(page)
+  return release
 }
 
 test.beforeEach(async ({ page }) => {
@@ -468,6 +499,98 @@ test.describe('Story 19.2 The finish in the pane, further', () => {
     })
   }
 
+  test('[P1] while the sequences view is on its way the pane keeps the whole cached copy, the place included; then it names the finished Book', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(160))
+    const release = await finishOverACachedCopy(page, server.url)
+    const pane = sequencePane(page)
+    // The place and the numbers are from the one copy (AR95): never "finished" beside "2 of 5 Books".
+    await expect(pane.getByText('Book 3 of 5', { exact: true })).toBeVisible()
+    await expect(pane.getByText('2 of 5 Books · 840 of 1,900 pages · 44%', { exact: true })).toBeVisible()
+    await expect(pane).not.toContainText('finished')
+
+    release()
+    await expect(pane.getByText(`${ASYNC.title} finished`, { exact: true })).toBeVisible()
+    await expect(pane.getByText(DONE, { exact: true })).toBeVisible()
+  })
+
+  test('[P1] a re-read that waits for the sequences view stays full, spine and segment; only its ring waits', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(rustShelf({ [ASYNC.id]: { readings: REREAD } }))
+    const release = await finishOverACachedCopy(page, server.url)
+    const spine = sliceSpine(page, ASYNC.title)
+    await expect(spine).toHaveCSS('background-color', RUST_COLORS[ASYNC_AT])
+    expect(await paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    expect(await ringed(spine)).toBe(false)
+    await expect(page.getByRole('status')).toHaveText('')
+
+    release()
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect(page.getByRole('status')).toHaveText(
+      `Finished ${ASYNC.title} again. 7 of 13 finished. Learn Rust: 3 of 5 Books.`,
+    )
+    expect(await paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    expect([await segmentMotions(page), await spineFills(page)]).toEqual([[], []])
+  })
+
+  test('[P1] under reduced motion the spine and the segment are full in one frame, after a wait too', async ({
+    page,
+    seededServer,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript(recordPaneFrames, RUST_COLORS[ASYNC_AT])
+    const looks = async () => [
+      ...new Set((await paneFrames(page)).map(({ fill, solid }) => `${fill > 0.97 ? 'full' : 'part'} ${solid}`)),
+    ]
+    const server = await seededServer(asyncAt(160))
+    const release = await finishOverACachedCopy(page, server.url)
+    expect(await looks()).toEqual(['part false'])
+    release()
+    await expect.poll(looks).toHaveLength(2)
+    // A full segment beside a spine still filling would be the moment left to its fallback timer.
+    expect(await looks()).toEqual(['part false', 'full true'])
+
+    // From the page field both views are in by the new entry: its first frame is already full.
+    const other = await seededServer(asyncAt(160))
+    await page.goto(other.url)
+    await expect(sequencePane(page)).toBeVisible()
+    await savePage(page, ASYNC.pages)
+    const dialog = finishDialog(page, ASYNC.title)
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    const frames = await paneFrames(page)
+    const after = frames.slice(frames.findLastIndex(({ dialog }) => dialog) + 1)
+    expect(after.map(({ fill, solid }) => [fill > 0.97, solid])).toEqual([[true, true]])
+  })
+
+  test('[P1] Home pressed while on Home ends the visit: the pane follows Up next and nothing replays', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(160))
+    await page.goto(server.url)
+    const pane = sequencePane(page)
+    await expect(pane).toBeVisible()
+    await savePage(page, ASYNC.pages)
+    await finishDialog(page, ASYNC.title).getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(pane).toContainText(`${ASYNC.title} finished`)
+    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge' })
+
+    // Home stays mounted, with no Main book: only the history entry is new.
+    await mainNav(page).getByRole('link', { name: 'Home', exact: true }).click()
+    await expect(pane.getByText('Up next: Book 2 of 4', { exact: true })).toBeVisible()
+    await expect(pane.getByRole('link')).toHaveText(['Leadership'])
+    await twoFrames(page)
+    expect(await segmentMotions(page)).toHaveLength(1)
+    expect(await spineFills(page)).toHaveLength(1)
+  })
+
   test('[P1] a Main book in no sequence waits for nothing: its spine plays and status speaks while the sequences view loads', async ({
     page,
     seededServer,
@@ -532,5 +655,71 @@ test.describe('Story 19.2 The bar and the pane, further', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )
     expect(overflow).toBe(0)
+  })
+
+  test("[P1] the finished Book's place is one line where there is room, and a long title leaves the name its own", async ({
+    page,
+    seededServer,
+  }) => {
+    const long =
+      'Async Rust in Practice: Futures, Executors and Cancellation for People Who Have to Keep a Service Running'
+    for (const [width, title] of [
+      [1280, ASYNC.title],
+      [1024, ASYNC.title],
+      [1024, long],
+    ] as const) {
+      await page.setViewportSize({ width, height: 1000 })
+      const reading = { title, readings: [{ startDate: '2026-10-01', currentPage: 160 }] }
+      const server = await seededServer(rustShelf({ [ASYNC.id]: reading }))
+      await page.goto(server.url)
+      const pane = sequencePane(page)
+      await expect(pane).toBeVisible()
+      await savePage(page, ASYNC.pages)
+      await finishDialog(page, title).getByRole('button', { name: 'Done', exact: true }).click()
+      const place = pane.getByText(`${title} finished`, { exact: true })
+      await expect(place).toBeVisible()
+      const [line, box] = [(await place.boundingBox())!, (await pane.boundingBox())!]
+      if (title === ASYNC.title) expect(line.height, `${width}px`).toBe(21)
+      expect(line.x + line.width).toBeLessThanOrEqual(box.x + box.width)
+      const name = pane.getByRole('link', { name: 'Learn Rust', exact: true })
+      expect(await name.evaluate((link) => link.scrollWidth - link.clientWidth)).toBe(0)
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBe(0)
+    }
+  })
+
+  test("[P1] the open sequence's pace field follows a new Measured pace until it is typed in, and an empty one moves nothing", async ({
+    page,
+    seededServer,
+  }) => {
+    const paused = [{ startDate: '2026-11-01', currentPage: 100, pausedAt: '2026-11-20' }]
+    const server = await seededServer(rustShelf({ [HOOD.id]: { readings: paused } }))
+    await page.goto(sequenceUrl(server, LEARN_RUST))
+    const field = paceField(page)
+    await expect(field).toHaveValue('')
+
+    // The first measured finish, made while the open sequence isn't on screen: Back shows its older copy first.
+    await main(page).getByRole('link', { name: HOOD.title, exact: true }).first().click()
+    await detailButton(page, 'Mark finished').click()
+    const dialog = finishDialog(page, HOOD.title)
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await page.goBack()
+    await expect(field).toHaveValue(/^\d+(\.\d)?$/)
+    await expect(paceOutput(page)).toHaveText(/^About /)
+
+    const addAt = () => topOf(main(page).getByRole('heading', { name: 'Add a Book', exact: true }))
+    const before = await addAt()
+    await field.fill('')
+    await expect(paceOutput(page)).toHaveText('')
+    expect(await addAt()).toBe(before)
+    // Cleared by hand is typed too: a refetch doesn't fill it again.
+    const answered = page.waitForResponse(SEQUENCES_VIEW)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await answered
+    await twoFrames(page)
+    await expect(field).toHaveValue('')
   })
 })

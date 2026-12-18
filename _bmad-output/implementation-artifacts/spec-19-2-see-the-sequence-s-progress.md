@@ -2,10 +2,10 @@
 title: "Story 19.2: See the sequence's progress"
 type: 'feature'
 created: '2026-12-18'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'b2ca9fdc5e8bb17384e6f45c473c6ed89d07d4ee'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-context.md'
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-19-2-see-the-sequence-s-progress.md'
@@ -140,6 +140,47 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`. 
 - Given a Main book in no sequence, when it is finished on Home, then the spine plays and `status` speaks as before this story, without waiting for the `sequences` view.
 - Given a finish whose `sequences` view is still loading with no cached copy, when it arrives, then the pane appears with the segment at `fromPage` and the fill starts with the spine's.
 - Given `npm run check`, when it runs, then it passes and no test outside the gate's list has changed.
+
+### Review Findings
+
+Code review, 2026-12-18 (bmad-code-review, new session; layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; the diff, db75454..9dbc3c4, left out `_bmad-output`). 33 findings: 1 decision-needed (2 findings), 7 patch (11 findings), 4 defer (6 findings), 14 rejected (B = Blind, E = Edge, V = Verification Gap, A = Acceptance, S = Spine). "Probed" means measured in this session with a temporary e2e spec, since removed. No AC needs a manual run by Oleg.
+
+- [x] [Review][Decision] On Home, **Done** and every page save wait for the `sequences` view (A2+S2, low) [frontend/src/pages/HomePage.tsx:202, frontend/src/api/intents.ts:49] — probed: with that view held, **Update** stays busy and "Page N of M" unsaid. AC-12 and AR96 say focus moves as soon as the home view is in, AC-7 that the rest of Home works as before; AD-7's app-wide rule says an intent waits for every view on screen. The view answers in about 2 ms here, and a failed one ends the wait. The build deferred it as spine drift, but the story's own ACs disagree with the code, so it is Oleg's call. Oleg, 2026-12-18: keep the wait; AD-7's app-wide rule wins on Home. No code change; the spine drift entry in `deferred-work.md` carries the decision.
+- [x] [Review][Patch] The pane's place wraps in the story's own example (B1+B2+V3, medium) [frontend/src/components/SequencePane.module.css:71] — probed at 1024, 1280 and 1440px: "Async Rust in Practice finished" is 186px wide on two lines, so the pane grows by 21px (42px at 1024px) just as the fill starts. `max-width: 60%` is of `.about`, which shrinks to its content, not of the line. No test covers the place's layout, nor a long finished title. Fix the CSS; add a leaf for both.
+- [x] [Review][Patch] The open sequence's pace field keeps an outdated Measured pace (B3+E5, medium) [frontend/src/components/PaceCalculator.tsx:39] — probed: open *Learn Rust*, finish a paused Book from its Book detail, go Back: the field stays empty though the view says 4.58, until a reload. The prefill is read once, from the cached copy. Fix: an untouched field follows `measuredPace`; typed text stays. Add a leaf.
+- [x] [Review][Patch] Clearing the pace field moves the side column (B4, low) [frontend/src/components/PaceCalculator.module.css:59] — probed: Add a Book jumps up 23px with no result, and back with the next digit. Fix: the stacked result keeps one line's height.
+- [x] [Review][Patch] A re-read finished from Book detail while the `sequences` view loads is untested (V1, medium) [frontend/src/lib/useFinishMoment.ts:81] — without the `reread` half of `instant` a full spine and segment would empty and fill again, with every test green. Add a leaf.
+- [x] [Review][Patch] "Full at once" under reduced motion is tested only as an end state (V2, medium) [frontend/src/lib/useFinishMoment.ts:171] — left to the 1000 ms fallback, both tests would still pass. Add a leaf that would not.
+- [x] [Review][Patch] The visit ending by a new history entry alone is untested (B9, low) [frontend/src/pages/HomePage.tsx:299] — probed: **Home** pressed while on Home works today. Add a leaf.
+- [x] [Review][Patch] The place while the view is on its way over a cached copy is untested (V5+A3, low; the build's follow-up risk) [frontend/src/pages/HomePage.tsx:528] — probed: after **Done** on Book detail the pane reads "Book 3 of 5" beside the copy's "2 of 5 Books · 840 of 1,900 pages · 44%" until the view arrives, then both change together. UX-DR142 would name the Book at once, but AR95 takes "the place included" from the `sequences` view, and naming it would contradict the numbers beside it. The code is right; add a leaf that pins it.
+- [x] [Review][Defer] Three spine drift items: AD-7's last-page start, AD-6's client derivations, the Structural Seed and Capability Map (S3, S4, S5) — deferred: the code is right; already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Spine drift (AD-7, The hold; Two views, one moment): no exception for a re-read (S1, low) [frontend/src/pages/HomePage.tsx:516] — deferred: the code follows EXPERIENCE.md, reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-7, The visit; Two views, one moment): a Main book that appears during the moment (S6, low) [frontend/src/pages/HomePage.tsx:301] — deferred: the spine doesn't say which rule wins, reconciled before the next epic.
+- [x] [Review][Defer] The e2e "window regains focus" helper is written in many specs, with two different events (B13, low) [frontend/e2e/home-sequence-follow-ups.spec.ts:67] — deferred: most copies are pre-existing, in specs the Epic 19 gate doesn't let this story change.
+
+Follow-up risk: while the `sequences` view is still on its way after **Done** and an older copy is cached, the pane's place reads that copy's "Book 3 of 5"; covered by `frontend/e2e/home-sequence-follow-ups.spec.ts:502`; added, failed with the title taken from the hand-off instead of the shown sequence's row.
+
+The six added tests (`home-sequence-follow-ups.spec.ts:502`, `:519`, `:540`, `:572`, `:660`, `:693`) were checked by undoing each guard in turn: all 9 changes made one fail. Each passed 8 of 8 repeats. `recordPaneFrames` now also records whether the spine is solid and whether a dialog is open.
+
+The pane after a finish (light at 1440px, dark at 1024px) and the open sequence (light at 1440px) were looked at again on the patched code: the place is on one line, with the numbers at the right end or, at 1024px, under the name. With no pace the calculator keeps one blank line above the pages left.
+
+Full check after the patches, 2026-12-18: `npm run check` exit 0 — pytest 2845 passed, unit 539 passed, e2e 1157 passed, smoke ok.
+
+Rejected:
+- B5 `false` "N pages left" isn't tied to the field for a screen reader — it is plain text right after the field, and no doc asks for it in the description; Book detail's field works the same way.
+- B6 `low` the fill can play out of sight — probed at 1440px wide: with 8 waiting Books the bar is wholly in view when the fill starts, at 700, 800 and 900px high. A much longer list could hide it, but EXPERIENCE.md has the slice scroll its spine into view first.
+- B7 `false` Home shifts when the `sequences` view arrives — that is AR95: no pane and no placeholder until then. It answers in about 2 ms here.
+- B8 `false` a hand-off without `fromPage` drops the whole moment — nothing makes one: `FinishDialog` is the only writer and always sets a number.
+- B10 `false` Home's finish logic has no unit tests — no wrong outcome is named, and the e2e specs cover its branches. Worth weighing when 19.3 changes the same flow.
+- B11 `low` no way out when the finished spine isn't in the slice — a finish stamps the Book's last touch, so it stands right after Up next; the fix is another branch.
+- B12 `false` two helpers named `rgbOf` — one returns a string and the other a tuple, so `tsc` refuses the wrong import.
+- E1 `low` another tab cuts the Book's pages, so nothing is held — needs a save typed against a page count no refetch has corrected yet; only the motion is lost.
+- E2 `false` the visited sequence is removed, or the Book taken out of it, elsewhere — AR95 and EXPERIENCE.md: the pane stays on that sequence for the visit, and without its id in the view there is none.
+- E3 `low` the wait for the `sequences` view has no time limit — AR96 asks for the wait, a failed fetch ends it, and the server is local.
+- E4 `false` the pane keeps the held sequence when another Book becomes Main behind the open dialog — AR96 holds it until the moment takes over or the dialog closes, and Cancel ends it.
+- V4 `low` the shrinking gap isn't reached by a test — it starts at about 90 to 110 Books in one sequence.
+- A1 `low` after **Done** on Home the spine is solid for a moment, then drops back to fill — probed and true, but the page is saved at 100% by then, so only the edge and the line differ, for the milliseconds `sequences` trails the home view, behind the dialog's backdrop. The fix is another hold.
+- A4 `false` Home has no **Mark finished** — EXPERIENCE.md puts it on Book detail only; AC-10 covers the dialog wherever it opens. The wording in `epics.md` is loose, not the code.
 
 ## Spec Change Log
 
