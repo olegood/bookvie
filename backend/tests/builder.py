@@ -7,6 +7,7 @@ color, deterministic timestamps), so a test names only what it cares about::
     dune = builder.book(title="Dune", pages=412)
     builder.reading(dune, current_page=120)
     builder.main(dune)
+    builder.sequence("Learn Rust", [dune])  # a reading sequence (Epic 19)
     library = builder.build()      # no invariant check: failing cases work too
     builder.write(data_dir)        # checks invariants, then writes library.json
 
@@ -20,6 +21,7 @@ e2e suite seeds servers this way)::
 import json
 import sys
 import uuid
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -51,12 +53,24 @@ def _dumps(doc: dict[str, Any]) -> bytes:
     return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def as_v4(library_json: bytes) -> bytes:
+    """Current ``library.json`` bytes as schemaVersion 4 wrote them: no ``sequences``.
+
+    Only for libraries with no sequence, which v4 can't hold (Epic 19).
+    """
+    doc = json.loads(library_json)
+    doc["schemaVersion"] = 4
+    if doc.pop("sequences", []):
+        raise ValueError("the library has sequences; v4 has none")
+    return _dumps(doc)
+
+
 def as_v3(library_json: bytes) -> bytes:
     """Current ``library.json`` bytes as schemaVersion 3 wrote them: no Book ``favourite``.
 
     Only for libraries with no starred Book, which v3 can't hold (Epic 16).
     """
-    doc = json.loads(library_json)
+    doc = json.loads(as_v4(library_json))
     doc["schemaVersion"] = 3
     for book in doc["books"]:
         if book.pop("favourite", False):
@@ -97,6 +111,7 @@ class LibraryBuilder:
             "sideReadBookIds": [],
             "books": [],
         }
+        self._sequences: list[dict[str, Any]] = []
         self._stamps = 0
 
     def _stamp(self) -> str:
@@ -207,11 +222,36 @@ class LibraryBuilder:
         self._doc["sideReadBookIds"].append(book_id)
         return self
 
+    # --- sequences (Epic 19) ------------------------------------------------
+
+    def sequence(self, name: str, book_ids: Sequence[str] = (), **overrides: Any) -> str:
+        """A reading sequence holding ``book_ids`` in that order, after any added before it."""
+        return self._add_sequence({"name": name, "bookIds": list(book_ids), **_camel(overrides)})
+
+    def _add_sequence(self, overrides: dict[str, Any]) -> str:
+        sequence: dict[str, Any] = {
+            "id": str(uuid.uuid4()),
+            "name": f"Sequence {len(self._sequences) + 1}",
+            "bookIds": [],
+        }
+        sequence.update(overrides)
+        self._sequences.append(sequence)
+        return sequence["id"]
+
+    def _with_sequences(self) -> dict[str, Any]:
+        # RED (Story 19.1): until ``Library`` has ``sequences``, a seed leaves them out, so a
+        # red leaf reaches its first assertion. The build drops the condition with the field.
+        if "sequences" not in Library.model_fields:
+            return self._doc
+        return {**self._doc, "sequences": self._sequences}
+
     # --- output ------------------------------------------------------------
 
     def build(self) -> Library:
         """The library as built; types are validated, invariants are not."""
-        return Library.model_validate_json(json.dumps(self._doc, default=_json_default))
+        return Library.model_validate_json(
+            json.dumps(self._with_sequences(), default=_json_default)
+        )
 
     def write(self, data_dir: Path) -> Path:
         """Check invariants, then write ``library.json`` into ``data_dir``."""
@@ -230,6 +270,8 @@ class LibraryBuilder:
         partial = dict(partial)
         for book in partial.pop("books", []):
             builder._add_book(dict(book))
+        for sequence in partial.pop("sequences", []):
+            builder._add_sequence(dict(sequence))
         builder._doc.update(partial)
         return builder
 

@@ -67,6 +67,12 @@ UNMARK_SIDE_READ = "/api/intents/unmark-side-read"
 ADD_CARD_NOTE = "/api/intents/add-card-note"
 EDIT_CARD_NOTE = "/api/intents/edit-card-note"
 DELETE_CARD_NOTE = "/api/intents/delete-card-note"
+CREATE_SEQUENCE = "/api/intents/create-sequence"
+RENAME_SEQUENCE = "/api/intents/rename-sequence"
+ADD_TO_SEQUENCE = "/api/intents/add-to-sequence"
+REMOVE_FROM_SEQUENCE = "/api/intents/remove-from-sequence"
+REORDER_SEQUENCE = "/api/intents/reorder-sequence"
+REMOVE_SEQUENCE = "/api/intents/remove-sequence"
 
 # Card note Page parsing (Stories 5.1, 5.2): every form the server accepts, as
 # (typed, pageStart, pageEnd), and every refusal on a 330-page Book, as (typed, message).
@@ -600,28 +606,46 @@ def short_when(at: datetime, today: date) -> str:
     return f"{day}, {local:%H:%M}"
 
 
-def confirmation_text(at: datetime, titles: Sequence[str], card_notes: int, today: date) -> str:
+def _named(names: Sequence[str]) -> str:
+    """Up to 5 names, then "and N more" (UX-DR79, UX-DR146)."""
+    return ", ".join(names[:5]) + (f", and {len(names) - 5} more" if len(names) > 5 else "")
+
+
+def confirmation_text(
+    at: datetime, titles: Sequence[str], card_notes: int, today: date, sequences: Sequence[str] = ()
+) -> str:
     """UX-DR80's confirmation, as bookvie's question must word it for this preview.
 
     Up to 5 titles, then "and N more"; "1 book", "1 card note". With nothing
     added, the "every change goes back" variant. UX-DR80 words neither "books
-    added but no card notes" nor the reverse, so those raise.
+    added but no card notes" nor the reverse, so those raise without
+    ``sequences``. With ``sequences`` (the names a restore would lose, Story
+    19.1), UX-DR146 words every mix: only the kinds that would be lost, books,
+    card notes, then sequences, with "added since" after the first.
     """
     when = short_when(at, today)
     tail = "A safety copy of your current library is saved first."
-    if not titles and card_notes == 0:
+    if not titles and card_notes == 0 and not sequences:
         return (
             f"Replace all data with the backup from {when}? "
             f"Every change since then goes back, such as pages reached. {tail}"
         )
-    if not titles or card_notes == 0:
+    if not sequences and (not titles or card_notes == 0):
         raise ValueError("UX-DR80 doesn't word a preview with only books or only card notes added")
-    shown = ", ".join(titles[:5]) + (f", and {len(titles) - 5} more" if len(titles) > 5 else "")
-    books = "1 book" if len(titles) == 1 else f"{len(titles):,} books"
-    notes = "1 card note" if card_notes == 1 else f"{card_notes:,} card notes"
+    kinds: list[tuple[str, str]] = []
+    if titles:
+        books = "1 book" if len(titles) == 1 else f"{len(titles):,} books"
+        kinds.append((books, f" ({_named(titles)})"))
+    if card_notes:
+        kinds.append(("1 card note" if card_notes == 1 else f"{card_notes:,} card notes", ""))
+    if sequences:
+        lost = "1 sequence" if len(sequences) == 1 else f"{len(sequences):,} sequences"
+        kinds.append((lost, f" ({_named(sequences)})"))
+    (first, names), *rest = kinds
+    parts = [f"{first} added since{names}", *(f"{count}{names}" for count, names in rest)]
     return (
-        f"Replace all data with the backup from {when}? You'd lose {books} added since "
-        f"({shown}), {notes}, and every other change since then. {tail}"
+        f"Replace all data with the backup from {when}? You'd lose {', '.join(parts)}, "
+        f"and every other change since then. {tail}"
     )
 
 

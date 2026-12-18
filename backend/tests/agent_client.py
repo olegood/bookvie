@@ -222,6 +222,20 @@ def _parse_descriptions() -> dict[str, str]:
     return descriptions
 
 
+def story_descriptions(story: str) -> dict[str, str]:
+    """The bulleted ``Description:`` lines in one story's section of ``epics.md``, by tool.
+
+    Story 19.1's red leaf reads its two replaced descriptions here. :data:`DESCRIPTIONS`
+    learns them when the build makes the tools say so (AR99).
+    """
+    epic = _epic(int(story.split(".")[0]))
+    return {
+        match.group(1): match.group(2)
+        for match in _DESCRIPTION.finditer(epic)
+        if match.group(1) and _story_at(epic, match.start()) == story
+    }
+
+
 class _Descriptions(Mapping[str, str]):
     """Read ``epics.md`` on first use, not at import: ``conftest.py`` imports this
     module, so a parse failure fails only the tests that read a description."""

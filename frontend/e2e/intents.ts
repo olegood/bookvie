@@ -1,7 +1,8 @@
 // Shared by the specs that drive or inspect intents: the intent paths, the
 // requests a page sends, the JSON `intent` part of a multipart request, two
-// edit-book setups (a cover attached, and a Book's fields changed), and a
-// set-favourite setup (a Book starred or unstarred).
+// edit-book setups (a cover attached, and a Book's fields changed), a
+// set-favourite setup (a Book starred or unstarred), and any intent sent the
+// way another tab would.
 
 import type { APIRequestContext, Page, Request } from '@playwright/test'
 import type { components } from '../src/api/generated/schema.d.ts'
@@ -23,6 +24,12 @@ export const ADD_CARD_NOTE = '/api/intents/add-card-note'
 export const EDIT_CARD_NOTE = '/api/intents/edit-card-note'
 export const DELETE_CARD_NOTE = '/api/intents/delete-card-note'
 export const SET_FAVOURITE = '/api/intents/set-favourite'
+export const CREATE_SEQUENCE = '/api/intents/create-sequence'
+export const RENAME_SEQUENCE = '/api/intents/rename-sequence'
+export const ADD_TO_SEQUENCE = '/api/intents/add-to-sequence'
+export const REMOVE_FROM_SEQUENCE = '/api/intents/remove-from-sequence'
+export const REORDER_SEQUENCE = '/api/intents/reorder-sequence'
+export const REMOVE_SEQUENCE = '/api/intents/remove-sequence'
 
 // A 40×60 solid red-orange PNG (rgb 200, 60, 40): a colored cover.
 export const COVER_PNG = Buffer.from(
@@ -106,4 +113,18 @@ export async function starBook(
   favourite = true,
 ): Promise<void> {
   await api.post(`${server.url}${SET_FAVOURITE}`, { multipart: { intent: JSON.stringify({ bookId, favourite }) } })
+}
+
+/**
+ * Setup: sends `intent` to `path` as another tab or an agent would. Its
+ * answer is not read, for the reason `starBook`'s isn't: a red-phase leaf
+ * calls it before the route exists.
+ */
+export async function sendIntent(
+  api: APIRequestContext,
+  server: Server,
+  path: string,
+  intent: Record<string, unknown>,
+): Promise<void> {
+  await api.post(`${server.url}${path}`, { multipart: { intent: JSON.stringify(intent) } })
 }
