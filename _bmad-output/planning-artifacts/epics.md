@@ -20,13 +20,14 @@ inputDocuments:
   - _bmad-output/planning-artifacts/favourite-books-plan-2026-11-25.md
   - _bmad-output/planning-artifacts/stats-finished-books-plan-2026-11-27.md
   - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
+  - _bmad-output/planning-artifacts/reading-sequences-plan-2026-12-18.md
 ---
 
 # bookvie - Epic Breakdown
 
 ## Overview
 
-This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into eighteen epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
+This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into nineteen epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
 
 **How to read it.** The Epic List gives the build order and what each epic delivers. Each epic section starts with its gate. Every story follows the conventions in "Conventions for every story", just before Epic 1. The Requirements Inventory is a lookup table; the source documents stay authoritative.
 
@@ -62,6 +63,7 @@ Gates are in each epic's section.
 | 16. Remember the Books that mattered | Star any Book, read or not, to remember that it had an impact: on its page, on its cover in Tiles, in its List row, and in the Bookcase's spine popover. A starred Book shows its star everywhere, with a small mark on its spine. A one-click ★ Favourites chip, first in the filter row, shows only the starred Books, with the search and every other chip. Edits never touch the star, a backup carries it, and agents can see it but not set it. | FR-31, FR-20 (Favourites chip), FR-28 (read-only star) |
 | 17. See the Books behind the numbers | Under the Stats chart, a list of every finish in the chosen range, Custom included: one row per finish, newest first, with its cover, title, author, date, pages and rating, each opening its Book. A month's or year's bar narrows the list to that period, and Show the whole range widens it. The range and the bar are in the address, so Back from a Book returns to the same list; agents get the same finishes from `get_stats`. | FR-16 (the Books behind the numbers), FR-28 (`finishes` in `get_stats`) |
 | 18. Keep the Books in use at hand | Home's bookcase slice shows the Main book, then Up next, then the Books touched most recently, in its first 3 rows, whatever the Catalog's sort. A page logged, a Reading started, paused or finished, a Card note, a new Book and, from 18.2, any edit made in the app or by an agent count as touches, and from 18.3 so does opening a Book's page in this browser. Catalog keeps its own sort; the slice looks the same and carries no label. | FR-24 (Home slice by recent use), FR-20 (the slice no longer follows the sort), FR-31 (starring is a touch) |
+| 19. Read Books in a row | Line up Books in a named sequence, mostly to learn a skill, and see how far through the whole line you are, by Books and by pages. A Sequences page lists every sequence; one opens to its Books in order, reordered by drag or keyboard, with title search to add and a pace calculator. A segmented bar shows the progress in the Books' spine colors, there and on Home. Finishing the Main book fills its segment and puts the sequence's next Book in Up next, unless Oleg chose another by hand. Agents can build and change a sequence but never remove one. | FR-32, FR-7 (chosen by hand), FR-14 (the fill), FR-15 (sequence scope), FR-28 (sequence tools), FR-30 (lost sequences named), FR-1 (a deleted Book leaves its sequence), FR-22 and FR-23 (sequences in a backup), FR-24 (planning isn't a touch) |
 
 ## Requirements Inventory
 
@@ -69,7 +71,7 @@ Gates are in each epic's section.
 
 The PRD is authoritative; this text is a copy so each story can be read on its own. FR IDs are the PRD's own stable IDs. FR-12 and FR-13 (Day types, Reading calendar) were retired on 2026-10-28 and are not listed. FR-2 was retired on 2026-11-19 and stays listed because Epic 1's stories cite it. Priority in brackets.
 
-FR-1 [Must]: Book fields. The user can create, edit and delete a Book. Required: title, pages, at least one author, edition (default 1), language, publisher, type (Paperback / Hardcover / Ebook). Optional: subtitle, ISBN, year, cover image, spine color, tags, Finished on. Saving is refused while any required field is empty. Pages is always a page count. Edition is displayed only when it isn't 1. A Book without a cover shows a "no cover" placeholder. New Books default to Ownership = owned. An empty spine color means automatic (from cover, else curated palette). An empty Finished on means not read; a date (not in the future) creates a back-filled Reading (no start date) finished on that date, and on a Book with an active or paused Reading adds a past Reading and leaves the current one untouched. In edit, Finished on shows the most recent finish date and changing it changes that date; clearing it is refused. Tags: many per Book, comma-separated free text with suggestions from existing tags, shown on Book detail. Editing Pages below the current page of an active or paused Reading, or below the highest Card note page, is refused with a message; finished Readings keep the page count they finished with. Deleting a Book requires confirmation and removes its Readings and Card notes.
+FR-1 [Must]: Book fields. The user can create, edit and delete a Book. Required: title, pages, at least one author, edition (default 1), language, publisher, type (Paperback / Hardcover / Ebook). Optional: subtitle, ISBN, year, cover image, spine color, tags, Finished on. Saving is refused while any required field is empty. Pages is always a page count. Edition is displayed only when it isn't 1. A Book without a cover shows a "no cover" placeholder. New Books default to Ownership = owned. An empty spine color means automatic (from cover, else curated palette). An empty Finished on means not read; a date (not in the future) creates a back-filled Reading (no start date) finished on that date, and on a Book with an active or paused Reading adds a past Reading and leaves the current one untouched. In edit, Finished on shows the most recent finish date and changing it changes that date; clearing it is refused. Tags: many per Book, comma-separated free text with suggestions from existing tags, shown on Book detail. Editing Pages below the current page of an active or paused Reading, or below the highest Card note page, is refused with a message; finished Readings keep the page count they finished with. Deleting a Book requires confirmation and removes its Readings and Card notes; a deleted Book also leaves its Sequence (FR-32).
 
 FR-2 [Retired 2026-11-19, replaced by FR-28]: Agent-friendly form. Add-book and edit-book forms expose stable, labeled fields and buttons reachable by label, so a browser-driven AI skill can fill them as a person would. Every field has a visible label and a stable accessible name; labels don't change between releases without notice. Every form outcome (saved, duplicate warning, validation error, couldn't save) is exposed through roles, accessible names and live-region text. After saving, the new Book can be found by searching its title. Built in Epic 1; agents now use the agent tools (FR-28), and the form's labels stay as ordinary accessible names (AR23).
 
@@ -81,7 +83,7 @@ FR-5 [Must]: Start a Reading with confirmation. The user makes a Book the Main b
 
 FR-6 [Must]: Pause. The user can pause the Main book from Book detail or from the Main book card's "⋯" menu; its current page is kept and there is no Main book until the user chooses one. Every pause records the Reading's paused-at date. When pausing would displace an Up next Book, a confirmation says so first.
 
-FR-7 [Must]: Up next and Waiting for you. The user can set one Book as Up next. An interrupted or paused Main book becomes Up next. A displaced Up next Book moves to Waiting for you if it has a paused Reading, else stays on the side if it is a Side read, else returns to the catalog. Waiting for you lists every paused Reading except the Up next Book's, oldest paused-at date first, no cap. A paused Up next Book appears only in Up next, with Resume. Any paused Reading can be resumed at any time from Waiting for you or Up next, through the FR-5 confirmation.
+FR-7 [Must]: Up next and Waiting for you. The user can set one Book as Up next. An interrupted or paused Main book becomes Up next. A displaced Up next Book moves to Waiting for you if it has a paused Reading, else stays on the side if it is a Side read, else returns to the catalog. Waiting for you lists every paused Reading except the Up next Book's, oldest paused-at date first, no cap. A paused Up next Book appears only in Up next, with Resume. Any paused Reading can be resumed at any time from Waiting for you or Up next, through the FR-5 confirmation. bookvie records whether the user chose the Up next Book: setting it as Up next, in the app or through an agent, is choosing it by hand; a pause, an interruption or a finish that fills Up next (FR-14) isn't. The choice protects the Book only from that fill: a Main book interrupted or paused later still takes over Up next. When a Book of a Sequence is Up next but wasn't chosen by hand, the user can choose it from its page, and it then stays through the next fill.
 
 FR-8 [Should]: Side reads. The user can mark up to 3 Books as Side reads. Marking/unmarking changes nothing else (no status change, Reading, progress, stats, goals or nudges). Starting a Side read by any route asks "Which page?" in the FR-5 confirmation and tracking starts from that page. A Side read that becomes the Main book, or is finished, leaves the Side reads automatically.
 
@@ -91,9 +93,9 @@ FR-10 [Must]: Quick page update. The user can set the Main book's current page f
 
 FR-11 [Should]: Re-entry info and effort. On the next visit, show "p.N of M" on the gauge, "Last updated N days ago" (muted, never a warning), and "~N days left" = pages left ÷ Measured pace, rounded up, minimum "~1 day left", hidden with no Measured pace or no pages left. Re-entry info appears only in the app, on the next visit.
 
-FR-14 [Must; prompts Should]: Finish a Reading. When the current page reaches the last page, or the user marks a Reading finished, the Reading gets a finish date. The finish flow has a Finished on date: today by default, not in the future, not before the Reading's start. Any Reading can be marked finished from Book detail through the same flow; finishing a non-Main Reading leaves the Main book unchanged and removes the Book from Up next and Waiting for you. Only finishing the Main book leaves no Main book, and bookvie then suggests the Up next Book. Marking a Book with no Reading finished creates a back-filled Reading. The Book counts as read. *(Should)* The flow asks "Purpose fulfilled? yes / partly / not yet" (only if the Reading has a Purpose) and a 1–5 star rating; both skippable.
+FR-14 [Must; prompts Should]: Finish a Reading. When the current page reaches the last page, or the user marks a Reading finished, the Reading gets a finish date. The finish flow has a Finished on date: today by default, not in the future, not before the Reading's start. Any Reading can be marked finished from Book detail through the same flow; finishing a non-Main Reading leaves the Main book unchanged and removes the Book from Up next and Waiting for you. Only finishing the Main book leaves no Main book, and bookvie then suggests the Up next Book. Marking a Book with no Reading finished creates a back-filled Reading. The Book counts as read. *(Should)* The flow asks "Purpose fulfilled? yes / partly / not yet" (only if the Reading has a Purpose) and a 1–5 star rating; both skippable. The Sequence's next Book: finishing the Main book puts the next Book of its Sequence (FR-32) in Up next, with its paused Reading if it has one. Nothing starts by itself, and finishing any other Reading never fills Up next. Up next stays as it is when its Book was chosen by hand (FR-7) or is in no Sequence, or when the finished Book has no Sequence or its Sequence has nothing left to read. When the fill replaces another Book, the finish flow says so before the user confirms; that Book goes where FR-7 sends a displaced Book and stays in its own Sequence.
 
-FR-15 [Must]: Pace to finish date. On a Book or in the catalog, the user types a positive pages/day value and sees the estimated finish date and duration, updating as they type. Book scope: pages left in its current Reading, or all its pages if never started. Library scope: all pages of owned never-started Books plus pages left in every active or paused Reading, including re-reads; donated Books and finished Books without an active Reading excluded. Zero, negative or non-numeric input: no result and no error. The field starts filled with Measured pace when there is one, else empty.
+FR-15 [Must]: Pace to finish date. On a Book, in a Sequence, or in the catalog, the user types a positive pages/day value and sees the estimated finish date and duration, updating as they type. Book scope: pages left in its current Reading, or all its pages if never started. Library scope: all pages of owned never-started Books plus pages left in every active or paused Reading, including re-reads; donated Books and finished Books without an active Reading excluded. Sequence scope: the Sequence's total pages minus its pages read, both counted as in FR-32, so re-reading a finished Book adds nothing. Zero, negative or non-numeric input: no result and no error. The field starts filled with Measured pace when there is one, else empty.
 
 FR-16 [Must]: Stats for any period. The user chooses any date range and sees the number of Books finished and pages finished; UX presets This month, This year, Last year, All time, plus custom, with a bar per month. All of a Reading's pages count in the period it finished in; a finish counts by its local date; a back-filled Reading counts in the period of its Finished on date. "All time" starts at the earliest finished Reading. Re-reads count again; Side reads never count. The Books behind the numbers: under the chart, a list shows every finish in the range, one row per finish, so a Book finished twice in the range has two rows and the rows always add up to the books count; Side reads aren't listed. The newest finish comes first; finishes on the same day are sorted by title. Each row shows the Book's cover, title and author, the finish date, the pages that finish added, and the Reading's rating when it has one, and opens its Book. A range with no finishes shows no list. One month or year at a time: choosing a bar that has finishes narrows the list to that bar's period; choosing it again, or **Show the whole range**, widens it back. The two numbers keep showing the whole range, and changing the range clears the chosen bar. Back returns to the same list: the range and the chosen bar are part of the page's address, so Back from a Book returns to the same range, bar and list, and Back from Stats leaves Stats in one step. Nothing is remembered between visits: Stats opened from the nav starts on This year with no bar. A broken or outdated address opens quietly, falling back to This year or dropping the bar, with no message. Agents that read Stats get the same list of finishes (FR-28). Not included: the favourite star or "purpose fulfilled" on a row, new presets, paging, sorting, filtering or exporting the list, and a popup on a bar. (Amended 2026-11-27: the Books behind the numbers, Epic 17.)
 
@@ -107,11 +109,11 @@ FR-20 [Should]: Filter and sort. Sort: Author (default), Title, Date added, Page
 
 FR-21 [Should]: Cover on the main screen. The main screen shows the Main book's uploaded cover, or the placeholder.
 
-FR-22 [Must]: One-click export. One action exports all data to a single file: Books (incl. spine color), Readings (incl. finish dates, back-filled Readings, last progress update, paused-at date), Card notes and cover images, plus data from later features. bookvie records the time of the last export and shows "Last export: N days ago" on the Backup page and the main screen, informational only.
+FR-22 [Must]: One-click export. One action exports all data to a single file: Books (incl. spine color), Readings (incl. finish dates, back-filled Readings, last progress update, paused-at date), Card notes, Sequences (FR-32) and cover images, plus data from later features. bookvie records the time of the last export and shows "Last export: N days ago" on the Backup page and the main screen, informational only.
 
 FR-23 [Must]: Restore from export. The user can restore bookvie from an export file. Restore replaces current data after explicit confirmation. Export then restore reproduces identical data. This is the only way to import data.
 
-FR-24 [Must]: Bookcase. Both screens show the bookcase, one spine per Book; the catalog shows all of it in catalog sort order (Author by default), and the main screen shows a slice that keeps the Books in use right now at hand. The slice: the Main book, then the Up next Book, then every other Book by its last touch, newest first; ties by title A–Z, then the order stored; the run fills shelf rows and the slice shows the first 3; the catalog's sort and filters never apply, and it carries no label about its order. A touch: a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, spine color, star, Purpose, Side read mark, set as Up next); or its page opened. An agent's change counts; an agent only reading, a restore and an export don't; a change counts from its moment, a date-only one from the start of that day. When each Book was last edited is kept on this computer and when it was last opened stays in this browser, neither exported: after a restore on another computer the slice orders by the library's history, and another browser has no views. A touch moves its Book the next time Home refreshes; a Book pushed past the 3rd row leaves the slice. Unread Books are outlined; read Books show their spine color exactly as stored. Up next and Waiting for you Books carry markers. The Main book's spine is filled to its reading percentage; a re-read keeps its full-color spine and gets the Main-book marker. An overall meter shows "X of Y finished". Not ordered by physical location.
+FR-24 [Must]: Bookcase. Both screens show the bookcase, one spine per Book; the catalog shows all of it in catalog sort order (Author by default), and the main screen shows a slice that keeps the Books in use right now at hand. The slice: the Main book, then the Up next Book, then every other Book by its last touch, newest first; ties by title A–Z, then the order stored; the run fills shelf rows and the slice shows the first 3; the catalog's sort and filters never apply, and it carries no label about its order. A touch: a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, spine color, star, Purpose, Side read mark, set as Up next); or its page opened. An agent's change counts; an agent only reading, a restore and an export don't, and neither does planning: changing a Sequence or its Books (FR-32), or a finish filling Up next (FR-14), though the new Up next Book still takes its place right after the Main book; a change counts from its moment, a date-only one from the start of that day. When each Book was last edited is kept on this computer and when it was last opened stays in this browser, neither exported: after a restore on another computer the slice orders by the library's history, and another browser has no views. A touch moves its Book the next time Home refreshes; a Book pushed past the 3rd row leaves the slice. Unread Books are outlined; read Books show their spine color exactly as stored. Up next and Waiting for you Books carry markers. The Main book's spine is filled to its reading percentage; a re-read keeps its full-color spine and gets the Main-book marker. An overall meter shows "X of Y finished". Not ordered by physical location.
 
 FR-25 [Should]: Catalog tiles. The user can see the catalog as tiles: one tile per Book with its cover, title and author, as a third view next to the bookcase and the list. Bookcase (default) · List · Tiles; the last choice is remembered on this computer and isn't exported. The cover keeps its own shape and the covers in a row share a bottom line; under it the title and first author, one line each, cut short when too long. A read Book carries a bookmark ribbon in its spine color; a Book with an unfinished Reading shows a progress bar for its current page; a re-read shows both; an unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it. A Book without a cover shows a typeset cover (on its spine color if read, outlined if unread). Search by title, sort and filters apply; opening a tile opens the Book. With 500 Books that have covers, the first screen of tiles appears in about 1 second and the grid doesn't jump while covers load.
 
@@ -119,13 +121,15 @@ FR-26 [Must]: Development and production stay apart. A Development server (bookv
 
 FR-27 [Must]: The version is visible. The Backup page shows the version and the library's folder in About this copy; on a Development server it also says so and shows the exact build (the source commit); the real app shows no build. When the running app's version differs from the version an open tab was loaded with (a rollback counts too), the tab shows a quiet notice that bookvie was updated, with a Reload button; if the app can't be reached, for example while it restarts, there's no notice. The notice is announced once, never on every check; it's never a dialog and blocks nothing: the old tab keeps working until the user reloads it.
 
-FR-28 [Should]: Agents read and update the library through MCP. An AI agent in Claude Code can read the library and record reading through bookvie's agent tools, under the same rules as the UI and with no way to delete a Book or a Card note (uses: "I'm on page X of Y", the bookvie skills, reading lists, time-boxed plans, reading order). The tools are on whenever bookvie runs, with nothing extra to start; a Development server offers its own against its own library, so an agent trying something out never writes to the real library. Claude Code is the only supported client; the README gives the setup. A request from another site or host is refused. A write follows the same rules as the same action in the UI and is refused with the same reason and fields; adding a likely duplicate is refused until the agent confirms it. A free-text search (abbreviation, author, part of a title) returns every likely match with edition and type, or an empty list; every other tool names the Book by id, so a page is never logged on the wrong edition. Agents can read the catalog, a Book, Home, Card notes and Stats, with the finishes behind the numbers; start, update, pause and finish a Reading, choose Up next, edit a Purpose; add and edit Card notes; mark and unmark Side reads; add and edit Books; export a backup; upload it to Dropbox (FR-29); restore a backup, with two confirmations (FR-30). They can't delete a Book or a Card note, or star or unstar a Book (FR-31), though they can see whether it is starred. Adding or editing a Book can take a cover's web address, which bookvie downloads; only an image from a public address is accepted, and a failed download saves nothing. An agent's export writes a dated backup file to a fixed folder (separate for a Development server), says where, replaces a same-day file, and counts as the last export, except the daily backup run's export, which never moves it (FR-29). Each tool's description says what it does and how to use it; a refusal gives the same reason and fields as the UI. There are no planning tools: the agent answers from titles, tags, Purposes, Card notes, pages left and measured pace. (Amended 2026-11-21: restore is no longer banned. Amended 2026-11-25: agents can't set the favourite star. Amended 2026-11-27: Stats carries its finishes.)
+FR-28 [Should]: Agents read and update the library through MCP. An AI agent in Claude Code can read the library and record reading through bookvie's agent tools, under the same rules as the UI and with no way to delete a Book or a Card note, or to remove a Sequence (uses: "I'm on page X of Y", the bookvie skills, reading lists, time-boxed plans, reading order). The tools are on whenever bookvie runs, with nothing extra to start; a Development server offers its own against its own library, so an agent trying something out never writes to the real library. Claude Code is the only supported client; the README gives the setup. A request from another site or host is refused. A write follows the same rules as the same action in the UI and is refused with the same reason and fields; adding a likely duplicate is refused until the agent confirms it. A free-text search (abbreviation, author, part of a title) returns every likely match with edition and type, or an empty list; every other tool names the Book by id, so a page is never logged on the wrong edition. Agents can read the catalog, a Book, Home, Card notes and Stats, with the finishes behind the numbers; start, update, pause and finish a Reading, choose Up next, edit a Purpose; add and edit Card notes; mark and unmark Side reads; add and edit Books; list, create and rename Sequences, and add, remove and reorder their Books (FR-32); export a backup; upload it to Dropbox (FR-29); restore a backup, with two confirmations (FR-30). They can't delete a Book or a Card note, remove a Sequence, or star or unstar a Book (FR-31), though they can see whether it is starred and which Sequence it's in. Adding or editing a Book can take a cover's web address, which bookvie downloads; only an image from a public address is accepted, and a failed download saves nothing. An agent's export writes a dated backup file to a fixed folder (separate for a Development server), says where, replaces a same-day file, and counts as the last export, except the daily backup run's export, which never moves it (FR-29). Each tool's description says what it does and how to use it; a refusal gives the same reason and fields as the UI. The agent plans, bookvie keeps the order: no tool suggests a reading list, a time-boxed plan or a reading order; the agent answers those from titles, tags, Purposes, Card notes, pages left and measured pace, and can save an order the user wants to keep as a Sequence (FR-32). Time-boxed plans aren't saved. (Amended 2026-11-21: restore is no longer banned. Amended 2026-11-25: agents can't set the favourite star. Amended 2026-11-27: Stats carries its finishes. Amended 2026-12-18: agents can build Sequences but not remove one.)
 
 FR-31 [Should]: Favourite Books. The user can star a Book to remember that it had an impact on them, and the catalog can show only the starred Books. Any Book can be starred: unread, being read, paused, a Side read or finished. Starring and unstarring are one action each, from the Book's page and from the catalog in every view. A starred Book shows its star in the bookcase, the list and the tiles, and on its page; in the list and the tiles an unstarred Book shows an empty star only while the user points at it or reaches it with the keyboard. The star never depends on color alone. One filter chip, Favourites, shows only starred Books; it combines with search (FR-4) and every other filter (FR-20), isn't remembered between visits, and never changes Home's bookcase slice or the "X of Y finished" count, though starring or unstarring a Book is a touch that moves it forward in the slice (FR-24). Editing a Book, in the UI or through the agent tools, never stars or unstars it. An agent sees whether a Book is starred (FR-28) but can't star or unstar it. The star is part of an export and comes back with a restore (FR-22, FR-23); a backup from before favourites restores with no Book starred. Not included: a favourites filter on Card notes, sort by favourite, a count of favourites in Stats, a separate favourites page.
 
 FR-29 [Should]: Off-machine backup to Dropbox. When the user asks, an agent backs up the library and uploads it to the user's Dropbox, so a copy exists off this computer without exporting by hand. Run by hand: the user starts a backup run from Claude Code whenever they want; there is no schedule, because the user's managed Mac doesn't allow a scheduled background job (2026-11-23). Three copies, deleted only after a checked upload: Dropbox keeps the last 3; the oldest is deleted only after the new one has uploaded and been checked against the local file; a failed or mismatched upload deletes no older backup, though a mismatch found after the upload has already replaced that day's copy, and the failure says so; a deleting of older copies that doesn't finish after a checked upload still counts as the upload, with the older copies left until a later upload (Epic 13 retro item 91, 2026-11-23). Unchanged library, no upload: the run uploads nothing and reports a skip, so the 3 copies cover the last 3 changes, not the last 3 days. bookvie's folder only: the backup reaches nothing in Dropbox outside bookvie's own folder and deletes nothing there except bookvie's older backups; the sign-in lives in the computer's keychain, never in the library, an export or the repository, and renews itself; an expired sign-in fails with the command that fixes it. Never from development (FR-26). Status on the Backup page: next to "Last export", in words, how the last Dropbox backup went: when the last upload was and how many copies Dropbox keeps, that the last run found nothing new, that it failed (the reason and the fix), or that there hasn't been one yet; on a Development server, that a development library is never uploaded. Uploads aren't exports: a manual export doesn't count as an upload, an upload doesn't change "Last export" (FR-22); the upload status belongs to this computer, isn't exported, and a restore leaves it as it was. Documented: setup, how it works, and a fix for each known failure ship with the feature. Dropbox is the only provider; the folder and the number of copies can't be changed in the UI.
 
-FR-30 [Should]: Restore through an agent, with confirmation. An agent can restore the library from a backup on this computer or in Dropbox, only after the user has seen what the restore will lose and confirmed it twice, in ways the agent can't skip. The user picks: the agent lists backups on this computer (safety copies included) and in Dropbox, may suggest the newest, but the user picks. What will be lost: the backup's date, its Books, Card notes and covers, the current library's, and what the current library has that the backup lacks (titles of the Books added since, the number of Card notes); a backup bookvie can't restore is refused with the same reason as in the UI (FR-23). Two confirmations the agent can't skip: Claude Code asks permission for every restore, and bookvie itself then asks the user directly with the same summary; anything other than an explicit yes to both refuses and changes nothing, including a client that can't show bookvie's question; the agent's own chat question comes first but is neither; the agent never retries a refused or unconfirmed restore on its own. Safety copy first: bookvie saves the current library as a safety copy in the backups folder and names it in the result; if it fails, nothing is restored; safety copies stay on this computer and never replace or remove a daily backup; restoring one undoes the restore. Backups folder only, including the Dropbox backups downloaded there. Same restore as the UI (FR-23). Never through the backup: the backup run (FR-29) can never restore. In development too: a Development server restores its own library only, and a Dropbox backup can be downloaded into it. Restoring from Dropbox in the Backup page's UI is out of scope.
+FR-30 [Should]: Restore through an agent, with confirmation. An agent can restore the library from a backup on this computer or in Dropbox, only after the user has seen what the restore will lose and confirmed it twice, in ways the agent can't skip. The user picks: the agent lists backups on this computer (safety copies included) and in Dropbox, may suggest the newest, but the user picks. What will be lost: the backup's date, its Books, Card notes and covers, the current library's, and what the current library has that the backup lacks (titles of the Books added since, the number of Card notes, the names of the Sequences); a backup bookvie can't restore is refused with the same reason as in the UI (FR-23). Two confirmations the agent can't skip: Claude Code asks permission for every restore, and bookvie itself then asks the user directly with the same summary; anything other than an explicit yes to both refuses and changes nothing, including a client that can't show bookvie's question; the agent's own chat question comes first but is neither; the agent never retries a refused or unconfirmed restore on its own. Safety copy first: bookvie saves the current library as a safety copy in the backups folder and names it in the result; if it fails, nothing is restored; safety copies stay on this computer and never replace or remove a daily backup; restoring one undoes the restore. Backups folder only, including the Dropbox backups downloaded there. Same restore as the UI (FR-23). Never through the backup: the backup run (FR-29) can never restore. In development too: a Development server restores its own library only, and a Dropbox backup can be downloaded into it. Restoring from Dropbox in the Backup page's UI is out of scope.
+
+FR-32 [Should]: Read Books in a row. The user can line up Books in a Sequence and see how far they are through the whole line, by Books and by pages. There is still only one Main book, in a Sequence or not. A name and an order, nothing else: no Purpose, dates, deadline or status; the name is required and unique, ignoring case; a Sequence can be empty. Any Book can be added (unread, paused, Main, Up next, a Side read or finished), to at most one Sequence: adding a Book that is in another one moves it, and the user sees which Sequence it's in before adding it and is told where it moved from. Only grouping: adding, moving, reordering or removing Books, and removing a Sequence, never change a Reading, the Main book or Up next. Several at once: any number of Sequences, switched between by starting a Book from another one, through the FR-5 confirmation. Building one: add Books by title search in the Sequence or from a Book's page; reorder by dragging and, with the same result, from the keyboard; if the Sequence's Books changed elsewhere in the meantime, the new order is refused and the current one is shown, so no change is lost. Progress: how many of its Books are finished, how many of its pages are read, and the percentage, rounded down. A Book with a finished Reading counts all its pages, even during a re-read, so progress never goes backwards; any other Book counts the current page of its active or paused Reading, or 0. The bar: one segment per Book, in order and as wide as its pages, a very short Book still visible next to a very long one, read pages filled in the Book's spine color, with the same progress in words and numbers beside it. The next Book: the first unfinished Book from the top, even when a later one was read early; the Sequence offers it with Start reading or Resume, and finishing the Main book can put it in Up next (FR-14). Where it shows: a Sequences page lists them all in the order they were created; the main screen shows the bar of the Main book's Sequence or, without a Main book, the Up next Book's, and right after the Main book is finished keeps showing that Book's Sequence for the visit, so the user sees the bar fill; a Book in no Sequence shows no bar. It stays until the user removes it, a finished one too; removing one asks first and says that its Books and their Readings stay; no history is kept; taking a single Book out needs no confirmation. Pace: the quick pace calculator works for a Sequence (FR-15). Agents can build and change a Sequence but can't remove one (FR-28). Backups: Sequences, and whether the Up next Book was chosen by hand, are part of an export and come back with a restore (FR-22, FR-23); a backup from before Sequences restores with none, and its Up next Book counts as chosen by hand, as does the Book that was Up next when bookvie was upgraded. Not included: a Book in several Sequences, notes or a recap on a Sequence, a Sequence filter in the catalog, Sequences in Stats, and Marathons, Weekend sprints and deadlines (PRD §6.2).
 
 ### NonFunctional Requirements
 
@@ -137,9 +141,9 @@ NFR3 (Accessibility): WCAG 2.2 AA in both themes, with one accepted deviation: t
 
 NFR4 (Speed): Catch-up (one page update) takes under 30 seconds and at most 2 interactions after opening the app.
 
-NFR5 (Data safety): No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A failed save is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
+NFR5 (Data safety): No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note, or removes a Sequence (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A failed save is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
 
-NFR6 (Tone): No guilt mechanics: no streaks, no "you missed a day", no red failure states. No greetings, exclamation marks or praise. Finish copy is "Finished *X*."; the finish moment is a single ~600ms spine fill that never replays.
+NFR6 (Tone): No guilt mechanics: no streaks, no "you missed a day", no red failure states. No greetings, exclamation marks or praise. Finish copy is "Finished *X*."; the finish moment is a single ~600ms spine fill that never replays; the Book's segment in its Sequence's bar (FR-32) fills with it, as part of the same moment.
 
 NFR7 (Scale, from architecture): Sized for about 500 Books and a few thousand Card notes; the Catalog bookcase renders all ~500 spines in the page with no lazy rows.
 
@@ -197,7 +201,7 @@ From ARCHITECTURE-SPINE.md and the TEA handoff. Each line names the source decis
 
 **Agent tools (Epic 12).** All from AD-21.
 - AR35 (AD-21, AD-16): `create_app` builds a fresh `MCPServer` each time and mounts its streamable-HTTP app at `/mcp` exactly (no `/mcp/mcp`, no redirect), before the SPA catch-all, with `mcp` among the server prefixes; its session manager runs in the app's lifespan; stateless with JSON responses; on in production and `--dev`; the intents' 1 MB body cap. `/mcp` is behind the AD-16 guard and `Sec-Fetch-Site` check; the SDK's own Host/Origin check is off (`enable_dns_rebinding_protection=False`), so refusals are AD-16's 403.
-- AR36 (AD-21): The tools, exactly: read `get_app_info`, `find_book`, `get_book`, `list_catalog`, `get_card_notes`, `get_home`, `get_stats`; write `start_reading`, `update_page`, `finish_reading`, `pause`, `set_up_next`, `edit_purpose`, `add_card_note`, `edit_card_note`, `mark_side_read`, `unmark_side_read`, `add_book`, `edit_book`; backup `export_backup`; Epic 13 adds `record_backup_upload`, `list_local_backups`, `preview_restore`, `restore_backup` (AR50, AR55–AR57). `delete-book`, `delete-card-note` and `set-spine-color` are never registered; restore is reachable only as `restore_backup`, behind its two gates (amended 2026-11-21: Epic 12's ban on restore is lifted for that tool alone). A test asserts the list (`AGENT_TOOL_NAMES`), and each registered description equals its text in this file (Epic 12, or Epic 13 for AD-22's tools).
+- AR36 (AD-21): The tools, exactly: read `get_app_info`, `find_book`, `get_book`, `list_catalog`, `get_card_notes`, `get_home`, `get_stats`; write `start_reading`, `update_page`, `finish_reading`, `pause`, `set_up_next`, `edit_purpose`, `add_card_note`, `edit_card_note`, `mark_side_read`, `unmark_side_read`, `add_book`, `edit_book`; backup `export_backup`; Epic 13 adds `record_backup_upload`, `list_local_backups`, `preview_restore`, `restore_backup` (AR50, AR55–AR57). `delete-book`, `delete-card-note` and `set-spine-color` are never registered; restore is reachable only as `restore_backup`, behind its two gates (amended 2026-11-21: Epic 12's ban on restore is lifted for that tool alone). A test asserts the list (`AGENT_TOOL_NAMES`), and each registered description equals its text in this file (Epic 12, or Epic 13 for AD-22's tools). Epic 19 adds six tools and never registers `remove-sequence` (AR99).
 - AR37 (AD-21, AD-8): One validator. A write tool's arguments are its intent's JSON body with the same camelCase keys (`add_book` and `edit_book` add optional `coverUrl`). Each tool advertises an input schema generated from its intent model by alias (plus `coverUrl`, `null` left out where the parser refuses it, no extra properties); the SDK neither validates nor coerces; `parse_*_intent` is the only validator; a test compares each advertised schema with its model.
 - AR38 (AD-21, AD-9): Same handler, same answers. The tool body runs in one worker-thread call, passes the arguments to the route's `parse_*_intent` and calls the same handler. Success: the route's `OkResponse` by alias (`ids`, `reachedLastPage`) as structured content, same JSON as text. Failure: `isError` with one text content, the AD-9 `error` object as JSON (`kind`, `code`, `message`, `fields`, `duplicates`); any other exception becomes `couldnt_save`. Read tools return their view model by alias and refuse as their routes do; parsing or refusing they need that lives in `http/api.py` (stats range, not-found) moves into `views/` first; `agent/` never imports `http/api`. A contract test per write tool compares tool and route: stored result and error.
 - AR39 (AD-21, AD-3): `edit_book` is a whole edit: its input schema requires every form key (only `removeCover`, `confirmDuplicate`, `coverUrl` optional) and the tool never merges with the stored Book. The stale-tab deviation is accepted for agent edits too.
@@ -259,6 +263,23 @@ From ARCHITECTURE-SPINE.md and the TEA handoff. Each line names the source decis
 - AR83 (AD-15): Recently viewed, story 18.3. Browser `localStorage` `bookvie.recentlyViewed`, `{"<bookId>": "<ISO-8601>"}`, written as `new Date().toISOString()` through `lib/recentlyViewed.ts`, in `lib/catalogView.ts`'s try/catch style. `pages/BookDetailPage` records a view once per page key (AD-7's `useNavigatedHere`) when it shows a loaded Book: each navigation, Back and Forward included, and a reload; never a refetch on the same key, never a Book that can't load. No server call; not library data, not exported, never seen by an agent. A read that throws, a value that isn't an object, or an entry whose value `Date.parse` can't read as a finite time is ignored entry by entry. Home rewrites the key without ids not in its view, only from a view fetched since it mounted, and only when it actually drops an id: a missing key or one with nothing to drop is never written, so the storage-key leaves that visit Home keep their before-and-after reads.
 - AR84 (AD-20): Recency tests. `FakeClock.now()` stays local noon on the fake day, so touches made inside one test tie. Tests that assert recency seed the earlier touches with explicit times (in the `LibraryBuilder` library or a seeded `local-state.json`), and a test comparing a browser view with a server touch sets `page.clock` to an explicit instant on the fake day, before or after noon on purpose.
 - AR85 (AD-21): `get_home` returns the home view as is, so an agent sees `slicePriority` and `lastTouched` but never a browser's views. No tool is added, `AGENT_TOOL_NAMES` doesn't change, and every tool description stays as it is. Tests that an agent's change moves a Book use tools that exist; starring, Spine color and deleting a Card note have none and are tested through their UI routes.
+
+**Reading sequences (Epic 19).** From AD-3, AD-6, AD-7, AD-8, AD-9, AD-13, AD-15, AD-18, AD-19, AD-21 and AD-22 as updated, and AD-23 as added, on 2026-12-18 (`a16fc4e`); where `reading-sequences-plan-2026-12-18.md` and the spine differ, the spine wins (AD-23's "Which story ships what" replaces the plan's split of progress and the next Book across stories).
+- AR86 (AD-18, AD-13): Stored sequences, story 19.1. `library.json` gains a root `sequences`, each `{ id, name, bookIds[] }` and nothing else: in creation order, which is the order shown (a new one is appended, a rename keeps its place); `bookIds` is the reading order. Required in the store model with no default. No Book field, progress, next Book or date is stored. `check_invariants()`: unique sequence ids; `name` non-blank, trimmed and unique under `casefold()`; every `bookIds` entry references an existing Book; no Book twice, in one sequence or across them. Startup and restore share `validate_document`, so both refuse a file that breaks one. `schemaVersion` goes from 4 to 5 with one migration step that adds `sequences: []`.
+- AR87 (AD-23, AD-3): Six intents, and only they and `delete-book` change `sequences` (restore replaces it with the library); all in `intents/sequences`, multipart with a JSON `intent` part. `create-sequence` `{name, bookIds}` appends a sequence with those Books in that order (`bookIds` required, may be empty) and answers `ids.sequenceId`; `rename-sequence` `{sequenceId, name}` (changing only the case of its own name is allowed); `add-to-sequence` `{sequenceId, bookId}` puts the Book at the end; `remove-from-sequence` `{sequenceId, bookId}` takes it out of that sequence only, never out of one it has moved to; `reorder-sequence` `{sequenceId, bookIds}` sends the whole order; `remove-sequence` `{sequenceId}`. None changes a Book, a Reading or a pointer. `delete-book` drops the Book from its sequence, which stays even when that empties it.
+- AR88 (AD-23, AD-9): Their answers and refusals. `create-sequence` and `add-to-sequence` take a Book out of the sequence it was in and put it in the new one in one commit, and answer `movedFrom: [{bookId, sequenceId, name}]` in the order sent, left out when none moved; "Moved from *X*." is worded from that answer only. Checks, in order, inside the commit: 409 `sequence_not_found` ("This sequence isn't there anymore."), 409 `book_not_found`, the no-ops, then the fields. An empty name is 422 on `name`, a repeated id in `create-sequence`'s `bookIds` is 422 on `bookIds` (both reported together), and another sequence's name under `casefold()` is 409 `sequence_name_taken` with `fields` on `name`. `reorder-sequence` is the one intent with a precondition: unless `bookIds` holds exactly the sequence's Books now, each once, it is 409 `sequence_changed` and nothing changes; an order changed elsewhere with the same Books is last-write-wins. No-ops, 200 with nothing committed: adding a Book already in that sequence (it keeps its place), removing one that isn't in it, the current order, the current name, and removing a sequence already gone (`remove-sequence` has no refusal).
+- AR89 (AD-23, AD-6): Counting, in `domain/sequences` and nowhere else. A Book is finished when any of its Readings is (`views/shelf` `_finished` calls the domain's rule from 19.1). Its pages read are all its pages (as they are now) when finished, else its current Reading's `currentPage`, else 0. A sequence's pages, pages read and finished Books are the sums; its percentage is `domain/progress` `percent` (null with no Books); its pages left are pages minus pages read; its next Book is the first one not finished. Nothing is stored, so a Pages edit or a re-read shows by itself.
+- AR90 (AD-23, AD-6, AD-8): One view. `GET /api/views/sequences` returns `{ sequences: [{ id, name, books, booksFinished, pages, pagesRead, percent, pagesLeft, nextBookId }], measuredPace }`, sequences and Books in stored order; each Book row is `{ id, title, firstAuthor, authorCount, pages, pagesRead, coverFile, spineColor, finished, role, currentPage, sideRead }` with `ShelfBook`'s values and meanings. The Sequences page, an open sequence, Home's pane, the Add to sequence dialog and `list_sequences` all read it; no other view carries progress or rows. `ShelfBook` and the `book` view carry `sequence`, `{ id, name, place, bookCount }` (`place` from 1) or null. Python first, then `api:gen`.
+- AR91 (AD-22, FR-30): Lost sequences in a restore, story 19.1. `RestorePreview` adds `sequencesAddedSince`: the names of the sequences whose ids are in the current library and not in the backup, in stored order; one in both, renamed or with other Books since, isn't named, and the counts don't count sequences. `confirmation_text` (`agent/restore_gate`), the `bookvie-restore` skill, the Backup page's dialog and `docs/dropbox-backup.md` carry EXPERIENCE.md's wording, so no release can drop a sequence unnamed.
+- AR92 (AD-7): Sequence saves on the open sequence. Nothing is optimistic: a moved, added or removed Book shows only after the save and the refetch, and a drop never reorders the list early. One save at a time: from a press until its save has answered and the refetch has settled, further moves, drops, **Remove**, **Add** and **Move here** on that page are ignored (wider than EXPERIENCE.md, which names only a move being saved; the spine wins); if the save succeeded but the refetch failed, they stay off until a later fetch succeeds. A drop builds its `bookIds` from the list as shown at the drop; if the dragged Book has left it by then, nothing is sent. Not found: `/sequences/:sequenceId` shows the not-found page only when a `sequences` fetch that succeeded after the page mounted lacks its id, never from a cached copy or a failed refetch, nor while the page's own `remove-sequence` is out; its dialogs are hosted outside the content the not-found page replaces. The Add to sequence dialog waits for a `sequences` view fetched after it mounted, reads the Book's current sequence from that view, and its options follow later refetches; its "Choose a sequence." is the client's own copy, since with nothing chosen there is no intent to send.
+- AR93 (AD-6, AD-23): The client's half, `lib/sequences`: segment widths from each Book's `pages` and fills from `pagesRead`, the numbers line, the bar's value text, a Book's status words, a card's line, and Add a Book's title search over the catalog view, which reads each Book's `sequence` to choose **Add**, **Move here** or no button. It never adds up pages, counts finished Books or picks the next Book. The Quick pace calculator takes the sequence's `pagesLeft` and the view's `measuredPace`. Drag is built on the browser's own features with no drag library, and a drop sends the same `reorder-sequence` as **Move up** and **Move down**.
+- AR94 (AD-15): No touch. The six sequence intents pass `commit` no touch, so nothing is stamped, and a finish that fills Up next stamps only the finished Book.
+- AR95 (AD-23): Home's pane, story 19.2. `HomeView.currentSequenceId` is the Main book's sequence, or with no Main book the Up next Book's, else null. The pane takes only which sequence to show from the home view, and everything it shows, the place included, from the `sequences` view. While that view is loading, has failed with no data or lacks the id, the pane isn't rendered, with no line of its own, and the rest of Home is unaffected.
+- AR96 (AD-7): The finish visit on Home, story 19.2, only for a Main book that is in a sequence (after any other finish the pane follows `currentSequenceId`). The hold: it starts when Home's page field sends a save of the last page, not when the dialog opens; from then until the finish moment takes over, the pane stays on that Book's sequence and the Book's segment keeps the page saved before, while every number follows the view. It ends with the fill, on Cancel or Esc, or as soon as no Finish dialog will open (a failed save, a dropped or unloadable dialog); a last-page start holds nothing. One carrier: the opener gives the start page to the Finish dialog, and every Main finish, from Home or Book detail, hands it on in `FinishedState` as `fromPage`, beside `fromPercent`. The visit starts at the history entry **Done** makes, lives in `pages/HomePage` React state, and ends when Home unmounts, the entry changes or the home view has a Main book; it doesn't resume, and a reload replays nothing. Two views, one moment: the fill, the ring and the announcement wait until the `sequences` view is settled as well as the home view, the spine and the segment drawn at the fill they start from, never full; focus moves and the hand-off clears as soon as the home view is in. If the `sequences` fetch failed, the spine plays alone and the announcement leaves the sequence out; once started, a later refetch doesn't stop it.
+- AR97 (AD-18, AD-19, AD-13): Chosen by hand, story 19.3. `library.json` gains `upNextChosenByHand`, required with no default, false when `upNextBookId` is null (an invariant). `schemaVersion` goes from 5 to 6 with one step that sets it true exactly when `upNextBookId` isn't null. Only `domain/up_next` assigns `upNextBookId` and the flag, and always both; `start-reading`, `pause`, `set-up-next`, `finish-reading` and `delete-book` go through it. True only when `set-up-next` put the Book there or was used on it while it was there, through the app or a tool. A Main book that a start or a pause puts there isn't chosen; a start that leaves Up next as it is keeps the flag. `set-up-next` for the Book already Up next commits the choice when it wasn't chosen, and stays the no-op when it was. The `book` view carries `upNextChosenByHand`, true only for the Up next Book when it was chosen; the press on a parked Book settles when it turns true, since `role` doesn't change (`lib/useDetailSetUpNext`).
+- AR98 (AD-19): The fill, story 19.3. When `finish-reading` finishes the Main book, the same commit puts the next Book of its sequence, the finished Book counted as finished, in Up next, not chosen by hand. It leaves Up next as it is when the Book is in no sequence, when nothing in it is unfinished, or when the slot holds a Book that was chosen by hand, is in no sequence, or is already that next Book; otherwise the Book in the slot is displaced as FR-7 says. No other finish, and no delete, pause or edit, fills anything. One rule, two callers: `domain/up_next.fill_after_finish(library, book_id)` takes the library as it was before the finish, writes nothing, and no result means Up next stays as it is, never emptied. `finish-reading` applies it, and the `book` view sends it as `upNextAfterFinish`: `{ bookId, title, displaced: { bookId, title, paused, sideRead } | null }`, null when the Book isn't Main or Up next would stay. The client shows a line only when `displaced` isn't null, worded by the Start dialog's own displacement rules from the view the Finish dialog fetched at open.
+- AR99 (AD-21): Agent tools, story 19.4 (each changed description lands in the story that changes what its tool does or returns). Read: `list_sequences`, the `sequences` view as is. Write: `create_sequence` (a whole order in one commit), `rename_sequence`, `add_to_sequence`, `remove_from_sequence`, `reorder_sequence`, over the same parsers and handlers as the routes, with one new `intents/answers` function for answers that carry `sequenceId` or `movedFrom`. `remove-sequence` is never registered. `AGENT_TOOL_NAMES` gains the six. Eleven description texts are Epic 19's in this file (`get_book` has two: Story 19.1's, which Story 19.3's replaces), and `_parse_descriptions` learns to read them here: the six new ones, and `finish_reading` (finishing the Main book can fill Up next), `set_up_next` (it also keeps the Book there through that fill, even when used on the Book already Up next), `get_book` (the Book's sequence, and what finishing it would put in Up next) and `preview_restore` (the sequences a restore would lose).
+- AR100 (AD-23): Which story ships what. 19.1: `domain/sequences`, the `sequences` view with every field, `sequence` on `ShelfBook` and the `book` view, and everything a restore says about sequences. 19.2: `currentSequenceId`, the bar, Home's pane and the pace calculator. 19.3: the flag, the fill, `upNextAfterFinish` and `upNextChosenByHand`. 19.4: the six tools.
 
 **Test harness and quality gates (TEA handoff).**
 - TR1 (TC-1): `LibraryBuilder` fixture and pre-start seeding of a data folder.
@@ -377,8 +398,8 @@ Each line names the UX section that holds the full requirement. D = DESIGN.md, E
 - UX-DR76: Dropbox backup line formats: "today at 09:02", "yesterday at 09:02", otherwise "on 19 Nov", local calendar days, recomputed on focus; "1 copy" / "2 copies" / "3 copies" (more than 3 after a prune whose deletes didn't finish; Epic 13 retro item 91, 2026-11-23), a skip keeping the last upload's count; short absolute dates day first ("19 Nov", "19 Nov 2025" outside the current year) and local 24-hour times; no time-out state (E → Dropbox backup line, Foundation → Dates)
 - UX-DR77: Failed reasons by cause: `dropbox_signin` "Dropbox sign-in expired. Nothing in Dropbox was deleted. Run bookvie-dropbox auth in Terminal."; `upload_incomplete` "the last upload didn't finish or didn't match. No older backup in Dropbox was deleted, but that day's copy there may be damaged; run /bookvie-backup again." (Epic 13 retro item 91, 2026-11-23); `dropbox_full` "Dropbox is full. Nothing in Dropbox was deleted; free some space there."; `backup_write` "bookvie couldn't write the backup file. See docs/dropbox-backup.md → Troubleshooting."; `other` "the last run stopped with an error. See docs/dropbox-backup.md → Troubleshooting." The guide has one troubleshooting entry per cause with the same wording (E → Dropbox backup line)
 - UX-DR78: Restore pick list (chat): "Backups you can restore:", numbered rows newest first by backup time, "*date, time* · daily backup | safety copy (before a restore) · this computer | Dropbox | this computer and Dropbox · *size*", one row per content hash (restored from this computer without a download), the 10 newest then "and N older. Say show all to see them.", "The newest is 1. Which one?"; never picks; Dropbox unreachable: local rows then "Couldn't reach Dropbox: *reason*." (sign-in: "Dropbox sign-in expired. Run bookvie-dropbox auth in Terminal."); none anywhere: "No backups found on this computer or in Dropbox. Nothing was changed." (E → Agent conversations → Restore, step 1)
-- UX-DR79: Restore preview (chat): "Restore *file* (*source*, *date, time*)?", "This backup:" and "Now:" counts of books, card notes and covers, "You'd lose what was added since *date, time*:" with "N books: A; B; C" (up to 5 titles, then "and N more"; "1 book", "1 card note") and "N card notes", or "No books or card notes were added since *date, time*."; always "Everything else changed since *date, time*, such as pages reached, goes back to how it was then." and "A safety copy of your current library is saved first."; then the skill asks in its own words (not a gate) (E → Agent conversations → Restore, step 2)
-- UX-DR80: bookvie's confirmation (gate 2's message), plain text, one paragraph, no markdown, always its own counts: "Replace all data with the backup from *date, time*? You'd lose N books added since (*titles*), N card notes, and every other change since then. A safety copy of your current library is saved first."; with nothing added: "Replace all data with the backup from *date, time*? Every change since then goes back, such as pages reached. A safety copy of your current library is saved first." Same title rule as the preview (E → Agent conversations → Restore, step 3)
+- UX-DR79: Restore preview (chat): "Restore *file* (*source*, *date, time*)?", "This backup:" and "Now:" counts of books, card notes and covers, "You'd lose what was added since *date, time*:" with "N books: A; B; C" (up to 5 titles, then "and N more"; "1 book", "1 card note") and "N card notes", or "No books or card notes were added since *date, time*."; always "Everything else changed since *date, time*, such as pages reached, goes back to how it was then." and "A safety copy of your current library is saved first."; then the skill asks in its own words (not a gate) (E → Agent conversations → Restore, step 2) (Epic 19 adds the lost sequences: UX-DR146.)
+- UX-DR80: bookvie's confirmation (gate 2's message), plain text, one paragraph, no markdown, always its own counts: "Replace all data with the backup from *date, time*? You'd lose N books added since (*titles*), N card notes, and every other change since then. A safety copy of your current library is saved first."; with nothing added: "Replace all data with the backup from *date, time*? Every change since then goes back, such as pages reached. A safety copy of your current library is saved first." Same title rule as the preview (E → Agent conversations → Restore, step 3) (Epic 19 adds the lost sequences: UX-DR146.)
 - UX-DR81: Restore outcomes (chat): Restored "Restored from the backup of *date, time*. Safety copy: *~ path*"; `restore_not_confirmed` "Not restored. Nothing was changed." plus, for `unsupported` only, "Run it in the Claude Code terminal, not VS Code or claude -p."; `restore_invalid`/`restore_unsafe` "This file isn't a bookvie export, or it's damaged. Nothing was changed."; `restore_newer_version` "This export is from a newer version of bookvie. Nothing was changed."; `couldnt_save` "Couldn't save. Your data wasn't changed."; download failed "Couldn't download the backup from Dropbox: *reason*. Nothing was changed."; `safety_copy_failed` "Couldn't save a safety copy, so nothing was restored."; `restore_outside_backups` "bookvie restores only from its backups folder. Nothing was changed."; `download_incomplete` "The download didn't match the copy in Dropbox, so nothing was restored. Try again."; paths with `~`; never retried on its own (E → Agent conversations → Restore, step 4; Voice and Tone)
 - UX-DR82: Backup run report, one line in the line's words: "Uploaded *name* · N copies in Dropbox, deleted *name*", "Nothing new since the last upload; skipped.", "Failed: *reason and fix*"; after a prune that didn't finish, the Uploaded line adds "Older copies remain: deleting them didn't finish, and a later upload deletes them." (Epic 13 retro item 91, 2026-11-23); in the chat (E → Agent conversations → Backup run report)
 
@@ -424,44 +445,75 @@ Each line names the UX section that holds the full requirement. D = DESIGN.md, E
 
 **Home slice by recent use (FR-24, Epic 18)**
 - UX-DR115: Home slice order (EXPERIENCE.md → Bookcase → Home slice): a run of Books, not rows cut from the bookcase: the Main book, then Up next, then every other Book by last touch, newest first; with no Main book or no Up next the run starts with the next Book; same-moment ties by title A–Z ignoring case and accents, then stored order. Packed into rows left to right as on Catalog; the first 3 rows (fewer when the library fills fewer). Filters never apply. Spines, markers, the star mark, the legend and the meter look as on Catalog; no label or help text about the order; the header keeps the meter and "See all in Catalog". Recomputes on resize, never scrolls internally. The `list` keeps its name "Bookcase slice, N rows". The key-home mock predates the order; the text wins. No new copy string, color or token.
-- UX-DR116: Touch (EXPERIENCE.md → Home slice → Touch): a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, Spine color, favourite star, Purpose, a Side read mark added or removed, set as Up next); its Book detail opened. An agent's changes count as the app's; an agent only reading a Book, a restore and an export touch nothing. Each change counts from its moment; where only a date is known (start, pause or finish dates from before Epic 18, a restored file, a back-dated **Finished on**) from 00:00 that day, so any timed touch that day is more recent.
+- UX-DR116: Touch (EXPERIENCE.md → Home slice → Touch): a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, Spine color, favourite star, Purpose, a Side read mark added or removed, set as Up next); its Book detail opened. An agent's changes count as the app's; an agent only reading a Book, a restore and an export touch nothing. Each change counts from its moment; where only a date is known (start, pause or finish dates from before Epic 18, a restored file, a back-dated **Finished on**) from 00:00 that day, so any timed touch that day is more recent. (Epic 19: planning a sequence and the Up next fill aren't touches, AR94.)
 - UX-DR117: Recently viewed (EXPERIENCE.md → Home slice → Recently viewed): remembered on this computer, in this browser only, like the Catalog's chosen view; not in the library, an export or a restore; another browser or cleared site data starts with none, and the slice orders by the other touches alone; unreadable stored values are ignored. Recorded when Book detail shows the Book: each navigation to it, Back and Forward included, and a reload; not a window-focus refetch; nothing when the page can't load the Book.
 - UX-DR118: Live reorder (EXPERIENCE.md → Home slice → Live reorder; Focus after close): the slice reorders once the refetch renders: after a save in this tab (e.g. **Set as Up next** or the favourite star in the Spine popover) or, for a change made elsewhere (an agent's included), when the window regains focus; nothing moves before that. Focus on a spine, the Tab stop and the focus a closing popover returns to follow the Book. An open Spine popover stays open and moves with its spine, focus staying inside it. A Book pushed past row 3 leaves the slice; if its spine held focus or its popover was open (the popover closes), focus goes to the spine now standing in its old place, else the slice's last spine.
 - UX-DR119: Slice keyboard (EXPERIENCE.md → Bookcase → Keyboard): the same roving model as Catalog, with Left/Right and Home/End following the slice's own order, not Catalog's sort.
 - UX-DR120: Finish moment in the new order (EXPERIENCE.md → State Patterns → Finish moment): after **Done** for the Main book the slice is redrawn in its new order; the finished Book stands right after Up next (first if there is none) and the moment plays there, scrolling the spine into view if needed; re-read and the header line, meter and announcement as today. Until 18.2 a finish from Book detail counts from 00:00 (AR80), so 18.1 asserts the placement only on the page-field path.
 - UX-DR121: Flow 17 "The Books at hand" (EXPERIENCE.md → Key Flows): Tuesday's Home after Monday's view of *Refactoring*, an agent's Card note on *Thinking in Systems* and an agent-added *A Philosophy of Software Design*: *Atomic Habits*, *DDIA*, *Philosophy*, *Thinking in Systems*, *Refactoring*, all on row 1; **Set as Up next** on *Philosophy* puts it second with focus on its spine; Catalog is still by Author; in another browser only the view is missing.
 
+**Reading sequences (FR-32, Epic 19).** From EXPERIENCE.md and DESIGN.md as updated on 2026-12-18 (`deded97`, `40b8ca7`). Mock: `mockups/epic19-sequences.html` (blocks A–E); where it differs, the spines win (the differences are listed in D → Sequences).
+- UX-DR122: Nav and pages (E → Information Architecture, Accessibility Floor → Structure): **Sequences** sits right after Catalog: Home · Catalog · Sequences · Stats · Card notes · Backup, and is the `aria-current="page"` item on an open sequence too. Sequences has the `h1` "Sequences"; an open sequence is its own page, `/sequences/<id>`, with the sequence's name as `h1` and in the title ("Learn Rust — bookvie"). No Back to top on either.
+- UX-DR123: Numbers line (E → Sequence progress): "2 of 5 Books · 840 of 1,900 pages · 44%": finished Books, pages read, percentage rounded down, numbers grouped; with one Book "0 of 1 Book · 120 of 300 pages · 40%". An empty sequence has none. A Book on its last page but not finished counts all its pages and isn't a finished Book.
+- UX-DR124: Sequences page (E → The Sequences page): the `h1` with **New sequence** beside it, then one card per sequence in creation order, which never changes by itself. A card: the name as an `h2` holding a link to the open sequence, a "⋯" button "More actions for Learn Rust" with **Rename** and **Remove sequence**, the numbers line, the bar, and one line from the first match: holds the Main book, "Reading now *X* · p.160 of 400", no button; the next Book paused, "Next *X* · paused at p.90 of 310", **Resume**; the next Book with no Reading, "Next *X* · 220 pages", **Start reading**; all finished and none is Main, "All 3 Books finished. It stays here until you remove it." ("Its Book is finished. It stays here until you remove it."), **Remove sequence**; no Books, "No Books yet.", no button. The title in the line links to Book detail; the buttons carry the title in their name ("Resume Hard Conversations", "Remove sequence SQL refresher"); **Start reading** and **Resume** open the Start dialog.
+- UX-DR125: Sequence card, visual (D → Sequences, `components.sequence-card`): a `surface` card with a `line` border, `rounded.xl`, `22px 24px` padding, cards `spacing.4` apart in one full-width column. The name in serif 22px/28px at weight 500, an `ink` link underlined on hover and focus only, one line with an ellipsis (the link's accessible name is always whole); the Main book card's "⋯" at the right; the numbers line in `body-sm`/`ink-secondary`, tabular; the bar; the last line in `body-sm`/`ink-secondary` with the title as a serif `book-title-sm` `ink` link and its button a 42px `button-secondary` at the right end. The line keeps that height without a button.
+- UX-DR126: Open sequence, layout (E → The open sequence; D → Layout, Sequences): in order, the "← All sequences" link (arrow `aria-hidden`); the `h1` in `book-title-lg`, up to 3 lines, with **Rename** and **Remove sequence** as `button-secondary` at the right end; the progress card, full width, `surface`, `spacing.6` padding, the percentage in `gauge-figure` at the left, "2 of 5 Books finished · 840 of 1,900 pages" in `body`/`ink-secondary` at the right on the same baseline, then the bar with its numbers; `spacing.6` below, the list (fluid) beside a `spacing.side-column` column with "How long until…?" and Add a Book, `spacing.4` apart.
+- UX-DR127: Books in order, content (E → The Books in order): an `ol` named "Books in *Learn Rust*". Each row: drag handle, number, cover or typeset cover (read or unread as on a tile), title linking to Book detail, "author · N pages", status, buttons. Status: "Finished", "Main book · p.160 of 400", "Up next", "Up next · paused at p.90 of 310", "Paused at p.90 of 310" or "Not started"; a finished Book starts with "Finished" and adds what else is true ("Finished · Main book, p.12 of 300", "Finished · paused at p.12 of 300", "Finished · Up next", "Finished · Up next, paused at p.12 of 300"); a Side read ends with ", on the side". The next Book's row alone has a compact **Start reading** or **Resume** before **Move up**, unless it is the Main book.
+- UX-DR128: Sequence row, visual (D → Sequences, `components.sequence-row`): one `surface` card, `rounded.xl`, rows divided by hairlines, `12px 18px 12px 14px` padding, 14px gaps: a six-dot handle in `input-border` with a 24px-wide target and a grab cursor; the number right-aligned in `body`/`ink-secondary`; a 44 × 64 cover or the Stats list's typeset cover (the unread variant is the tile's without text); the title in `book-title-md`, up to 2 lines; a 30px `button-secondary` for Start or Resume; then three 32px square icon buttons (up arrow, down arrow, ×), 6px apart. The Main book's row has a `surface-inset` background and an `accent` status at weight 600; other statuses are `ink-secondary`. In a list narrower than 840px every row's status moves to its own line under "author · N pages", so at 1024px the title still has about 200px. A disabled arrow keeps its shape with an `ink-tertiary` glyph.
+- UX-DR129: Move up and Move down (E → The Books in order): icon buttons "Move up Ownership by Example" and "Move down Ownership by Example" that move the Book one place. At the ends they stay focusable with `aria-disabled="true"`, described "Already first." or "Already last." Focus stays on the pressed button, which moves with its Book. `status` announces "*Ownership by Example* is now Book 1 of 5." Presses while a save is out are ignored (AR92).
+- UX-DR130: Drag (E → The Books in order → Drag, Interaction Primitives; D → Sequences → Dragging): the handle drags the row with the mouse; the row stays in place at 0.5 opacity and a 2px `accent` line runs the list's full width where it will land; no shadow, lift or sliding rows. Esc or a drop outside the list cancels; a drop in the same place changes and announces nothing; a drop announces the Move sentence. The handle is `aria-hidden` and no Tab stop, since the move buttons do the same job. This is the app's only drag and drop.
+- UX-DR131: Remove a Book (E → The Books in order → Remove): an icon button "Remove Ownership by Example from the sequence" takes it out at once, with no confirm. `status` announces "*Ownership by Example* is out of *Learn Rust*." Focus goes to the next row's **Remove**, else the previous row's, else **Search titles**.
+- UX-DR132: Add a Book (E → Adding Books; D → Sequences → Add a Book): a section pane "ADD A BOOK" with a **Search titles** field, its label above it. Results only for non-blank text: titles containing it, ignoring case, in title order, the first 8, then "and 12 more. Type more of the title."; none: "No titles match “query”."; `status` "N books match." after about 500 ms; Esc clears. Each row: title and "author · N pages" with **Add** ("Add Systems Programming Basics"); a Book in another sequence shows "In *Leadership*" instead and **Move here** ("Move here Systems for Managers"); one already here shows "In this sequence" and no button. A press puts the Book at the end, keeps the text, and the button reads **Added** ("Added Systems Programming Basics", `aria-disabled="true"`, described "In this sequence.", `ink-tertiary` text) with focus kept, until the text changes; if the Book is removed first it turns back into **Add**. `status`: "*X* is Book 6 of 6 in *Learn Rust*.", plus "Moved from *Leadership*." after a move.
+- UX-DR133: Add to sequence dialog (E → Adding from Book detail; D → Components): **Add to sequence** opens a modal `dialog` "Add *X* to a sequence" ("Move *X* to another sequence" when it is in one), 440px. A radio group **Sequence** in the Sequences page's order, each with its size ("Learn Rust, 5 Books"), then **New sequence**; the Book's current sequence isn't listed; nothing preselected; opening focus on the first option; the list scrolls beyond 320px. **New sequence** shows a **Name** field; with no sequence to choose, the radios are left out and the dialog opens on **Name**. Creating and adding is one save. **Add** or **Move** confirms, **Cancel** or Esc changes nothing. Afterwards the place line and the button's label update and `status` speaks the Adding Books sentences.
+- UX-DR134: Sequence name dialog (E → Naming and renaming, Validation messages; D → Components): a 440px modal `dialog` "New sequence" with **Name**, **Create sequence** and **Cancel**; Enter creates; then the empty sequence opens with focus in **Search titles** and `status` says "Created *Learn Rust*." **Rename** opens it as "Rename sequence", the name filled in and selected, with **Save**; "Renamed to *Learn Rust well*."; an unchanged name closes it and saves nothing. Messages: "Name is required.", "There is already a sequence named *Learn Rust*.", and in the Add to sequence dialog "Choose a sequence."; focus moves to **Name**, or to the first option.
+- UX-DR135: Remove sequence (E → Removing a sequence): from a card's "⋯", a finished card or the open sequence, the Confirm dialog "Remove *Learn Rust*? Its 5 Books and their readings stay in your library." ("Its Book and its readings stay in your library."; "Remove *Learn Rust*? It has no Books."), with **Remove sequence** and **Cancel** (default focus); a failed save shows inside it. `status` announces "Removed *Learn Rust*." From the open sequence the app goes to Sequences.
+- UX-DR136: Empty states (E → State Patterns; D → Sequences → Empty): no sequences, "No sequences yet. Line up Books to read one after another." with **New sequence** (`button-primary`) under it and none beside the `h1`; an empty open sequence, "No Books in this sequence yet. Find one by its title under Add a Book.", with no progress card and no pace calculator. Plain `body`/`ink-secondary` text in a `surface` card, no planks, no illustration.
+- UX-DR137: Failures and changes elsewhere (E → The Books in order, Changed while you looked): a failed move, drag or **Remove** shows the couldn't-save line under that Book's row, a failed **Add** or **Move here** under that result. A stale order: `alert` "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now.", the list refetched; after a refused Move, focus stays on the button or goes to the `h1` if its Book is gone; a refused drag moves no focus. A sequence that is gone: "This sequence isn't there anymore.", above the buttons in a dialog, which stays open with its list refreshed; the open sequence becomes "Page not found". A deleted Book: "This book isn't in your catalog anymore." Already so counts as done, with the usual announcement.
+- UX-DR138: Book detail (E → Book states → Book detail actions, Book detail; D → Book detail): under the metadata a Book in a sequence has the `body-sm` sans `link` "Book 3 of 5 in *Learn Rust*"; otherwise nothing. The action stack always has **Add to sequence** (**Move to another sequence** when it is in one) before **Add card note**. Being in a sequence changes no spine, marker, tile or accessible name.
+- UX-DR139: Sequence bar, visual (E → Sequence bar; D → Sequence bar, `components.sequence-bar`): one segment per Book in order, 20px tall on a card and Home, 28px on the open sequence, 4px corners, `flex: <pages> 1 0`, `spacing.1` apart, at least 16px wide, the minimum giving way to an equal share when the Books don't all fit, so it never overflows or wraps. Finished: the exact spine color with a 1px `spine-edge`. Not finished: `spine-unread-fill` with a 1.5px `spine-unread-outline`, filled from the left to its page in the exact spine color and ending in a 2px `spine-edge` line; nothing at 0 pages; full on its last page but keeping the unread outline and the line. No text on a segment. On the open sequence only, each Book's number 6px under its segment in `meta`/`ink-tertiary`, the Main book's in `ink` at 600, all left out when segments go below the minimum. Same fills in both themes.
+- UX-DR140: Sequence bar, accessibility (E → Sequence bar): one progressbar named by the sequence's name, `aria-valuemin="0"`, `aria-valuenow` the pages read, `aria-valuemax` the total pages, `aria-valuetext` "2 of 5 Books, 840 of 1,900 pages, 44%"; segments not exposed, numbers `aria-hidden`. Read-only: no Tab stop, hover or popover. An empty sequence has no bar.
+- UX-DR141: Pace calculator for a sequence (E → Component Patterns → Pace calculator; D → Components): a section pane on the open sequence, always expanded, the field and "pages/day" on one line, the result under it, then "1,060 pages left" ("1 page left") in `body-sm`/`ink-secondary` whenever the field shows, with or without a result; "Nothing left to read." replaces all of it when nothing is left.
+- UX-DR142: Home's Sequence pane (E → Home's Sequence pane; D → Sequences → Sequence pane, `components.sequence-pane`): a `section` with the `h2` "Sequence" under the Main book card, `spacing.4` below it: the name in serif 20px at weight 500 as a link (one line, ellipsis), the place in `body-sm`/`ink-secondary`, the numbers line at the right end, wrapping under the name when narrow, and the bar. The place: a Main book, "Book 3 of 5"; right after a Main book in a sequence was finished, "*Async Rust in Practice* finished"; no Main book but an Up next Book, "Up next: Book 4 of 5". Hidden, with no placeholder or hint, when that Book is in no sequence or there is neither. After a finish it stays with the finished Book's sequence for that visit, until Oleg leaves Home, reloads or starts a Book.
+- UX-DR143: The segment's finish fill (E → Home's Sequence pane → The fill, State Patterns → Finish moment, Motion; D → Finish fill): while the Finish dialog is open the segment keeps the page saved before the last page, and every number already counts the saved page. **Done** fills it left to right from there to full with the spine, the same 600 ms ease-out, with no ring; instant under reduced motion, never replayed. Cancel or Esc shows it full at once, still with its unread outline. Opened another way (**Mark finished**, or **Update** with the last page already saved), it starts at the saved page; if that is the last page, only the edge changes. `status` adds "*Learn Rust*: 3 of 5 Books." A re-read's segment is already full, so only the spine's ring plays.
+- UX-DR144: Finish dialog's Up next line (E → Finish dialog → Up next after a finish; D → Finish dialog): one plain line above the buttons, in `body` with titles in serif, part of the dialog's description, only when the fill pushes a Book out: "*Rust Under the Hood* becomes Up next. *Hard Conversations* moves to Waiting for you." (or "stays on the side.", or "returns to the catalog."). No line when the slot was empty, is kept or already holds the next Book.
+- UX-DR145: Keeping a parked Book (E → Book detail → Keeping a parked Book): a Book of a sequence that is Up next but wasn't chosen by hand still shows **Set as Up next** on its Book detail, with the hint "Keeps it Up next when you finish a Book of a sequence." Pressing it makes the Book chosen by hand, and the button goes. The Spine popover doesn't offer it.
+- UX-DR146: Lost sequences in restore wording (E → Agent conversations → Restore, Confirm dialog): amends UX-DR79 and UX-DR80. Preview: after books and card notes a line "1 sequence: SQL refresher", with up to 5 names then "and N more", in the Sequences page's order, only when one would be lost; nothing lost: "No books, card notes or sequences were added since *date, time*." bookvie's confirmation names only the kinds that would be lost, in that order, with "added since" after the first: "You'd lose 3 books added since (…), 18 card notes, 1 sequence (SQL refresher), and every other change since then."; only sequences: "You'd lose 1 sequence added since (SQL refresher), and every other change since then." "This backup:" and "Now:" still count only books, card notes and covers. The Backup page's dialog: "Replace all data with this file? Your current books, readings, card notes and sequences will be replaced."
+- UX-DR147: Type, contrast and forced colors (D → Colors → Contrast, Forced colors, Typography): serif also for sequence names shown as names (card, Home's pane, the open sequence's `h1`), never elsewhere. No new color, typography, radius or spacing primitive: the four `sequence-*` components use existing tokens and literals, so `tokens.css` doesn't change. Under forced colors, fills use `forced-color-adjust: none` with `CanvasText`, every segment keeps a `CanvasText` outline with a `Canvas` fill, the fill line, handle and drop line are `CanvasText`, and the current row's tint is dropped.
+- UX-DR148: Names, announcements and focus (E → Accessibility Floor, Focus after close): the list's icon buttons are exceptions to "every control has a visible label", named as in UX-DR129 and UX-DR131. The polite `status` region also carries a sequence created, renamed or removed and a Book added to, moved in or taken out of one. Focus after: created, **Search titles** on the new page; New sequence cancelled, **New sequence**; rename, its opener (the card's "⋯" or **Rename**); the Add to sequence dialog, its button; Remove sequence from a card, the next card's name link, else the previous card's, else **New sequence**; from the open sequence, the Sequences `h1`; any Confirm cancelled, the opener (the "⋯" when a menu item opened it). Esc also cancels a drag in progress.
+- UX-DR149: Flow 18 "Learn Rust, in a row" (E → Key Flows): create *Learn Rust*, add five Books, drag one to second place, "2 of 5 Books finished · 680 of 1,900 pages"; start Book 3, which parks *Hard Conversations* from *Leadership* in Up next; finish it from p.372 and the dialog names the push-out; the spine and the third segment fill together, "3 of 5 Books · 1,080 of 1,900 pages · 56%", with *Rust Under the Hood* offered; after the last Book, remove the sequence. Failure path: an agent adds a Book mid-drag and the drop is refused. Variants: move a Book to a new sequence from Book detail, then rename it; keep *Hard Conversations* with **Set as Up next**.
+
 ### FR Coverage Map
 
-FR-1: Epic 1 - Book fields, create/edit/delete, Finished on back-fill, tags field, spine color
+FR-1: Epic 1 - Book fields, create/edit/delete, Finished on back-fill, tags field, spine color; Epic 19 - a deleted Book leaves its sequence
 FR-2: Epic 1 - Agent-friendly form (retired 2026-11-19; agents use FR-28)
 FR-3: Epic 1 - Duplicate warning
 FR-4: Epic 1 - Browse, search titles, open Book detail
 FR-5: Epic 3 - Start dialog, start/resume/re-read, pausing the previous Main with "This pauses *Y*…"; Epic 4 - Up next displacement lines
 FR-6: Epic 4 - Pause
-FR-7: Epic 4 - Up next and Waiting for you
+FR-7: Epic 4 - Up next and Waiting for you; Epic 19 - whether Up next was chosen by hand, and keeping a parked Book there
 FR-8: Epic 4 - Side reads
 FR-9: Epic 3 - Purpose
 FR-10: Epic 3 - Quick page update
 FR-11: Epic 3 - Re-entry info and days left
-FR-14: Epic 3 - Finishing the Main book, prompts, finish moment, re-read; Epic 4 - marking any non-Main Reading finished from Book detail
-FR-15: Epic 6 - Quick pace calculator
+FR-14: Epic 3 - Finishing the Main book, prompts, finish moment, re-read; Epic 4 - marking any non-Main Reading finished from Book detail; Epic 19 - finishing the Main book puts its sequence's next Book in Up next, with the Finish dialog's line; the segment fills with the spine
+FR-15: Epic 6 - Quick pace calculator; Epic 19 - the sequence scope
 FR-16: Epic 6 - Stats; Epic 17 - The finished list (`StatsView.finishes`), the bars as buttons, and the range and bar in the address
 FR-17: Epic 5 - Add/edit/delete Card notes; Epic 9 - Keyboard save and Add another
 FR-18: Epic 5 - Card notes pile
 FR-19: Epic 5 - Card notes view and search; Epic 14 - Boxes · List, the Card note boxes and the open box strip, the shelf search, and the search carried into a box and back
 FR-20: Epic 7 - Filter and sort; Epic 10 - Sort direction; Epic 15 - Publisher filter; Epic 16 - Favourites chip; Epic 18 - Home's slice no longer follows the sort
 FR-21: Epic 3 - Cover on the main screen
-FR-22: Epic 2 - Export; Epic 3 - Last export on Home
-FR-23: Epic 2 - Restore
-FR-24: Epic 1 - Catalog bookcase (spines, colors, meter, popover, keyboard); Epic 3 - Home slice and Main-book fill; Epic 4 - Up next / Waiting markers; Epic 18 - Home slice by recent use: the run, `lastTouched`, the `recentEdits` stamps and recently viewed
+FR-22: Epic 2 - Export; Epic 3 - Last export on Home; Epic 19 - sequences and the chosen-by-hand flag in the export
+FR-23: Epic 2 - Restore; Epic 19 - they come back with a restore, and an older backup restores with no sequences
+FR-24: Epic 1 - Catalog bookcase (spines, colors, meter, popover, keyboard); Epic 3 - Home slice and Main-book fill; Epic 4 - Up next / Waiting markers; Epic 18 - Home slice by recent use: the run, `lastTouched`, the `recentEdits` stamps and recently viewed; Epic 19 - planning a sequence and the Up next fill aren't touches
 FR-25: Epic 8 - Tiles view: grid, covers, ribbon, reading bar, typeset covers
 FR-26: Epic 11 - Dev defaults and the real-library refusal, `app-info` mode, the amber favicon, the DEV pill and the `DEV · ` title
 FR-27: Epic 11 - About this copy on Backup, the update notice and the one version
-FR-28: Epic 12 - The agent tools at `/mcp`: read tools and `find_book`, daily-loop write tools, add and edit a Book with a cover URL, `export_backup`, and the two bookvie skills moved onto them; Epic 13 - restore through `restore_backup`, and `export_backup`'s `forUpload`; Epic 16 - `favourite` in `get_book`, `list_catalog` and `get_home`, with no tool to set it; Epic 17 - `finishes` in `get_stats`, with its new description
+FR-28: Epic 12 - The agent tools at `/mcp`: read tools and `find_book`, daily-loop write tools, add and edit a Book with a cover URL, `export_backup`, and the two bookvie skills moved onto them; Epic 13 - restore through `restore_backup`, and `export_backup`'s `forUpload`; Epic 16 - `favourite` in `get_book`, `list_catalog` and `get_home`, with no tool to set it; Epic 17 - `finishes` in `get_stats`, with its new description; Epic 19 - six sequence tools, none that removes a sequence, and four changed descriptions
 FR-29: Epic 13 - The `bookvie-dropbox` server and `upload_backup`, `record_backup_upload` and the upload state, the `bookvie-backup` skill (run by hand), the Dropbox backup line, and the guide
-FR-30: Epic 13 - `list_local_backups`, `preview_restore`, `restore_backup` with its two gates and the safety copy, `list_backups` and `download_backup`, and the `bookvie-restore` skill
+FR-30: Epic 13 - `list_local_backups`, `preview_restore`, `restore_backup` with its two gates and the safety copy, `list_backups` and `download_backup`, and the `bookvie-restore` skill; Epic 19 - the preview and bookvie's question name the sequences a restore would lose
 FR-31: Epic 16 - The `favourite` field and its migration, the `set-favourite` intent, the star on Book detail, the Spine popover, tiles and List rows, the spine mark, and the Favourites chip; Epic 18 - starring or unstarring is a touch that moves the Book in Home's slice
+FR-32: Epic 19 - Sequences: the stored list, its six intents, the Sequences and open sequence pages, adding from Book detail, the bar, Home's Sequence pane, the pace, the Up next fill and the agent tools
 
 ## Conventions for every story
 
@@ -4379,3 +4431,460 @@ So that a Book I looked something up in yesterday is at hand today, without that
 **Given** the changes above
 **When** `npm run check` runs
 **Then** no existing test changes (the Epic 18 gate names none for Story 18.3), and the storage-key leaves that visit Home keep their before-and-after reads.
+
+## Epic 19: Read Books in a row
+
+Oleg lines up Books to read one after another, mostly to learn a skill thoroughly, and sees the progress of the whole line: "group books in a reading pile and see the progress of the pile" (2026-12-18). A sequence is a name and an ordered list of Books. It only groups them: it never changes a Reading, the Main book or Up next, with one thing following from it, the fill of Up next after the Main book is finished. There is still only one Main book, and a Book is in at most one sequence. Story 19.1 builds the sequences, their two pages and adding from a Book's page, with progress in numbers. Story 19.2 draws the bar there and on Home, fills it at the finish and adds the pace calculator. Story 19.3 makes Up next follow the sequence. Story 19.4 gives agents the tools. 19.1 comes first; 19.2, 19.3 and 19.4 each build on it, in this order, and bookvie is complete and releasable after each (AR100).
+
+**Gate:** per-epic quality gates (TR7), plus the plan's P0 risks green: Readings untouched (creating, renaming and removing a sequence, and adding, moving, reordering and removing its Books, leave every Book, Reading, the Main book and Up next as they were); backups (one from before Epic 19 restores with no sequences and its Up next counted as chosen by hand, sequences survive an export and restore, and no restore through an agent drops a sequence unnamed); one sequence per Book (a move is one commit, and a library with a Book in two sequences, or a missing Book in one, is refused at startup and on restore); never backwards (starting a re-read of a finished Book changes neither progress nor pages left); the fill (every row of the plan's section 3, with a paused, a never-started and a Side read Book displaced, and a parked standalone Book that stays); the flag (each writer of Up next sets it as AR97 says, and Set as Up next on a parked Book commits it). Existing tests, meaning those from before Story 19.1 (Epic 17 retro item 113), pass unchanged except these leaves, which pin what the epic changes (grepped and opened on 2026-12-18; Epic 15 retro item 104, Epic 16 retro item 110):
+- **Stories 19.1 and 19.3, the schema version,** each moving the same pins by one (4 to 5, then 5 to 6) and adding its field: `backend/tests/helpers.py:414` (`EMPTY_LIBRARY`); `backend/tests/builder.py` (the empty document and `as_v3`, from which `as_v2` and `as_v1` follow, plus an `as_v4` and an `as_v5`; `up_next()` and a partial seed with an Up next Book count it as chosen by hand unless told otherwise, so every seeded Up next keeps today's behavior); `test_model.py:12` and `:52`; `test_store.py` (the Book golden bytes, the Hypothesis `_libraries` strategy, and the newer-version cases at `:339`, `:364` and `:385`); `test_store_commits.py:200` (the newer version); `test_migrations.py:262`, `:287`, `:368`, `:386` and `:405`; `test_favourite.py:100` (its version 4 asserts become the current version, and its "adds favourite and nothing else" check compares the step alone); `test_cli.py:711`, `:736` and `:741`. `test_model.py:23`'s Book and Reading field order and `helpers.py` `STORED_BOOK_KEYS` don't change: no Book field is added.
+- **Story 19.1, contract and views:** `test_contract.py:289` (three new error codes) and `:335` (`OkResponse` gains `movedFrom`); `test_intent_routes.py:41` (`INTENT_ROUTES` gains the six routes); `test_views.py:84–157` (each `ShelfBook` gains `"sequence": None`); `test_book_view.py:46` (the same); `test_catalog_publisher.py:154` and `:155` (the `ShelfBook` field set); `frontend/src/api/views.test.ts` (the `BookDetailView` literal); `frontend/src/api/generated/schema.d.ts` is regenerated, never edited.
+- **Story 19.1, restore wording:** `helpers.py:603` (`confirmation_text` takes the sequence names as an optional last argument, so its three callers in `test_agent_restore.py` don't change); `test_agent_restore.py:741` (its `RestorePreview`s carry an empty `sequencesAddedSince`; both sentences stay); `test_agent_restore_follow_ups.py:263` (the whole preview gains the field); `test_restore_skill.py:223`, `:243`, `:422` and `:423` ("No books, card notes or sequences were added since…", and the new field named); `frontend/e2e/restore.spec.ts:38` (the Backup dialog's line). `agent_client.py` `_parse_descriptions` learns to read Epic 19's lines, as it did Epic 17's.
+- **Story 19.1, e2e:** Sequences joins the nav list in `app-shell.spec.ts:72`, `backup.spec.ts:74`, `card-notes.spec.ts:112`, `home.spec.ts:54`, `stats.spec.ts:54` and the banner snapshot at `update-notice-automate.spec.ts:214`; **Add to sequence** joins the action stack before **Add card note** in `book-states.spec.ts`'s eleven rows (`:52–163`) and in `side-reads.spec.ts:88`.
+- **Story 19.1, the drag guard:** `frontend/scripts/copy.test.mjs:115` forbids `draggable`, `onDrag*` and `onDrop` anywhere in `src`. It gains an exception for the one file that holds the sequence list's drag (UX-DR130), in the shape of `FAVOURITE_GOLD`; the rule still covers every other file, and its known-bad sample (`:185`) stays.
+- **Story 19.2:** `test_views.py:18` (`HOME_EMPTY` gains `"currentSequenceId": None`) and `frontend/src/api/views.test.ts:28` (the `HomeView` literal). No e2e leaf changes: no existing seed has a sequence, so Home shows no pane.
+- **Story 19.3, besides the version pins:** `test_reading_state_machine.py:384` (Set as Up next on the current Up next is a no-op only when it was chosen by hand; the model gains the flag); `test_book_view.py:46` and the `BookDetailView` literal in `views.test.ts` (`upNextAfterFinish`, `upNextChosenByHand`); `frontend/src/lib/setUpNext.test.ts:24` (`detailOffersSetUpNext` reads more than the role; its four answers stay). The no-op leaves `test_set_up_next.py:73`, `test_agent_write.py:263` and `test_recent_edits.py:413` pass unchanged, because the builder's Up next counts as chosen by hand.
+- **Story 19.4:** `agent_client.py`'s `AGENT_TOOL_NAMES` gains the six tools; `remove_sequence` joins the never-registered probes at `test_agent_mount.py:482`, `test_agent_write.py`'s `DESTRUCTIVE_TOOL_NAMES` and `test_agent_restore.py:675`.
+
+**Results an earlier story asserts and a later one feeds** (Epic 18 retro item 120). Story 19.3's fill is a new input to two:
+- **Which sequence Home shows** (Story 19.2). After a finish, 19.2's pane stays on the finished Book's sequence because of the visit (AR96). From 19.3 on, the filled Up next Book is in that same sequence, so `currentSequenceId` alone would keep it there too. So 19.2's leaves for the visit seed an Up next Book that is in another sequence and was set by hand, or finish the sequence's last Book, and its leaves for what Home shows once the visit ends seed Up next explicitly, never an empty one.
+- **What is in Up next after a Main finish,** which also sets the second Book of Home's slice (Epic 18) and a row's "Up next" status (Story 19.1). No existing leaf has a sequence, so none is confounded. 19.1's and 19.2's leaves that finish a Main book of a sequence don't assert an empty Up next, nor "Not started" for the Book after it.
+
+Story 19.3's ATDD re-reads 19.1's and 19.2's leaves for both results (`bmad-testarch-atdd`'s "Name the earlier leaves" fact). Stories 19.2 and 19.4 add no input to a result an earlier story asserts.
+
+Checked and unchanged: the round trips (`test_full_data_round_trip.py`, `test_restore.py:315`), which seed through the builder; `test_restore_refusals.py`; `test_side_reads.py:103` and `side-reads.spec.ts:106` (whole-library comparisons that change only Side reads); `pause.spec.ts:265` (reads Pause and Mark finished only); `set-up-next.spec.ts:240`; `home-views.spec.ts:412` (lets any view read through); the Finish dialog descriptions (`update-page.spec.ts:262`, `side-reads.spec.ts:500`, `home-slice.spec.ts:725`, `stale-hand-offs.spec.ts:322`), which name a line only when a Book is pushed out; the Tab leaves on Catalog, Home, Backup and the update notice, none of which crosses the nav or Book detail's stack; `home.spec.ts:87` and `:420` (no progressbar); `test_restore_skill.py:523` and `test_dropbox_backup_guide.py:274`. Guards: no color or token is added, so `copy.test.mjs`'s red-hue rule and `app-shell.spec.ts`'s token comparison don't change, and the planned copy passes its shouting, greeting and praise rules. Plan: `reading-sequences-plan-2026-12-18.md`.
+
+**Before Story 19.1:** plan step 0, the spine reconciliation of any unresolved "spine drift" entry in `deferred-work.md` (AGENTS.md → Architecture spine). All 186 entries were resolved on 2026-12-18.
+
+**Mac checks:** none. Epic 19 is web UI in desktop Chrome, two stored fields, seven routes and six more tools on the MCP server Claude Code already uses; it needs nothing new from the Mac itself (no scheduler, system service, Keychain, fixed port, client feature or OS permission), so no story has a Mac check line (Epic 13 retro item 93).
+
+**Out of scope:** Marathon, Weekend sprint, deadlines and pages per day to a date (PRD §6.2); a Purpose, notes, dates or a recap on a sequence; a Book in several sequences; a history of removed sequences; a Sequence filter in the Catalog and sequences in Stats; a tool that removes a sequence; a drag library, and drag and drop anywhere else; issue #9 (Edit a Reading), which comes after this epic; and behavior only Safari or Firefox shows (AGENTS.md → Supported browser).
+
+### Story 19.1: Put Books in a sequence
+
+As Oleg,
+I want to line up Books in a named sequence, in the order I'll read them, and see in numbers how far through it I am,
+So that I can follow a plan for learning something without keeping the list in my head.
+
+**Requirements:** FR-32, FR-1, FR-22, FR-23, FR-24, FR-28, FR-30, NFR5, NFR6, AR86, AR87, AR88, AR89, AR90, AR91, AR92, AR93, AR94, AR99, AR100, UX-DR122, UX-DR123, UX-DR124, UX-DR125, UX-DR126, UX-DR127, UX-DR128, UX-DR129, UX-DR130, UX-DR131, UX-DR132, UX-DR133, UX-DR134, UX-DR135, UX-DR136, UX-DR137, UX-DR138, UX-DR146, UX-DR147, UX-DR148, UX-DR149. Not yet: the bar wherever these name it, the numbers under it and the pace calculator (Story 19.2).
+
+**Accessible names (Epic 17 retro item 116):** probed on 2026-12-18 with axe's `label-content-name-mismatch` on a sketch of each control (a deliberately wrong name failed, so the probe works). No violation: "Resume Hard Conversations", "Start reading Rust Under the Hood", "Remove sequence SQL refresher", "Add Systems Programming Basics", "Move here Systems for Managers" and "Added Systems Programming Basics" start with their visible text; the three icon buttons have none. "More actions for Learn Rust" comes back as needing a person's check, not as a violation, because its "⋯" is `aria-hidden`. The radios are named "Learn Rust, 5 Books" by their own label.
+
+**Acceptance Criteria:**
+
+*Storage and the six intents*
+
+**Given** a version 4 `library.json`, or a backup of one
+**When** bookvie starts on it or restores it
+**Then** it becomes version 5 with `sequences: []` and nothing else changed (AR86, NFR6)
+**And** a library with sequences comes back the same from an export and restore, names, order and Books included (FR-22, FR-23).
+
+**Given** a version 5 file with a repeated sequence id, a blank or untrimmed name, two names equal ignoring case, an id of a missing Book, a Book twice in one sequence, or a Book in two sequences
+**When** bookvie starts on it, and when it is restored
+**Then** each is refused both times, and the stored library isn't changed (AR86).
+
+**Given** a library with a Main book, an Up next Book, a paused Book, a Side read and a finished Book
+**When** each of the six intents runs on sequences holding them
+**Then** every Book, Reading and Card note, the Main book, Up next and the Side reads are the same before and after, only `sequences` changes, and no Book's last touch changes, so Home's slice keeps its order (AR87, AR94, FR-24).
+
+**Given** a Book in *Leadership*
+**When** `add-to-sequence` puts it in *Learn Rust*, and when `create-sequence` is sent with it in `bookIds`
+**Then** one commit takes it out of *Leadership* and puts it in the new place, and the answer's `movedFrom` names *Leadership*; with nothing moved, `movedFrom` is left out; a failed write leaves the Book in *Leadership* (AR88).
+
+**Given** the refusals and no-ops AR88 lists
+**When** each is sent
+**Then** it answers the code, message and `fields` named there, checked in that order, and changes nothing; each no-op answers 200 and commits nothing; changing only the case of a sequence's own name is saved.
+
+**Given** `reorder-sequence` with a Book missing, added or repeated against the sequence's Books now
+**When** it is sent
+**Then** it is 409 `sequence_changed` and the stored order stays; the same Books in another order are saved.
+
+**Given** a Book in a sequence
+**When** it is deleted from the library
+**Then** it leaves its sequence in the same commit, the Books after it move up, and a sequence it leaves empty stays (AR87, FR-1).
+
+*Counting and the view*
+
+**Given** a sequence with a finished Book being re-read, a Book on its last page but not finished, a Book in progress, and one never started
+**When** `GET /api/views/sequences` is fetched
+**Then** they count all pages, all pages, the current page and 0; only the first is a finished Book; `percent` is rounded down; and `nextBookId` is the first unfinished Book, even when a later one was read early (AR89, AR90)
+**And** starting that re-read changed neither `pagesRead`, `booksFinished` nor `pagesLeft`, and editing a Book's Pages changes the totals at the next fetch.
+
+**Given** no sequences, an empty sequence, and one whose Books are all finished
+**When** the view is fetched
+**Then** they answer an empty list, zeros with `percent` and `nextBookId` null, and 100 with `nextBookId` null.
+
+**Given** the catalog, home and book views
+**When** they are fetched
+**Then** each Book carries `sequence` with its id, name, place from 1 and Book count, or null (AR90); `api:gen` is run; and the existing tests the Epic 19 gate names for Story 19.1 change as it says, and no others.
+
+*The Sequences page*
+
+**Given** any page
+**When** Oleg looks at the nav
+**Then** **Sequences** is right after **Catalog**, and it is the current item on `/sequences` and on an open sequence (UX-DR122).
+
+**Given** no sequences
+**When** Oleg opens Sequences
+**Then** it says "No sequences yet. Line up Books to read one after another." over the only **New sequence** button (UX-DR136).
+
+**Given** a sequence for each row of UX-DR124's list: the Main book in it, a paused next Book, a never-started one, all finished (several Books and one), and no Books
+**When** the page renders
+**Then** the cards stand in creation order, each with its name link, "⋯", numbers line ("2 of 5 Books · 840 of 1,900 pages · 44%"; none when empty) and the line and button of the first row that matches
+**And** **Start reading** and **Resume** open the Start dialog, which works as everywhere, and the title opens Book detail.
+
+**Given** **New sequence**
+**When** Oleg types " Learn Rust " and presses Enter
+**Then** *Learn Rust* is saved trimmed, its empty page opens with focus in **Search titles**, and `status` says "Created *Learn Rust*." (UX-DR134)
+**And** an empty name says "Name is required.", and *learn rust* when *Learn Rust* exists says "There is already a sequence named *Learn Rust*.", each in `alert` with the text kept and focus on **Name**.
+
+**Given** **Rename** on a card's "⋯" or on the open sequence
+**When** Oleg saves a new name, and then saves an unchanged one
+**Then** the first says "Renamed to *Learn Rust well*." and keeps the sequence's place, the second closes the dialog and sends nothing, and focus returns to the opener both times.
+
+**Given** **Remove sequence** on a card's "⋯", on a finished card and on the open sequence
+**When** Oleg opens it and confirms
+**Then** the dialog has UX-DR135's words for five Books, one Book and none, with focus on **Cancel**; the sequence goes, its Books and Readings stay, `status` says "Removed *Learn Rust*.", and focus goes where UX-DR148 says
+**And** Cancel or Esc changes nothing, and a failed save shows its line inside the dialog.
+
+*The open sequence*
+
+**Given** *Learn Rust* with five Books
+**When** Oleg opens it
+**Then** the page has UX-DR126's order, title and `h1`, with "44%" and "2 of 5 Books finished · 840 of 1,900 pages" in the progress card, and no Back to top; with no Books it says "No Books in this sequence yet. Find one by its title under Add a Book." and has no progress card.
+
+**Given** Books in every state UX-DR127 names
+**When** the list renders
+**Then** each row has its number, cover, title link, "author · N pages" and that status, ", on the side" included, and only the next Book's row has **Start reading** or **Resume**, none when it is the Main book.
+
+**Given** *Ownership by Example* second in the list
+**When** Oleg presses its **Move up** with the keyboard
+**Then** it is saved, the list shows it first, `status` says "*Ownership by Example* is now Book 1 of 5.", and focus is still on that button, now `aria-disabled` and described "Already first." (UX-DR129)
+**And** presses, drops and **Remove** made before the refetch settles do nothing (AR92).
+
+**Given** the same list
+**When** Oleg drags a row by its handle with the mouse
+**Then** a line shows where it will land, nothing else moves, the drop sends one `reorder-sequence` and is announced as a Move is; a drop in the same place, outside the list, or after Esc sends and announces nothing (UX-DR130)
+**And** the handle is no Tab stop, and `copy.test.mjs` allows drag code in that one file and still refuses it in every other.
+
+**Given** a Book in the list
+**When** Oleg presses its remove button
+**Then** it leaves at once with no confirm, `status` says "*Ownership by Example* is out of *Learn Rust*.", and focus goes to the next row's button, else the previous row's, else **Search titles** (UX-DR131).
+
+**Given** Add a Book
+**When** Oleg types "rust"
+**Then** the first 8 matches show in title order with "and 12 more. Type more of the title.", `status` counts them once typing pauses, no match says "No titles match “rust”.", and Esc clears the field (UX-DR132)
+**And** **Add** puts the Book at the end, says "*Systems Programming Basics* is Book 6 of 6 in *Learn Rust*.", keeps the text and leaves focus on the button, now **Added**; a Book in *Leadership* shows "In *Leadership*" and **Move here**, and its sentence adds "Moved from *Leadership*."; a Book already here has no button.
+
+*From a Book's page*
+
+**Given** a Book in no sequence and one that is third of five in *Learn Rust*
+**When** Oleg opens each
+**Then** the first has **Add to sequence** and no place line; the second has the link "Book 3 of 5 in *Learn Rust*" and **Move to another sequence**; and their spines, tiles and names are as before (UX-DR138).
+
+**Given** the dialog that button opens
+**When** Oleg picks a sequence, or **New sequence** with a name, and confirms
+**Then** it has UX-DR133's title, options and sizes, without the Book's current sequence and with nothing preselected; one save puts the Book at the end, or creates the sequence with it; the place line and button follow, `status` speaks the Add a Book sentences, and focus returns to the button
+**And** confirming with nothing chosen says "Choose a sequence.", and with no sequence to choose the dialog opens on **Name**.
+
+*Changed elsewhere, and failures*
+
+**Given** *Learn Rust* open and a Book added to it in another tab
+**When** Oleg moves or drops a Book
+**Then** nothing is lost: `alert` says "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now.", the new list shows, and focus follows UX-DR137.
+
+**Given** a sequence or a Book removed in another tab
+**When** Oleg adds, moves, renames or removes something that needs it
+**Then** the messages and outcomes are UX-DR137's, and the open sequence becomes "Page not found" only when a fetch that succeeded after the page opened lacks it (AR92).
+
+**Given** a save that fails
+**When** it was a move, a drop, a removal, an **Add** or a dialog
+**Then** the couldn't-save line shows where UX-DR137 says, the list stays as saved, and typed text is kept.
+
+*Restore and agents*
+
+**Given** a library with *SQL refresher*, created after the backup was made, and *Learn Rust*, in both but renamed since
+**When** a restore is previewed and confirmed through an agent
+**Then** `preview_restore` answers `sequencesAddedSince: ["SQL refresher"]`, and the skill's preview and bookvie's question name it in UX-DR146's words, for every mix of books, card notes and sequences, with more than five names cut to "and N more" (AR91, FR-30)
+**And** a backup from before Epic 19 names every sequence, the Backup page's dialog says "Your current books, readings, card notes and sequences will be replaced.", and `docs/dropbox-backup.md` says the same as the skill.
+
+**Given** the two tools whose answers change in this story
+**When** their descriptions are read
+**Then** they are, word for word, as below, and `_parse_descriptions` reads them here (AR99):
+
+- `get_book` **Description:** (replaces Story 12.2's) "One Book in full: its fields, tags, its role (main for the Main book, upNext, waiting for a paused Book, or null), whether it is a Side read, the sequence it is in with its place there (or null), its Readings, pages left, the user's measured pace, and its Card notes. Takes the Book's id from find_book."
+- `preview_restore` **Description:** (replaces Story 13.1's) "Check a backup from list_local_backups without changing anything, and say what restoring it would lose: the backup's time and counts, the current library's counts, the titles of the Books added since, the number of Card notes added since and the names of the sequences added since. Show this to the user before you ask about restoring. A file bookvie can't restore is refused with the same reason as the Backup page."
+
+*Look and checks*
+
+**Given** the two pages and every dialog, in light and dark, under forced colors, and at 1024px
+**When** they render and axe runs
+**Then** they look as UX-DR125, UX-DR126, UX-DR128 and UX-DR147 say, each row's status moves to its own line in a narrow list, `tokens.css` is unchanged, and axe reports no violation
+**And** `npm run check` passes.
+
+**Given** Flow 18's library
+**When** Oleg creates *Learn Rust*, adds its five Books, drags *Ownership by Example* to second place and starts Book 3
+**Then** the page reads "2 of 5 Books finished · 680 of 1,900 pages", the Start dialog names the pause of *Hard Conversations*, and the failure path and the "tidying up" variant end as the flow says (UX-DR149).
+
+### Story 19.2: See the sequence's progress
+
+As Oleg,
+I want to see a sequence as one bar, with a segment per Book in its own spine color, on its page and on Home, and to see how long the rest will take,
+So that I can tell at a glance how far I've come, and watch the bar grow when I finish a Book.
+
+**Requirements:** FR-32, FR-14, FR-15, AR90, AR93, AR95, AR96, AR100, UX-DR123, UX-DR124, UX-DR125, UX-DR126, UX-DR139, UX-DR140, UX-DR141, UX-DR142, UX-DR143, UX-DR147, UX-DR149
+
+**Accessible names (Epic 17 retro item 116):** none to probe. The bar is a progressbar, not a control, named by its sequence; the pane's link shows its whole name; and the pace field keeps its label.
+
+**Acceptance Criteria:**
+
+*The bar*
+
+**Given** *Learn Rust* with a finished Book, one in progress, one on its last page but not finished, and one not started
+**When** its card and its open page render
+**Then** each has one segment per Book, in order, as wide as its share of the pages, drawn as UX-DR139 says: full, filled to its page with the end line, full but keeping the unread outline, and empty
+**And** a finished Book being re-read stays full, and only the open page has each Book's number under its segment.
+
+**Given** a 60-page Book beside a 1,200-page one, and a sequence with more Books than fit at the minimum width
+**When** the bar renders at 1024px and wider
+**Then** the short Book is at least 16px wide, the crowded bar gives every Book an equal share and drops its numbers, and neither wraps nor overflows (UX-DR139).
+
+**Given** the bar
+**When** a screen reader or the keyboard reaches it
+**Then** it is one progressbar named "Learn Rust", from 0 to 1,900 at 840, with "2 of 5 Books, 840 of 1,900 pages, 44%", and it has no Tab stop, hover or popover (UX-DR140); an empty sequence has none.
+
+*How long the rest takes*
+
+**Given** *Learn Rust* with 1,060 pages left
+**When** Oleg opens it
+**Then** "How long until…?" is there, always expanded, above Add a Book, prefilled with the measured pace when there is one; its result follows Book detail's rules, and "1,060 pages left" shows with or without a result (UX-DR141, FR-15)
+**And** it takes `pagesLeft` from the view, so starting a re-read doesn't raise it; with nothing left it says only "Nothing left to read.", and an empty sequence has no calculator.
+
+*Home's pane*
+
+**Given** a Main book, an Up next Book, or neither, each in a sequence or not
+**When** `GET /api/views/home` is fetched
+**Then** `currentSequenceId` is the Main book's sequence, or with no Main book the Up next Book's, else null; a Main book in no sequence gives null even when the Up next Book is in one (AR95)
+**And** `api:gen` is run, and the existing tests the Epic 19 gate names for Story 19.2 change as it says, and no others.
+
+**Given** Home with a Main book that is third of five in *Learn Rust*
+**When** it renders
+**Then** the **Sequence** pane stands under the Main book card with the name as a link to the open sequence, "Book 3 of 5", the numbers line and the bar (UX-DR142)
+**And** with no Main book and an Up next Book that is fourth, it says "Up next: Book 4 of 5"; and with `currentSequenceId` null there is no pane, placeholder or hint.
+
+**Given** the `sequences` view still loading, failed with no data, or without that id
+**When** Home renders
+**Then** there is no pane and no message about it, and the rest of Home works as before (AR95).
+
+*The finish*
+
+**Given** *Async Rust in Practice*, the Main book and third of five, saved at p.372 of 400, and *Hard Conversations* from *Leadership* in Up next, set there by hand
+**When** Oleg enters 400 on Home
+**Then** while the Finish dialog is open the pane's numbers count the saved page ("2 of 5 Books · 1,080 of 1,900 pages · 56%") and the segment still stands at p.372 (UX-DR143, AR96)
+**And** after **Done** the segment fills to full together with the spine, over the same 600 ms, the pane says "*Async Rust in Practice* finished" and "3 of 5 Books · 1,080 of 1,900 pages · 56%", and `status` adds "*Learn Rust*: 3 of 5 Books."
+**And** the pane stays on *Learn Rust* although Up next is in *Leadership*.
+
+**Given** the same dialog
+**When** Oleg presses Cancel or Esc, or the page save fails, or the dialog can't open
+**Then** the segment stops waiting at once and shows the page the view holds, with its unread outline, and nothing is announced as finished.
+
+**Given** the Finish dialog opened by **Mark finished** on Home or on Book detail, or by **Update** with the last page already saved
+**When** Oleg presses **Done**
+**Then** the fill starts at the saved page, carried to Home as `fromPage`; when that is the last page, only the segment's edge changes; and starting a Book at its last page holds nothing (AR96).
+
+**Given** reduced motion, and separately a re-read being finished
+**When** Oleg presses **Done**
+**Then** under reduced motion the segment is full at once, and for the re-read only the spine's ring plays and the count of finished Books stays.
+
+**Given** the `sequences` view still loading after **Done**, and separately failed
+**When** Home shows
+**Then** focus moves as soon as the home view is in; the spine and segment wait at their starting fill and play together once both views have settled; after a failure the spine plays alone and the announcement leaves the sequence out (AR96).
+
+**Given** the pane showing a finished Book's sequence
+**When** Oleg leaves Home and returns, reloads, or starts a Book
+**Then** the visit is over: the pane follows `currentSequenceId` and nothing replays
+**And** after the last Book of a sequence is finished, the pane stays for the visit at "5 of 5 Books", and then goes unless `currentSequenceId` names a sequence.
+
+**Given** a Side read or a paused Book of a sequence finished from its Book detail while another Book is Main
+**When** Home is next opened
+**Then** no segment plays and the pane follows `currentSequenceId`.
+
+*Look and checks*
+
+**Given** the card, the open sequence and Home's pane, in light and dark, under forced colors and at 1024px
+**When** they render and axe runs
+**Then** the bar is 20px tall on the card and Home and 28px on the open page, uses the same fills in both themes and UX-DR147's forced colors, `tokens.css` is unchanged, and axe reports no violation
+**And** `npm run check` passes.
+
+**Given** this story's tests for the visit
+**When** they are written
+**Then** each seeds Up next from another sequence, set by hand, or finishes the sequence's last Book, so that only the visit can keep the pane where it is, as the Epic 19 gate says (Epic 18 retro item 120).
+
+### Story 19.3: Up next follows the sequence
+
+As Oleg,
+I want finishing a Book of a sequence to put the sequence's next Book in Up next, unless I chose another Book myself,
+So that the next step is ready on Home and a Book I picked on purpose is never pushed aside.
+
+**Requirements:** FR-7, FR-14, FR-32, FR-24, FR-28, NFR6, AR94, AR97, AR98, AR99, AR100, UX-DR144, UX-DR145, UX-DR149
+
+**Accessible names (Epic 17 retro item 116):** none to probe. **Set as Up next** keeps its name, and its new hint is a description; the Finish dialog's line is text.
+
+**Acceptance Criteria:**
+
+*Chosen by hand*
+
+**Given** a version 5 library, or a backup of version 5 or older, with a Book in Up next, and one with none
+**When** bookvie starts on it or restores it
+**Then** it becomes version 6 with `upNextChosenByHand` true for the first and false for the second, and nothing else changed (AR97, NFR6)
+**And** a version 6 file that says true with no Up next Book is refused at startup and on restore.
+
+**Given** each way Up next can change
+**When** it happens
+**Then** the flag is: true after **Set as Up next** in the app or `set_up_next` by an agent; false after a pause or a start puts the former Main book there, after the fill, and whenever Up next becomes empty, a deleted Book included; and unchanged by a start that leaves Up next as it is (AR97).
+
+**Given** a Book that a start or a pause put in Up next
+**When** `set-up-next` is sent for it, and then sent again
+**Then** the first commits the choice and counts as that Book's touch, and the second is the no-op it is today.
+
+*The fill*
+
+**Given** *Rust 2*, the Main book in a sequence whose next unfinished Book is *Rust 3*
+**When** Oleg finishes it
+**Then** the same commit clears Main and leaves Up next as this table says (AR98, FR-14):
+
+| Up next before the finish | Up next after it |
+|---|---|
+| Empty | *Rust 3*, not chosen by hand |
+| A Book of a sequence, put there by a start, a pause or a fill | *Rust 3*, not chosen by hand |
+| Any Book chosen by hand | The same Book, still chosen by hand |
+| A Book in no sequence, however it got there | The same Book |
+| *Rust 3* already | *Rust 3*, its flag as it was |
+
+**And** the next Book is the first unfinished one from the top, even when a later one was read early, and it keeps its paused Reading if it has one; nothing starts by itself.
+
+**Given** a Main book in no sequence, or the last unfinished Book of its sequence
+**When** Oleg finishes it
+**Then** Up next stays as it was, never emptied.
+
+**Given** the Book the fill replaces, with a paused Reading, as a Side read without one, and with neither
+**When** the fill has run
+**Then** it is in Waiting for you, still on the side, or back in the catalog only, as FR-7 says; it keeps its place in its own sequence and its Readings; and only the finished Book is stamped as touched (AR94).
+
+**Given** a Book of a sequence that isn't the Main book
+**When** it is finished, or the Main book is paused, edited or deleted instead of finished
+**Then** nothing is filled (AR98).
+
+**Given** a finish whose save fails
+**When** Oleg looks at Home
+**Then** neither the finish nor the fill happened.
+
+**Given** the backend's reading state machine test
+**When** it runs with sequences and the flag in its model
+**Then** every step keeps Up next and the flag as the model says, and the invariants hold.
+
+*What the app says*
+
+**Given** *Async Rust in Practice* as Main and *Hard Conversations*, a Book of *Leadership* that a start put in Up next
+**When** the Finish dialog opens, from Home or Book detail
+**Then** above its buttons it says "*Rust Under the Hood* becomes Up next. *Hard Conversations* moves to Waiting for you.", or "stays on the side.", or "returns to the catalog.", as the Start dialog would word it, and the line is part of the dialog's description (UX-DR144)
+**And** there is no line when Up next is empty, stays, or already holds the next Book.
+
+**Given** the `book` view of any Book
+**When** it is fetched
+**Then** `upNextAfterFinish` holds the next Book and the Book it would push out, if any, for the Main book only, and null when Up next would stay; the same rule as the finish's decides it (AR98); and `upNextChosenByHand` is true only for an Up next Book chosen by hand.
+
+**Given** a Book of a sequence that is Up next but wasn't chosen by hand
+**When** Oleg opens its Book detail
+**Then** **Set as Up next** is there with the hint "Keeps it Up next when you finish a Book of a sequence." (UX-DR145)
+**And** pressing it says "*Hard Conversations* is Up next.", the button goes once the refetch shows the choice, and focus goes to the page's primary button; a later finish then leaves the Book there
+**And** the button isn't offered for an Up next Book that was chosen by hand or is in no sequence, nor in the Spine popover.
+
+**Given** a finish that fills Up next
+**When** Home shows
+**Then** the Main book card suggests the new Up next Book with **Start reading**, or **Resume** when it is paused, which has focus, and Home's slice starts with it (FR-14).
+
+*Agents*
+
+**Given** the three tools whose behavior or answers change in this story
+**When** their descriptions are read
+**Then** they are, word for word, as below (AR99):
+
+- `get_book` **Description:** (replaces Story 19.1's, and the description test reads this one) "One Book in full: its fields, tags, its role (main for the Main book, upNext, waiting for a paused Book, or null), whether it is a Side read, whether it was chosen by hand as Up next, the sequence it is in with its place there (or null), its Readings, pages left, the user's measured pace, and its Card notes. For the Main book, upNextAfterFinish says which Book finishing it would put in Up next and which it would push out; null means Up next would stay. Takes the Book's id from find_book."
+- `finish_reading` **Description:** (replaces Story 12.3's) "Finish a Book's current Reading, or record a past finish for a Book never read, on finishedOn (YYYY-MM-DD, not in the future). purposeFulfilled is yes, partly or notYet, and rating is 1 to 5; send null for either when the user doesn't say. Finishing the Main book puts the next unfinished Book of its sequence in Up next, unless the Book there was chosen by hand or is in no sequence."
+- `set_up_next` **Description:** (replaces Story 12.3's) "Choose the Book to read next: any Book except the Main book, including a finished one to re-read. It replaces the current Up next, which keeps its state. A Book chosen this way stays in Up next when the user finishes a Book of a sequence; to keep the Book already there, call this with its id."
+
+*Earlier stories and checks*
+
+**Given** the leaves of Stories 19.1 and 19.2 for what is in Up next after a finish and for which sequence Home shows
+**When** this story's acceptance tests are written
+**Then** each is re-read first, and any that the fill alone could now make pass is fixed before the build (Epic 18 retro item 120)
+**And** the existing tests the Epic 19 gate names for Story 19.3 change as it says, and no others.
+
+**Given** the changed Finish dialog and Book detail, in light and dark
+**When** axe runs on each and `npm run check` runs
+**Then** axe reports no violation and the check passes.
+
+**Given** Flow 18 from step 4
+**When** Oleg starts Book 3, which parks *Hard Conversations* in Up next, and finishes it from p.372
+**Then** the dialog names the push-out, *Rust Under the Hood* is Up next and *Hard Conversations* waits; and in the "keeping the other book close" variant *Hard Conversations* stays, with no line in the dialog (UX-DR149).
+
+### Story 19.4: Build a sequence with an agent
+
+As Oleg,
+I want an agent in Claude Code to line up Books in a sequence for me, and to change one when I ask,
+So that I can turn "what should I read to learn Rust?" into a plan in bookvie without clicking each Book in.
+
+**Requirements:** FR-28, FR-32, FR-24, AR87, AR88, AR90, AR94, AR99, AR100, TR8
+
+**Accessible names (Epic 17 retro item 116):** none; the story changes nothing on screen.
+
+**Acceptance Criteria:**
+
+**Given** a client connected to `/mcp`
+**When** it lists the tools
+**Then** `list_sequences`, `create_sequence`, `rename_sequence`, `add_to_sequence`, `remove_from_sequence` and `reorder_sequence` are there, the list is exactly Story 19.3's plus these six, and each write tool's input schema equals its intent model's by alias (`sequenceId`, `name`, `bookId`, `bookIds`) (AR99).
+
+**Given** no sequences, an empty one, and *Learn Rust* half read
+**When** an agent calls `list_sequences`
+**Then** it answers the `sequences` view as the route does: every sequence with its progress, pages left, next Book and Books in order (AR90).
+
+**Given** one parametrized contract test over the five write tools
+**When** each case sends the same input through the tool and through its route on two identical seeded libraries
+**Then** both give the same stored `library.json`, apart from new ids, and the same answer, `ids.sequenceId` and `movedFrom` included, or the same refusal with its code, message and `fields`
+**And** the cases include, where they apply: success; each no-op; a move out of another sequence; `sequence_not_found`, `book_not_found`, `sequence_name_taken` and `sequence_changed`; an empty name; a repeated id in `bookIds`; malformed input; and a failed write, which gives `couldnt_save` and leaves `library.json` unchanged (TR8).
+
+**Given** five Books, one of them in *Leadership*
+**When** an agent calls `create_sequence` with the name and all five ids
+**Then** one commit saves *Learn Rust* in that order and the answer's `movedFrom` names *Leadership*; if one id isn't in the catalog, nothing is saved and no sequence is created.
+
+**Given** an agent that read *Learn Rust* before Oleg added a Book to it
+**When** it calls `reorder_sequence` with the old list
+**Then** it is refused with `sequence_changed`, nothing changes, and calling `list_sequences` again gives it the list to retry with.
+
+**Given** a library with a Main book, an Up next Book, a paused Book and a Side read
+**When** an agent builds, renames and changes sequences holding them
+**Then** no Book, Reading, pointer or last touch changes (AR87, AR94, FR-24).
+
+**Given** Oleg has Sequences, an open sequence or Home open
+**When** an agent changes that sequence and the window regains focus
+**Then** the change shows, with no announcement.
+
+**Given** the tool list
+**When** a client calls `remove_sequence`
+**Then** the call fails as an unknown tool and nothing changes, and the never-registered tests the Epic 19 gate names for Story 19.4 include it: only Oleg removes a sequence (FR-28).
+
+**Given** the six descriptions
+**When** the tools are registered
+**Then** they are, word for word, as below, and `_parse_descriptions` reads them here:
+
+- `list_sequences` **Description:** "The user's sequences: named lists of Books to read in a row, each with its Books in order, how many are finished, pages read and left, and the next Book to read (the first unfinished one). Call it before you change a sequence; the other sequence tools take its ids."
+- `create_sequence` **Description:** "Create a sequence: a name no other sequence has, and the Books' ids from find_book in reading order (an empty list makes an empty sequence). A Book can be in one sequence only, so a Book that is in another one moves here, and movedFrom names the sequence it left: check list_sequences first, and ask the user before you move a Book. Returns the new sequence's id. It starts no Reading and doesn't change Up next."
+- `rename_sequence` **Description:** "Change a sequence's name. No other sequence may have the same name, ignoring case."
+- `add_to_sequence` **Description:** "Add a Book to the end of a sequence. A Book that is in another sequence moves here, and movedFrom names the one it left: ask the user before you move a Book. Use reorder_sequence to put it elsewhere in the order."
+- `remove_from_sequence` **Description:** "Take a Book out of a sequence. The Book, its Readings and its Card notes stay in the library. The sequence stays too, even when it is empty: only the user can remove a sequence, in the app."
+- `reorder_sequence` **Description:** "Change the order of a sequence's Books. Send every id in the sequence once, in the new order. If its Books have changed since you read them, it is refused with sequence_changed: call list_sequences again and redo the order."
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** it passes, and the existing tests the Epic 19 gate names for Story 19.4 change as it says, and no others.
