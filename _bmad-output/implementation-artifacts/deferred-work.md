@@ -2185,3 +2185,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: `delete-book.spec.ts` holds its own copy of the observer that `recordNotFound` in `e2e/library.ts` now shares.
   evidence: Story 19.1 may change only the existing tests the Epic 19 gate names, and this spec isn't one. Replace the inline observer with the helper. `frontend/e2e/delete-book.spec.ts:180-196`.
+
+## Deferred from: code review of spec-19-1-put-books-in-a-sequence (2026-12-18)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (Structural Seed and Capability Map, citing AD-6 and AD-7), reconciled before the next epic: more of Story 19.1's files are missing than the build review's entry names.
+  evidence: Also missing: `pages/SequencesPage`, `pages/SequencePage`, `pages/AddBookPane`, `api/sequences.ts`, `components/typesetCover.module.css`. The map's FR-16 row doesn't name `CoverThumb`, and its FR-25 row puts the typeset cover wholly in `pages/CatalogTiles`. The code is right.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Spine drift (AD-6, text search and sequences), reconciled before the next epic: `useSearchCount`'s line may be `null`, and Add a Book has a fourth state.
+  evidence: `null` says nothing, while the catalog isn't loaded (`frontend/src/lib/useSearchCount.ts`). AD-6 names **Add**, **Move here** or no button; a Book just added keeps an `aria-disabled` **Added** until the text changes, as EXPERIENCE.md → Adding Books asks (`frontend/src/pages/AddBookPane.tsx`). The code is right.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: Book detail, Card notes, Backup, Home, Stats and Catalog each keep their own Couldn't load block beside the new `components/CouldntLoad.tsx`.
+  evidence: Each repeats the announce effect, the line and **Try again**, so a fix to one doesn't reach the others. The copies are older than the story; move them to the component in a change of their own.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
+  summary: A sequence name (and a Book title) with a line break is stored as sent and reaches bookvie's restore question, which is one plain-text paragraph.
+  evidence: `intents/sequences.py` and `check_invariants` ask only for a trimmed, non-blank, unique name (AR86). No field in the app can send a line break; Story 19.4 lets agents name sequences, so decide it there.

@@ -414,6 +414,13 @@ REFUSALS: dict[str, Refusal] = {
         "sequence_not_found",
         {},
     ),
+    "take-out-deleted-book": (
+        REMOVE_FROM_SEQUENCE,
+        {"sequenceId": LEARN, "bookId": GONE},
+        409,
+        "book_not_found",
+        {},
+    ),
     "reorder-gone": (
         REORDER_SEQUENCE,
         {"sequenceId": GONE, "bookIds": []},
@@ -504,6 +511,23 @@ def test_ac5_p1_each_refusal_names_its_code_and_fields_and_each_no_op_commits_no
         assert _commits(log) == 1, log
         return
     assert log == []
+    assert library_bytes(tmp_path) == before
+
+
+def test_ac5_p2_a_taken_name_is_compared_with_casefold_not_lower(tmp_path: Path) -> None:
+    # [P2] AC-5
+    builder = _library()
+    builder.sequence("Straße", [], id=LEADERSHIP)
+    builder.sequence("Learn Rust", LEARN_BOOKS, id=LEARN)
+    builder.write(tmp_path)
+    before = library_bytes(tmp_path)
+    taken = {"name": "There is already a sequence named Straße."}
+
+    created = _error(_send(tmp_path, CREATE_SEQUENCE, {"name": "STRASSE", "bookIds": []}))
+    renamed = _error(_send(tmp_path, RENAME_SEQUENCE, {"sequenceId": LEARN, "name": "strasse"}))
+
+    for got in (created, renamed):
+        assert (got[0], got[1], got[3]) == (409, "sequence_name_taken", taken)
     assert library_bytes(tmp_path) == before
 
 

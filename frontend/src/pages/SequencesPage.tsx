@@ -105,7 +105,7 @@ export default function SequencesPage() {
   const start = useStartFromList()
 
   // Arriving from a sequence removed on its own page: the `h1` already has the focus. Said once, on a
-  // settled view, never over a stale copy that may still show it (AD-7).
+  // settled view (AD-7): a copy kept after a failed refetch counts, though it may still show the card.
   const settled = ready && !view.fetching
   const removed = removedName(location.state)
   const handled = useRef<string | null>(null)

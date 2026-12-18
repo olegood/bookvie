@@ -57,6 +57,26 @@ describe('announce', () => {
     assert.equal(status.textContent, 'Added Dune.')
   })
 
+  it('takes a message back, said or still waiting, but never a later one', () => {
+    const first = announce('alert', "Couldn't load.")
+    first()
+    mock.timers.tick(ANNOUNCE_DELAY_MS)
+    assert.equal(alert.textContent, '')
+
+    const second = announce('alert', "Couldn't load.")
+    mock.timers.tick(ANNOUNCE_DELAY_MS)
+    second()
+    assert.equal(alert.textContent, '')
+
+    const third = announce('alert', "Couldn't load.")
+    announce('alert', 'Gone.')
+    third()
+    assert.equal(isAnnouncing(), true)
+    mock.timers.tick(ANNOUNCE_DELAY_MS)
+    third()
+    assert.equal(alert.textContent, 'Gone.')
+  })
+
   it('clearAnnouncements empties both and cancels a pending message', () => {
     announce('alert', 'Not saved.')
     clearAnnouncements()

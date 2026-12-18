@@ -39,7 +39,6 @@ function OpenDialog({ bookId, title, sequences: latest, onCancel, onSaved }: Ope
   const add = useAddToSequence()
   const create = useCreateSequence()
   const fetchState = useSequencesFetchState()
-  const [choice, setChoice] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [choiceError, setChoiceError] = useState(false)
   // While a save is out the dialog stays as it was pressed: its own refetch already has the Book in its new sequence.
@@ -49,6 +48,8 @@ function OpenDialog({ bookId, title, sequences: latest, onCancel, onSaved }: Ope
   const options = sequences.filter((sequence) => sequence !== current)
   // With no sequence to choose there are no radios: only a new one can be meant.
   const choosing = options.length > 0
+  // Opened like that it stays on New sequence, so a sequence that appears later never takes the field away.
+  const [choice, setChoice] = useState<string | null>(choosing ? null : NEW)
   const creating = !choosing || choice === NEW
   const chosen = options.find((sequence) => sequence.id === choice)
 

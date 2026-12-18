@@ -5,16 +5,18 @@
 // removal that the ATDD leaves don't reach, views that can't be loaded or are
 // only a cached copy, the hand-offs that play once, and a row's cover.
 
+import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
 import { search, SPINE_EDGE, SPINE_UNREAD_FILL, SPINE_UNREAD_OUTLINE } from './bookcase.ts'
 import { main, recordStatus } from './catalog-filter.ts'
-import { mainNav } from './dev-mode.ts'
+import { mainNav, systemColor } from './dev-mode.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
-import { stopAndRemove } from './home.ts'
+import { startDialog, stopAndRemove } from './home.ts'
 import {
   ADD_TO_SEQUENCE,
   COVER_PNG,
   CREATE_SEQUENCE,
+  DELETE_BOOK,
   REMOVE_FROM_SEQUENCE,
   REMOVE_SEQUENCE,
   RENAME_SEQUENCE,
@@ -24,6 +26,7 @@ import {
 } from './intents.ts'
 import {
   ACCENT,
+  AXE_TAGS,
   bottomOf,
   COULDNT_SAVE,
   detailButton,
@@ -43,6 +46,7 @@ import {
   chooseCardAction,
   dragTo,
   GROUND,
+  HARD,
   HOOD,
   LEADERSHIP,
   LEARN_RUST,
@@ -67,6 +71,7 @@ import { thumbnailLook } from './stats.ts'
 const SEQUENCES_VIEW = '**/api/views/sequences'
 const CATALOG_VIEW = '**/api/views/catalog'
 const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
+const BOOK_GONE = "This book isn't in your catalog anymore."
 const ADD_DIALOG = `Add ${PROGRAMMING.title} to a sequence`
 
 /** The window regains focus, which refetches the views on screen. */
@@ -77,6 +82,17 @@ const failView = (page: Page, view: string) => page.route(view, (route) => route
 /** Lets an announcement's delay (ANNOUNCE_DELAY_MS, 100 ms) pass in the page's own timers. */
 const letAnnouncementsPass = (page: Page) =>
   page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 300)))
+
+/** Holds every request to `path` until the returned function lets them go on. */
+async function holdRoute(page: Page, path: string): Promise<() => void> {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(path, async (route) => {
+    await held
+    await route.continue()
+  })
+  return () => release()
+}
 
 /** From any page to a Book's, client-side, so the views' cache is kept. Needs the Catalog's List view. */
 async function openFromCatalog(page: Page, title: string): Promise<void> {
@@ -215,9 +231,177 @@ test.describe('Story 19.1 The Add to sequence dialog, further', () => {
     await add.click()
     await expect(dialog).toBeVisible()
   })
+
+  test('[P1] a Book deleted elsewhere keeps the dialog, its line and the choice over Page not found', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await detailButton(page, 'Add to sequence').click()
+    const dialog = sequenceDialog(page, ADD_DIALOG)
+    const choice = dialog.getByRole('radio', { name: 'Leadership, 4 Books', exact: true })
+    await choice.check()
+    await sendIntent(page.request, server, DELETE_BOOK, { bookId: PROGRAMMING.id })
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+
+    await expect(dialog.getByText(BOOK_GONE, { exact: true })).toBeVisible()
+    const heading = page.locator('main h1')
+    await expect(heading).toHaveText('Page not found')
+    await expect(dialog).toBeVisible()
+    await expect(choice).toBeChecked()
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(heading).toBeFocused()
+  })
+
+  test('[P1] while its save and refetch are out the dialog stays as pressed, and Esc, Cancel and Enter do nothing', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await detailButton(page, 'Add to sequence').click()
+    const dialog = sequenceDialog(page, ADD_DIALOG)
+    const choice = dialog.getByRole('radio', { name: 'Leadership, 4 Books', exact: true })
+    await choice.check()
+    const sent = requestsTo(page, ADD_TO_SEQUENCE)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    // The sequences are in with the Book's new place; its own view is still out.
+    const refetched = page.waitForResponse(SEQUENCES_VIEW)
+    const [add, cancel] = ['Add', 'Cancel'].map((name) => dialog.getByRole('button', { name, exact: true }))
+    await add.click()
+    await refetched
+    await letAnnouncementsPass(page)
+    expect(storedSequences(server)[1][1]).toContain(PROGRAMMING.id)
+    for (const button of [add, cancel]) {
+      await expect(button).toHaveAttribute('aria-disabled', 'true')
+      await expect(button).toHaveAccessibleDescription('Saving the sequence.')
+    }
+    await cancel.click({ force: true })
+    await page.keyboard.press('Escape')
+    await choice.press('Enter')
+    await expect(dialog).toBeVisible()
+    await expect(choice).toBeChecked()
+    release()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText('Systems Programming Basics is Book 5 of 5 in Leadership.')
+    expect(sent).toHaveLength(1)
+  })
+
+  test('[P1] a name being typed with no sequence to choose keeps its field when one appears', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(SHELF)
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await detailButton(page, 'Add to sequence').click()
+    const dialog = sequenceDialog(page, ADD_DIALOG)
+    await expect(nameField(dialog)).toBeFocused()
+    await expect(dialog.getByRole('radio')).toHaveCount(0)
+    await page.keyboard.type('Sys')
+    await sendIntent(page.request, server, CREATE_SEQUENCE, { name: 'Elsewhere', bookIds: [] })
+    await refocusWindow(page)
+    await expect(dialog.getByRole('radio', { name: 'Elsewhere, 0 Books', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('radio', { name: 'New sequence', exact: true })).toBeChecked()
+    await expect(nameField(dialog)).toBeFocused()
+    await page.keyboard.type('tems')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    expect(storedSequences(server)).toEqual([
+      ['Elsewhere', []],
+      ['Systems', [PROGRAMMING.id]],
+    ])
+  })
 })
 
 test.describe('Story 19.1 The open sequence, further', () => {
+  for (const [first, slow] of [
+    ['before', SEQUENCES_VIEW],
+    ['after', CATALOG_VIEW],
+  ] as const)
+    test(`[P0] with the catalog view failed ${first} the sequences answer, a sequence that is gone is still said in alert`, async ({
+      page,
+      seededServer,
+    }) => {
+      const server = await seededServer(THREE_SEQUENCES)
+      const later = async (view: string) => {
+        if (view === slow) await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      await page.route(CATALOG_VIEW, async (route) => {
+        await later(CATALOG_VIEW)
+        await route.fulfill({ status: 500, body: '' })
+      })
+      await page.route(SEQUENCES_VIEW, async (route) => {
+        await later(SEQUENCES_VIEW)
+        await route.continue()
+      })
+      await page.goto(sequenceUrl(server, LEARN_RUST))
+      await expect(addPane(page).getByText(COULDNT_LOAD, { exact: true })).toBeVisible()
+      await expect(page.getByRole('alert')).toHaveText(COULDNT_LOAD)
+      await sendIntent(page.request, server, REMOVE_SEQUENCE, { sequenceId: LEARN_RUST })
+      await mainButton(page, `Move up ${OWNERSHIP.title}`).click()
+      await expect(page.locator('main h1')).toHaveText('Page not found')
+      await expect(page.getByRole('alert')).toHaveText("This sequence isn't there anymore.")
+    })
+
+  test("[P1] Remove on a Book deleted elsewhere says so above the list, with focus on the next row's Remove", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(sequenceUrl(server, LEARN_RUST))
+    const remove = mainButton(page, `Remove ${OWNERSHIP.title} from the sequence`)
+    await expect(remove).toBeVisible()
+    await sendIntent(page.request, server, DELETE_BOOK, { bookId: OWNERSHIP.id })
+    await remove.press('Enter')
+    await expect(listTitles(page)).toHaveText([GROUND, ASYNC, HOOD, SERVICES].map((book) => book.title))
+    const gone = main(page).getByText(BOOK_GONE, { exact: true })
+    await expect(gone).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText(BOOK_GONE)
+    expect(await bottomOf(gone)).toBeLessThanOrEqual(await topOf(bookList(page)))
+    await expect(mainButton(page, `Remove ${ASYNC.title} from the sequence`)).toBeFocused()
+  })
+
+  test('[P1] a press on Add within the search pause silences the count', async ({ page, seededServer }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(sequenceUrl(server, LEARN_RUST))
+    await expect(listTitles(page)).toHaveText(RUST_TITLES)
+    const add = mainButton(page, `Add ${PROGRAMMING.title}`)
+    const announced = await recordStatus(page)
+    await search(page).fill('system')
+    await expect.poll(announced).toContain('2 books match.')
+    // Typed and pressed in one go in the page, so the press always falls inside the 500 ms pause.
+    await add.evaluate((button: HTMLButtonElement) => {
+      const field = button.closest('section')!.querySelector('input')!
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(field, 'systems')
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      button.click()
+    })
+    const place = 'Systems Programming Basics is Book 6 of 6 in Learn Rust.'
+    await expect.poll(announced).toContain(place)
+    await page.evaluate(() => new Promise<void>((resolve) => setTimeout(resolve, 800)))
+    await expect(page.getByRole('status')).toHaveText(place)
+    expect((await announced()).filter((text) => text === '2 books match.')).toHaveLength(1)
+  })
+
+  test('[P2] the Start dialog cancelled after its row has gone leaves focus on the h1', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(sequenceUrl(server, LEADERSHIP))
+    await mainButton(page, `Resume ${HARD.title}`).click()
+    const dialog = startDialog(page, `Resume ${HARD.title}?`)
+    await expect(dialog).toBeVisible()
+    await sendIntent(page.request, server, REMOVE_FROM_SEQUENCE, { sequenceId: LEADERSHIP, bookId: HARD.id })
+    await refocusWindow(page)
+    await expect(page.locator('main ol li')).toHaveCount(3)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('main h1')).toBeFocused()
+  })
+
   test('[P0] a Book that leaves the list while it is dragged ends the drag: no line, nothing sent, and the next drag works', async ({
     page,
     seededServer,
@@ -278,6 +462,7 @@ test.describe('Story 19.1 The open sequence, further', () => {
     await mainButton(page, `Remove ${SERVICES.title} from the sequence`).press('Enter')
     await mainButton(page, `Add ${PROGRAMMING.title}`).press('Enter')
     expect(sent.map((requests) => requests.length)).toEqual([1, 0, 0])
+    await letAnnouncementsPass(page)
     expect(await announced()).not.toContain('Ownership by Example is now Book 1 of 5.')
 
     await page.unroute(SEQUENCES_VIEW)
@@ -617,9 +802,146 @@ test.describe('Story 19.1 Arriving on a page', () => {
     await expect(heading).toBeFocused()
     expect((await announced()).filter((text) => text !== '')).toEqual([])
   })
+
+  test('[P1] "Created X." waits for the fetch made on arrival, and Search titles has the focus meanwhile', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(`${server.url}/sequences`)
+    await mainButton(page, 'New sequence').click()
+    await nameField(sequenceDialog(page, 'New sequence')).fill('Systems')
+    const announced = await recordStatus(page)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    let arrived = false
+    await page.route(SEQUENCES_VIEW, async (route) => {
+      if ((await page.evaluate(() => window.location.pathname)) !== '/sequences') {
+        arrived = true
+        await held
+      }
+      await route.continue()
+    })
+    await page.keyboard.press('Enter')
+    await expect(search(page)).toBeFocused()
+    await expect.poll(() => arrived).toBe(true)
+    await letAnnouncementsPass(page)
+    expect((await announced()).filter((text) => text !== '')).toEqual([])
+    release()
+    await expect(page.getByRole('status')).toHaveText('Created Systems.')
+    await expect(search(page)).toBeFocused()
+  })
 })
 
 test.describe('Story 19.1 The Sequences page, further', () => {
+  test('[P1] Esc, Cancel and Enter do nothing while a new sequence or a removal is being saved', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(`${server.url}/sequences`)
+    const creates = requestsTo(page, CREATE_SEQUENCE)
+    const removals = requestsTo(page, REMOVE_SEQUENCE)
+    const letCreate = await holdRoute(page, `**${CREATE_SEQUENCE}`)
+    const letRemove = await holdRoute(page, `**${REMOVE_SEQUENCE}`)
+
+    await mainButton(page, 'New sequence').click()
+    const naming = sequenceDialog(page, 'New sequence')
+    await nameField(naming).fill('Systems')
+    await page.keyboard.press('Enter')
+    for (const name of ['Create sequence', 'Cancel']) {
+      const button = naming.getByRole('button', { name, exact: true })
+      await expect(button).toHaveAttribute('aria-disabled', 'true')
+      await expect(button).toHaveAccessibleDescription('Saving the sequence.')
+      await button.click({ force: true })
+    }
+    await page.keyboard.press('Escape')
+    await nameField(naming).press('Enter')
+    await expect(naming).toBeVisible()
+    letCreate()
+    await expect(page).toHaveURL(/\/sequences\/.+/)
+    expect(creates).toHaveLength(1)
+
+    await page.goto(`${server.url}/sequences`)
+    await chooseCardAction(page, 'Leadership', 'Remove sequence')
+    const removing = removeDialog(page, 'Leadership')
+    await removing.getByRole('button', { name: 'Remove sequence', exact: true }).click()
+    for (const name of ['Remove sequence', 'Cancel']) {
+      const button = removing.getByRole('button', { name, exact: true })
+      await expect(button).toHaveAttribute('aria-disabled', 'true')
+      await expect(button).toHaveAccessibleDescription('Removing the sequence.')
+      await button.click({ force: true })
+    }
+    await page.keyboard.press('Escape')
+    await expect(removing).toBeVisible()
+    letRemove()
+    await expect(removing).toHaveCount(0)
+    await expect(cardLink(page, 'Leadership')).toHaveCount(0)
+    expect(removals).toHaveLength(1)
+  })
+
+  test('[P2] a removal says the name its dialog showed; a dialog closed after its card has gone leaves focus on the h1', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.goto(`${server.url}/sequences`)
+    await chooseCardAction(page, 'Leadership', 'Remove sequence')
+    await sendIntent(page.request, server, RENAME_SEQUENCE, { sequenceId: LEADERSHIP, name: 'Leading well' })
+    await refocusWindow(page)
+    const renamed = removeDialog(page, 'Leading well')
+    await renamed.getByRole('button', { name: 'Remove sequence', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('Removed Leading well.')
+
+    await chooseCardAction(page, 'Learn Rust', 'Rename')
+    const dialog = sequenceDialog(page, 'Rename sequence')
+    await expect(dialog).toBeVisible()
+    await sendIntent(page.request, server, REMOVE_SEQUENCE, { sequenceId: LEARN_RUST })
+    await refocusWindow(page)
+    await expect(page.locator('main li h2')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.locator('main h1')).toBeFocused()
+  })
+
+  test('[P1] under forced colors the page and every dialog have no axe violation, and the handle is CanvasText', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.emulateMedia({ forcedColors: 'active' })
+    const axe = async (where: string) => {
+      const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+      expect(violations, where).toEqual([])
+    }
+    await page.goto(`${server.url}/sequences`)
+    await expect(cardLink(page, 'Learn Rust')).toBeVisible()
+    await axe('Sequences')
+    await mainButton(page, 'New sequence').click()
+    await expect(sequenceDialog(page, 'New sequence')).toBeVisible()
+    await axe('New sequence')
+    await page.keyboard.press('Escape')
+    await chooseCardAction(page, 'Learn Rust', 'Rename')
+    await expect(sequenceDialog(page, 'Rename sequence')).toBeVisible()
+    await axe('Rename sequence')
+    await page.keyboard.press('Escape')
+    await chooseCardAction(page, 'Learn Rust', 'Remove sequence')
+    await expect(removeDialog(page, 'Learn Rust')).toBeVisible()
+    await axe('Remove sequence')
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await detailButton(page, 'Add to sequence').click()
+    await expect(sequenceDialog(page, ADD_DIALOG)).toBeVisible()
+    await axe('Add to sequence')
+
+    await page.goto(sequenceUrl(server, LEARN_RUST))
+    await expect(bookRow(page, HOOD.title)).toBeVisible()
+    const handle = await bookRow(page, HOOD.title).evaluate((row) => {
+      const grabs = Array.from(row.querySelectorAll('*')).find((node) => getComputedStyle(node).cursor === 'grab')
+      return grabs === undefined ? null : getComputedStyle(grabs).color
+    })
+    expect(handle).toBe(await systemColor(page, 'CanvasText'))
+  })
+
   test('[P1] removing the last card moves focus to the previous one, and the only card to New sequence', async ({
     page,
     seededServer,

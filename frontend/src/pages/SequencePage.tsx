@@ -36,6 +36,8 @@ function FailedSequence({ retry }: { retry: () => void }) {
 type OpenSequenceProps = {
   sequence: SequenceView
   updatedAt: number
+  /** The view is ready and not fetching: what is said once on arrival waits for it (AD-7). */
+  settled: boolean
   /** Arriving from **Create sequence**: focus goes to Search titles, and `status` says it was created. */
   created: boolean
   /** **Rename** and **Remove sequence**, whose dialogs the page hosts. */
@@ -43,7 +45,7 @@ type OpenSequenceProps = {
   onStart: (bookId: string, opener: HTMLElement) => void
 }
 
-function OpenSequence({ sequence, updatedAt, created, actions, onStart }: OpenSequenceProps) {
+function OpenSequence({ sequence, updatedAt, settled, created, actions, onStart }: OpenSequenceProps) {
   usePageTitle(sequence.name)
   const view = useCatalogView()
   const catalog = view.status === 'ready' ? view.data.books : null
@@ -70,8 +72,13 @@ function OpenSequence({ sequence, updatedAt, created, actions, onStart }: OpenSe
     arrived.current = true
     clearSequenceHandOff()
     searchField.current?.focus()
+  }, [created])
+  const greeted = useRef(false)
+  useEffect(() => {
+    if (!created || !settled || greeted.current) return
+    greeted.current = true
     announce('status', createdStatus(sequence.name))
-  }, [created, sequence.name])
+  }, [created, settled, sequence.name])
 
   const search = (value: string) => {
     setQuery(value)
@@ -201,6 +208,7 @@ function Sequence({ sequenceId }: { sequenceId: string }) {
       <OpenSequence
         sequence={sequence}
         updatedAt={view.updatedAt}
+        settled={!view.fetching}
         created={wasCreated(location.state)}
         onStart={start.open}
         actions={

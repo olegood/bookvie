@@ -2,10 +2,10 @@
 title: 'Story 19.1: Put Books in a sequence'
 type: 'feature'
 created: '2026-12-18'
-status: 'in-review'
+status: 'done'
 baseline_revision: '59c31f68dc5c851a23cfee3c4771054388d22019'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-context.md'
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-19-1-put-books-in-a-sequence.md'
@@ -168,6 +168,54 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`. 
 - Given a drag in progress, when a refetch takes the dragged Book out of the list, then the line and the faded row are gone, a drop sends nothing, and the next drag works.
 - Given a save whose refetch failed, when Oleg presses another move, then nothing is sent until a later fetch succeeds.
 - Given `npm run check`, when it runs, then it passes and no test outside the gate's list has changed.
+
+### Review Findings
+
+Code review, 2026-12-18 (bmad-code-review, new session; layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; the diff left out `schema.d.ts` and `_bmad-output`). 44 findings: 0 decision-needed, 15 patch (19 findings), 5 defer (9 findings), 16 rejected (B = Blind, E = Edge, V = Verification Gap, A = Acceptance, S = Spine). No AC needs a manual run by Oleg.
+
+- [x] [Review][Patch] "This sequence isn't there anymore." is never said when the catalog view has failed (B1+V8+A3, medium; the build's follow-up risk) [frontend/src/components/CouldntLoad.tsx:15] — on unmount React runs the parent's cleanup first, so `useSequenceSaves` announces and then `CouldntLoad`'s `clearAnnouncements` cancels it. Probed in this session: lost in 16 of 24 runs (catalog answering first or together with `sequences`; move and **Remove**). Fix: `CouldntLoad` clears only its own message; add a leaf.
+- [x] [Review][Patch] "Created *X*." is announced from a view still fetching (S1+A1, low) [frontend/src/pages/SequencePage.tsx:66] — breaks AD-7 ("One-shot reads on arrival read a settled view"); "Removed *X*." waits. Fix: focus at once, announce once the view is settled; add a leaf.
+- [x] [Review][Patch] The Add to sequence dialog swaps its form while a name is typed (B4, low) [frontend/src/components/AddToSequenceDialog.tsx:42] — opened with no sequence to choose, a refetch that brings one in removes the Name field and leaves nothing chosen. Fix: start on New sequence when there is nothing to choose; add a leaf.
+- [x] [Review][Patch] A removal can announce another name than the one confirmed (B6, low) [frontend/src/lib/useRemoveSequence.tsx:58] — the heading follows the live view, `onRemoved` gets the copy from when the dialog opened. Fix: hand over the sequence as shown.
+- [x] [Review][Patch] A negative announcement check can pass too early (B9, low) [frontend/e2e/sequences-follow-ups.spec.ts:281] — it doesn't wait out the 100 ms announce delay. Fix: `letAnnouncementsPass` first.
+- [x] [Review][Patch] Taking a deleted Book out of a sequence is untested, server and page (V1, medium) [backend/tests/test_sequences.py:395] — a `REFUSALS` row and an e2e leaf for the line above the list and the focus.
+- [x] [Review][Patch] The Add to sequence dialog outliving its Book's deletion is untested (V2, medium) [frontend/src/pages/BookDetailPage.tsx:603] — a leaf modelled on `finish-reading.spec.ts`'s.
+- [x] [Review][Patch] No test presses Esc, Cancel or Enter while a sequence dialog's save is out (V3, medium) [frontend/src/lib/useSequenceForm.ts:28, frontend/src/lib/useRemoveSequence.tsx:43] — a leaf with the intent held.
+- [x] [Review][Patch] The Add to sequence dialog holding still during its own refetch is untested (V4, low) [frontend/src/components/AddToSequenceDialog.tsx:46] — a leaf with the `book` view held.
+- [x] [Review][Patch] No test shows that a press on **Add** silences the waiting search count (V5, low) [frontend/src/pages/SequencePage.tsx:61] — AC-22 only checks that the place line was said; add a leaf that waits past the pause.
+- [x] [Review][Patch] Focus on the `h1` when a dialog's opener has gone is untested for the Start dialog and the Sequences page (V6, low) [frontend/src/lib/useStartFromList.tsx:22, frontend/src/pages/SequencesPage.tsx:79] — a leaf for each.
+- [x] [Review][Patch] The intents' name check is tested with ASCII case only (V7, low) [backend/bookvie/intents/sequences.py:147] — `lower()` would pass; add "STRASSE" beside "Straße" for create and rename.
+- [x] [Review][Patch] AC-30's forced colors are checked on the open sequence only (A6, low) [frontend/e2e/sequences.spec.ts:381] — add axe under forced colors for the Sequences page and the dialogs, and the handle in `CanvasText`.
+- [x] [Review][Patch] A comment promises more than the code does (B7+E6, low) [frontend/src/pages/SequencesPage.tsx:107] — "never over a stale copy": after a failed refetch the kept copy counts as settled (AD-7), and the sentence is still true. Fix the comment.
+- [x] [Review][Patch] The spec's screenshot comparison was done for 6 of 21 shots, before the build's review patches (A7, low) — compare both pages and the two form dialogs, light and dark, at 1440px and 1024px, on the final code. Done: 16 shots compared with the mock; the one difference, an unread Book's cover, follows DESIGN.md → Typeset cover, unread, which overrides the mock.
+- [x] [Review][Defer] Four spine drift items: AD-7's hand-offs, AD-6's typeset cover, AD-23's `_finished`, the Structural Seed (S2, S3, S4, S5) — deferred: the code is right; already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Spine drift (Structural Seed and Capability Map): more files than the build's entry names (S6) — deferred: the code is right, reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-6): `useSearchCount`'s `null` line and Add a Book's **Added** state (S7+S8) — deferred: the code follows EXPERIENCE.md, reconciled before the next epic.
+- [x] [Review][Defer] Six pages keep their own Couldn't load block beside the new `CouldntLoad` (B10, low) [frontend/src/components/CouldntLoad.tsx] — deferred: the copies are pre-existing.
+- [x] [Review][Defer] A name with a line break reaches the restore question as sent (B11, low) [backend/bookvie/intents/sequences.py:167] — deferred: AR86's rules are met and no field in the app can send one; decide it with Story 19.4, whose agents can name sequences.
+
+Follow-up risk: the order of live-region messages when the open sequence goes away while the catalog view has failed; covered by `frontend/e2e/sequences-follow-ups.spec.ts:323` (both orders); added, failed with `CouldntLoad` clearing every message on unmount again.
+
+The added tests were checked by removing each guard in turn: 13 of 15 removals made one fail. The other two change nothing a person can see: `ConfirmDialog`'s `busy` also stops Esc during a removal, and forced colors make the drag handle `CanvasText` without its own rule.
+
+Full check after the patches, 2026-12-18: `npm run check` exit 0 — pytest 2828 passed, unit 532 passed, e2e 1112 passed, smoke ok.
+
+Rejected:
+- B2 `false` the pane's `CouldntLoad` overrides save messages — probed with a move saved and refused, the catalog answering first, together and last: the save's own line was the last one in all 18 runs.
+- B3 `low` **Try again** in Add a Book moves focus to `main` — only with the catalog view failed while the rest of the page loaded; the fix adds a focus parameter.
+- B5 `low` an old message stays in the Add to sequence dialog after another choice — every form in the app keeps its message until the next submit.
+- B8 `low` **Add to sequence** does nothing when its fetch fails — the Start dialog's behaviour, kept on purpose; focus returns to the button and the next press tries again.
+- B12 `low` the delete confirm doesn't mention the sequence — its words are EXPERIENCE.md's; a UX change, not this story's.
+- B13 `low` `sequence_books` maps the whole library once per sequence — negligible for a home library; passing the map adds a parameter.
+- E1 `low` typing on after a failed save replaces its line with the count — any later message replaces the last one, app-wide; keeping it needs a second region.
+- E2 `low` a count can speak in a dialog opened within 500 ms of typing — needs a press elsewhere in that half second; the count is a child's, the dialogs the page's.
+- E3 `low` no count for text typed before the catalog loads — needs typing to pause before a local view answers; the results still show.
+- E4 `low` nothing is said when another tab takes the Book away between a save and its refetch — a window of milliseconds.
+- E5+A4 `low` a result still offers **Add** when only the catalog refetch failed — the two views answer from one local server, and a second press is a no-op.
+- E7 `low` Back while `create-sequence` is out pulls the person into the new sequence — a local save takes milliseconds, behind a modal; the fix adds mounted guards.
+- E8 `low` Back while `remove-sequence` is out replaces another history entry — as E7.
+- A2 `low` a save whose answer was lost and whose refetch failed leaves moves on — AR92 and AD-7 turn them off only for a save that succeeded; the rest of the fix is in this spec's wording.
+- A5 `low` renamed and removed are said over stale content when the refetch failed — the save succeeded, so the sentences are true; only a Book's place needs the new view.
 
 ## Spec Change Log
 

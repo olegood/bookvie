@@ -15,6 +15,8 @@ const regions: Record<RegionKind, Region | null> = { status: null, alert: null }
 let pending: ReturnType<typeof setTimeout> | undefined
 // The region the pending message is for, so `clearStatus` leaves a pending alert alone.
 let pendingKind: RegionKind | undefined
+// Counts the messages, so one can be taken back only while it is the last.
+let said = 0
 
 /** Where the regions' host element lives: the document body, or an open modal. */
 export interface RegionParent {
@@ -114,9 +116,15 @@ export function isAnnouncing(): boolean {
   return pending !== undefined
 }
 
-/** Empties both regions, then sets `text` in `kind` after ANNOUNCE_DELAY_MS. */
-export function announce(kind: RegionKind, text: string): void {
+/**
+ * Empties both regions, then sets `text` in `kind` after ANNOUNCE_DELAY_MS.
+ * Returns a function that takes this message back, and does nothing once a
+ * later one has replaced it: for a message that goes with what shows it.
+ */
+export function announce(kind: RegionKind, text: string): () => void {
   clearAnnouncements()
+  said += 1
+  const id = said
   pendingKind = kind
   pending = setTimeout(() => {
     pending = undefined
@@ -124,4 +132,7 @@ export function announce(kind: RegionKind, text: string): void {
     const region = regions[kind]
     if (region) region.textContent = text
   }, ANNOUNCE_DELAY_MS)
+  return () => {
+    if (said === id) clearAnnouncements()
+  }
 }

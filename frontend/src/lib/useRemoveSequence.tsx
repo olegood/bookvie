@@ -13,7 +13,7 @@ type Options = {
   /** The sequences as they are now: another tab may change one while the dialog is open. */
   sequences: readonly SequenceView[]
   onCancelled: (sequence: SequenceView) => void
-  /** The sequence is gone and the views have refetched; the dialog has closed unless `staysOpen`. */
+  /** The sequence, as the dialog named it, is gone and the views have refetched; the dialog has closed unless `staysOpen`. */
   onRemoved: (sequence: SequenceView) => void
   /** The owner navigates away on success, so the dialog goes with the page. */
   staysOpen?: boolean
@@ -34,6 +34,8 @@ export function useRemoveSequence({ sequences, onCancelled, onRemoved, staysOpen
   // A press while one is in flight is ignored even before `busy` renders.
   const inFlight = useRef(false)
 
+  const shown = opened === null ? null : (sequences.find((sequence) => sequence.id === opened.id) ?? opened)
+
   const open = (sequence: SequenceView) => {
     setShowAlert(false)
     setOpened(sequence)
@@ -48,28 +50,27 @@ export function useRemoveSequence({ sequences, onCancelled, onRemoved, staysOpen
   }
 
   const confirm = async () => {
-    if (inFlight.current || opened === null) return
+    if (inFlight.current || shown === null) return
     inFlight.current = true
     clearAnnouncements()
     setShowAlert(false)
     setBusy(true)
-    const result = await send(opened.id)
+    const result = await send(shown.id)
     if (result.kind === 'ok' && staysOpen) {
-      onRemoved(opened)
+      onRemoved(shown)
       return
     }
     inFlight.current = false
     setBusy(false)
     if (result.kind === 'ok') {
       setOpened(null)
-      onRemoved(opened)
+      onRemoved(shown)
       return
     }
     setShowAlert(true)
     announce('alert', result.message)
   }
 
-  const shown = opened === null ? null : (sequences.find((sequence) => sequence.id === opened.id) ?? opened)
   const dialog = shown && (
     <ConfirmDialog
       heading={`Remove ${shown.name}?`}
