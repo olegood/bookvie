@@ -259,7 +259,9 @@ def test_ac2_p0_a_file_that_breaks_a_sequence_rule_is_refused_at_startup_and_on_
     # [P0] AC-2
     folder, target = tmp_path / "broken", tmp_path / "target"
     _library().write(folder)
-    broken = json.dumps({**_doc(folder), "schemaVersion": 6, "sequences": BROKEN[case]}).encode()
+    broken = json.dumps(
+        {**_doc(folder), "schemaVersion": migrations.CURRENT_VERSION, "sequences": BROKEN[case]}
+    ).encode()
     (folder / "library.json").write_bytes(broken)
     with pytest.raises(StartupError) as refused:
         Store.open(folder)

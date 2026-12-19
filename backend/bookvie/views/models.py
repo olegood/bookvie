@@ -307,8 +307,8 @@ class UpNextDisplaced(_View):
     paused: bool
     """As ``HomeUpNext`` says: it has a current Reading, so it "moves to Waiting for you."."""
     side_read: bool
-    """As ``HomeUpNext`` says: "stays on the side." when it isn't paused, else "returns to
-    the catalog."."""
+    """As ``HomeUpNext`` says: "stays on the side." instead of "returns to the catalog."
+    when a not-paused Book is displaced."""
 
 
 class UpNextAfterFinish(_View):
@@ -377,8 +377,10 @@ class BookDetailView(_View):
     sequence: BookSequence | None
     """The sequence the Book is in, or ``None``: the place line "Book 3 of 5 in Learn Rust"."""
     up_next_chosen_by_hand: bool
-    """Whether the Book is Up next because **Set as Up next** chose it; ``False`` for any
-    other Book. A Book of a sequence that is Up next but wasn't chosen still offers it."""
+    """Whether the Book is Up next and was chosen by hand: with **Set as Up next**, by an
+    agent's ``set_up_next``, or by being there when the library came from version 5 or
+    older. ``False`` for any other Book. A Book of a sequence that is Up next but wasn't
+    chosen still offers **Set as Up next**."""
     up_next_after_finish: UpNextAfterFinish | None
     """What finishing the Main book would put in Up next, by the rule ``finish-reading``
     applies; ``None`` when Up next would stay, and for any Book that isn't Main."""

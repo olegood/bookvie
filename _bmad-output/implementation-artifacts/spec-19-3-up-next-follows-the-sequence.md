@@ -2,7 +2,7 @@
 title: 'Story 19.3: Up next follows the sequence'
 type: 'feature'
 created: '2026-12-19'
-status: 'in-review'
+status: 'done'
 baseline_revision: '2aaa8097d0982b523f055df9e4435517f5fa0f51'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -124,6 +124,31 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`. 
 - Given a finish that filled Up next, when Home shows, then the Main book card suggests that Book, focused, and the slice starts with it (AC-13, AC-15).
 - Given the three tools, when their descriptions are read, then they are `epics.md`'s (AC-14).
 - Given the changed surfaces in light and dark, when axe and `npm run check` run, then both pass (AC-16).
+
+### Review Findings
+
+Code review of 2026-12-19, in a new session, on `2aaa809..5fd4a17`. Five layers, none failed: Blind Hunter (B1 to B12), Edge Case Hunter (E1 to E5), Verification Gap (V1), Acceptance Auditor (A1, A2), Spine Check (S1). 21 findings: 8 patched as 7 entries, 1 deferred, 12 rejected. No behavior of the app was found wrong.
+
+- [x] [Review][Patch] The hint kept while **Set as Up next** is out is untested on Book detail (V1, low) [frontend/src/lib/useDetailSetUpNext.ts:69] — with Up next empty, the home view can refetch before the `book` view does. Without `hintAtPress` the button would then say "Replaces the current Up next." though nothing is replaced, with every test green (the reviewer's mutation). Today's code is right. Add a leaf.
+- [x] [Review][Patch] The `UpNextDisplaced.side_read` docstring reads as if a paused Book returned to the catalog, and `schema.d.ts` publishes it (B4, low) [backend/bookvie/views/models.py:310] — word it as `HomeUpNext.side_read` does, then run `api:gen`.
+- [x] [Review][Patch] The `BookDetailView.up_next_chosen_by_hand` docstring leaves out an agent's `set_up_next` and the upgrade from version 5 (B5, low) [backend/bookvie/views/models.py:380] — say both, then run `api:gen`.
+- [x] [Review][Patch] The `Library.up_next_chosen_by_hand` docstring says `domain/up_next` alone sets it, but `Library.empty()` below it and the migration step do too (B6, low) [backend/bookvie/domain/model.py:123] — say "changed", as `domain/up_next`'s own docstring does.
+- [x] [Review][Patch] The comment on `REPLACES_UP_NEXT` says "while any Book is Up next" (B7+A2, low) [frontend/src/lib/setUpNext.ts:8] — a parked Book's detail now shows the other hint. Say "another Book".
+- [x] [Review][Patch] Red-phase defaults are left for a field that is now required (B8, low) [backend/tests/builder.py:65, backend/tests/test_up_next_fill.py:209, :583] — read the keys directly.
+- [x] [Review][Patch] The broken-file test writes version 6 by hand (B9, low) [backend/tests/test_sequences.py:262] — once the schema moves on, the file would go through a migration step first. Use `migrations.CURRENT_VERSION`, as AC-1 in the same file does.
+- [x] [Review][Defer] Spine drift (AD-19): the spine says `lib/useDetailSetUpNext` waits for `role` today (S1, low) [frontend/src/lib/useDetailSetUpNext.ts:75] — deferred: the code is right; already in `deferred-work.md` from the build's review, reconciled before the next epic.
+
+Rejected:
+- B1, E5 `low` the one-writer guard misses the camelCase aliases, as in `Library(upNextBookId=…)` — true, but nothing in `backend/bookvie` builds or copies a model by alias, and the guard would need an exception for the migration step.
+- B2, A1 `low` a version 5 file that already holds `upNextChosenByHand` keeps its value — probed and true, but no bookvie wrote that key at version 5, so only a hand-edited file has it. `_add_sequences` and the steps before it have the same shape. Refusing it needs a guard for a state nothing produces.
+- B3 `false` the status line can announce a choice that isn't there — the line says "*X* is Up next.", and it is spoken only when the view shows that. For a parked Book the press still waits for the choice or a new role, as AR97 says.
+- B10 `false` no test presses twice while the request is out — `set-up-next.spec.ts:283` and `:314` do, on the same hook, and the parked Book's leaves check the focus after it.
+- B11, E1, E2 `low` a change in another tab while the Finish dialog is open can make its line wrong, or push out a Book it never named — AR98 fixes the line at open, and the spine defers the revision check that would close this ("Stale confirmation guard").
+- B12 `false` a Book in Up next from before the upgrade stays after a finish, and the app doesn't say why — that is AR97 and EXPERIENCE.md's "Chosen by hand", not a defect.
+- E3 `low` if the refetch after a saved press fails, the button stays and the line is spoken at a later refetch — the settle has always waited for the view; it needs the local server to answer the save and then fail the read.
+- E4 `low` in a stale tab, a press under the "Keeps it…" hint replaces the Book another tab put there — the button still does what its name says, a focused tab refetches first, and only the same deferred revision check would close it.
+
+Full check after the patches, 2026-12-19: `npm run check` exit 0 — pytest 2932 passed, unit 541 passed, e2e 1181 passed, smoke ok. The new AC-12 leaf for V1 was seen to fail with `hintAtPress` taken out of `useDetailSetUpNext.ts` (the button said "Replaces the current Up next."); that edit was reverted.
 
 ## Spec Change Log
 

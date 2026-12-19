@@ -3,7 +3,8 @@
 // up-next-fill.spec.ts. A couldn't-save line and the Up next line in one
 // Finish dialog; another tab's choice while that dialog is open; a press of
 // Set as Up next on a parked Book that fails, one held in flight, and one from a
-// stale tab; its hint against any other Book's; and the fill after a finish
+// stale tab; its hint against any other Book's, and none when Up next was empty
+// at the press; and the fill after a finish
 // from Book detail.
 
 import type { Locator, Page } from '@playwright/test'
@@ -127,6 +128,40 @@ test.describe('Story 19.3 Up next follows the sequence (follow-ups)', () => {
     release()
     await expect(page.getByRole('status')).toHaveText(`${HARD.title} is Up next.`)
     await expect(setUpNext(page)).toHaveCount(0)
+  })
+
+  test('[P2] AC-12 with nothing in Up next, the hint stays away when Home learns of the choice before the Book does', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(372, { upNextBookId: null }))
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription('')
+    // Any moment the page shows the hint from now on, however short.
+    await page.evaluate((hint) => {
+      const main = document.querySelector('main')
+      if (main === null) throw new Error('no main')
+      const seen = window as unknown as { hintSeen: boolean }
+      seen.hintSeen = false
+      new MutationObserver(() => {
+        if (main.textContent?.includes(hint)) seen.hintSeen = true
+      }).observe(main, { childList: true, characterData: true, subtree: true })
+    }, REPLACES)
+
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const home = page.waitForResponse(async (response) => {
+      return response.url().endsWith('/api/views/home') && (await response.json()).upNext?.id === STRATEGY.id
+    })
+    await setUpNext(page).click()
+    await home
+    // Home has the Book in Up next; the Book's own view is still on its way.
+    await expect(setUpNext(page)).toHaveAttribute('aria-disabled', 'true')
+    await expect(setUpNext(page)).toHaveAccessibleDescription('Setting the book as Up next.')
+
+    release()
+    await expect(page.getByRole('status')).toHaveText(`${STRATEGY.title} is Up next.`)
+    await expect(setUpNext(page)).toHaveCount(0)
+    expect(await page.evaluate(() => (window as unknown as { hintSeen: boolean }).hintSeen)).toBe(false)
   })
 
   test("[P1] AC-12 a stale tab's press on a parked Book says it is Up next when another tab chose it, and is refused when another tab made it Main", async ({

@@ -5,7 +5,7 @@
 
 import type { BookDetailView, ShelfBook } from '../api/index.ts'
 
-/** The hint under Set as Up next, on Book detail and in the popover, while any Book is Up next. */
+/** The hint under Set as Up next, on Book detail and in the popover, while another Book is Up next. */
 export const REPLACES_UP_NEXT = 'Replaces the current Up next.'
 
 /** The hint on Book detail for a parked Book: Up next, in a sequence, but not chosen by hand (UX-DR145). */

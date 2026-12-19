@@ -1052,8 +1052,10 @@ export interface components {
             sequence: components["schemas"]["BookSequence"] | null;
             /**
              * Upnextchosenbyhand
-             * @description Whether the Book is Up next because **Set as Up next** chose it; ``False`` for any
-             *     other Book. A Book of a sequence that is Up next but wasn't chosen still offers it.
+             * @description Whether the Book is Up next and was chosen by hand: with **Set as Up next**, by an
+             *     agent's ``set_up_next``, or by being there when the library came from version 5 or
+             *     older. ``False`` for any other Book. A Book of a sequence that is Up next but wasn't
+             *     chosen still offers **Set as Up next**.
              */
             upNextChosenByHand: boolean;
             /**
@@ -1888,8 +1890,8 @@ export interface components {
             paused: boolean;
             /**
              * Sideread
-             * @description As ``HomeUpNext`` says: "stays on the side." when it isn't paused, else "returns to
-             *     the catalog.".
+             * @description As ``HomeUpNext`` says: "stays on the side." instead of "returns to the catalog."
+             *     when a not-paused Book is displaced.
              */
             sideRead: boolean;
         };

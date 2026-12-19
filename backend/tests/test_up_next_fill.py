@@ -206,7 +206,7 @@ def test_ac1_p0_version_6_counts_an_earlier_up_next_as_chosen_by_hand_and_refuse
 
         Store.open(started)
 
-        assert _doc(started).get("upNextChosenByHand") is expected
+        assert _doc(started)["upNextChosenByHand"] is expected
 
         upgraded = _doc(started)
         assert upgraded.pop("upNextChosenByHand") is expected
@@ -580,8 +580,7 @@ def test_ac8_p0_after_a_finish_that_couldnt_be_saved_neither_the_finish_nor_the_
     failed = _send(tmp_path, FINISH_READING, _finish(ASYNC), FaultyFs("replace"))
 
     # The fill is still to come: Async Rust is the Main book, and Up next isn't the next Book.
-    to_come = _view(tmp_path, "book", id=ASYNC).get("upNextAfterFinish") or {}
-    assert to_come.get("bookId") == HOOD
+    assert _view(tmp_path, "book", id=ASYNC)["upNextAfterFinish"]["bookId"] == HOOD
 
     assert (failed.status_code, failed.json()) == (503, COULDNT_SAVE_BODY)
     assert library_bytes(tmp_path) == before

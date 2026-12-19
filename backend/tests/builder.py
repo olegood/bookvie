@@ -62,7 +62,7 @@ def as_v5(library_json: bytes) -> bytes:
     doc = json.loads(library_json)
     doc["schemaVersion"] = 5
     has_up_next = doc["upNextBookId"] is not None
-    if doc.pop("upNextChosenByHand", has_up_next) != has_up_next:
+    if doc.pop("upNextChosenByHand") != has_up_next:
         raise ValueError("the Up next Book wasn't chosen by hand; v5 can't say so")
     return _dumps(doc)
 

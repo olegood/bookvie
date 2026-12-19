@@ -120,8 +120,8 @@ class Library(_Model):
     main_book_id: str | None
     up_next_book_id: str | None
     up_next_chosen_by_hand: bool
-    """Whether ``set-up-next`` chose it; false when Up next is empty. Set with the pointer, by
-    :mod:`bookvie.domain.up_next` alone."""
+    """Whether the Up next Book was chosen by hand; false when Up next is empty. Changed with
+    the pointer, by :mod:`bookvie.domain.up_next` alone."""
     side_read_book_ids: list[str]
     sequences: list[Sequence]
     """In creation order, which is the order shown."""
