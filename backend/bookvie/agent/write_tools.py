@@ -1,7 +1,7 @@
-"""The write tools (AD-21, Story 12.3).
+"""The write tools (AD-21): Story 12.3's ten, and Story 19.4's five for sequences.
 
-The write tools (Story 12.3) each take their intent's JSON body as arguments
-and advertise its model. They parse the arguments with the route's own
+The write tools each take their intent's JSON body as arguments and
+advertise its model. They parse the arguments with the route's own
 ``parse_*_intent``, call the route's handler on the app's ``store`` (and
 ``clock`` where the route passes it), and answer through the same
 ``intents.answers`` mapping as the route, so a tool stores, answers and
@@ -14,18 +14,25 @@ from typing import Any
 
 from bookvie.intents import (
     AddCardNoteIntent,
+    AddToSequenceIntent,
+    CreateSequenceIntent,
     EditCardNoteIntent,
     EditPurposeIntent,
     FinishReadingIntent,
     MarkSideReadIntent,
     OkResponse,
     PauseIntent,
+    RemoveFromSequenceIntent,
+    RenameSequenceIntent,
+    ReorderSequenceIntent,
     SetUpNextIntent,
     StartReadingIntent,
     UnmarkSideReadIntent,
     UpdatePageIntent,
     add_card_note,
+    add_to_sequence,
     card_note_answer,
+    create_sequence,
     edit_card_note,
     edit_purpose,
     finish_reading,
@@ -33,16 +40,25 @@ from bookvie.intents import (
     ok,
     page_answer,
     parse_add_card_note_intent,
+    parse_add_to_sequence_intent,
+    parse_create_sequence_intent,
     parse_edit_card_note_intent,
     parse_edit_purpose_intent,
     parse_finish_reading_intent,
     parse_mark_side_read_intent,
     parse_pause_intent,
+    parse_remove_from_sequence_intent,
+    parse_rename_sequence_intent,
+    parse_reorder_sequence_intent,
     parse_set_up_next_intent,
     parse_start_reading_intent,
     parse_unmark_side_read_intent,
     parse_update_page_intent,
     pause,
+    remove_from_sequence,
+    rename_sequence,
+    reorder_sequence,
+    sequence_answer,
     set_up_next,
     start_reading,
     unmark_side_read,
@@ -235,4 +251,86 @@ UNMARK_SIDE_READ = _write_tool(
     UnmarkSideReadIntent,
     parse_unmark_side_read_intent,
     _unmark_side_read,
+)
+
+
+def _create_sequence(state: Any, intent: CreateSequenceIntent) -> OkResponse:
+    sequence_id, moved = create_sequence(state.store, intent)
+    return sequence_answer(moved, sequence_id)
+
+
+CREATE_SEQUENCE = _write_tool(
+    "create_sequence",
+    (
+        "Create a sequence: a name no other sequence has, and the Books' ids from find_book in "
+        "reading order (an empty list makes an empty sequence). A Book can be in one sequence "
+        "only, so a Book that is in another one moves here, and movedFrom names the sequence it "
+        "left: check list_sequences first, and ask the user before you move a Book. Returns the "
+        "new sequence's id. It starts no Reading and doesn't change Up next."
+    ),
+    CreateSequenceIntent,
+    parse_create_sequence_intent,
+    _create_sequence,
+)
+
+
+def _rename_sequence(state: Any, intent: RenameSequenceIntent) -> OkResponse:
+    rename_sequence(state.store, intent)
+    return ok()
+
+
+RENAME_SEQUENCE = _write_tool(
+    "rename_sequence",
+    "Change a sequence's name. No other sequence may have the same name, ignoring case.",
+    RenameSequenceIntent,
+    parse_rename_sequence_intent,
+    _rename_sequence,
+)
+
+ADD_TO_SEQUENCE = _write_tool(
+    "add_to_sequence",
+    (
+        "Add a Book to the end of a sequence. A Book that is in another sequence moves here, and "
+        "movedFrom names the one it left: ask the user before you move a Book. Use "
+        "reorder_sequence to put it elsewhere in the order."
+    ),
+    AddToSequenceIntent,
+    parse_add_to_sequence_intent,
+    lambda state, intent: sequence_answer(add_to_sequence(state.store, intent)),
+)
+
+
+def _remove_from_sequence(state: Any, intent: RemoveFromSequenceIntent) -> OkResponse:
+    remove_from_sequence(state.store, intent)
+    return ok()
+
+
+REMOVE_FROM_SEQUENCE = _write_tool(
+    "remove_from_sequence",
+    (
+        "Take a Book out of a sequence. The Book, its Readings and its Card notes stay in the "
+        "library. The sequence stays too, even when it is empty: only the user can remove a "
+        "sequence, in the app."
+    ),
+    RemoveFromSequenceIntent,
+    parse_remove_from_sequence_intent,
+    _remove_from_sequence,
+)
+
+
+def _reorder_sequence(state: Any, intent: ReorderSequenceIntent) -> OkResponse:
+    reorder_sequence(state.store, intent)
+    return ok()
+
+
+REORDER_SEQUENCE = _write_tool(
+    "reorder_sequence",
+    (
+        "Change the order of a sequence's Books. Send every id in the sequence once, in the new "
+        "order. If its Books have changed since you read them, it is refused with "
+        "sequence_changed: call list_sequences again and redo the order."
+    ),
+    ReorderSequenceIntent,
+    parse_reorder_sequence_intent,
+    _reorder_sequence,
 )

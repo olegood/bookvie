@@ -39,11 +39,10 @@ async function expectNothingSaid(page: Page, announced: () => Promise<string[]>)
 }
 
 test.describe('Story 19.4 Build a sequence with an agent (ATDD)', () => {
-  test.skip("[P0] AC-7 an agent's change shows on Sequences, an open sequence and Home once the window regains focus, and nothing is said", async ({
+  test("[P0] AC-7 an agent's change shows on Sequences, an open sequence and Home once the window regains focus, and nothing is said", async ({
     page,
     seededServer,
   }) => {
-    // RED: Story 19.4 not built: no sequence tool is registered.
     const server = await seededServer(THREE_SEQUENCES)
     const agent = (tool: string, args: Record<string, unknown>) => callTool(page.request, server, tool, args)
 

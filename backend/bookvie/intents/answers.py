@@ -1,12 +1,12 @@
-"""The ``OkResponse`` of the twelve intents an agent write tool shares with its route (AD-9).
+"""The ``OkResponse`` of the seventeen intents an agent write tool shares with its route (AD-9).
 
-Each is built from the handler's result. Those twelve routes (``http/api.py``)
+Each is built from the handler's result. Those seventeen routes (``http/api.py``)
 and their write tools (``agent/``) both answer through these, so a route and
 its tool can't drift apart. The other intent routes build their
 ``OkResponse`` themselves.
 """
 
-from .contract import OkResponse
+from .contract import MovedFrom, OkResponse
 
 
 def ok() -> OkResponse:
@@ -27,3 +27,10 @@ def card_note_answer(note_id: str) -> OkResponse:
 def book_answer(book_id: str) -> OkResponse:
     """``add-book``: the minted Book's id as ``ids.bookId``."""
     return OkResponse(ok=True, ids={"bookId": book_id})
+
+
+def sequence_answer(moved: list[MovedFrom], sequence_id: str | None = None) -> OkResponse:
+    """``create-sequence`` and ``add-to-sequence``: ``movedFrom`` only when a Book left another
+    sequence, and a new sequence's id as ``ids.sequenceId``."""
+    ids = None if sequence_id is None else {"sequenceId": sequence_id}
+    return OkResponse(ok=True, ids=ids, moved_from=moved or None)

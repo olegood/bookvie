@@ -90,6 +90,7 @@ DESTRUCTIVE_TOOL_NAMES = [
     "restore",
     "set_spine_color",
     "set_favourite",
+    "remove_sequence",
 ]
 
 # The seeded Books, by role. Fixed ids, so a case names its Book.

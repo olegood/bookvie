@@ -96,12 +96,16 @@ SEQUENCE_WRITE_TOOL_NAMES = [
     "reorder_sequence",
 ]
 SEQUENCE_TOOL_NAMES = [LIST_SEQUENCES, *SEQUENCE_WRITE_TOOL_NAMES]
-"""Story 19.4's six tools (AR99). RED (Story 19.4): the build adds them to
-:data:`AGENT_TOOL_NAMES`, where it registers them."""
+"""Story 19.4's six tools (AR99), listed last."""
 EPIC_12_TOOL_NAMES = [*EARLIER_TOOL_NAMES, *WRITE_TOOL_NAMES, *BOOK_TOOL_NAMES, EXPORT_BACKUP]
 """Every tool Epic 12 added."""
-AGENT_TOOL_NAMES = [*EPIC_12_TOOL_NAMES, *RESTORE_TOOL_NAMES, RECORD_BACKUP_UPLOAD]
-"""Every tool, cumulative across Epics 12 and 13: what ``tools/list`` must list, in order."""
+AGENT_TOOL_NAMES = [
+    *EPIC_12_TOOL_NAMES,
+    *RESTORE_TOOL_NAMES,
+    RECORD_BACKUP_UPLOAD,
+    *SEQUENCE_TOOL_NAMES,
+]
+"""Every tool, cumulative across Epics 12, 13 and 19: what ``tools/list`` must list, in order."""
 
 UPLOAD_BACKUP = "upload_backup"
 LIST_BACKUPS = "list_backups"
@@ -153,11 +157,11 @@ _EPIC_13_DESCRIBED = list(_EPIC_13_STORY_OF)
 # Epic 17's described tools, each with its story: Story 17.1's get_stats line replaces
 # Story 12.2's.
 _EPIC_17_STORY_OF = {"get_stats": "17.1"}
-# Epic 19's stories whose description lines are built, in order: each named tool's line
-# replaces an earlier story's (Story 19.1's get_book and preview_restore; Story 19.3's
-# get_book, finish_reading and set_up_next). Epic 19 also quotes lines of stories not built
-# yet, which don't count.
+# Epic 19's stories whose description lines replace an earlier story's, in order (Story
+# 19.1's get_book and preview_restore; Story 19.3's get_book, finish_reading and set_up_next).
 _EPIC_19_STORIES = ("19.1", "19.3")
+# The Epic 19 story whose lines describe its own new tools, SEQUENCE_TOOL_NAMES.
+_SEQUENCE_TOOLS_STORY = "19.4"
 _STORY_HEADING = re.compile(r"^### Story (\d+\.\d+):", re.M)
 
 
@@ -177,8 +181,8 @@ def _parse_descriptions() -> dict[str, str]:
     built yet, so only the lines in the stories that added a listed tool count.
     An Epic 13 line for an Epic 12 tool (Story 13.3's ``export_backup``) replaces it,
     and so does an Epic 17 line (Story 17.1's ``get_stats``): exactly one per tool in
-    its story. The built Epic 19 stories' lines replace theirs the same way
-    (:data:`_EPIC_19_STORIES`).
+    its story. The lines of Epic 19's Stories 19.1 and 19.3 replace theirs the same
+    way (:data:`_EPIC_19_STORIES`), and Story 19.4's describe its six new tools.
     """
     epic = _epic(12)
     found = list(_DESCRIPTION.finditer(epic))
@@ -241,13 +245,20 @@ def _parse_descriptions() -> dict[str, str]:
         assert replaced, f"{EPICS_MD} Story {story} has no Description line"
         assert set(replaced) <= set(descriptions), sorted(set(replaced) - set(descriptions))
         descriptions.update(replaced)
+    added = story_descriptions(_SEQUENCE_TOOLS_STORY)
+    assert list(added) == SEQUENCE_TOOL_NAMES, (
+        f"{EPICS_MD} Story {_SEQUENCE_TOOLS_STORY} describes {list(added)}, "
+        f"expected {SEQUENCE_TOOL_NAMES}"
+    )
+    descriptions.update(added)
     return descriptions
 
 
 def story_descriptions(story: str) -> dict[str, str]:
     """The bulleted ``Description:`` lines in one story's section of ``epics.md``, by tool.
 
-    Stories 19.1 and 19.3 replace descriptions (AR99); :data:`DESCRIPTIONS` reads them here too.
+    Stories 19.1 and 19.3 replace descriptions and Story 19.4 adds six (AR99);
+    :data:`DESCRIPTIONS` reads them here too.
     """
     epic = _epic(int(story.split(".")[0]))
     return {
@@ -277,9 +288,9 @@ class _Descriptions(Mapping[str, str]):
 
 DESCRIPTIONS: Mapping[str, str] = _Descriptions()
 """Every tool's description, character for character (``epics.md``, "Tool descriptions"
-in Epics 12, 13 and 17), with Story 12.5's sentence ending ``add_book``'s and ``edit_book``'s,
-``export_backup``'s from Story 13.3, which replaces Story 12.6's, and ``get_stats``'s
-from Story 17.1, which replaces Story 12.2's."""
+in Epics 12, 13, 17 and 19), with Story 12.5's sentence ending ``add_book``'s and ``edit_book``'s,
+``export_backup``'s from Story 13.3, which replaces Story 12.6's, ``get_stats``'s from
+Story 17.1, which replaces Story 12.2's, and the four that Stories 19.1 and 19.3 replace."""
 
 
 class McpClient:

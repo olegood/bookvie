@@ -103,6 +103,7 @@ from bookvie.intents import (
     reorder_sequence,
     restore,
     restore_unsafe,
+    sequence_answer,
     set_favourite,
     set_spine_color,
     set_up_next,
@@ -772,7 +773,7 @@ def create_sequence_intent(
     """Line up Books in a new sequence (FR-32); a Book in another sequence moves here (``movedFrom``)."""
     parsed = parse_create_sequence_intent(intent)
     sequence_id, moved = create_sequence(request.app.state.store, parsed)
-    return OkResponse(ok=True, ids={"sequenceId": sequence_id}, moved_from=moved or None)
+    return sequence_answer(moved, sequence_id)
 
 
 @router.post(
@@ -815,8 +816,7 @@ def add_to_sequence_intent(
     """Put a Book at the end of a sequence (FR-32), out of any other one (``movedFrom``); a no-op
     for a Book already in it."""
     parsed = parse_add_to_sequence_intent(intent)
-    moved = add_to_sequence(request.app.state.store, parsed)
-    return OkResponse(ok=True, moved_from=moved or None)
+    return sequence_answer(add_to_sequence(request.app.state.store, parsed))
 
 
 @router.post(

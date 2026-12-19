@@ -4,7 +4,7 @@ from bookvie.domain import Clock, FakeClock, SystemClock
 
 from .add_book import AddBookIntent, add_book, parse_add_book_intent
 from .add_card_note import AddCardNoteIntent, add_card_note, parse_add_card_note_intent
-from .answers import book_answer, card_note_answer, ok, page_answer
+from .answers import book_answer, card_note_answer, ok, page_answer, sequence_answer
 from .backup_daily import BackupFile, write_backup
 from .backup_listing import LocalBackup, LocalBackups, dropbox_content_hash, list_local_backups
 from .backup_names import FROM_DROPBOX, backups_folder
@@ -284,6 +284,7 @@ __all__ = [
     "restore_outside_backups",
     "restore_unsafe",
     "safety_copy_failed",
+    "sequence_answer",
     "sequence_changed",
     "sequence_name_taken",
     "sequence_not_found",

@@ -107,7 +107,6 @@ def _code(result: dict[str, Any]) -> str | None:
 # --- AC-1: the tool list and the input schemas ---------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: no sequence tool is registered (AR99)")
 def test_ac1_p0_the_six_sequence_tools_join_the_list_with_their_intent_models_schemas(
     mcp_client: McpClient,
 ) -> None:
@@ -132,7 +131,6 @@ def test_ac1_p0_the_six_sequence_tools_join_the_list_with_their_intent_models_sc
 # --- AC-2: list_sequences is the sequences view -----------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: list_sequences isn't a tool (AR99)")
 def test_ac2_p0_list_sequences_answers_the_sequences_view_as_the_route_does(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -246,7 +244,6 @@ SEQUENCE_CASES: list[Case] = [
 ]  # fmt: skip
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: no sequence write tool is registered (AR99)")
 @pytest.mark.parametrize("case", SEQUENCE_CASES, ids=lambda case: case.id)
 def test_ac3_p0_each_sequence_tool_stores_and_answers_exactly_as_its_route(
     connect_mcp: Callable[..., McpClient],
@@ -286,7 +283,6 @@ def test_ac3_p0_each_sequence_tool_stores_and_answers_exactly_as_its_route(
 # --- AC-4: a whole order in one commit ------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: create_sequence isn't a tool (AR99)")
 def test_ac4_p0_create_sequence_saves_five_books_in_order_in_one_commit_or_nothing(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -321,7 +317,6 @@ def test_ac4_p0_create_sequence_saves_five_books_in_order_in_one_commit_or_nothi
 # --- AC-5: a reorder from an old list ----------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: reorder_sequence isn't a tool (AR99)")
 def test_ac5_p0_reorder_sequence_with_the_list_read_before_a_book_was_added_is_refused(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -356,7 +351,6 @@ def test_ac5_p0_reorder_sequence_with_the_list_read_before_a_book_was_added_is_r
 # --- AC-6: planning touches no Book ---------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: no sequence write tool is registered (AR87)")
 def test_ac6_p0_the_sequence_tools_change_no_book_reading_pointer_or_last_touch(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -405,7 +399,6 @@ def test_ac6_p0_the_sequence_tools_change_no_book_reading_pointer_or_last_touch(
 # --- AC-8: only Oleg removes a sequence ---------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: no sequence tool is listed beside it (FR-28)")
 def test_ac8_p0_remove_sequence_is_no_tool_and_calling_it_changes_nothing(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -428,7 +421,6 @@ def test_ac8_p0_remove_sequence_is_no_tool_and_calling_it_changes_nothing(
 # --- AC-9: the descriptions -----------------------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.4 not built: the six tools have no description (AR99)")
 def test_ac9_p1_the_six_descriptions_are_the_storys_text(mcp_client: McpClient) -> None:
     # [P1] AC-9: character for character; the descriptions are the interface.
     quoted = story_descriptions("19.4")
@@ -442,9 +434,6 @@ def test_ac9_p1_the_six_descriptions_are_the_storys_text(mcp_client: McpClient) 
 # --- AC-10: the existing tests the gate names --------------------------------------------------------------
 
 
-@pytest.mark.skip(
-    reason="RED: Story 19.4 not built: AGENT_TOOL_NAMES hasn't the six (Epic 19 gate)"
-)
 def test_ac10_p1_the_suites_lists_have_the_six_and_never_registered_remove_sequence() -> None:
     # [P1] AC-10. `npm run check` is the build's to run; this pins the edits the gate names.
     assert [name for name in SEQUENCE_TOOL_NAMES if name not in AGENT_TOOL_NAMES] == []

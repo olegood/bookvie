@@ -1,6 +1,6 @@
-"""The read tools (AD-21, Story 12.2), and ``get_app_info``.
+"""The read tools (AD-21, Stories 12.2 and 19.4), and ``get_app_info``.
 
-The read tools (Story 12.2) other than ``find_book`` answer the views their
+The read tools other than ``find_book`` answer the views their
 ``GET /api/views/*`` routes answer and refuse as those routes refuse, through
 the same functions in ``views``. ``find_book`` is tool-only: it has no route,
 and answers ``views.find_book``'s candidates. Their arguments go through
@@ -87,6 +87,11 @@ def _get_stats(state: Any, arguments: dict[str, Any]) -> views.StatsView:
     return views.stats(state.store.library, args.start, args.end)
 
 
+def _list_sequences(state: Any, arguments: dict[str, Any]) -> views.SequencesView:
+    parse_view_arguments(NoArguments, arguments)
+    return views.sequences(state.store.library)
+
+
 FIND_BOOK = AgentTool(
     name="find_book",
     description=(
@@ -156,4 +161,16 @@ GET_STATS = AgentTool(
     ),
     model=StatsArguments,
     run=_get_stats,
+)
+
+LIST_SEQUENCES = AgentTool(
+    name="list_sequences",
+    description=(
+        "The user's sequences: named lists of Books to read in a row, each with its Books in "
+        "order, how many are finished, pages read and left, and the next Book to read (the first "
+        "unfinished one). Call it before you change a sequence; the other sequence tools take its "
+        "ids."
+    ),
+    model=NoArguments,
+    run=_list_sequences,
 )
