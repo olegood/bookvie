@@ -12,9 +12,12 @@ kept. A Book with no Readings at all instead gets a new back-filled Reading
 (``startDate`` and ``purpose`` null, ``currentPage`` = ``finishedPages`` =
 ``pages``, the sent ``finishedOn`` and ``rating``), as Add book's Finished
 on does (FR-14). Then ``mainBookId`` and ``upNextBookId`` become ``null``
-when they name the Book, and the Book leaves ``sideReadBookIds``; nothing
-else changes. This is the only intent that sets ``finishDate`` on a current
-Reading.
+when they name the Book, and the Book leaves ``sideReadBookIds``. When the
+Book was the Main book of a sequence, the next Book of it becomes Up next,
+not chosen by hand, unless Up next keeps its Book
+(:func:`~bookvie.domain.fill_after_finish`, AR98); no Reading starts. Nothing
+else changes, and only the finished Book is touched (AR94). This is the only
+intent that sets ``finishDate`` on a current Reading.
 
 Refusals, checked inside the commit in this order: 409 ``book_not_found``
 when the Book is gone, 409 ``reading_already_finished`` when it has
@@ -31,7 +34,14 @@ from typing import get_args
 
 from pydantic import JsonValue
 
-from bookvie.domain import Clock, Library, current_reading
+from bookvie.domain import (
+    Clock,
+    Library,
+    clear_up_next,
+    current_reading,
+    fill_after_finish,
+    put_up_next,
+)
 from bookvie.domain.finished_on import (
     FINISHED_ON_FORMAT_MESSAGE,
     finished_before_start_message,
@@ -116,7 +126,8 @@ def _rating_failure(value: JsonValue) -> str | None:
 
 
 def finish_reading(store: Store, clock: Clock, intent: FinishReadingIntent) -> None:
-    """Finish the Book's current Reading (or back-fill one) and clear its pointers, in one commit."""
+    """Finish the Book's current Reading (or back-fill one), clear its pointers and fill Up next
+    from the Main book's sequence, in one commit."""
     book_id = intent.book_id
 
     def change(library: Library) -> None:
@@ -159,11 +170,14 @@ def finish_reading(store: Store, clock: Clock, intent: FinishReadingIntent) -> N
             readings = [*book.readings, finished]
         else:
             readings = [finished if r.id == reading.id else r for r in book.readings]
+        # Worked out while the Book is still Main and unfinished, as the ``book`` view does.
+        fill = fill_after_finish(library, book_id)
         library.replace_book(book.model_copy(update={"readings": readings}))
         if library.main_book_id == book_id:
             library.main_book_id = None
-        if library.up_next_book_id == book_id:
-            library.up_next_book_id = None
+        clear_up_next(library, book_id)
+        if fill is not None:
+            put_up_next(library, fill.book.id, chosen_by_hand=False)
         library.side_read_book_ids = [
             other for other in library.side_read_book_ids if other != book_id
         ]

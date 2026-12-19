@@ -21,8 +21,7 @@ AC-17, are read in the browser (``frontend/e2e/up-next-fill.spec.ts``).
 The shelf: *Learn Rust* holds GROUND (finished), ASYNC (the Main book), HOOD
 and SERVICES; *Leadership* holds TEAMS (finished), HARD and STRATEGY; ALONE
 and OTHER are in no sequence. :func:`_slot` reads Up next and its flag from
-``library.json`` together; without the field its second item is
-:data:`MISSING`, so each leaf fails at its first assertion, not in its seed.
+``library.json`` together.
 """
 
 import json
@@ -114,7 +113,6 @@ PAGES = {
 LEARN_BOOKS = [GROUND, ASYNC, HOOD, SERVICES]
 LEADERSHIP_BOOKS = [TEAMS, HARD, STRATEGY]
 
-MISSING = "missing"
 Slot = tuple[str | None, Any]
 """Up next and whether it was chosen by hand, as stored."""
 
@@ -153,7 +151,7 @@ def _doc(folder: Path) -> dict[str, Any]:
 
 def _slot(folder: Path) -> Slot:
     doc = _doc(folder)
-    return doc["upNextBookId"], doc.get("upNextChosenByHand", MISSING)
+    return doc["upNextBookId"], doc["upNextChosenByHand"]
 
 
 def _finish(book: str) -> dict[str, Any]:
@@ -196,7 +194,6 @@ def _others(folder: Path, *changed: str) -> dict[str, Any]:
 # --- AC-1: version 6 and its migration -------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: schemaVersion 6 doesn't exist (AR97)")
 def test_ac1_p0_version_6_counts_an_earlier_up_next_as_chosen_by_hand_and_refuses_a_flag_with_none(
     tmp_path: Path,
 ) -> None:
@@ -314,7 +311,6 @@ WRITERS: dict[str, Callable[[], Writer]] = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: no writer of Up next says who chose it (AR97)")
 @pytest.mark.parametrize("case", list(WRITERS))
 def test_ac2_p0_each_writer_of_up_next_says_whether_it_was_chosen_by_hand(
     tmp_path: Path, case: str
@@ -343,7 +339,6 @@ def test_ac2_p0_each_writer_of_up_next_says_whether_it_was_chosen_by_hand(
 # --- AC-3: Set as Up next on a parked Book -----------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: set-up-next on the Up next Book is a no-op")
 def test_ac3_p0_set_up_next_on_a_parked_book_commits_the_choice_once_and_is_then_a_no_op(
     tmp_path: Path,
 ) -> None:
@@ -399,11 +394,12 @@ FILLS: dict[str, tuple[Callable[[], LibraryBuilder], Slot]] = {
     "a-later-one-read-early": (lambda: _shelf(finished=(GROUND, TEAMS, HOOD)), (SERVICES, False)),
     "an-earlier-one-unfinished": (lambda: _shelf(finished=(TEAMS,)), (GROUND, False)),
     "the-next-one-paused": (lambda: _shelf(paused=(HARD, HOOD)), (HOOD, False)),
+    # The fill leaves it on the side.
+    "the-next-one-on-the-side": (lambda: _shelf(side=(HOOD,)), (HOOD, False)),
     "a-re-read": (lambda: _shelf(HARD, False, **REREAD), (HOOD, False)),
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: finishing the Main book fills nothing (AR98)")
 @pytest.mark.parametrize("case", list(FILLS))
 def test_ac4_p0_finishing_the_main_book_fills_up_next_from_its_sequence_unless_the_slot_is_kept(
     tmp_path: Path, case: str
@@ -432,7 +428,6 @@ def test_ac4_p0_finishing_the_main_book_fills_up_next_from_its_sequence_unless_t
 # --- AC-5: nothing to fill with --------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: library.json has no upNextChosenByHand")
 @pytest.mark.parametrize(
     "slot", [(None, False), (HARD, False), (HARD, True), (OTHER, False)], ids=str
 )
@@ -472,7 +467,6 @@ DISPLACED: dict[str, tuple[str, dict[str, Any], tuple[str | None, bool, bool]]] 
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: the fill displaces nothing (AR98)")
 @pytest.mark.parametrize("case", list(DISPLACED))
 def test_ac6_p0_the_book_the_fill_replaces_goes_where_its_state_says_and_is_not_touched(
     tmp_path: Path, case: str
@@ -557,7 +551,6 @@ NO_FILL: dict[str, tuple[Callable[[], LibraryBuilder], Callable[[Path], Any], Sl
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: library.json has no upNextChosenByHand")
 @pytest.mark.parametrize("case", list(NO_FILL))
 def test_ac7_p0_no_other_finish_and_no_pause_edit_or_delete_fills_up_next(
     tmp_path: Path, case: str
@@ -577,7 +570,6 @@ def test_ac7_p0_no_other_finish_and_no_pause_edit_or_delete_fills_up_next(
 # --- AC-8: a finish that couldn't be saved ------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: the book view has no upNextAfterFinish (AR98)")
 def test_ac8_p0_after_a_finish_that_couldnt_be_saved_neither_the_finish_nor_the_fill_happened(
     tmp_path: Path,
 ) -> None:
@@ -726,13 +718,12 @@ class UpNextPlan(RuleBasedStateMachine):
     @invariant()
     def up_next_and_its_flag_are_the_models(self) -> None:
         library = self.store.library
-        flag = getattr(library, "up_next_chosen_by_hand", MISSING)
+        flag = library.up_next_chosen_by_hand
         assert (library.up_next_book_id, flag) == (self.up_next, self.chosen)
         assert library.main_book_id == self.main
         check_invariants(library)
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: there is no upNextChosenByHand (AR97, AR98)")
 def test_ac9_p0_random_intents_keep_up_next_and_its_flag_where_the_model_puts_them() -> None:
     # [P0] AC-9
     run_state_machine_as_test(
@@ -759,6 +750,10 @@ KEPT = "kept"
 AFTER_FINISH: dict[str, tuple[Callable[[], LibraryBuilder], Any]] = {
     "empty": (lambda: _shelf(), None),
     "paused": (lambda: _shelf(HARD, False), _displaced(HARD, paused=True, side_read=False)),
+    "paused-and-on-the-side": (
+        lambda: _shelf(HARD, False, side=(HARD,)),
+        _displaced(HARD, paused=True, side_read=True),
+    ),
     "on-the-side": (
         lambda: _shelf(STRATEGY, False, side=(STRATEGY,)),
         _displaced(STRATEGY, paused=False, side_read=True),
@@ -778,7 +773,6 @@ AFTER_FINISH: dict[str, tuple[Callable[[], LibraryBuilder], Any]] = {
 }
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: the book view has no upNextAfterFinish (AR98)")
 @pytest.mark.parametrize("case", list(AFTER_FINISH))
 def test_ac11_p0_the_book_view_says_what_the_finish_then_does_and_who_chose_up_next(
     tmp_path: Path, case: str
@@ -795,7 +789,7 @@ def test_ac11_p0_the_book_view_says_what_the_finish_then_does_and_who_chose_up_n
         if displaced == KEPT
         else {"bookId": HOOD, "title": TITLES[HOOD], "displaced": displaced}
     )
-    assert views[main].get("upNextAfterFinish", MISSING) == expected
+    assert views[main]["upNextAfterFinish"] == expected
 
     # Only the Main book's view says it, and only a chosen Up next Book's says it was chosen.
     assert {b: v["upNextAfterFinish"] for b, v in views.items() if b != main} == {
@@ -815,7 +809,6 @@ def test_ac11_p0_the_book_view_says_what_the_finish_then_does_and_who_chose_up_n
 # --- AC-14: the three descriptions ------------------------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 19.3 not built: the tools keep their earlier descriptions")
 def test_ac14_p1_get_book_finish_reading_and_set_up_next_say_what_they_do_now(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:

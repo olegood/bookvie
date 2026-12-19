@@ -186,6 +186,17 @@
   outline-offset: var(--focus-ring-offset);
 }
 
+/* What the finish does to Up next: the type of the Start dialog's trade-off
+   lines, with this dialog's spacing. */
+.upNext {
+  margin: 0 0 var(--space-5);
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  font-weight: var(--font-body-weight);
+  line-height: var(--font-body-line-height);
+  overflow-wrap: anywhere;
+}
+
 /* The live regions' host sits here, above the buttons, while the dialog is
    open. A couldn't-save or refusal shows as one calm line in ink. */
 .regions[data-show-alert='true'] [role='alert'] {

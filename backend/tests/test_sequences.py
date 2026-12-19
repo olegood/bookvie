@@ -15,7 +15,7 @@ AC-27, AC-30 and AC-31, are read in the browser (``frontend/e2e/sequences.spec.t
 - AC-8, AC-9: counting (AR89) and the ``sequences`` view (AR90).
 - AC-10: every ``ShelfBook`` and the ``book`` view carry ``sequence``.
 - AC-28: a restore through an agent names the sequences it would lose (AR91).
-- AC-29: ``get_book``'s and ``preview_restore``'s new descriptions (AR99).
+- AC-29: ``preview_restore``'s new description (AR99); Story 19.3 replaced ``get_book``'s.
 
 Sequences are seeded through :meth:`tests.builder.LibraryBuilder.sequence`.
 Until ``Library`` has the field the builder leaves them out, so each leaf
@@ -197,13 +197,18 @@ def test_ac1_p0_a_version_4_library_becomes_version_5_with_no_sequences_and_they
     Store.open(started)
 
     upgraded = _doc(started)
-    assert upgraded["schemaVersion"] == 5
+    assert upgraded["schemaVersion"] == migrations.CURRENT_VERSION
 
     assert upgraded["sequences"] == []
-    unchanged = {key: value for key, value in upgraded.items() if key != "sequences"}
+    added = ("sequences", "upNextChosenByHand")
+    unchanged = {key: value for key, value in upgraded.items() if key not in added}
     assert {**unchanged, "schemaVersion": 4} == json.loads(original)
+    # The step from 4 to 5 adds the sequences and nothing else.
+    stepped = migrations.STEPS[4](json.loads(original))
+    assert (stepped["schemaVersion"], stepped.pop("sequences")) == (5, [])
+    assert {**stepped, "schemaVersion": 4} == json.loads(original)
     assert (started / "library.v4.bak.json").read_bytes() == original
-    assert (migrations.CURRENT_VERSION, SCHEMA_VERSION) == (5, 5)
+    assert SCHEMA_VERSION == migrations.CURRENT_VERSION
 
     # A backup of a version 4 library restores the same way, over a library with sequences.
     target = tmp_path / "target"
@@ -254,7 +259,7 @@ def test_ac2_p0_a_file_that_breaks_a_sequence_rule_is_refused_at_startup_and_on_
     # [P0] AC-2
     folder, target = tmp_path / "broken", tmp_path / "target"
     _library().write(folder)
-    broken = json.dumps({**_doc(folder), "schemaVersion": 5, "sequences": BROKEN[case]}).encode()
+    broken = json.dumps({**_doc(folder), "schemaVersion": 6, "sequences": BROKEN[case]}).encode()
     (folder / "library.json").write_bytes(broken)
     with pytest.raises(StartupError) as refused:
         Store.open(folder)
@@ -754,7 +759,7 @@ def test_ac10_p1_every_view_of_a_book_carries_its_sequence_and_place_or_null(
         assert "sequence: " in schema_block(name), name
 
 
-# --- AC-28 and AC-29: a restore through an agent, and the two descriptions --------------------
+# --- AC-28 and AC-29: a restore through an agent, and its description ------------------------
 
 SQL = "5e900000-0000-4000-8000-000000000003"
 NOTHING_ADDED = "No books, card notes or sequences were added since"
@@ -841,14 +846,16 @@ def test_ac28_p0_a_restore_through_an_agent_names_every_sequence_it_would_lose(
     assert "Your current books, readings, card notes and sequences will be replaced." in page
 
 
-def test_ac29_p1_get_book_and_preview_restore_say_what_they_answer_now(
+def test_ac29_p1_preview_restore_says_what_it_answers_now(
     mcp_client: McpClient,
 ) -> None:
     # [P1] AC-29
     quoted = story_descriptions("19.1")
+    # Story 19.3 replaces this story's get_book line; test_up_next_fill.py's AC-14 reads that one.
+    assert set(quoted) == {"get_book", PREVIEW_RESTORE}
     tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
 
-    assert {name: tools[name] for name in ("get_book", PREVIEW_RESTORE)} == quoted
+    assert tools[PREVIEW_RESTORE] == quoted[PREVIEW_RESTORE]
 
-    # And the suite's own list reads them here, in place of Stories 12.2's and 13.1's.
-    assert {name: DESCRIPTIONS[name] for name in quoted} == quoted
+    # And the suite's own list reads it here, in place of Story 13.1's.
+    assert DESCRIPTIONS[PREVIEW_RESTORE] == quoted[PREVIEW_RESTORE]

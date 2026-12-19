@@ -139,8 +139,8 @@ export function setUpNextForm(bookId: string): FormData {
 }
 
 /**
- * Sends `set-up-next` (make the Book Up next; a no-op for the current Up
- * next); resolves after the views have refetched.
+ * Sends `set-up-next` (make the Book Up next, chosen by hand; a no-op when it
+ * already was); resolves after the views have refetched.
  */
 export function setUpNext(client: QueryClient, bookId: string): Promise<IntentResult> {
   return sendIntent(client, 'set-up-next', setUpNextForm(bookId))

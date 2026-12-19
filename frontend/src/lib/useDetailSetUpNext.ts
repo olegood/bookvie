@@ -1,14 +1,16 @@
-// Set as Up next on Book detail (EXPERIENCE.md → Book detail actions): any
-// Book that is neither Main nor already Up next, through the one-click flow
-// (`useOneClickFlow`) sending `set-up-next`. While another Book is Up next
-// the button carries the hint "Replaces the current Up next.". Once the
-// refetched view shows the Book as Up next, focus goes to the owner's
-// `fallback` (the primary, else the `h1`), then `status` says so.
+// Set as Up next on Book detail (EXPERIENCE.md → Book detail actions, Keeping
+// a parked Book): any Book that is neither Main nor Up next, and a Book of a
+// sequence that is Up next but wasn't chosen by hand, through the one-click
+// flow (`useOneClickFlow`) sending `set-up-next`. The button carries the hint
+// "Replaces the current Up next." while another Book is Up next, and "Keeps
+// it Up next when you finish a Book of a sequence." for a parked one. Once
+// the refetched view shows the choice, focus goes to the owner's `fallback`
+// (the primary, else the `h1`), then `status` says so.
 
 import { useCallback, useEffect, useId, useRef, useState, type RefCallback, type RefObject } from 'react'
 import { useHomeView, useSetUpNext, type BookDetailView } from '../api/index.ts'
 import { announce } from './announce.ts'
-import { detailOffersSetUpNext, upNextStatus } from './setUpNext.ts'
+import { detailOffersSetUpNext, detailSetUpNextHint, upNextStatus } from './setUpNext.ts'
 import { useOneClickFlow } from './useOneClickFlow.ts'
 
 type Options = {
@@ -31,28 +33,26 @@ type DetailSetUpNext = {
   failed: boolean
   /** The slot for the live regions, rendered directly below the button. */
   regionSlot: RefCallback<HTMLDivElement>
-  /** The hint shows under the button, as its description. */
-  showHint: boolean
+  /** The hint under the button, its description; `null` for none. */
+  hint: string | null
   /** The hint's id. */
   hintId: string
 }
 
 export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options): DetailSetUpNext {
-  // Set as Up next: any Book that is neither Main nor already Up next. Once
-  // the refetched view shows it as Up next, focus goes to its primary (the
-  // `h1` if none), then `status` says so.
-  const offersSetUpNext = detailOffersSetUpNext(book.role)
+  const offersSetUpNext = detailOffersSetUpNext(book)
   const setUpNextButton = useRef<HTMLButtonElement>(null)
-  // The line to say, and the role the Book had when it was pressed.
-  const setUpNextLine = useRef<{ line: string; from: BookDetailView['role'] } | null>(null)
+  // The line to say, and what the Book was when it was pressed: a parked
+  // Book's role stays `upNext`, and only `upNextChosenByHand` changes.
+  const setUpNextLine = useRef<{ line: string; role: BookDetailView['role']; chosen: boolean } | null>(null)
   const [setUpNexts, setSetUpNexts] = useState(0)
-  const role = book.role
+  const { role, upNextChosenByHand: chosen } = book
   const onSet = useCallback(
     (title: string) => {
-      setUpNextLine.current = { line: upNextStatus(title), from: role }
+      setUpNextLine.current = { line: upNextStatus(title), role, chosen }
       setSetUpNexts((count) => count + 1)
     },
-    [role],
+    [role, chosen],
   )
   const sendSetUpNext = useSetUpNext()
   const {
@@ -64,26 +64,27 @@ export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options
   // The hint, kept as it was while the request is out: the refetch makes this Book the Up next before it resolves.
   const home = useHomeView()
   const hasUpNext = home.status === 'ready' && home.data.upNext !== null
-  const [hintAtPress, setHintAtPress] = useState(false)
-  const showSetUpNextHint = offersSetUpNext && (settingUpNext ? hintAtPress : hasUpNext)
+  const hintNow = detailSetUpNextHint(role, hasUpNext)
+  const [hintAtPress, setHintAtPress] = useState<string | null>(null)
+  const setUpNextHint = !offersSetUpNext ? null : settingUpNext ? hintAtPress : hintNow
   const setUpNextHintId = useId()
 
   // `sendIntent` resolves after the refetch, but the view may render it a
-  // tick later: while the Book keeps the role it had, wait. Any other view
-  // settles the line, said only if it shows the Book as Up next.
+  // tick later: while the Book keeps the role and the choice it had, wait. Any
+  // other view settles the line, said only if it shows the Book as Up next.
   useEffect(() => {
     const pending = setUpNextLine.current
-    if (pending === null || book.role === pending.from) return
+    if (pending === null || (role === pending.role && chosen === pending.chosen)) return
     setUpNextLine.current = null
-    if (book.role !== 'upNext') return
+    if (role !== 'upNext') return
     primaryOrHeading()?.focus()
     announce('status', pending.line)
     // The deps are the settle's triggers only; the focus target is read as it settles.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [setUpNexts, book.role])
+  }, [setUpNexts, role, chosen])
 
   const press = () => {
-    if (!settingUpNext) setHintAtPress(hasUpNext)
+    if (!settingUpNext) setHintAtPress(hintNow)
     requestSetUpNext({ id: book.id, title: book.title })
   }
 
@@ -94,7 +95,7 @@ export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options
     busy: settingUpNext,
     failed: setUpNextFailed,
     regionSlot: setUpNextSlot,
-    showHint: showSetUpNextHint,
+    hint: setUpNextHint,
     hintId: setUpNextHintId,
   }
 }

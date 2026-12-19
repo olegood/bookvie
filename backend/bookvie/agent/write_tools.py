@@ -115,7 +115,9 @@ FINISH_READING = _write_tool(
     (
         "Finish a Book's current Reading, or record a past finish for a Book never read, on "
         "finishedOn (YYYY-MM-DD, not in the future). purposeFulfilled is yes, partly or "
-        "notYet, and rating is 1 to 5; send null for either when the user doesn't say."
+        "notYet, and rating is 1 to 5; send null for either when the user doesn't say. "
+        "Finishing the Main book puts the next unfinished Book of its sequence in Up next, "
+        "unless the Book there was chosen by hand or is in no sequence."
     ),
     FinishReadingIntent,
     parse_finish_reading_intent,
@@ -149,7 +151,9 @@ SET_UP_NEXT = _write_tool(
     "set_up_next",
     (
         "Choose the Book to read next: any Book except the Main book, including a finished one "
-        "to re-read. It replaces the current Up next, which keeps its state."
+        "to re-read. It replaces the current Up next, which keeps its state. A Book chosen this "
+        "way stays in Up next when the user finishes a Book of a sequence; to keep the Book "
+        "already there, call this with its id."
     ),
     SetUpNextIntent,
     parse_set_up_next_intent,

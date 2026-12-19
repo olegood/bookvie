@@ -18,12 +18,14 @@ from .purpose import normalize_purpose
 from .sequences import (
     SequencePlace,
     SequenceProgress,
+    first_unfinished,
     is_finished,
     pages_read,
     sequence_books,
     sequence_places,
     sequence_progress,
 )
+from .up_next import UpNextFill, clear_up_next, fill_after_finish, put_up_next
 
 __all__ = [
     "MAX_SIDE_READS",
@@ -43,9 +45,13 @@ __all__ = [
     "SequencePlace",
     "SequenceProgress",
     "SystemClock",
+    "UpNextFill",
     "check_invariants",
+    "clear_up_next",
     "current_reading",
     "days_left",
+    "fill_after_finish",
+    "first_unfinished",
     "is_finished",
     "measured_pace",
     "normalize_purpose",
@@ -54,6 +60,7 @@ __all__ = [
     "pages_read",
     "parse_note_pages",
     "percent",
+    "put_up_next",
     "reading_status",
     "sequence_books",
     "sequence_places",

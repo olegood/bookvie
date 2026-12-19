@@ -61,9 +61,10 @@ def test_serialize_book_golden_bytes(library_builder: LibraryBuilder) -> None:
     )  # fmt: skip
     library_builder.main(book)
     expected = """{
-  "schemaVersion": 5,
+  "schemaVersion": 6,
   "mainBookId": "b1",
   "upNextBookId": null,
+  "upNextChosenByHand": false,
   "sideReadBookIds": [],
   "sequences": [],
   "books": [
@@ -197,6 +198,7 @@ _libraries = _model(
     schema_version=st.just(SCHEMA_VERSION),
     main_book_id=_opt(_text),
     up_next_book_id=_opt(_text),
+    up_next_chosen_by_hand=st.booleans(),
     side_read_book_ids=st.lists(_text, max_size=4),
     sequences=st.lists(_sequences, max_size=2),
     books=st.lists(_books, max_size=3),
@@ -339,7 +341,7 @@ def _valid_doc() -> dict:
 
 def test_newer_file_is_refused(tmp_path: Path) -> None:
     doc = _valid_doc()
-    doc["schemaVersion"] = 6
+    doc["schemaVersion"] = 7
     _refused(tmp_path, json.dumps(doc).encode(), "newer than this bookvie supports")
 
 
@@ -364,7 +366,7 @@ def test_invalid_file_is_refused(tmp_path: Path, raw: bytes, reason: str) -> Non
 
 def _newer() -> bytes:
     doc = _valid_doc()
-    doc["schemaVersion"] = 6
+    doc["schemaVersion"] = 7
     return json.dumps(doc).encode()
 
 
@@ -385,7 +387,7 @@ def _broken_rule() -> bytes:
         (lambda: b'{"schemaVersion": 0}', "has an unknown schemaVersion 0"),
         (
             _newer,
-            "has schemaVersion 6, which is newer than this bookvie supports (5); update bookvie",
+            "has schemaVersion 7, which is newer than this bookvie supports (6); update bookvie",
         ),
         (
             _broken_rule,

@@ -258,13 +258,8 @@ class LibraryBuilder:
 
     def _document(self) -> dict[str, Any]:
         doc = {**self._doc, "sequences": self._sequences}
-        # RED (Story 19.3): until ``Library`` has the flag, a seed leaves it out, so a red leaf
-        # reaches its first assertion. The build drops the condition with the field.
-        if "up_next_chosen_by_hand" in Library.model_fields:
-            chosen = self._chosen_by_hand
-            doc["upNextChosenByHand"] = (
-                doc["upNextBookId"] is not None if chosen is None else chosen
-            )
+        chosen = self._chosen_by_hand
+        doc["upNextChosenByHand"] = doc["upNextBookId"] is not None if chosen is None else chosen
         return doc
 
     # --- output ------------------------------------------------------------

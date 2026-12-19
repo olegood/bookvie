@@ -68,7 +68,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
-  test.skip('[P0] AC-10 above its buttons the Finish dialog says which Book becomes Up next and where the one it pushes out goes; nothing when none is pushed out', async ({
+  test('[P0] AC-10 above its buttons the Finish dialog says which Book becomes Up next and where the one it pushes out goes; nothing when none is pushed out', async ({
     page,
     seededServer,
   }) => {
@@ -114,7 +114,7 @@ test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-12 a Book of a sequence that is Up next but not chosen keeps Set as Up next, which then holds it there after a finish', async ({
+  test('[P0] AC-12 a Book of a sequence that is Up next but not chosen keeps Set as Up next, which then holds it there after a finish', async ({
     page,
     seededServer,
   }) => {
@@ -157,7 +157,7 @@ test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
     await expect(card.getByRole('button', { name: 'Set as Up next', exact: true })).toHaveCount(0)
   })
 
-  test.skip('[P0] AC-13 after a finish that fills Up next the Main book card suggests that Book, focused, and the slice starts with it', async ({
+  test('[P0] AC-13 after a finish that fills Up next the Main book card suggests that Book, focused, and the slice starts with it', async ({
     page,
     seededServer,
   }) => {
@@ -181,7 +181,7 @@ test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
     }
   })
 
-  test.skip("[P1] AC-15 once the finish visit ends, Home's Sequence pane is still Learn Rust's, at the Book the fill put in Up next", async ({
+  test("[P1] AC-15 once the finish visit ends, Home's Sequence pane is still Learn Rust's, at the Book the fill put in Up next", async ({
     page,
     seededServer,
   }) => {
@@ -201,7 +201,7 @@ test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
     await expect(pane.getByText('3 of 5 Books · 1,080 of 1,900 pages · 56%', { exact: true })).toBeVisible()
   })
 
-  test.skip('[P1] AC-16 the Finish dialog with its line and Book detail with its hint have no axe violation, light and dark', async ({
+  test('[P1] AC-16 the Finish dialog with its line and Book detail with its hint have no axe violation, light and dark', async ({
     page,
     seededServer,
   }) => {
@@ -221,7 +221,7 @@ test.describe('Story 19.3 Up next follows the sequence (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-17 Flow 18: starting Book 3 parks Hard Conversations, and the finish names the push-out and offers the next Book; chosen by hand, it stays', async ({
+  test('[P0] AC-17 Flow 18: starting Book 3 parks Hard Conversations, and the finish names the push-out and offers the next Book; chosen by hand, it stays', async ({
     page,
     seededServer,
   }) => {

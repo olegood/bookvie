@@ -259,7 +259,7 @@ def test_a_real_v1_file_is_backed_up_and_upgraded_at_startup(tmp_path: Path) -> 
 
     assert (tmp_path / "library.v1.bak.json").read_bytes() == original
     on_disk = json.loads((tmp_path / "library.json").read_bytes())
-    assert on_disk["schemaVersion"] == 5
+    assert on_disk["schemaVersion"] == 6
     assert (tmp_path / "library.json").read_bytes() == serialize(store.library)
     before = json.loads(original)
     assert [[r["id"] for r in b["readings"]] for b in on_disk["books"]] == [
@@ -284,7 +284,7 @@ def test_a_v1_export_restores_at_the_current_version_with_the_same_pace(tmp_path
     response = post_restore(api_client(target), archive)
 
     assert response.status_code == 200
-    assert json.loads(library_bytes(target))["schemaVersion"] == 5
+    assert json.loads(library_bytes(target))["schemaVersion"] == 6
     assert measured_pace(Store.open(target).library) == pace_before
     assert not (target / "library.v1.bak.json").exists()
 
@@ -365,7 +365,7 @@ def test_a_real_v2_file_is_backed_up_and_upgraded_at_startup_with_the_same_pace(
 
     assert (tmp_path / "library.v2.bak.json").read_bytes() == original
     on_disk = json.loads((tmp_path / "library.json").read_bytes())
-    assert on_disk["schemaVersion"] == 5
+    assert on_disk["schemaVersion"] == 6
     assert (tmp_path / "library.json").read_bytes() == serialize(store.library)
     before = json.loads(original)
     assert [[r["id"] for r in b["readings"]] for b in on_disk["books"]] == [
@@ -383,7 +383,7 @@ def test_a_real_v1_file_reaches_the_current_version_with_the_same_pace(tmp_path:
 
     store = Store.open(tmp_path)
 
-    assert store.library.schema_version == 5
+    assert store.library.schema_version == 6
     assert measured_pace(store.library) == pace_before
     assert not (tmp_path / "library.v2.bak.json").exists()
 
@@ -402,7 +402,7 @@ def test_an_older_export_restores_at_the_current_version_with_the_same_pace(
 
     assert response.status_code == 200
     restored = json.loads(library_bytes(target))
-    assert restored["schemaVersion"] == 5
+    assert restored["schemaVersion"] == 6
     assert all(r["earlierSegments"] == [] for b in restored["books"] for r in b["readings"])
     assert measured_pace(Store.open(target).library) == pace_before
 

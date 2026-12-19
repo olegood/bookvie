@@ -99,6 +99,11 @@ def check_invariants(library: Library) -> None:
     main = library.main_book_id
     if main is not None and main == library.up_next_book_id:
         raise InvariantViolation("main_not_up_next", f"Book {main} is both Main book and Up next")
+    if library.up_next_chosen_by_hand and library.up_next_book_id is None:
+        raise InvariantViolation(
+            "up_next_chosen_needs_up_next",
+            "upNextChosenByHand is true, but there is no Up next Book",
+        )
     if main is not None and main in library.side_read_book_ids:
         raise InvariantViolation(
             "main_not_side_read", f"Book {main} is both Main book and a Side read"

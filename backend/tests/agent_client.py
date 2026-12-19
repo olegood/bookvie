@@ -143,9 +143,10 @@ _EPIC_13_DESCRIBED = list(_EPIC_13_STORY_OF)
 # Story 12.2's.
 _EPIC_17_STORY_OF = {"get_stats": "17.1"}
 # Epic 19's stories whose description lines are built, in order: each named tool's line
-# replaces an earlier story's (Story 19.1's get_book and preview_restore). Epic 19 also quotes
-# lines of stories not built yet, which don't count.
-_EPIC_19_STORIES = ("19.1",)
+# replaces an earlier story's (Story 19.1's get_book and preview_restore; Story 19.3's
+# get_book, finish_reading and set_up_next). Epic 19 also quotes lines of stories not built
+# yet, which don't count.
+_EPIC_19_STORIES = ("19.1", "19.3")
 _STORY_HEADING = re.compile(r"^### Story (\d+\.\d+):", re.M)
 
 
@@ -235,7 +236,7 @@ def _parse_descriptions() -> dict[str, str]:
 def story_descriptions(story: str) -> dict[str, str]:
     """The bulleted ``Description:`` lines in one story's section of ``epics.md``, by tool.
 
-    Story 19.1 replaces two descriptions (AR99); :data:`DESCRIPTIONS` reads them here too.
+    Stories 19.1 and 19.3 replace descriptions (AR99); :data:`DESCRIPTIONS` reads them here too.
     """
     epic = _epic(int(story.split(".")[0]))
     return {

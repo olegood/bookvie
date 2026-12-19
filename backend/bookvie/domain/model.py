@@ -16,7 +16,7 @@ from typing import Annotated, Literal
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from pydantic.alias_generators import to_camel
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 BookType = Literal["paperback", "hardcover", "ebook"]
 PurposeFulfilled = Literal["yes", "partly", "notYet"]
@@ -119,6 +119,9 @@ class Library(_Model):
     schema_version: int
     main_book_id: str | None
     up_next_book_id: str | None
+    up_next_chosen_by_hand: bool
+    """Whether ``set-up-next`` chose it; false when Up next is empty. Set with the pointer, by
+    :mod:`bookvie.domain.up_next` alone."""
     side_read_book_ids: list[str]
     sequences: list[Sequence]
     """In creation order, which is the order shown."""
@@ -130,6 +133,7 @@ class Library(_Model):
             schema_version=SCHEMA_VERSION,
             main_book_id=None,
             up_next_book_id=None,
+            up_next_chosen_by_hand=False,
             side_read_book_ids=[],
             sequences=[],
             books=[],

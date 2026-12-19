@@ -417,8 +417,8 @@ class RecordingFs(OsFileSystem):
 
 
 EMPTY_LIBRARY = (
-    b'{\n  "schemaVersion": 5,\n  "mainBookId": null,\n  "upNextBookId": null,\n'
-    b'  "sideReadBookIds": [],\n  "sequences": [],\n  "books": []\n}\n'
+    b'{\n  "schemaVersion": 6,\n  "mainBookId": null,\n  "upNextBookId": null,\n'
+    b'  "upNextChosenByHand": false,\n  "sideReadBookIds": [],\n  "sequences": [],\n  "books": []\n}\n'
 )
 
 

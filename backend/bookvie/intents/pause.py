@@ -7,7 +7,7 @@ parsed like ``delete-book``'s. In one commit:
   was already set), and nothing else of it changes;
 - ``mainBookId`` becomes ``null``: there is no Main book until the user picks
   one, and nothing starts by itself;
-- ``upNextBookId`` becomes the Book (FR-7). An earlier Up next *Z* is
+- ``upNextBookId`` becomes the Book, not chosen by hand (FR-7). An earlier Up next *Z* is
   displaced, which only means it is no longer ``upNextBookId``: its Readings
   are not touched, so a paused *Z* is in Waiting for you and any other *Z* is
   back in the catalog.
@@ -16,7 +16,7 @@ parsed like ``delete-book``'s. In one commit:
 it isn't the Main book (or there is none), both checked inside the commit.
 """
 
-from bookvie.domain import Clock, Library, current_reading
+from bookvie.domain import Clock, Library, current_reading, put_up_next
 from bookvie.store import Store
 
 from .commit import commit
@@ -62,6 +62,6 @@ def pause(store: Store, clock: Clock, intent: PauseIntent) -> None:
             raise not_main_book()
         pause_main(library, clock)
         library.main_book_id = None
-        library.up_next_book_id = book_id
+        put_up_next(library, book_id, chosen_by_hand=False)
 
     commit(store, change, touch=book_id, clock=clock)

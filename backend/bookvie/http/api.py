@@ -613,7 +613,8 @@ def finish_reading_intent(
     """Finish a Book's current Reading, or back-fill one for a Book with no Readings (FR-14).
 
     In the same commit the Book is cleared as the Main book and as Up next
-    when a pointer names it, and leaves the Side reads.
+    when a pointer names it, and leaves the Side reads; finishing the Main
+    book can put the next Book of its sequence in Up next.
     """
     parsed = parse_finish_reading_intent(intent)
     finish_reading(request.app.state.store, request.app.state.clock, parsed)
@@ -648,7 +649,10 @@ def set_up_next_intent(
         ),
     ] = None,
 ) -> OkResponse:
-    """Make a Book Up next, displacing any earlier one (FR-7); a no-op for the current Up next."""
+    """Make a Book Up next, chosen by hand, displacing any earlier one (FR-7).
+
+    A no-op for an Up next Book that was already chosen.
+    """
     parsed = parse_set_up_next_intent(intent)
     set_up_next(request.app.state.store, request.app.state.clock, parsed)
     return ok()

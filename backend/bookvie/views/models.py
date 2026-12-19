@@ -299,6 +299,28 @@ class BookEditForm(_View):
     spine_color: str
 
 
+class UpNextDisplaced(_View):
+    """The Book a finish would push out of Up next, with what says where it goes (FR-7)."""
+
+    book_id: str
+    title: str
+    paused: bool
+    """As ``HomeUpNext`` says: it has a current Reading, so it "moves to Waiting for you."."""
+    side_read: bool
+    """As ``HomeUpNext`` says: "stays on the side." when it isn't paused, else "returns to
+    the catalog."."""
+
+
+class UpNextAfterFinish(_View):
+    """What finishing the Main book would put in Up next (AR98)."""
+
+    book_id: str
+    title: str
+    """The next Book of the Main book's sequence."""
+    displaced: UpNextDisplaced | None
+    """The Book it would push out, named by the Finish dialog; ``None`` when Up next is empty."""
+
+
 class BookDetailView(_View):
     """One Book as Book detail and the Edit book panel show it."""
 
@@ -354,6 +376,12 @@ class BookDetailView(_View):
     is disabled with "Up to 3 side reads."."""
     sequence: BookSequence | None
     """The sequence the Book is in, or ``None``: the place line "Book 3 of 5 in Learn Rust"."""
+    up_next_chosen_by_hand: bool
+    """Whether the Book is Up next because **Set as Up next** chose it; ``False`` for any
+    other Book. A Book of a sequence that is Up next but wasn't chosen still offers it."""
+    up_next_after_finish: UpNextAfterFinish | None
+    """What finishing the Main book would put in Up next, by the rule ``finish-reading``
+    applies; ``None`` when Up next would stay, and for any Book that isn't Main."""
     card_notes: list[BookCardNote]
     """The Book's Card notes in page order: ``pageStart``, then ``createdAt``."""
     pages_left: int

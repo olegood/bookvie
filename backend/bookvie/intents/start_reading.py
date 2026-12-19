@@ -24,11 +24,12 @@ commit:
   segments;
 - ``mainBookId`` becomes the Book;
 - ``upNextBookId`` follows FR-7: with a Main book *Y* (another Book), it
-  becomes *Y*, the interrupted Book. An earlier Up next *Z* is displaced,
-  which only means it is no longer ``upNextBookId``: its Readings are not
-  touched, so a paused *Z* is in Waiting for you and any other *Z* is back in
-  the catalog. With no Main book it stays as it is, except that it becomes
-  ``null`` when it was the Book, which is never both Main and Up next;
+  becomes *Y*, the interrupted Book, not chosen by hand. An earlier Up next
+  *Z* is displaced, which only means it is no longer ``upNextBookId``: its
+  Readings are not touched, so a paused *Z* is in Waiting for you and any
+  other *Z* is back in the catalog. With no Main book it stays as it is,
+  chosen by hand or not, except that it becomes ``null`` when it was the
+  Book, which is never both Main and Up next;
 - the Book leaves ``sideReadBookIds``: the Main book is never a Side read.
 
 Refusals, checked inside the commit in this order: 409 ``book_not_found``
@@ -48,8 +49,10 @@ from bookvie.domain import (
     Library,
     Reading,
     ReadingSegment,
+    clear_up_next,
     current_reading,
     normalize_purpose,
+    put_up_next,
 )
 from bookvie.store import Store
 
@@ -107,14 +110,7 @@ def start_reading(store: Store, clock: Clock, intent: StartReadingIntent) -> boo
             page = valid_page(intent.page, book.pages)
             if page is None:
                 raise _page_refusal(page_refusal_message(intent.page, book.pages))
-        # The pointer moves before ``mainBookId`` does: the interrupted Main
-        # book (another Book) becomes Up next (FR-7).
-        if library.main_book_id is not None:
-            up_next = library.main_book_id
-        elif library.up_next_book_id == book_id:
-            up_next = None
-        else:
-            up_next = library.up_next_book_id
+        interrupted = library.main_book_id
         # The Main book is another Book, so ``book`` stays current.
         pause_main(library, clock)
         now = clock.now()
@@ -149,7 +145,11 @@ def start_reading(store: Store, clock: Clock, intent: StartReadingIntent) -> boo
             readings = [*book.readings, started]
         library.replace_book(book.model_copy(update={"readings": readings}))
         library.main_book_id = book_id
-        library.up_next_book_id = up_next
+        # FR-7: the interrupted Main book becomes Up next; with none, the Book leaves it.
+        if interrupted is not None:
+            put_up_next(library, interrupted, chosen_by_hand=False)
+        else:
+            clear_up_next(library, book_id)
         library.side_read_book_ids = [i for i in library.side_read_book_ids if i != book_id]
         reached_last_page = page is not None and page == book.pages
 

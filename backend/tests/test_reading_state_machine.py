@@ -5,7 +5,9 @@ A Hypothesis state machine drives ``start-reading``, ``pause``, ``set-up-next``,
 ``mark-side-read``, ``unmark-side-read``, ``add-book`` and ``edit-book``
 (Pages and Finished on; epic 4 retro item 36) with days passing in between,
 over a small library that starts with a Book in each state: never started,
-finished, paused (and a Side read), and Main, and gains up to two Books.
+finished, paused (and a Side read), and Main, and gains up to two Books. The
+first, the second and the Main one are a sequence, the paused one is in a
+sequence of its own, and an added Book is in none (Epic 19).
 After every step:
 
 - a refusal is the one a simple model predicts (``book_not_found``,
@@ -26,10 +28,16 @@ After every step:
   book, ``None`` when the started Book was Up next with no Main book, and
   unchanged otherwise; after a pause or a set-up-next it is that Book, and
   set-up-next changes no Book; a set-up-next for the current Up next writes
-  nothing (AD-9); a finish clears it when it names the finished Book (and
+  nothing when it was chosen by hand, and only the choice when it wasn't
+  (AD-9, AR97); a finish clears it when it names the finished Book (and
   takes that Book out of the Side reads), a finish of a Book with no Readings
   back-fills one Reading with no start date and no Purpose, and a delete of
-  the Up next Book clears it (Stories 4.1, 4.3, 4.4, 4.5); a mark appends
+  the Up next Book clears it (Stories 4.1, 4.3, 4.4, 4.5); a finish of the
+  Main book puts the first unfinished Book of its sequence there, unless the
+  Book there was chosen by hand or is in no sequence (AR98), and no other
+  intent does; whether Up next was chosen by hand is true after a
+  set-up-next, false after a pause, an interruption, a fill or when it is
+  emptied, and otherwise as it was (Story 19.3); a mark appends
   the Book to the Side reads and an unmark removes it, changing no Book or
   other pointer, and either writes nothing when it is already so; a start,
   a finish and a delete take the Book out of the Side reads (Story 4.7);
@@ -37,6 +45,7 @@ After every step:
   moves no pointer; an edit changes only Pages and the latest finished
   Reading's date, or back-fills one, and a back-fill on a Book with no
   Readings takes it out of the Side reads;
+- the sequences keep their Books and order, less the deleted ones;
 - ``check_invariants()`` holds, each Book has at most one unfinished Reading,
   and the file on disk reads back as the committed library;
 - no page is lost (R-01): a ledger of every Reading's page, set when the
@@ -52,7 +61,12 @@ After every step:
   and Home's Up next is the Up next Book, ``paused`` when it has a current
   Reading; ``sideReadBookIds`` is the model's Side reads, each shelf Book's
   ``sideRead`` says whether it is one, and Home's On the side lists them in
-  order.
+  order; only a chosen Up next Book's detail says it was chosen by hand, and
+  only the Main book's says what its finish would put in Up next, as the
+  model's fill does.
+
+``UpNextPlan`` (``test_up_next_fill.py``) is a smaller machine for Up next
+alone: it presses **Set as Up next** on a parked Book often, and reorders.
 """
 
 import json
@@ -125,7 +139,8 @@ _GONE_FORM = {
 
 def _seed(data_dir: Path) -> list[str]:
     """Dune never started, Emma finished, Neuromancer paused at p.50 and a Side read,
-    Fahrenheit 451 Main at p.120."""
+    Fahrenheit 451 Main at p.120. Emma, Fahrenheit 451 and Dune are a sequence, in that
+    order, and Neuromancer is alone in another."""
     builder = LibraryBuilder()
     dune = builder.book(title="Dune", pages=412)
     emma = builder.book(title="Emma", pages=400)
@@ -136,6 +151,8 @@ def _seed(data_dir: Path) -> list[str]:
     fahrenheit = builder.book(title="Fahrenheit 451", pages=187)
     builder.reading(fahrenheit, current_page=120)
     builder.main(fahrenheit)
+    builder.sequence("Classics", [emma, fahrenheit, dune])
+    builder.sequence("Cyberpunk", [neuromancer])
     builder.write(data_dir)
     return [dune, emma, neuromancer, fahrenheit]
 
@@ -202,6 +219,11 @@ class ReadingPlan(RuleBasedStateMachine):
         self.today = TODAY
         self.up_next: str | None = None
         """The model's Up next: what ``upNextBookId`` must be after every step."""
+        self.chosen = False
+        """The model's ``upNextChosenByHand``, likewise."""
+        dune, emma, neuromancer, fahrenheit = self.ids
+        self.orders: list[list[str]] = [[emma, fahrenheit, dune], [neuromancer]]
+        """The model's sequences: the Book ids of each, in reading order."""
         self.side_reads: list[str] = list(self.store.library.side_read_book_ids)
         """The model's Side reads: what ``sideReadBookIds`` must be after every step."""
         self.pages: dict[str, int] = {
@@ -226,6 +248,21 @@ class ReadingPlan(RuleBasedStateMachine):
 
     def _bytes(self) -> bytes:
         return (self.data_dir / "library.json").read_bytes()
+
+    def _fill(self, main: str, books: dict[str, dict[str, Any]]) -> str | None:
+        """AR98: the Book that finishing ``main`` puts in Up next, or ``None`` when it stays.
+
+        ``books`` is as stored before or after the finish: ``main`` counts as finished.
+        """
+        order = next((order for order in self.orders if main in order), [])
+        left = [
+            book_id
+            for book_id in order
+            if book_id != main and _latest_finished(books[book_id]) is None
+        ]
+        in_a_sequence = any(self.up_next in order for order in self.orders)
+        kept = self.up_next is not None and (self.chosen or not in_a_sequence)
+        return None if kept or not left or left[0] == self.up_next else left[0]
 
     def _send(self, run, expected_code: str | None) -> bool:
         """Run the intent; check a refusal is ``expected_code`` and changed nothing."""
@@ -275,9 +312,9 @@ class ReadingPlan(RuleBasedStateMachine):
         # FR-7: the interrupted Main book becomes Up next; with none, Up next
         # stays, except that the started Book leaves it.
         if old_main is not None:
-            self.up_next = old_main
+            self.up_next, self.chosen = old_main, False
         elif self.up_next == book_id:
-            self.up_next = None
+            self.up_next, self.chosen = None, False
         after = _books(self.store.library)
         assert self.store.library.main_book_id == book_id
         assert after.keys() == before.keys()
@@ -354,7 +391,7 @@ class ReadingPlan(RuleBasedStateMachine):
             return
 
         # FR-7: the paused Book becomes Up next; a displaced Up next keeps its Readings.
-        self.up_next = book_id
+        self.up_next, self.chosen = book_id, False
         assert self.store.library.main_book_id is None
         after = _books(self.store.library)
         current = _current(before[book_id])
@@ -381,18 +418,18 @@ class ReadingPlan(RuleBasedStateMachine):
             expected = "main_cannot_be_up_next"
         else:
             expected = None
-        no_op = book_id == library.up_next_book_id
+        no_op = book_id == self.up_next and self.chosen
         bytes_before = self._bytes()
         intent = parse_set_up_next_intent(_intent(book_id, with_purpose=False))
         clock = FakeClock(self.today)
         if not self._send(lambda: set_up_next(self.store, clock, intent), expected):
             return
 
-        if no_op:
-            # AD-9: the current Up next again is accepted and writes nothing.
-            assert self._bytes() == bytes_before
+        # AD-9: an Up next chosen already is accepted and writes nothing; one that only
+        # landed there takes the choice (AR97).
+        assert (self._bytes() == bytes_before) is no_op
         # FR-7: only the pointer moves; a displaced Up next keeps its Readings.
-        self.up_next = book_id
+        self.up_next, self.chosen = book_id, True
         assert _books(self.store.library) == before
         assert self.store.library.main_book_id == old_main
 
@@ -590,7 +627,10 @@ class ReadingPlan(RuleBasedStateMachine):
         assert after == {**before, book_id: expected_book}
         assert self.store.library.main_book_id == (None if old_main == book_id else old_main)
         if self.up_next == book_id:
-            self.up_next = None
+            self.up_next, self.chosen = None, False
+        # AR98: only the Main book's finish fills, and no other Book changed (above).
+        if old_main == book_id and (filled := self._fill(book_id, after)) is not None:
+            self.up_next, self.chosen = filled, False
         assert self.store.library.side_read_book_ids == [
             other for other in old_side_reads if other != book_id
         ]
@@ -752,7 +792,8 @@ class ReadingPlan(RuleBasedStateMachine):
         for reading in before[book_id]["readings"]:
             del self.pages[reading["id"]]
         if self.up_next == book_id:
-            self.up_next = None
+            self.up_next, self.chosen = None, False
+        self.orders = [[other for other in order if other != book_id] for order in self.orders]
         self.side_reads = [other for other in self.side_reads if other != book_id]
         # Nothing is promoted into a vacated Main book (CAT-API-007).
         assert self.store.library.main_book_id == (None if old_main == book_id else old_main)
@@ -786,7 +827,11 @@ class ReadingPlan(RuleBasedStateMachine):
     @invariant()
     def views_agree_with_the_pointers(self) -> None:
         library = self.store.library
-        assert library.up_next_book_id == self.up_next
+        assert (library.up_next_book_id, library.up_next_chosen_by_hand) == (
+            self.up_next,
+            self.chosen,
+        )
+        assert [sequence.book_ids for sequence in library.sequences] == self.orders
         assert library.side_read_book_ids == self.side_reads
         stored = _books(library)
         main = library.main_book_id
@@ -813,6 +858,16 @@ class ReadingPlan(RuleBasedStateMachine):
             assert detail is not None
             assert detail.side_read == (book_id in self.side_reads)
             assert detail.side_reads_full == (book_id not in self.side_reads and full)
+            assert detail.up_next_chosen_by_hand == (book_id == up_next and self.chosen)
+            after_finish = detail.up_next_after_finish
+            filled = self._fill(book_id, stored) if book_id == main else None
+            assert (after_finish and after_finish.book_id) == filled
+            if after_finish is not None:
+                displaced = after_finish.displaced
+                assert (displaced and displaced.book_id) == up_next
+                if displaced is not None:
+                    assert displaced.paused == (_current(stored[displaced.book_id]) is not None)
+                    assert displaced.side_read == (displaced.book_id in self.side_reads)
         # Home's Waiting for you: the paused Books minus Up next, oldest pause
         # first, then title key, then id (AD-6).
         paused = [

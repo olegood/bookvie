@@ -15,6 +15,7 @@ from bookvie.domain import (
     SequencePlace,
     current_reading,
     days_left,
+    fill_after_finish,
     is_finished,
     measured_pace,
     pages_left,
@@ -43,6 +44,8 @@ from .models import (
     LibraryMeter,
     Role,
     ShelfBook,
+    UpNextAfterFinish,
+    UpNextDisplaced,
 )
 
 
@@ -392,6 +395,26 @@ def _edit_form(book: Book, latest_finish_date: date | None) -> BookEditForm:
     )
 
 
+def _up_next_after_finish(library: Library, book: Book) -> UpNextAfterFinish | None:
+    """What finishing ``book`` would put in Up next, as ``finish-reading`` decides it (AR98)."""
+    fill = fill_after_finish(library, book.id)
+    if fill is None:
+        return None
+    out = fill.displaced
+    return UpNextAfterFinish(
+        book_id=fill.book.id,
+        title=fill.book.title,
+        displaced=None
+        if out is None
+        else UpNextDisplaced(
+            book_id=out.id,
+            title=out.title,
+            paused=current_reading(out) is not None,
+            side_read=out.id in library.side_read_book_ids,
+        ),
+    )
+
+
 def book_detail(library: Library, book_id: str) -> BookDetailView | None:
     """One Book for Book detail, or ``None`` when there is no such Book."""
     book = library.book(book_id)
@@ -439,6 +462,8 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
         side_read=side_read,
         side_reads_full=not side_read and len(library.side_read_book_ids) >= MAX_SIDE_READS,
         sequence=_book_sequence(sequence_places(library).get(book.id)),
+        up_next_chosen_by_hand=role == "upNext" and library.up_next_chosen_by_hand,
+        up_next_after_finish=_up_next_after_finish(library, book),
         card_notes=card_note_views(book),
         pages_left=pages_left(book),
         measured_pace=pace_of(library),

@@ -8,7 +8,7 @@ one step and bumps ``CURRENT_VERSION``.
 import copy
 from collections.abc import Callable
 
-CURRENT_VERSION = 5
+CURRENT_VERSION = 6
 
 
 def _add_start_page(doc: dict) -> dict:
@@ -71,11 +71,26 @@ def _add_sequences(doc: dict) -> dict:
     return upgraded
 
 
+def _add_up_next_chosen_by_hand(doc: dict) -> dict:
+    """v5 to v6: a Book already in Up next counts as chosen by hand, and an empty Up next doesn't.
+
+    ``upNextChosenByHand`` goes right after ``upNextBookId``, the key order the model writes.
+    """
+    upgraded = {}
+    for key, value in doc.items():
+        upgraded[key] = value
+        if key == "upNextBookId":
+            upgraded["upNextChosenByHand"] = value is not None
+    upgraded["schemaVersion"] = 6
+    return upgraded
+
+
 STEPS: dict[int, Callable[[dict], dict]] = {
     1: _add_start_page,
     2: _add_earlier_segments,
     3: _add_favourite,
     4: _add_sequences,
+    5: _add_up_next_chosen_by_hand,
 }
 
 

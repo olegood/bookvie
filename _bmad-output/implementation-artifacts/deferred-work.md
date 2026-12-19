@@ -2235,3 +2235,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: The e2e helper for "the window regains focus" is written again in each spec, with two different events.
   evidence: `refocus` in `home-sequence-follow-ups.spec.ts` and inline code in `finish-moment`, `home`, `reentry`, `side-reads` and `set-up-next` dispatch `visibilitychange`; `refocusWindow` in `sequences-follow-ups.spec.ts` dispatches `focus`. Put one in `e2e/library.ts`, in a test change of its own.
+
+## Deferred from: build-auto review of spec-19-3-up-next-follows-the-sequence (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md`
+  summary: Spine drift (AD-19), reconciled before the next epic: the spine still says `lib/useDetailSetUpNext` waits for `role` today; it now waits for `role` or `upNextChosenByHand` to change.
+  evidence: AD-19's note on the `book` view ends its rule for a parked Book with "(`lib/useDetailSetUpNext` waits for `role` today)" (ARCHITECTURE-SPINE.md:346). Story 19.3 built that rule, so only the parenthetical is out of date. The code is right: the press settles when either value leaves what it was, and speaks only if the Book is then Up next. `frontend/src/lib/useDetailSetUpNext.ts`.

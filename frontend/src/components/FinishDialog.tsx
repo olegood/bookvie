@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router'
 import { useFinishReading, useFreshBookView, type BookDetailView, type PurposeFulfilled } from '../api/index.ts'
 import { announce, clearAnnouncements } from '../lib/announce.ts'
 import { PURPOSE_FULFILLED_LABELS, starsLabel } from '../lib/bookDetail.ts'
+import { displacementOutcome } from '../lib/pause.ts'
 import { localIsoDate } from '../lib/today.ts'
 import { useAlertDialog } from '../lib/useAlertDialog.ts'
 import Button from './Button.tsx'
@@ -101,6 +102,7 @@ function OpenFinishDialog({
 }) {
   const headingId = useId()
   const savedId = useId()
+  const upNextId = useId()
   const fulfilledLabelId = useId()
   const fulfilledMessageId = useId()
   const ratingLabelId = useId()
@@ -110,6 +112,9 @@ function OpenFinishDialog({
   const sendFinish = useFinishReading()
   // Fixed at open: a refetch (another tab finished it) never changes what is asked.
   const [purpose] = useState(book.currentReading?.purpose ?? null)
+  // Likewise what the finish puts in Up next; named only when it pushes a Book out (UX-DR144).
+  const [upNext] = useState(book.upNextAfterFinish)
+  const displaced = upNext?.displaced ?? null
   const [finishedOn, setFinishedOn] = useState(() => localIsoDate(new Date()))
   const [fulfilled, setFulfilled] = useState<PurposeFulfilled | null>(null)
   const [rating, setRating] = useState<number | null>(null)
@@ -196,6 +201,7 @@ function OpenFinishDialog({
     void confirm()
   }
 
+  const describedBy = [savedLine && savedId, displaced && upNextId].filter(Boolean).join(' ')
   const reason = busy ? SAVING : undefined
   const fulfilledMessage = messages.purposeFulfilled
   const ratingMessage = messages.rating
@@ -206,7 +212,7 @@ function OpenFinishDialog({
       {...dialogProps}
       className={styles.dialog}
       aria-labelledby={headingId}
-      aria-describedby={savedLine ? savedId : undefined}
+      aria-describedby={describedBy || undefined}
     >
       <form onSubmit={submit} noValidate>
         <h2 id={headingId} className={styles.heading}>
@@ -305,6 +311,14 @@ function OpenFinishDialog({
             </p>
           )}
         </div>
+        {upNext && displaced && (
+          <p id={upNextId} className={styles.upNext}>
+            <span className={styles.bookTitle}>{upNext.title}</span>
+            {' becomes Up next. '}
+            <span className={styles.bookTitle}>{displaced.title}</span>
+            {` ${displacementOutcome(displaced)}`}
+          </p>
+        )}
         <div ref={regionSlot} className={styles.regions} data-show-alert={showAlert ? 'true' : undefined} />
         <div className={styles.actions}>
           <Button type="submit" variant="primary" disabledReason={reason}>
@@ -326,7 +340,10 @@ function OpenFinishDialog({
  * open); the Purpose quoted above "Purpose fulfilled?" (yes · partly · not
  * yet, none checked) only when the Reading has a Purpose; "Rating" ("No
  * rating", checked, then 1 to 5 stars, the selected and lower ones filled);
- * **Done** and **Cancel**.
+ * when finishing the Main book pushes a Book out of Up next, "*Y* becomes Up
+ * next. *Z* moves to Waiting for you." (or "stays on the side.", or "returns
+ * to the catalog.", as the Start dialog words it), from the view's
+ * `upNextAfterFinish` (Story 19.3); **Done** and **Cancel**.
  *
  * Done sends `finish-reading` (`aria-disabled` in flight; presses and Esc are
  * ignored) and, for the Main book, goes to Home, which plays the finish
@@ -338,7 +355,8 @@ function OpenFinishDialog({
  * shows the `alert` line above the buttons, every answer kept. Cancel or Esc
  * sends nothing. Opened by a last-page save, its description is that save's
  * "Page M of M, 100%." line: opening empties the live regions, so this is
- * where a screen reader hears that the page itself was saved.
+ * where a screen reader hears that the page itself was saved. The Up next
+ * line joins the description, after it.
  *
  * It reads the `book` view itself, so an opener (the page field, Book detail)
  * passes only the Book's id; it shows once a view fetched after it opened is

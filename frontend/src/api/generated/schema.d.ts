@@ -373,7 +373,8 @@ export interface paths {
          * @description Finish a Book's current Reading, or back-fill one for a Book with no Readings (FR-14).
          *
          *     In the same commit the Book is cleared as the Main book and as Up next
-         *     when a pointer names it, and leaves the Side reads.
+         *     when a pointer names it, and leaves the Side reads; finishing the Main
+         *     book can put the next Book of its sequence in Up next.
          */
         post: operations["finish_reading_intent_api_intents_finish_reading_post"];
         delete?: never;
@@ -413,7 +414,9 @@ export interface paths {
         put?: never;
         /**
          * Set Up Next Intent
-         * @description Make a Book Up next, displacing any earlier one (FR-7); a no-op for the current Up next.
+         * @description Make a Book Up next, chosen by hand, displacing any earlier one (FR-7).
+         *
+         *     A no-op for an Up next Book that was already chosen.
          */
         post: operations["set_up_next_intent_api_intents_set_up_next_post"];
         delete?: never;
@@ -1047,6 +1050,17 @@ export interface components {
             sideReadsFull: boolean;
             /** @description The sequence the Book is in, or ``None``: the place line "Book 3 of 5 in Learn Rust". */
             sequence: components["schemas"]["BookSequence"] | null;
+            /**
+             * Upnextchosenbyhand
+             * @description Whether the Book is Up next because **Set as Up next** chose it; ``False`` for any
+             *     other Book. A Book of a sequence that is Up next but wasn't chosen still offers it.
+             */
+            upNextChosenByHand: boolean;
+            /**
+             * @description What finishing the Main book would put in Up next, by the rule ``finish-reading``
+             *     applies; ``None`` when Up next would stay, and for any Book that isn't Main.
+             */
+            upNextAfterFinish: components["schemas"]["UpNextAfterFinish"] | null;
             /**
              * Cardnotes
              * @description The Book's Card notes in page order: ``pageStart``, then ``createdAt``.
@@ -1842,6 +1856,42 @@ export interface components {
              *     paging: All time sends every finish; ``[]`` with none.
              */
             finishes: components["schemas"]["StatsFinish"][];
+        };
+        /**
+         * UpNextAfterFinish
+         * @description What finishing the Main book would put in Up next (AR98).
+         */
+        UpNextAfterFinish: {
+            /** Bookid */
+            bookId: string;
+            /**
+             * Title
+             * @description The next Book of the Main book's sequence.
+             */
+            title: string;
+            /** @description The Book it would push out, named by the Finish dialog; ``None`` when Up next is empty. */
+            displaced: components["schemas"]["UpNextDisplaced"] | null;
+        };
+        /**
+         * UpNextDisplaced
+         * @description The Book a finish would push out of Up next, with what says where it goes (FR-7).
+         */
+        UpNextDisplaced: {
+            /** Bookid */
+            bookId: string;
+            /** Title */
+            title: string;
+            /**
+             * Paused
+             * @description As ``HomeUpNext`` says: it has a current Reading, so it "moves to Waiting for you.".
+             */
+            paused: boolean;
+            /**
+             * Sideread
+             * @description As ``HomeUpNext`` says: "stays on the side." when it isn't paused, else "returns to
+             *     the catalog.".
+             */
+            sideRead: boolean;
         };
     };
     responses: never;

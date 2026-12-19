@@ -35,7 +35,7 @@ import { detailOffersFinish, finishedStatus } from '../lib/markFinished.ts'
 import { useNavigatedHere, usePageTitle } from '../lib/page.ts'
 import { recordView } from '../lib/recentlyViewed.ts'
 import { placeLine } from '../lib/sequences.ts'
-import { REPLACES_UP_NEXT, SETTING_UP_NEXT } from '../lib/setUpNext.ts'
+import { SETTING_UP_NEXT } from '../lib/setUpNext.ts'
 import { sideReadLabel } from '../lib/sideRead.ts'
 import { detailPrimary } from '../lib/startReading.ts'
 import { useCardNoteEditFlow, useCardNoteFlow } from '../lib/useCardNoteFlow.tsx'
@@ -157,7 +157,7 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
     busy: settingUpNext,
     failed: setUpNextFailed,
     regionSlot: setUpNextSlot,
-    showHint: showSetUpNextHint,
+    hint: setUpNextHint,
     hintId: setUpNextHintId,
   } = useDetailSetUpNext({ book, fallback: primaryOrHeading })
   const {
@@ -205,16 +205,16 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
             {offersSetUpNext && (
               <Button
                 ref={setUpNextButton}
-                aria-describedby={showSetUpNextHint ? setUpNextHintId : undefined}
+                aria-describedby={setUpNextHint !== null ? setUpNextHintId : undefined}
                 disabledReason={settingUpNext ? SETTING_UP_NEXT : undefined}
                 onClick={pressSetUpNext}
               >
                 Set as Up next
               </Button>
             )}
-            {showSetUpNextHint && (
+            {setUpNextHint !== null && (
               <p id={setUpNextHintId} className={styles.hint}>
-                {REPLACES_UP_NEXT}
+                {setUpNextHint}
               </p>
             )}
             {/* Below Set as Up next, or where it was once a stale tab's refusal has removed it. */}
@@ -370,9 +370,10 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
  * card; on the left the cover (an `img` "Cover of *Title*") or the no-cover
  * placeholder (`role="img"` "No cover"), 200×300, then the action stack
  * (the state-aware primary — **Start reading** or **Resume**, none for the
- * Main book — then **Set as Up next** unless the Book is Main or Up next,
- * then **Pause** for the Main book, then **Mark finished** for the Main
- * book, a Book with a Reading in progress or a Book never finished
+ * Main book — then **Set as Up next** unless the Book is Main, or is Up next
+ * and chosen by hand or in no sequence, then **Pause** for the Main book,
+ * then **Mark finished** for the Main book, a Book with a Reading in
+ * progress or a Book never finished
  * (`lib/markFinished.ts`), then **Mark as Side read** or **Remove from
  * side** unless the Book is Main, then **Add to sequence**, or **Move to
  * another sequence** when the Book is in one, and **Add card note** (both always), then
@@ -428,13 +429,16 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
  * `status` reads "Paused *X* at p.N. It's Up next."
  *
  * **Set as Up next** (`lib/useDetailSetUpNext.ts`, on `lib/useOneClickFlow.ts`)
- * sends `set-up-next` at once, with no dialog, `aria-disabled` while it is out, with the hint "Replaces
- * the current Up next." under it while another Book is Up next. Once the refetched view
- * shows the Book as Up next, focus goes to the primary (the `h1` if none),
- * then `status` reads "*X* is Up next.". A failure shows its line directly
- * below the button, focus kept there; when a stale tab's refusal has removed
- * the button, focus goes to the primary (else the `h1`) and the line stays
- * where the button was.
+ * sends `set-up-next` at once, with no dialog, `aria-disabled` while it is
+ * out, with the hint "Replaces the current Up next." under it while another
+ * Book is Up next. For a Book of a sequence that is Up next but wasn't chosen
+ * by hand, the button still shows, with the hint "Keeps it Up next when you
+ * finish a Book of a sequence." (Story 19.3). Once the refetched view shows
+ * the Book as Up next, chosen by hand, the button is gone and focus goes to
+ * the primary (the `h1` if none), then `status` reads "*X* is Up next.". A
+ * failure shows its line directly below the button, focus kept there; when a
+ * stale tab's refusal has removed the button, focus goes to the primary (else
+ * the `h1`) and the line stays where the button was.
  *
  * **Mark as Side read** / **Remove from side** (Story 4.7) work the same
  * way (`lib/useDetailSideRead.ts`, on `lib/useOneClickFlow.ts`), sending
