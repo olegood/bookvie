@@ -463,6 +463,7 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
         side_reads_full=not side_read and len(library.side_read_book_ids) >= MAX_SIDE_READS,
         sequence=_book_sequence(sequence_places(library).get(book.id)),
         up_next_chosen_by_hand=role == "upNext" and library.up_next_chosen_by_hand,
+        up_next_filled_by_finish=role == "upNext" and library.up_next_filled_by_finish,
         up_next_after_finish=_up_next_after_finish(library, book),
         card_notes=card_note_views(book),
         pages_left=pages_left(book),

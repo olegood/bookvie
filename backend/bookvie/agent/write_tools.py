@@ -133,7 +133,8 @@ FINISH_READING = _write_tool(
         "finishedOn (YYYY-MM-DD, not in the future). purposeFulfilled is yes, partly or "
         "notYet, and rating is 1 to 5; send null for either when the user doesn't say. "
         "Finishing the Main book puts the next unfinished Book of its sequence in Up next, "
-        "unless the Book there was chosen by hand or is in no sequence."
+        "unless the Book there was chosen by hand, or is in no sequence and was put there by a "
+        "start or a pause."
     ),
     FinishReadingIntent,
     parse_finish_reading_intent,

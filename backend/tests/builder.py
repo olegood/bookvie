@@ -61,7 +61,7 @@ def as_v6(library_json: bytes) -> bytes:
     """
     doc = json.loads(library_json)
     doc["schemaVersion"] = 6
-    if doc.pop("upNextFilledByFinish", False):
+    if doc.pop("upNextFilledByFinish"):
         raise ValueError("a finish put the Up next Book there; v6 can't say so")
     return _dumps(doc)
 
@@ -282,10 +282,7 @@ class LibraryBuilder:
         doc = {**self._doc, "sequences": self._sequences}
         chosen = self._chosen_by_hand
         doc["upNextChosenByHand"] = doc["upNextBookId"] is not None if chosen is None else chosen
-        # RED (Epic 19 retro item 126): until ``Library`` has the mark, a seed leaves it out, so
-        # a red leaf reaches its first assertion. The build drops the condition with the field.
-        if "up_next_filled_by_finish" in Library.model_fields:
-            doc["upNextFilledByFinish"] = self._filled_by_finish
+        doc["upNextFilledByFinish"] = self._filled_by_finish
         return doc
 
     # --- output ------------------------------------------------------------

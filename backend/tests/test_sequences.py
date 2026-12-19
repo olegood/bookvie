@@ -200,7 +200,7 @@ def test_ac1_p0_a_version_4_library_becomes_version_5_with_no_sequences_and_they
     assert upgraded["schemaVersion"] == migrations.CURRENT_VERSION
 
     assert upgraded["sequences"] == []
-    added = ("sequences", "upNextChosenByHand")
+    added = ("sequences", "upNextChosenByHand", "upNextFilledByFinish")
     unchanged = {key: value for key, value in upgraded.items() if key not in added}
     assert {**unchanged, "schemaVersion": 4} == json.loads(original)
     # The step from 4 to 5 adds the sequences and nothing else.

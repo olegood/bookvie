@@ -14,7 +14,8 @@ AC-17, are read in the browser (``frontend/e2e/up-next-fill.spec.ts``).
 - AC-7: no other finish, and no pause, edit or delete, fills anything.
 - AC-8: a finish that couldn't be saved left both undone.
 - AC-9: random starts, pauses, choices, finishes, deletes and sequence changes, against
-  a model of AR97 and AR98 that shares no code with the app (:class:`UpNextPlan`).
+  a model of AR97 and AR98 that shares no code with the app (:class:`UpNextPlan`). It also
+  checks the mark that a finish put the Book there, for AC-7 of Epic 19 retro item 126.
 - AC-11: the ``book`` view's ``upNextAfterFinish`` and ``upNextChosenByHand``.
 - AC-14: three tools' descriptions.
 
@@ -196,8 +197,8 @@ def _stamps(folder: Path) -> dict[str, str]:
 
 
 def _others(folder: Path, *changed: str) -> dict[str, Any]:
-    """The library without the two pointers, the flag and the Books ``changed``."""
-    apart = ("mainBookId", "upNextBookId", "upNextChosenByHand")
+    """The library without the two pointers, the flag, the mark and the Books ``changed``."""
+    apart = ("mainBookId", "upNextBookId", "upNextChosenByHand", "upNextFilledByFinish")
     doc = {key: value for key, value in _doc(folder).items() if key not in apart}
     return {**doc, "books": [book for book in doc["books"] if book["id"] not in changed]}
 
@@ -219,10 +220,14 @@ def test_ac1_p0_version_6_counts_an_earlier_up_next_as_chosen_by_hand_and_refuse
 
         assert _doc(started)["upNextChosenByHand"] is expected
 
-        upgraded = _doc(started)
-        assert upgraded.pop("upNextChosenByHand") is expected
-        assert upgraded["schemaVersion"] == 6
+        added = ("upNextChosenByHand", "upNextFilledByFinish")
+        upgraded = {key: value for key, value in _doc(started).items() if key not in added}
+        assert upgraded["schemaVersion"] == migrations.CURRENT_VERSION
         assert {**upgraded, "schemaVersion": 5} == json.loads(original)
+        # The step from 5 to 6 adds the flag and nothing else.
+        stepped = migrations.STEPS[5](json.loads(original))
+        assert (stepped["schemaVersion"], stepped.pop("upNextChosenByHand")) == (6, expected)
+        assert {**stepped, "schemaVersion": 5} == json.loads(original)
         assert (started / "library.v5.bak.json").read_bytes() == original
 
         # A backup of a version 5 library restores the same way, over an Up next of either kind.
@@ -231,7 +236,7 @@ def test_ac1_p0_version_6_counts_an_earlier_up_next_as_chosen_by_hand_and_refuse
         backup = zip_archive({"library.json": original, "covers/": None})
         assert post_restore(api_client(target), backup).status_code == 200
         assert library_bytes(target) == library_bytes(started)
-    assert (migrations.CURRENT_VERSION, SCHEMA_VERSION) == (6, 6)
+    assert SCHEMA_VERSION == migrations.CURRENT_VERSION
 
     # A backup from before Epic 19: no sequences, and its Up next counts as chosen by hand.
     older = tmp_path / "older"
@@ -604,17 +609,15 @@ def test_ac8_p0_after_a_finish_that_couldnt_be_saved_neither_the_finish_nor_the_
     assert (_doc(tmp_path)["mainBookId"], _slot(tmp_path)) == (None, (HOOD, False))
 
 
-# --- AC-9: random intents against a model with sequences and the flag -------------------------
+# --- AC-9, and AC-7 of Epic 19 retro item 126: random intents against a model with sequences,
+# the flag and the mark --------------------------------------------------------------------------
 
 
 class UpNextPlan(RuleBasedStateMachine):
-    """Up next, its flag and the sequences under random intents, predicted by a model that
-    shares no code with the app. AR97 and AR98 say what is in Up next; the model keeps its own
-    order of each sequence, through every change of one, and its own set of finished Books."""
-
-    marks = False
-    """RED (Epic 19 retro item 126): whether the app marks the Book a finish put in Up next, so
-    that it gives way once it is in no sequence. The build drops this with today's rule."""
+    """Up next, its flag, its mark and the sequences under random intents, predicted by a model
+    that shares no code with the app. AR97 and AR98 say what is in Up next; the model keeps its
+    own order of each sequence, through every change of one, its own set of finished Books, and
+    its own record of whether a finish put the Up next Book there."""
 
     @initialize(
         parked=st.sampled_from([HARD, ALONE]),
@@ -746,9 +749,8 @@ class UpNextPlan(RuleBasedStateMachine):
             return
         self.main = None
         left = [other for other in self._order_of(book) if other not in self.finished]
-        # AR98 today: in no sequence it keeps the slot, even one a finish put there whose
-        # sequence it has since left. Epic 19 retro item 126 changes that, here too.
-        alone = not self._order_of(self.up_next) and not (self.marks and self.filled)
+        # AR98: in no sequence it keeps the slot, unless an earlier finish put it there.
+        alone = not self._order_of(self.up_next) and not self.filled
         kept = self.up_next is not None and (self.chosen or alone)
         if left and not kept and self.up_next != left[0]:
             self.up_next, self.chosen, self.filled = left[0], False, True
@@ -835,18 +837,16 @@ class UpNextPlan(RuleBasedStateMachine):
     @invariant()
     def up_next_and_its_flag_are_the_models(self) -> None:
         library = self.store.library
-        flag = library.up_next_chosen_by_hand
+        flag, mark = library.up_next_chosen_by_hand, library.up_next_filled_by_finish
         assert (library.up_next_book_id, flag) == (self.up_next, self.chosen)
-        if self.marks:
-            # The stored document, so a missing field fails here and not with an AttributeError.
-            assert _doc(self.data_dir).get("upNextFilledByFinish") is self.filled
+        assert mark is self.filled
         assert library.main_book_id == self.main
         assert {s.id: s.book_ids for s in library.sequences} == self.orders
         check_invariants(library)
 
 
 def test_ac9_p0_random_intents_keep_up_next_and_its_flag_where_the_model_puts_them() -> None:
-    # [P0] AC-9
+    # [P0] AC-9, and AC-7 of Epic 19 retro item 126: the mark too.
     run_state_machine_as_test(
         UpNextPlan,
         settings=settings(

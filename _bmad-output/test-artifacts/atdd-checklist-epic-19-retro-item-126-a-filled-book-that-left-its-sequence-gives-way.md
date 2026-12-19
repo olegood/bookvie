@@ -53,7 +53,7 @@ AI generation, sequential, in this session, with no 4A or 4B subagent (19.3 prec
 | AC-4 | API, 8 cases | P0 | `backend/tests/test_filled_up_next.py:363` | Up next, its flag and its mark are as before |
 | AC-5 | E2E | P0 | `frontend/e2e/filled-up-next.spec.ts:38` | the dialog says "Rust Under the Hood becomes Up next. Systems Programming Basics returns to the catalog." |
 | AC-6 | E2E | P0 | `frontend/e2e/filled-up-next.spec.ts:76` | **Set as Up next** is there, described by the hint |
-| AC-7 | API, state machine | P0 | `backend/tests/test_filled_up_next.py:388` | after every step the mark is the model's, and the rest as today |
+| AC-7 | API, state machine | P0 | `backend/tests/test_filled_up_next.py:388`; since the build, `UpNextPlan` in `backend/tests/test_up_next_fill.py`, run by `::test_ac9_p0_…` | after every step the mark is the model's, and the rest as today |
 | AC-8 | API | P1 | `backend/tests/test_filled_up_next.py:415` | `finish_reading`'s description ends with the new sentence |
 | AC-9 | Command | — | none | `npm run check`, the build's to show |
 
@@ -99,7 +99,7 @@ Earlier leaves: what is in Up next after a finish is asserted by `test_up_next_f
 | putting a Book there keeps an old mark | AC-2 |
 | every unchosen Book is marked | AC-2, AC-4, AC-7 |
 | `set-up-next` keeps the mark | AC-2, AC-4, AC-7 |
-| emptying the slot keeps the mark | AC-2, AC-4, AC-7 |
+| emptying the slot keeps the mark | AC-2, AC-4; AC-7 only in some runs, since random steps seldom empty a filled slot (AC-2 catches it every time) |
 | any unchosen Book in no sequence gives way | AC-4, AC-7 |
 | a filled Book in no sequence is kept | AC-3, AC-7 |
 | the next Book already there is put there again | AC-2 |
@@ -128,14 +128,14 @@ AC-4 says that a Book stays, which is true today. It is red only for the missing
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] Version 7: the field, its step, its two rules, the builder's `# RED` condition removed, the version pins. (AC-1)
-- [ ] `domain/up_next` writes the mark, and only the fill makes it true. (AC-2, AC-4)
-- [ ] `fill_after_finish` reads it. (AC-3, AC-5, AC-7)
-- [ ] `upNextFilledByFinish` in the `book` view, `api:gen`, the view tests. (AC-2, AC-5)
-- [ ] `detailOffersSetUpNext` and its unit test. (AC-6)
-- [ ] The two descriptions, in `epics.md` and the code together. (AC-8)
-- [ ] `UpNextPlan` with the one rule (note 1). (AC-7)
-- [ ] `npm run check`. (AC-9)
+- [x] Version 7: the field, its step, its two rules, the builder's `# RED` condition removed, the version pins. (AC-1) (done: `backend/tests/test_filled_up_next.py::test_ac1_p0_…`, `backend/tests/test_up_next_rule.py::test_a_finish_cant_have_filled_an_empty_up_next_or_one_chosen_by_hand`)
+- [x] `domain/up_next` writes the mark, and only the fill makes it true. (AC-2, AC-4) (done: `backend/tests/test_filled_up_next.py::test_ac2_p0_…`, `::test_ac4_p0_…`, `backend/tests/test_up_next_rule.py::test_no_module_outside_domain_up_next_assigns_up_next_or_its_flag`)
+- [x] `fill_after_finish` reads it. (AC-3, AC-5, AC-7) (done: `backend/tests/test_filled_up_next.py::test_ac3_p0_…`, `frontend/e2e/filled-up-next.spec.ts:38`, `backend/tests/test_up_next_fill.py::test_ac9_p0_…`)
+- [x] `upNextFilledByFinish` in the `book` view, `api:gen`, the view tests. (AC-2, AC-5) (done: `backend/tests/test_filled_up_next.py::test_ac2_p0_…`, `backend/tests/test_book_view.py`, `frontend/src/api/views.test.ts`)
+- [x] `detailOffersSetUpNext` and its unit test. (AC-6) (done: `frontend/src/lib/setUpNext.test.ts`, `frontend/e2e/filled-up-next.spec.ts:76`)
+- [x] The two descriptions, in `epics.md` and the code together. (AC-8) (done: `backend/tests/test_filled_up_next.py::test_ac8_p1_…`)
+- [x] `UpNextPlan` with the one rule (note 1). (AC-7) (done: `backend/tests/test_up_next_fill.py::test_ac9_p0_…`)
+- [x] `npm run check`. (AC-9) (done: the spec's Auto Run Result)
 
 **Run:** `cd backend && uv run pytest tests/test_filled_up_next.py`; `npm --prefix frontend run e2e -- e2e/filled-up-next.spec.ts`.
 

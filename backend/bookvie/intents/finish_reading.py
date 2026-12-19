@@ -14,10 +14,11 @@ kept. A Book with no Readings at all instead gets a new back-filled Reading
 on does (FR-14). Then ``mainBookId`` and ``upNextBookId`` become ``null``
 when they name the Book, and the Book leaves ``sideReadBookIds``. When the
 Book was the Main book of a sequence, the next Book of it becomes Up next,
-not chosen by hand, unless Up next keeps its Book
-(:func:`~bookvie.domain.fill_after_finish`, AR98); no Reading starts. Nothing
-else changes, and only the finished Book is touched (AR94). This is the only
-intent that sets ``finishDate`` on a current Reading.
+not chosen by hand but marked as put there by a finish, unless Up next keeps
+its Book (:func:`~bookvie.domain.fill_after_finish`, AR98); no Reading starts.
+Nothing else changes, and only the finished Book is touched (AR94). This is the
+only intent that sets ``finishDate`` on a current Reading, and the only one that
+sets the mark.
 
 Refusals, checked inside the commit in this order: 409 ``book_not_found``
 when the Book is gone, 409 ``reading_already_finished`` when it has
@@ -177,7 +178,7 @@ def finish_reading(store: Store, clock: Clock, intent: FinishReadingIntent) -> N
             library.main_book_id = None
         clear_up_next(library, book_id)
         if fill is not None:
-            put_up_next(library, fill.book.id, chosen_by_hand=False)
+            put_up_next(library, fill.book.id, chosen_by_hand=False, filled_by_finish=True)
         library.side_read_book_ids = [
             other for other in library.side_read_book_ids if other != book_id
         ]

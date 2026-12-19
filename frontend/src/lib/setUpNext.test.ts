@@ -26,25 +26,31 @@ describe('copy', () => {
 
 const inSequence = { sequence: { id: 's1', name: 'Leadership', place: 2, bookCount: 4 } }
 const inNone = { sequence: null }
+// What put the Book in Up next: a start or a pause, a finish, or the user.
+const parked = { upNextChosenByHand: false, upNextFilledByFinish: false }
+const filled = { upNextChosenByHand: false, upNextFilledByFinish: true }
+const chosen = { upNextChosenByHand: true, upNextFilledByFinish: false }
 
 describe('detailOffersSetUpNext', () => {
   it('is offered for every role but Main and Up next', () => {
     for (const place of [inNone, inSequence]) {
-      assert.equal(detailOffersSetUpNext({ role: null, upNextChosenByHand: false, ...place }), true)
-      assert.equal(detailOffersSetUpNext({ role: 'waiting', upNextChosenByHand: false, ...place }), true)
-      assert.equal(detailOffersSetUpNext({ role: 'main', upNextChosenByHand: false, ...place }), false)
-      assert.equal(detailOffersSetUpNext({ role: 'upNext', upNextChosenByHand: true, ...place }), false)
+      assert.equal(detailOffersSetUpNext({ role: null, ...parked, ...place }), true)
+      assert.equal(detailOffersSetUpNext({ role: 'waiting', ...parked, ...place }), true)
+      assert.equal(detailOffersSetUpNext({ role: 'main', ...parked, ...place }), false)
+      assert.equal(detailOffersSetUpNext({ role: 'upNext', ...chosen, ...place }), false)
     }
   })
 
-  it('is offered for an Up next Book only when it is in a sequence and was not chosen by hand', () => {
-    assert.equal(detailOffersSetUpNext({ role: 'upNext', upNextChosenByHand: false, ...inSequence }), true)
-    assert.equal(detailOffersSetUpNext({ role: 'upNext', upNextChosenByHand: false, ...inNone }), false)
+  it('is offered for an Up next Book not chosen by hand only when it is in a sequence or a finish put it there', () => {
+    assert.equal(detailOffersSetUpNext({ role: 'upNext', ...parked, ...inSequence }), true)
+    assert.equal(detailOffersSetUpNext({ role: 'upNext', ...parked, ...inNone }), false)
+    assert.equal(detailOffersSetUpNext({ role: 'upNext', ...filled, ...inSequence }), true)
+    assert.equal(detailOffersSetUpNext({ role: 'upNext', ...filled, ...inNone }), true)
   })
 })
 
 describe('detailSetUpNextHint', () => {
-  it('says a parked Book is kept, and any other replaces the Up next Book when there is one', () => {
+  it('says the Up next Book is kept, and any other replaces the Up next Book when there is one', () => {
     assert.equal(detailSetUpNextHint('upNext', true), KEEPS_UP_NEXT)
     assert.equal(detailSetUpNextHint('upNext', false), KEEPS_UP_NEXT)
     assert.equal(detailSetUpNextHint('waiting', true), REPLACES_UP_NEXT)

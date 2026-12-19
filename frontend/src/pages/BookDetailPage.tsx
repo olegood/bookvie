@@ -371,7 +371,8 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
  * placeholder (`role="img"` "No cover"), 200×300, then the action stack
  * (the state-aware primary — **Start reading** or **Resume**, none for the
  * Main book — then **Set as Up next** unless the Book is Main, or is Up next
- * and chosen by hand or in no sequence, then **Pause** for the Main book,
+ * and either was chosen by hand or is in no sequence and wasn't put there by
+ * a finish, then **Pause** for the Main book,
  * then **Mark finished** for the Main book, a Book with a Reading in
  * progress or a Book never finished
  * (`lib/markFinished.ts`), then **Mark as Side read** or **Remove from
@@ -431,14 +432,15 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
  * **Set as Up next** (`lib/useDetailSetUpNext.ts`, on `lib/useOneClickFlow.ts`)
  * sends `set-up-next` at once, with no dialog, `aria-disabled` while it is
  * out, with the hint "Replaces the current Up next." under it while another
- * Book is Up next. For a Book of a sequence that is Up next but wasn't chosen
- * by hand, the button still shows, with the hint "Keeps it Up next when you
- * finish a Book of a sequence." (Story 19.3). Once the refetched view shows
- * the Book as Up next, chosen by hand, the button is gone and focus goes to
- * the primary (the `h1` if none), then `status` reads "*X* is Up next.". A
- * failure shows its line directly below the button, focus kept there; when a
- * stale tab's refusal has removed the button, focus goes to the primary (else
- * the `h1`) and the line stays where the button was.
+ * Book is Up next. For an Up next Book that wasn't chosen by hand and is in a
+ * sequence or was put there by a finish, the button still shows, with the
+ * hint "Keeps it Up next when you finish a Book of a sequence." (Story 19.3,
+ * Epic 19 retro item 126). Once the refetched view shows the Book as Up next,
+ * chosen by hand, the button is gone and focus goes to the primary (the `h1`
+ * if none), then `status` reads "*X* is Up next.". A failure shows its line
+ * directly below the button, focus kept there; when a stale tab's refusal has
+ * removed the button, focus goes to the primary (else the `h1`) and the line
+ * stays where the button was.
  *
  * **Mark as Side read** / **Remove from side** (Story 4.7) work the same
  * way (`lib/useDetailSideRead.ts`, on `lib/useOneClickFlow.ts`), sending

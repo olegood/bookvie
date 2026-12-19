@@ -1,8 +1,8 @@
 // Epic 19 retro item 126: a filled Book that left its sequence gives way, as
 // Oleg sees it (E2E, ATDD). The stored mark, the writers and the fill's table
-// are read at API level (backend/tests/test_filled_up_next.py: AC-1 to AC-4,
-// AC-7 and AC-8); here are the Finish dialog's line (AC-5) and Book detail's
-// Set as Up next (AC-6).
+// are read at API level (backend/tests/test_filled_up_next.py: AC-1 to AC-4 and
+// AC-8; UpNextPlan in backend/tests/test_up_next_fill.py: AC-7); here are the
+// Finish dialog's line (AC-5) and Book detail's Set as Up next (AC-6).
 //
 // The shelf is sequence-bar.ts's: Async Rust in Practice, from Learn Rust, is
 // the Main book, and Rust Under the Hood is the next one. Systems Programming
@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('Epic 19 retro item 126 A filled Book that left its sequence gives way (ATDD)', () => {
-  test.skip('[P0] AC-5 the Finish dialog names the filled Book it pushes out and where it goes, and Done does what the view said', async ({
+  test('[P0] AC-5 the Finish dialog names the filled Book it pushes out and where it goes, and Done does what the view said', async ({
     page,
     seededServer,
   }) => {
@@ -73,7 +73,7 @@ test.describe('Epic 19 retro item 126 A filled Book that left its sequence gives
     }
   })
 
-  test.skip('[P0] AC-6 a Book that a finish put in Up next keeps Set as Up next once it is in no sequence, and pressing it holds it there', async ({
+  test('[P0] AC-6 a Book that a finish put in Up next keeps Set as Up next once it is in no sequence, and pressing it holds it there', async ({
     page,
     seededServer,
   }) => {

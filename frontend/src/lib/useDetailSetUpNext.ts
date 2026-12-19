@@ -1,11 +1,12 @@
 // Set as Up next on Book detail (EXPERIENCE.md → Book detail actions, Keeping
-// a parked Book): any Book that is neither Main nor Up next, and a Book of a
-// sequence that is Up next but wasn't chosen by hand, through the one-click
-// flow (`useOneClickFlow`) sending `set-up-next`. The button carries the hint
-// "Replaces the current Up next." while another Book is Up next, and "Keeps
-// it Up next when you finish a Book of a sequence." for a parked one. Once
-// the refetched view shows the choice, focus goes to the owner's `fallback`
-// (the primary, else the `h1`), then `status` says so.
+// a parked Book): any Book that is neither Main nor Up next, and an Up next
+// Book that wasn't chosen by hand and is in a sequence or was put there by a
+// finish, through the one-click flow (`useOneClickFlow`) sending
+// `set-up-next`. The button carries the hint "Replaces the current Up next."
+// while another Book is Up next, and "Keeps it Up next when you finish a Book
+// of a sequence." for the Up next one. Once the refetched view shows the
+// choice, focus goes to the owner's `fallback` (the primary, else the `h1`),
+// then `status` says so.
 
 import { useCallback, useEffect, useId, useRef, useState, type RefCallback, type RefObject } from 'react'
 import { useHomeView, useSetUpNext, type BookDetailView } from '../api/index.ts'
@@ -42,8 +43,8 @@ type DetailSetUpNext = {
 export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options): DetailSetUpNext {
   const offersSetUpNext = detailOffersSetUpNext(book)
   const setUpNextButton = useRef<HTMLButtonElement>(null)
-  // The line to say, and what the Book was when it was pressed: a parked
-  // Book's role stays `upNext`, and only `upNextChosenByHand` changes.
+  // The line to say, and what the Book was when it was pressed: an Up
+  // next Book's role stays `upNext`, so `upNextChosenByHand` shows the choice.
   const setUpNextLine = useRef<{ line: string; role: BookDetailView['role']; chosen: boolean } | null>(null)
   const [setUpNexts, setSetUpNexts] = useState(0)
   const { role, upNextChosenByHand: chosen } = book

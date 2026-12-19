@@ -8,7 +8,7 @@ import type { BookDetailView, ShelfBook } from '../api/index.ts'
 /** The hint under Set as Up next, on Book detail and in the popover, while another Book is Up next. */
 export const REPLACES_UP_NEXT = 'Replaces the current Up next.'
 
-/** The hint on Book detail for a parked Book: Up next, in a sequence, but not chosen by hand (UX-DR145). */
+/** The hint on Book detail for an Up next Book that a later finish could push out (UX-DR145). */
 export const KEEPS_UP_NEXT = 'Keeps it Up next when you finish a Book of a sequence.'
 
 /** The button's `aria-disabled` reason while `set-up-next` is out. */
@@ -21,12 +21,15 @@ export function upNextStatus(title: string): string {
 
 /**
  * Book detail offers Set as Up next for any Book that is neither Main nor
- * Up next, and for a parked one: a Book of a sequence that is Up next but
- * wasn't chosen by hand, which the next finish of a sequence's Book would
- * push out. Choosing it keeps it there.
+ * Up next, and for an Up next one that the next finish of a sequence's Book
+ * could push out: it wasn't chosen by hand, and it is in a sequence or a
+ * finish put it there. Choosing it keeps it there. A Book in no sequence that
+ * a start or a pause put there stays anyway, so it has no button.
  */
-export function detailOffersSetUpNext(book: Pick<BookDetailView, 'role' | 'sequence' | 'upNextChosenByHand'>): boolean {
-  if (book.role === 'upNext') return book.sequence !== null && !book.upNextChosenByHand
+export function detailOffersSetUpNext(
+  book: Pick<BookDetailView, 'role' | 'sequence' | 'upNextChosenByHand' | 'upNextFilledByFinish'>,
+): boolean {
+  if (book.role === 'upNext') return !book.upNextChosenByHand && (book.sequence !== null || book.upNextFilledByFinish)
   return book.role !== 'main'
 }
 

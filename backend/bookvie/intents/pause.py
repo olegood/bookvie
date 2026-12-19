@@ -7,10 +7,10 @@ parsed like ``delete-book``'s. In one commit:
   was already set), and nothing else of it changes;
 - ``mainBookId`` becomes ``null``: there is no Main book until the user picks
   one, and nothing starts by itself;
-- ``upNextBookId`` becomes the Book, not chosen by hand (FR-7). An earlier Up next *Z* is
-  displaced, which only means it is no longer ``upNextBookId``: its Readings
-  are not touched, so a paused *Z* is in Waiting for you and any other *Z* is
-  back in the catalog.
+- ``upNextBookId`` becomes the Book, not chosen by hand nor put there by a finish (FR-7).
+  An earlier Up next *Z* is displaced, which only means it is no longer
+  ``upNextBookId``: its Readings are not touched, so a paused *Z* is in Waiting
+  for you and any other *Z* is back in the catalog.
 
 409 ``book_not_found`` when the Book is gone, then 409 ``not_main_book`` when
 it isn't the Main book (or there is none), both checked inside the commit.
@@ -62,6 +62,6 @@ def pause(store: Store, clock: Clock, intent: PauseIntent) -> None:
             raise not_main_book()
         pause_main(library, clock)
         library.main_book_id = None
-        put_up_next(library, book_id, chosen_by_hand=False)
+        put_up_next(library, book_id, chosen_by_hand=False, filled_by_finish=False)
 
     commit(store, change, touch=book_id, clock=clock)

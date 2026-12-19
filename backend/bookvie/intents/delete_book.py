@@ -3,9 +3,9 @@
 The request carries ``{"bookId": ...}`` in a JSON part named ``intent``,
 parsed like ``edit-book``'s. In one commit the Book goes (its Readings and
 Card notes are nested in it), ``mainBookId`` / ``upNextBookId`` become
-``null`` when they name it (an emptied Up next isn't chosen by hand), its
-``sideReadBookIds`` entry is dropped and it leaves its sequence, which stays
-even when that empties it (AD-23).
+``null`` when they name it (an emptied Up next is neither chosen by hand nor
+put there by a finish), its ``sideReadBookIds`` entry is dropped and it leaves
+its sequence, which stays even when that empties it (AD-23).
 Nothing is promoted into a vacated pointer (CAT-API-007).
 
 409 ``book_not_found`` when the Book is gone, checked inside the commit.

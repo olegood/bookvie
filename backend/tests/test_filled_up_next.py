@@ -9,10 +9,11 @@ criteria are the spec's (``spec-epic-19-retro-item-126-…``):
 - AC-2: what each writer of Up next says of it, and what the ``book`` view says.
 - AC-3: the Book that left its sequence gives way, and goes where FR-7 says.
 - AC-4: every other Book in no sequence still keeps the slot.
-- AC-7: random intents, with the mark in ``UpNextPlan``'s model.
 - AC-8: the descriptions of ``finish_reading`` and ``get_book``.
 
 AC-5 and AC-6 are read in the browser (``frontend/e2e/filled-up-next.spec.ts``).
+AC-7, random intents with the mark in the model, is ``test_up_next_fill.py``'s
+``UpNextPlan``, which its AC-9 test runs.
 
 The shelf is ``test_up_next_fill.py``'s. The states are reached through the
 app's own intents wherever they can be, so the mark is the app's own.
@@ -24,8 +25,6 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from hypothesis import HealthCheck, settings
-from hypothesis.stateful import run_state_machine_as_test
 
 from bookvie.store import StartupError, Store, migrations
 from tests.agent_client import McpClient, story_descriptions, structured_of
@@ -57,7 +56,6 @@ from tests.test_up_next_fill import (
     LEARN,
     STRATEGY,
     TEAMS,
-    UpNextPlan,
     _doc,
     _finish,
     _send,
@@ -94,7 +92,6 @@ def _run(folder: Path, *steps: Step) -> None:
 # --- AC-1: version 7 and its migration -------------------------------------------------
 
 
-@pytest.mark.skip(reason="RED: item 126 not built: schemaVersion 7 doesn't exist (AD-13)")
 def test_ac1_p0_version_7_marks_no_earlier_up_next_and_refuses_a_mark_that_cant_be_true(
     tmp_path: Path,
 ) -> None:
@@ -107,7 +104,7 @@ def test_ac1_p0_version_7_marks_no_earlier_up_next_and_refuses_a_mark_that_cant_
 
         Store.open(started)
 
-        # A pause or a finish may have put an unchosen one there: v6 doesn't say which.
+        # v6 has no field for the mark, so an unchosen one keeps the protection it had.
         assert _marked(started) == (up_next, chosen, False)
 
         # The step alone: nothing else changed, and the mark follows the flag in the file.
@@ -155,6 +152,19 @@ def test_ac1_p0_version_7_marks_no_earlier_up_next_and_refuses_a_mark_that_cant_
         answer = post_restore(api_client(target), archive)
         assert (answer.status_code, answer.json()["error"]["code"]) == (422, "restore_invalid")
         assert library_bytes(target) == kept
+
+    # Required, with no default: a version 7 file without the mark is refused the same way.
+    doc = _doc(filled)
+    del doc["upNextFilledByFinish"]
+    broken = json.dumps(doc).encode()
+    (older / "library.json").write_bytes(broken)
+    with pytest.raises(StartupError, match="not a valid library"):
+        Store.open(older)
+    assert library_bytes(older) == broken
+    archive = zip_archive({"library.json": broken, "covers/": None})
+    answer = post_restore(api_client(target), archive)
+    assert (answer.status_code, answer.json()["error"]["code"]) == (422, "restore_invalid")
+    assert library_bytes(target) == kept
 
 
 # --- AC-2: each writer of Up next ------------------------------------------------------
@@ -228,7 +238,6 @@ WRITERS: dict[str, tuple[Callable[[], LibraryBuilder], list[Step], Marked]] = {
 }
 
 
-@pytest.mark.skip(reason="RED: item 126 not built: library.json has no upNextFilledByFinish (AR97)")
 @pytest.mark.parametrize("case", list(WRITERS))
 def test_ac2_p0_each_writer_of_up_next_says_whether_a_finish_put_it_there(
     tmp_path: Path, case: str
@@ -260,10 +269,15 @@ GIVES_WAY: dict[str, tuple[dict[str, Any], Step, tuple[bool, bool]]] = {
     "sequence-removed": ({}, (REMOVE_SEQUENCE, {"sequenceId": LEARN}), (False, False)),
     "taken-out-and-paused": ({"paused": (HARD, HOOD)}, HOOD_OUT, (True, False)),
     "taken-out-and-on-the-side": ({"side": (HOOD,)}, HOOD_OUT, (False, True)),
+    # In a sequence again, after Strategy in Plain Words: it gives way as any Book of one does.
+    "moved-into-the-other-sequence": (
+        {},
+        (ADD_TO_SEQUENCE, {"sequenceId": LEADERSHIP, "bookId": HOOD}),
+        (False, False),
+    ),
 }
 
 
-@pytest.mark.skip(reason="RED: item 126 not built: a filled Book in no sequence is kept (AR98)")
 @pytest.mark.parametrize("case", list(GIVES_WAY))
 def test_ac3_p0_a_filled_book_in_no_sequence_gives_way_to_the_next_sequences_book(
     tmp_path: Path, case: str
@@ -358,7 +372,6 @@ STAYS: dict[str, tuple[Callable[[], LibraryBuilder], list[Step], str, Marked]] =
 }
 
 
-@pytest.mark.skip(reason="RED: item 126 not built: library.json has no upNextFilledByFinish (AR97)")
 @pytest.mark.parametrize("case", list(STAYS))
 def test_ac4_p0_a_book_no_finish_put_there_or_nothing_can_replace_keeps_up_next(
     tmp_path: Path, case: str
@@ -375,31 +388,6 @@ def test_ac4_p0_a_book_no_finish_put_there_or_nothing_can_replace_keeps_up_next(
     assert_invariants(tmp_path)
 
 
-# --- AC-7: random intents ------------------------------------------------------------------------
-
-
-class _MarkedPlan(UpNextPlan):
-    """:class:`UpNextPlan` with the mark in its model and the amended rule."""
-
-    marks = True
-
-
-@pytest.mark.skip(reason="RED: item 126 not built: there is no upNextFilledByFinish (AR97, AR98)")
-def test_ac7_p0_random_intents_keep_up_next_its_flag_and_its_mark_where_the_model_puts_them() -> (
-    None
-):
-    # [P0] AC-7
-    run_state_machine_as_test(
-        _MarkedPlan,
-        settings=settings(
-            max_examples=60,
-            stateful_step_count=25,
-            deadline=None,
-            suppress_health_check=[HealthCheck.too_slow],
-        ),
-    )
-
-
 # --- AC-8: the two descriptions ------------------------------------------------------------------
 
 # The words this item adds, from the spec: epics.md and the code get them in the same commit, so
@@ -411,7 +399,6 @@ FINISH_READING_ENDS = (
 GET_BOOK_SAYS = "whether it was chosen by hand as Up next, whether a finish put it there, "
 
 
-@pytest.mark.skip(reason="RED: item 126 not built: the tools keep Story 19.3's descriptions")
 def test_ac8_p1_finish_reading_and_get_book_say_what_they_do_now(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:

@@ -2300,3 +2300,13 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. The Rename dialog runs the words of a name with line breaks together, and saving an edit stores it that way. Only an agent can send such a name, and saving it unchanged sends nothing.
   evidence: A probe in this run (`rename-break.probe.spec.ts`, removed with `rm`): `create_sequence` with the name "Systems\n\nand services". Its card reads "Systems and services"; the **Name** field reads "Systemsand services", because a text input drops line breaks, and typing "!" then Enter stored "Systemsand services!". Expected "Systems and services" in the field. The field takes the stored name as it is (`frontend/src/components/SequenceNameDialog.tsx:31`). No failing test is kept; `frontend/e2e/agent-sequences-automate.spec.ts:153` pins that the name shows on one line and that saving it unchanged sends nothing.
+
+## Deferred from: build-auto review of spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
+  summary: Spine drift (AD-13, AD-18, AD-19; Capability to Architecture Map and Structural Seed), reconciled before the next epic: FR-32's row and the seed's `up_next` line don't name the mark or version 7.
+  evidence: The row lists `up_next_chosen_by_hand` and `upNextChosenByHand` without `up_next_filled_by_finish` and `upNextFilledByFinish`, and `store/migrations` as "versions 5 and 6". The seed calls `up_next` "the one writer of Up next and its flag, and the fill"; it also writes the mark. The ADs themselves were amended before the build (`8a377a4`) and match the code. The code is right. `ARCHITECTURE-SPINE.md:612`, `:639`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
+  summary: Spine drift (AD-21), reconciled before the next epic: the Tools rule's summary of `get_book`'s new description doesn't say how the Book came to be in Up next.
+  evidence: It names "the Book's sequence, and what finishing it would put in Up next". The description also says whether the Book was chosen by hand (Story 19.3) and whether a finish put it there (this item). The binding rule, the code's text equal to `epics.md`'s, holds. The code is right. `ARCHITECTURE-SPINE.md:372`.

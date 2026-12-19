@@ -1054,10 +1054,17 @@ export interface components {
              * Upnextchosenbyhand
              * @description Whether the Book is Up next and was chosen by hand: with **Set as Up next**, by an
              *     agent's ``set_up_next``, or by being there when the library came from version 5 or
-             *     older. ``False`` for any other Book. A Book of a sequence that is Up next but wasn't
-             *     chosen still offers **Set as Up next**.
+             *     older. ``False`` for any other Book. An Up next Book that wasn't chosen still offers
+             *     **Set as Up next** when it is in a sequence or a finish put it there.
              */
             upNextChosenByHand: boolean;
+            /**
+             * Upnextfilledbyfinish
+             * @description Whether the Book is Up next because finishing the Main book put it there. The next
+             *     such finish can replace it even once it is in no sequence. ``False`` for any other
+             *     Book, and once it is chosen by hand.
+             */
+            upNextFilledByFinish: boolean;
             /**
              * @description What finishing the Main book would put in Up next, by the rule ``finish-reading``
              *     applies; ``None`` when Up next would stay, and for any Book that isn't Main.

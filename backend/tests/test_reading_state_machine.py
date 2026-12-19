@@ -34,8 +34,9 @@ After every step:
   back-fills one Reading with no start date and no Purpose, and a delete of
   the Up next Book clears it (Stories 4.1, 4.3, 4.4, 4.5); a finish of the
   Main book puts the first unfinished Book of its sequence there, unless the
-  Book there was chosen by hand or is in no sequence (AR98), and no other
-  intent does; whether Up next was chosen by hand is true after a
+  Book there was chosen by hand or is in no sequence (AR98; no Book leaves a
+  sequence here, so only a start or a pause puts one in none there), and no
+  other intent does; whether Up next was chosen by hand is true after a
   set-up-next, false after a pause, an interruption, a fill or when it is
   emptied, and otherwise as it was (Story 19.3); a mark appends
   the Book to the Side reads and an unmark removes it, changing no Book or

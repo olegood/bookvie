@@ -111,10 +111,11 @@ GET_BOOK = AgentTool(
     description=(
         "One Book in full: its fields, tags, its role (main for the Main book, upNext, waiting "
         "for a paused Book, or null), whether it is a Side read, whether it was chosen by hand "
-        "as Up next, the sequence it is in with its place there (or null), its Readings, pages "
-        "left, the user's measured pace, and its Card notes. For the Main book, "
-        "upNextAfterFinish says which Book finishing it would put in Up next and which it would "
-        "push out; null means Up next would stay. Takes the Book's id from find_book."
+        "as Up next, whether a finish put it there, the sequence it is in with its place there "
+        "(or null), its Readings, pages left, the user's measured pace, and its Card notes. For "
+        "the Main book, upNextAfterFinish says which Book finishing it would put in Up next and "
+        "which it would push out; null means Up next would stay. Takes the Book's id from "
+        "find_book."
     ),
     model=BookArguments,
     run=_get_book,

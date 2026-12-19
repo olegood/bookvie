@@ -12,9 +12,10 @@ catalog.
 
 Checked inside the commit, in order: 409 ``book_not_found`` when the Book is
 gone, then 409 ``main_cannot_be_up_next`` when it is the Main book. When the
-Book is already Up next but only landed there, the choice is committed. When
-it was already chosen the change returns :data:`~bookvie.store.UNCHANGED`, so
-the answer is 200 with no write at all (AD-9).
+Book is already Up next but a start, a pause or a finish put it there, the
+choice is committed, in place of a finish's mark. When it was already chosen
+the change returns :data:`~bookvie.store.UNCHANGED`, so the answer is 200 with
+no write at all (AD-9).
 """
 
 from bookvie.domain import Clock, Library, put_up_next
@@ -47,7 +48,7 @@ def set_up_next(store: Store, clock: Clock, intent: SetUpNextIntent) -> None:
             raise main_cannot_be_up_next()
         if library.up_next_book_id == book_id and library.up_next_chosen_by_hand:
             return UNCHANGED
-        put_up_next(library, book_id, chosen_by_hand=True)
+        put_up_next(library, book_id, chosen_by_hand=True, filled_by_finish=False)
         return None
 
     commit(store, change, touch=book_id, clock=clock)

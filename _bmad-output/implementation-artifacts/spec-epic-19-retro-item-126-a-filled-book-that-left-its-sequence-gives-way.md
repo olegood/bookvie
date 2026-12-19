@@ -2,12 +2,30 @@
 title: 'A filled Book that left its sequence gives way'
 type: 'feature'
 created: '2026-12-19'
-status: 'ready-for-dev'
+status: 'in-review'
+baseline_revision: '54a68afb29b459e89f80c02fa94aa97d1dfe96f0'
 review_loop_iteration: 0
+followup_review_recommended: false
+deferred:
+  - summary: >-
+      Spine drift (AD-13, AD-18, AD-19; Capability to Architecture Map and Structural Seed), reconciled before the next epic: FR-32's row and the seed's `up_next` line don't name the mark or version 7.
+    evidence: |-
+      The row lists `up_next_chosen_by_hand` and `upNextChosenByHand` without `up_next_filled_by_finish` and `upNextFilledByFinish`, and `store/migrations` as "versions 5 and 6". The seed calls `up_next` "the one writer of Up next and its flag, and the fill"; it also writes the mark. The ADs themselves were amended before the build (`8a377a4`) and match the code. The code is right.
+    location: >-
+      ARCHITECTURE-SPINE.md:612, :639
+    severity: low
+  - summary: >-
+      Spine drift (AD-21), reconciled before the next epic: the Tools rule's summary of `get_book`'s new description doesn't say how the Book came to be in Up next.
+    evidence: |-
+      It names "the Book's sequence, and what finishing it would put in Up next". The description also says whether the Book was chosen by hand (Story 19.3) and whether a finish put it there (this item). The binding rule, the code's text equal to `epics.md`'s, holds. The code is right.
+    location: >-
+      ARCHITECTURE-SPINE.md:372
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-epic-19-retro-item-125-pin-a-finish-that-fills-up-next-on-home.md'
+  - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md'
   - '{project-root}/AGENTS.md'
 ---
 
@@ -80,13 +98,13 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`.
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `domain/model.py`, `store/migrations/__init__.py`, `domain/invariants.py` -- version 7, its step, its two rules -- the mark is stored.
-- [ ] `domain/up_next.py` and its callers in `intents/` -- write the mark; the fill reads it -- the rule.
-- [ ] `views/models.py`, `views/shelf.py`, `api:gen` -- `upNextFilledByFinish` -- Book detail needs it.
-- [ ] `lib/setUpNext.ts` -- offer the button on a marked Book in no sequence -- Oleg's pick.
-- [ ] `agent/read_tools.py`, `agent/write_tools.py`, `epics.md` -- the two descriptions -- they would be wrong.
-- [ ] The tests in the Code Map -- as named there, and no others.
-- [ ] Un-skip the ATDD's leaves one by one, each seen failing first.
+- [x] `domain/model.py`, `store/migrations/__init__.py`, `domain/invariants.py` -- version 7, its step, its two rules -- the mark is stored.
+- [x] `domain/up_next.py` and its callers in `intents/` -- write the mark; the fill reads it -- the rule.
+- [x] `views/models.py`, `views/shelf.py`, `api:gen` -- `upNextFilledByFinish` -- Book detail needs it.
+- [x] `lib/setUpNext.ts` -- offer the button on a marked Book in no sequence -- Oleg's pick.
+- [x] `agent/read_tools.py`, `agent/write_tools.py`, `epics.md` -- the two descriptions -- they would be wrong.
+- [x] The tests in the Code Map -- as named there, and no others.
+- [x] Un-skip the ATDD's leaves one by one, each seen failing first.
 
 **Acceptance Criteria:**
 - **AC-1:** Given a library or a backup from version 6 or older, when bookvie starts on it or restores it, then it is version 7 with the mark false and nothing else changed; and a version 7 file that breaks either invariant is refused.
@@ -101,9 +119,56 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`.
 
 ## Implementation Notes
 
+Build, 2026-12-19, from `54a68af`.
+
+- **The writer:** `put_up_next` takes `chosen_by_hand` and `filled_by_finish`, both required, so each caller says both. Only `finish_reading` passes `filled_by_finish=True`.
+- **Invariants:** `up_next_filled_needs_up_next` and `up_next_filled_not_chosen`.
+- **Red first:** all 29 backend cases and both browser leaves were un-skipped and seen to fail at their first assertion on the unbuilt code. No assertion in them changed.
+- **AC-7:** its leaf passed, then went, with `_MarkedPlan`, `marks` and the old `kept` rule, as the ATDD checklist's note 1 allows. `UpNextPlan` now has the one rule and compares the mark after every step, and `test_ac9_p0_…` in `test_up_next_fill.py` runs it. So `test_filled_up_next.py` has 29 cases, with the `GIVES_WAY` case the review added.
+- **Probes of `UpNextPlan`,** one wrong rule at a time on scratch copies of `backend/`, one run each: the fill doesn't mark; a start marks; a pause marks; a filled Book in no sequence is kept; any unchosen Book in no sequence gives way. Each failed it. Emptying the slot without clearing the mark passed it in that run: random steps empty a filled slot only a few times a run, and sometimes never (0 to 11 in five unmutated runs). AC-2's three cases for it and `test_clearing_empties_up_next_only_when_it_holds_the_book` fail on it every time.
+- **Comments** that stated the old offer were also corrected in `BookDetailPage.tsx`, which the Code Map doesn't name.
+- **Helpers added:** `_slot` in `test_up_next_rule.py`, Up next with its flag and mark read from a `Library`; `test_up_next_fill.py`'s `_slot` and `test_filled_up_next.py`'s `_marked` read the stored file.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+### 2026-12-19 — Review pass
+
+- verdicts: 32 findings — high 0, medium 1, low 18, false 13, maybe-false 0
+- findings (Blind Hunter 12, Edge Case Hunter 3, Verification Gap 1, Intent Alignment 14, Spine Check 2, in that order):
+  - `[low]` `[reject]` `UpNextPlan` catches "emptying the slot keeps the mark" only in some runs — true, and named in Implementation Notes; three AC-2 cases and `test_clearing_empties_up_next_only_when_it_holds_the_book` catch it every time, so a seeded branch would add machinery for no new protection
+  - `[low]` `[patch]` the ATDD checklist contradicts the spec on AC-7 — its AC-7 row and probe row corrected, its done items ticked
+  - `[low]` `[patch]` `filled-up-next.spec.ts`'s header points AC-7 at the wrong file — pointed to `UpNextPlan`
+  - `[low]` `[reject]` `ReadingPlan` never checks the mark — true; AC-2 checks the stored mark and the view of every Book in 14 states, and the spec limits that file to its docstring; the fix adds a second model of the mark
+  - `[false]` `[reject]` `put_up_next` accepts chosen and filled together — no caller passes both, and `check_invariants` refuses the commit (`up_next_filled_not_chosen`): code that fails loudly on a state nothing reaches
+  - `[low]` `[patch]` the matrix's "joins *B*: it gives way" has no case through the API — `GIVES_WAY["moved-into-the-other-sequence"]` added
+  - `[low]` `[defer]` the spine's FR-32 row and seed don't name the mark; no drift entry — spine drift, deferred
+  - `[low]` `[patch]` the two changed descriptions in `epics.md` carry no amendment note — note added outside the quoted text
+  - `[false]` `[reject]` Story 19.3's other criteria in `epics.md` describe only the flag, so the story contradicts itself — what they say of the flag is still true, and AR97, which they cite, gives the mark's values and the view's field
+  - `[low]` `[patch]` names and headings in `test_up_next_fill.py` omit the mark — docstring line and section heading name it; the test's name stays, since earlier checklists cite it
+  - `[false]` `[reject]` `UpNextPlan` checks the mark only in memory — `Store` writes the library it holds, and the machine reads the pointer and the flag the same way; AC-1 to AC-4 read the mark from the file
+  - `[low]` `[reject]` version literals and `EMPTY_LIBRARY` are edited by hand at each version — true of every version so far, and the Code Map names these pins; deriving them is a refactor of five test files
+  - `[low]` `[reject]` an unchosen version 6 Up next Book with no unfinished Reading can only come from a fill, so the migration could mark it — true (`pause` and `start-reading` park only the Main book, whose Reading is unfinished), but the intent itself asks for false for every earlier library. Version 6 was never released: v2.5.0 writes version 4
+  - `[low]` `[patch]` "v6 doesn't say which were" is too strong — docstring and the AC-1 comment reworded
+  - `[low]` `[reject]` `finish_reading`'s text isn't exact for a Book that a version 6 finish put there — true only on a library that ran an unreleased version 6; the wording is the intent's
+  - `[medium]` `[patch]` nothing fails if `upNextFilledByFinish` gets a default — filed with a demonstration; AC-1 now refuses a version 7 file without it at startup and on restore, seen failing with `= False`
+  - `[low]` `[reject]` a Book stuck since version 6 stays stuck — the migration finding above
+  - `[low]` `[reject]` the tool text for that same Book — the `finish_reading` finding above
+  - `[false]` `[reject]` no browser leaf runs fill, leave, finish *B*, displaced — AC-3 runs it through the app's intents and reads Home's view; what Oleg sees of it is AC-5 and AC-6
+  - `[false]` `[reject]` AC-5's state is seeded, not filled — the seed is the document a real fill and take-out leave, which AC-2 pins
+  - `[false]` `[reject]` only a browser leaf compares `upNextAfterFinish` with the finish for a marked Book — it does compare them, and the one function behind both has its unit row
+  - `[false]` `[reject]` "sequence removed" isn't opened in the browser — Book detail reads `sequence: null` either way
+  - `[false]` `[reject]` no leaf fails the press on a marked Book — the flow after the press is unchanged and doesn't read the mark; `up-next-fill-follow-ups.spec.ts` fails it on a parked Book
+  - `[low]` `[patch]` "joins *B*" again — as above
+  - `[false]` `[reject]` a marked Book facing a sequence with nothing left has no case — `fill_after_finish` returns before it reads the slot, and AC-5 of Story 19.3 covers that return
+  - `[false]` `[reject]` the popover is checked with a parked Book, not a marked one — `popoverOffersSetUpNext` needs `role: null`, and an Up next Book never has it
+  - `[false]` `[reject]` the in-memory check again — as above
+  - `[low]` `[patch]` the AC-7 leaf was folded into a test whose name says only the flag — as above; the folding is the checklist's note 1
+  - `[false]` `[reject]` comments outside the Code Map were edited — they stated the old rule; no code changed there
+  - `[false]` `[reject]` AC-9 has no result in the diff — a command's outcome; recorded under Auto Run Result
+  - `[low]` `[defer]` the spine's map row and seed (AD-13, AD-18, AD-19) — spine drift, deferred
+  - `[low]` `[defer]` AD-21's summary of `get_book` — spine drift, deferred
 
 ## Design Notes
 
@@ -111,3 +176,37 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`.
 - **A second field, not one field with three values.** Replacing `upNextChosenByHand` would change a stored field, the `book` view and every test that reads it, for the same information.
 - **Why the migration sets the mark to false.** Version 6 doesn't say whether a fill or a pause put an unchosen Book there. A wrong false keeps a Book too long, as today; a wrong true could push out a Book Oleg meant to go back to.
 - **Why a parked Book that left its sequence stays.** Oleg's rule is about a Book the finish picked. One that Oleg was reading, then interrupted, is still the Book to go back to (plan D21).
+
+## Auto Run Result
+
+Status: in-review
+
+**What changed.** `library.json` version 7 records whether a finish put the Up next Book there (`upNextFilledByFinish`). The next finish of a sequence's Book then replaces such a Book even when it is in no sequence any more. A Book chosen by hand, and one in no sequence that a start or a pause put there, still stay. Book detail offers **Set as Up next** on a Book that can now be pushed out.
+
+**Files.**
+- `backend/bookvie/domain/model.py`, `domain/invariants.py`, `store/migrations/__init__.py`: version 7, its two rules, the step from 6.
+- `backend/bookvie/domain/up_next.py`: writes the mark with the pointer and the flag; the fill reads it.
+- `backend/bookvie/intents/finish_reading.py`, `set_up_next.py`, `pause.py`, `start_reading.py`: each says how the Book got there. `delete_book.py`: docstring only.
+- `backend/bookvie/views/models.py`, `views/shelf.py`, `frontend/src/api/generated/schema.d.ts`: the `book` view's new field.
+- `backend/bookvie/agent/read_tools.py`, `agent/write_tools.py`, `_bmad-output/planning-artifacts/epics.md`: the two descriptions.
+- `frontend/src/lib/setUpNext.ts`: when the button is offered. `lib/useDetailSetUpNext.ts`, `pages/BookDetailPage.tsx`: comments only.
+- Tests: the ATDD leaves un-skipped, and the pins the Code Map names.
+- `deferred-work.md` and the ATDD checklist.
+
+**Review.** Five layers, 32 findings: medium 1, low 18, false 13. Nine were patched as seven fixes (medium 1, low 6), three deferred as two spine-drift entries (AD-13, AD-18 and AD-19; AD-21), and twenty rejected. Each has its reason in the Review Triage Log.
+
+**Follow-up review recommended:** false. One medium entry was patched, a missing test, and no high one.
+
+**Verification.**
+- Before the review fixes, `npm run check` passed: 3,110 backend, 541 unit and 1,202 browser tests.
+- After them it was run whole again, and passed (exit 0): 3,111 backend, 541 unit and 1,202 browser tests, none skipped, coverage gates and smoke ok.
+- Every matrix row has a test that ran and passed.
+
+**Helpers added:** `_slot` in `backend/tests/test_up_next_rule.py` (see Implementation Notes).
+
+**Residual risks.**
+- The upgrade is one way: an older bookvie refuses a version 7 library. `library.v6.bak.json`, or the `.bak` of the version it came from, is the way back.
+- A Book that a finish put in Up next under version 6 isn't marked, so it keeps the slot if it leaves its sequence, and has no button then. The review found that one such case could be told apart (an unchosen Book with no unfinished Reading), so the Design Notes' "Version 6 doesn't say" is too broad. The intent asks for false all the same, and version 6 was never released (v2.5.0 writes version 4).
+- Two spine-drift entries are open in `deferred-work.md`. They stop Epic 20's first story until they are reconciled.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

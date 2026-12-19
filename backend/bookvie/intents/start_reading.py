@@ -24,12 +24,12 @@ commit:
   segments;
 - ``mainBookId`` becomes the Book;
 - ``upNextBookId`` follows FR-7: with a Main book *Y* (another Book), it
-  becomes *Y*, the interrupted Book, not chosen by hand. An earlier Up next
-  *Z* is displaced, which only means it is no longer ``upNextBookId``: its
-  Readings are not touched, so a paused *Z* is in Waiting for you and any
-  other *Z* is back in the catalog. With no Main book it stays as it is,
-  chosen by hand or not, except that it becomes ``null`` when it was the
-  Book, which is never both Main and Up next;
+  becomes *Y*, the interrupted Book, not chosen by hand nor put there by a
+  finish. An earlier Up next *Z* is displaced, which only means it is no longer
+  ``upNextBookId``: its Readings are not touched, so a paused *Z* is in Waiting
+  for you and any other *Z* is back in the catalog. With no Main book it stays
+  as it is, chosen by hand, put there by a finish or neither, except that it
+  becomes ``null`` when it was the Book, which is never both Main and Up next;
 - the Book leaves ``sideReadBookIds``: the Main book is never a Side read.
 
 Refusals, checked inside the commit in this order: 409 ``book_not_found``
@@ -147,7 +147,7 @@ def start_reading(store: Store, clock: Clock, intent: StartReadingIntent) -> boo
         library.main_book_id = book_id
         # FR-7: the interrupted Main book becomes Up next; with none, the Book leaves it.
         if interrupted is not None:
-            put_up_next(library, interrupted, chosen_by_hand=False)
+            put_up_next(library, interrupted, chosen_by_hand=False, filled_by_finish=False)
         else:
             clear_up_next(library, book_id)
         library.side_read_book_ids = [i for i in library.side_read_book_ids if i != book_id]
