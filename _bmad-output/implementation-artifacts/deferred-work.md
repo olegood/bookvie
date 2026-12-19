@@ -2165,18 +2165,22 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (AD-7), reconciled before the next epic: the router-state hand-off of the Sequences pages isn't described.
   evidence: AD-7 lists the finish, last-page-start and carried-search hand-offs; `sequenceCreated` and `sequenceRemoved` are new, cleared from the history entry once used. The code is right. `frontend/src/lib/sequenceHandOff.ts`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-7's Sequences rule describes both hand-offs of `lib/sequenceHandOff` (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (AD-6), reconciled before the next epic: the typeset cover is no longer in Tiles only, and the Stats finished list no longer has its own.
   evidence: The open sequence's rows show it too, as DESIGN.md → Sequence list asks; Stats and the rows share `CoverThumb`, and Tiles shares `typesetCover.module.css`. The code is right. `frontend/src/components/CoverThumb.tsx, frontend/src/components/typesetCover.module.css`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-6's typeset cover names Tiles, the open sequence's rows and the Stats list, with the shared modules (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (AD-23), reconciled before the next epic: Counting names `views/shelf` `_finished`, which Story 19.1 removed.
   evidence: `shelf.py` and the `sequences` view call `domain/sequences.is_finished` directly, so the rule is still in one place. The code is right. `backend/bookvie/domain/sequences.py, backend/bookvie/views/shelf.py`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-23's Counting names `is_finished` and its two callers (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (Structural Seed, citing AD-6 and AD-7), reconciled before the next epic: the `lib/` and `components/` lines lack Story 19.1's files.
   evidence: Missing: `sequences`, `useSequenceSaves` (AD-7's one save at a time), `sequenceHandOff`, `useSequenceForm`, `useRemoveSequence`, `useStartFromList`; `SequenceList` (the one drag file), `SequenceCard`, `SequenceNameDialog`, `AddToSequenceDialog`, `CouldntLoad`, `CoverThumb`. `frontend/src/lib, frontend/src/components`.
+  resolved: 2026-12-19, Epic 19 retro item 127. The Structural Seed's `lib/` and `components/` lines name Story 19.1's files (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: README.md still says the app has five pages and lists the nav without Sequences.
@@ -2192,10 +2196,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (Structural Seed and Capability Map, citing AD-6 and AD-7), reconciled before the next epic: more of Story 19.1's files are missing than the build review's entry names.
   evidence: Also missing: `pages/SequencesPage`, `pages/SequencePage`, `pages/AddBookPane`, `api/sequences.ts`, `components/typesetCover.module.css`. The map's FR-16 row doesn't name `CoverThumb`, and its FR-25 row puts the typeset cover wholly in `pages/CatalogTiles`. The code is right.
+  resolved: 2026-12-19, Epic 19 retro item 127. The Structural Seed and the Capability Map (FR-16, FR-25, FR-32) name them (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Spine drift (AD-6, text search and sequences), reconciled before the next epic: `useSearchCount`'s line may be `null`, and Add a Book has a fourth state.
   evidence: `null` says nothing, while the catalog isn't loaded (`frontend/src/lib/useSearchCount.ts`). AD-6 names **Add**, **Move here** or no button; a Book just added keeps an `aria-disabled` **Added** until the text changes, as EXPERIENCE.md → Adding Books asks (`frontend/src/pages/AddBookPane.tsx`). The code is right.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-6 says a `null` count line says nothing, and names the **Added** state (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: Book detail, Card notes, Backup, Home, Stats and Catalog each keep their own Couldn't load block beside the new `components/CouldntLoad.tsx`.
@@ -2211,28 +2217,34 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, AD-23), reconciled before the next epic: an intent sent from Home now also waits for the `sequences` view, so for a finish made on Home focus moves only once both views are in.
   evidence: AD-7 says focus moves as soon as the home view is in, and AD-23 that the rest of Home is unaffected while the `sequences` view loads. AD-7 also has every intent wait for all the active views, and Home's pane makes `sequences` one of them, so **Done** and a page save stay busy until it answers. Both rules hold for an arrival from Book detail. The code follows the app-wide rule; the spine should say which one wins on Home. `frontend/src/api/intents.ts, frontend/src/pages/HomePage.tsx`. Decided by Oleg in the code review, 2026-12-18: the app-wide wait wins on Home, so the spine should say that a finish made on Home moves focus once both views are in.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-7 says that a finish made on Home moves focus once both views are in, as Oleg decided, and AD-23 points to it (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, The hold), reconciled before the next epic: after **Done** on a last-page start, Home's pane stays on that Book's sequence until the new history entry is there.
   evidence: AD-7 says a last-page start holds nothing and the visit starts at the entry **Done** makes. The views refetch before that entry exists, so without this the pane would jump to Up next's sequence for a few frames. Its segment is at the last page either way. The code is right. `frontend/src/pages/HomePage.tsx`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-7's hold says the pane stays until the new history entry is there (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-6, sequences), reconciled before the next epic: the list of what the client derives lacks the place in Home's pane, when the bar's numbers are left out, and "N pages left".
   evidence: `panePlace` reads each row's `role` and its position (the Main book before Up next), `numbersFit` compares the bar's width with its Book count, and `pagesLeftLine` words the server's `pagesLeft`. The code is right. `frontend/src/lib/sequences.ts`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-6's sequences entry names `panePlace`, `numbersFit` and `pagesLeftLine` (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (Structural Seed and Capability Map, citing AD-6, AD-7 and AD-23), reconciled before the next epic: Story 19.2's modules and the calculator's new place aren't named.
   evidence: Missing: `SequenceBar`, `SequencePane`, and `useFinishPhase` in `lib/useFinishMoment`, which the slice and the pane share. The map's FR-14 row lists only `intents/finish_reading`, and its FR-15 row has `PaceCalculator` only on Book detail and Catalog, without the open sequence and the `sequences` view's `pagesLeft` and `measuredPace`. The code is right. `frontend/src/components, frontend/src/lib/useFinishMoment.ts`.
+  resolved: 2026-12-19, Epic 19 retro item 127. The Structural Seed names the modules, and the Capability Map's FR-14 and FR-15 rows are widened (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: code review of spec-19-2-see-the-sequence-s-progress (2026-12-18)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, The hold and Two views, one moment), reconciled before the next epic: neither rule excepts a Book that was finished before.
   evidence: AD-7 has the held Book's segment keep the page saved before, and the waiting spine and segment never drawn full. For a re-read both are full all along and only the ring waits, as EXPERIENCE.md → State Patterns (Finish moment, re-read) says. The code is right. `frontend/src/pages/HomePage.tsx, frontend/src/lib/useFinishMoment.ts`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-7's hold and Two views, one moment except a re-read (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: Spine drift (AD-7, The visit and Two views, one moment), reconciled before the next epic: the spine doesn't say what happens when another tab makes a Book Main during the finish moment.
   evidence: The visit ends when the home view has a Main book, but the moment waits for the `sequences` view, and a later refetch doesn't stop or hide it. The code lets the end of the visit win: a waiting moment starts at once without the sequence's line, and a running segment stops being drawn as filling. Read from the code; it needs a second tab within that second. `frontend/src/pages/HomePage.tsx`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-7's visit says that its end wins over the moment (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: The e2e helper for "the window regains focus" is written again in each spec, with two different events.
@@ -2243,6 +2255,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md`
   summary: Spine drift (AD-19), reconciled before the next epic: the spine still says `lib/useDetailSetUpNext` waits for `role` today; it now waits for `role` or `upNextChosenByHand` to change.
   evidence: AD-19's note on the `book` view ends its rule for a parked Book with "(`lib/useDetailSetUpNext` waits for `role` today)" (ARCHITECTURE-SPINE.md:346). Story 19.3 built that rule, so only the parenthetical is out of date. The code is right: the press settles when either value leaves what it was, and speaks only if the Book is then Up next. `frontend/src/lib/useDetailSetUpNext.ts`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-19 says the press settles when `role` or `upNextChosenByHand` leaves what it was (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: automate of spec-19-3-up-next-follows-the-sequence (2026-12-19)
 
@@ -2264,10 +2277,12 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Spine drift (AD-21), reconciled before the next epic: the agent tools' rule still describes Story 19.4's work as to come.
   evidence: The Tools rule says `_parse_descriptions` "must learn to read" Epic 19's descriptions, and now it does. "Same handler, same answers" says Epic 19 adds one function to `intents/answers.py` without naming it: it is `sequence_answer`. The opening line credits Epics 12 and 13 only. The code is right. `ARCHITECTURE-SPINE.md:357-371`.
+  resolved: 2026-12-19, Epic 19 retro item 127. AD-21 credits Story 19.4, names `sequence_answer` and describes `_parse_descriptions` as built (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Spine drift (AD-23, Capability to Architecture Map), reconciled before the next epic: the map says every row is built except FR-32's.
   evidence: "…except FR-32's, which Epic 19 builds" stops being true with Story 19.4, the epic's last story, which ships AD-23's six tools. The code is right. `ARCHITECTURE-SPINE.md:628`.
+  resolved: 2026-12-19, Epic 19 retro item 127. The map's lead-in says FR-32 was built in Epic 19 (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `README.md` doesn't mention sequences, nor that an agent can build one.
