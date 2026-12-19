@@ -2,7 +2,7 @@
 title: bookvie PRD
 status: final
 created: 2026-10-28
-updated: 2026-12-18
+updated: 2026-12-19
 inputs:
   - _bmad-output/brainstorming/brainstorm-personal-library-tracker-2026-10-27/brainstorm-intent.md
   - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/prd-deltas.md
@@ -139,7 +139,7 @@ The user can set one Book as Up next.
   - Waiting for you lists every paused Reading except the Up next Book's, oldest paused-at date first, with no cap. A paused Book that is Up next appears only in Up next, with Resume.
   - The user can resume any paused Reading at any time, from Waiting for you or from Up next. Resuming goes through the FR-5 confirmation, so there is still only one Main book.
   - **Chosen by hand:** bookvie records whether the user chose the Up next Book. Setting it as Up next, in the app or through an agent, counts as choosing. A pause, an interruption, or a finish that fills Up next (FR-14) doesn't. The choice protects the Book only from that fill: a Main book that is interrupted or paused later still takes over Up next.
-  - **Keeping a Book there:** when a Book of a Sequence is Up next but wasn't chosen by hand, the user can choose it from its page, and it then stays through the next fill.
+  - **Keeping a Book there:** when the next fill could push the Up next Book out, the user can choose it from its page, and it then stays through that fill. That is a Book of a Sequence that wasn't chosen by hand, or a Book that a finish put there and that is in no Sequence any more.
 
 #### FR-8: Side reads *(Should)*
 The user can mark up to 3 Books as Side reads.
@@ -193,7 +193,7 @@ When the current page reaches the Book's last page, or the user marks a Reading 
   - Any Reading can be marked finished from Book detail through the same flow, not only the Main book's. Finishing a Reading that isn't Main leaves the Main book unchanged and removes the Book from Up next and Waiting for you.
   - Only finishing the Main book leaves bookvie with no Main book until the user chooses one; bookvie then suggests the Up next Book.
   - **The Sequence's next Book:** finishing the Main book puts the next Book of its Sequence (FR-32) in Up next, with its paused Reading if it has one. Nothing starts by itself. Finishing any other Reading never fills Up next.
-  - **When Up next stays as it is:** its Book was chosen by hand (FR-7), its Book is in no Sequence, the finished Book has no Sequence, or its Sequence has nothing left to read.
+  - **When Up next stays as it is:** its Book was chosen by hand (FR-7), its Book is in no Sequence and was put there by a pause or an interruption, the finished Book has no Sequence, or its Sequence has nothing left to read. A Book that an earlier finish put there gives way even once it is in no Sequence.
   - **A replaced Book is named first:** when the fill replaces another Book, the finish flow says so before the user confirms. That Book goes where FR-7 sends a displaced Book and stays in its own Sequence.
   - Marking a Book with no Reading finished creates a back-filled Reading.
   - The Book counts as read.

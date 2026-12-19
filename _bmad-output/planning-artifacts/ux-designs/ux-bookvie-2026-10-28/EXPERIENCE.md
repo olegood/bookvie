@@ -1,7 +1,7 @@
 ---
 name: bookvie
 status: final
-updated: 2026-12-18
+updated: 2026-12-19
 design: ./DESIGN.md
 sources:
   - _bmad-output/planning-artifacts/prds/prd-bookvie-2026-10-28/prd.md
@@ -290,7 +290,7 @@ Use: page.
 - **Actions:** visible per state; see Book states → Book detail actions.
 - **Pause** (Main book only): pauses the Reading at its current page and records its paused-at date; per FR-7 it becomes Up next. If another Book is Up next, the Confirm dialog first states the displacement ("Pause *X* at p.150 (58%)? *Z* moves to Waiting for you.", "*Z* stays on the side." or "*Z* returns to the catalog.", the same line and rules as the Start dialog) with **Pause** and **Cancel**. Otherwise Pause applies at once and `status` announces "Paused *X* at p.150. It's Up next."
 - **Set as Up next, Mark as Side read, Remove from side:** apply at once with no dialog; `status` announces the outcome (Accessibility Floor → Live regions). While another Book is Up next, **Set as Up next** carries the hint "Replaces the current Up next." under the button, on Book detail as in the Spine popover.
-  - **Keeping a parked Book** (sequences plan D10; Oleg). A Book of a sequence that is Up next but wasn't chosen by hand (Finish dialog → Chosen by hand) gives way at the next fill. So its Book detail still shows **Set as Up next**, with the hint "Keeps it Up next when you finish a Book of a sequence." Pressing it makes the Book chosen by hand, and the button goes. The Spine popover doesn't offer it.
+  - **Keeping a parked Book** (sequences plan D10; Oleg). A Book of a sequence that is Up next but wasn't chosen by hand (Finish dialog → Chosen by hand) gives way at the next fill. So does a Book that a finish put in Up next and that is in no sequence any more. So the Book detail of either still shows **Set as Up next**, with the hint "Keeps it Up next when you finish a Book of a sequence." Pressing it makes the Book chosen by hand, and the button goes. The Spine popover doesn't offer it.
 - **Edit Purpose** (when a Reading is active or paused): turns the Purpose line into a one-line field with **Save** and **Cancel**; Enter saves, Esc cancels. The field is optional with no length limit; surrounding whitespace is trimmed, and saving it empty clears the Purpose.
 - **Mark finished:** opens the Finish dialog.
 - **Mark as Side read:** When three Side reads already exist, **Mark as Side read** stays focusable with `aria-disabled="true"` and is described by the hint "Up to 3 side reads."
@@ -356,8 +356,8 @@ Use: after the last page is entered; **Mark finished** on Book detail.
 - **Main book** (from the page field or Book detail): on Done the app goes to Home, the finish moment plays, and the Main book card switches to the no-Main-book state with Up next suggested.
 - **Up next after a finish** (Main book only; sequences plan D8–D11, D21). Finishing a Book of a sequence puts the sequence's next Book ([Sequence progress](#sequence-progress) → The next Book) in Up next, with its paused Reading if it has one. Nothing starts by itself.
   - **Chosen by hand** means **Set as Up next** was used on the Book, in the app or through an agent. A pause, an interruption or this fill doesn't count. A Book that was already Up next before sequences existed, or that comes from a backup made before them, counts as chosen by hand.
-  - **The slot is kept** when its Book was chosen by hand, when its Book is in no sequence, or when the finished Book's sequence has nothing left to read.
-  - **The fill pushes a Book out** only when the slot holds another Book of a sequence that wasn't chosen by hand. That Book stays in its own sequence.
+  - **The slot is kept** when its Book was chosen by hand, when its Book is in no sequence and a start or a pause put it there, or when the finished Book's sequence has nothing left to read.
+  - **The fill pushes a Book out** only when the slot holds another Book that wasn't chosen by hand and is in a sequence, or was put there by an earlier finish and is in none any more. A Book in a sequence stays in it.
   - **The dialog names a push-out** in one line above its buttons, with the Start dialog's wording and rules: "*Rust Under the Hood* becomes Up next. *Hard Conversations* moves to Waiting for you." (or "stays on the side.", or "returns to the catalog."). There is no line when the slot was empty, is kept, or already holds the next Book. The line is plain text and part of the dialog's description. The server sends it with the view; the page doesn't work it out.
   - **The sequence's bar waits** while the dialog is open: [Home's Sequence pane](#homes-sequence-pane) → The fill.
 - **Any other Reading** (paused, Up next, or a Book never started): on Done the user stays on Book detail, no finish moment plays, the Main book stays as it is, the Book leaves Up next and Waiting for you, nothing fills Up next, and `status` announces "Finished *X*."
