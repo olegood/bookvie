@@ -87,6 +87,17 @@ RESTORE_TOOL_NAMES = [LIST_LOCAL_BACKUPS, PREVIEW_RESTORE, RESTORE_BACKUP]
 """Story 13.1's three restore tools (AD-22)."""
 RECORD_BACKUP_UPLOAD = "record_backup_upload"
 """Story 13.3's tool (AD-22), listed after the restore tools."""
+LIST_SEQUENCES = "list_sequences"
+SEQUENCE_WRITE_TOOL_NAMES = [
+    "create_sequence",
+    "rename_sequence",
+    "add_to_sequence",
+    "remove_from_sequence",
+    "reorder_sequence",
+]
+SEQUENCE_TOOL_NAMES = [LIST_SEQUENCES, *SEQUENCE_WRITE_TOOL_NAMES]
+"""Story 19.4's six tools (AR99). RED (Story 19.4): the build adds them to
+:data:`AGENT_TOOL_NAMES`, where it registers them."""
 EPIC_12_TOOL_NAMES = [*EARLIER_TOOL_NAMES, *WRITE_TOOL_NAMES, *BOOK_TOOL_NAMES, EXPORT_BACKUP]
 """Every tool Epic 12 added."""
 AGENT_TOOL_NAMES = [*EPIC_12_TOOL_NAMES, *RESTORE_TOOL_NAMES, RECORD_BACKUP_UPLOAD]

@@ -309,6 +309,7 @@ CASES: list[Case] = [
 
 # The intent modules that mint ids with uuid.uuid4() (add_book and edit_book: Story 12.4's file).
 # `cover` mints a new cover's file name (Story 12.5 compares covers stored by tool and route).
+# `sequences` mints a new sequence's (Story 19.4's file).
 MINTING_MODULES = (
     "start_reading",
     "finish_reading",
@@ -316,6 +317,7 @@ MINTING_MODULES = (
     "add_book",
     "edit_book",
     "cover",
+    "sequences",
 )
 
 
@@ -344,13 +346,18 @@ def _twins(
     case: Case,
     *,
     cover_fetcher: Any = None,
+    seed: Callable[[Path], None] | None = None,
 ) -> tuple[McpClient, McpClient]:
     """Two apps on two identical copies of the seed: one for the tool, one for the route.
 
     ``cover_fetcher`` goes to the tool's app only (Story 12.5): the route takes a cover part.
+    ``seed``, when given, writes the library instead of :func:`_seed` (Story 19.4).
     """
     tool_dir, route_dir = tmp_path / "tool", tmp_path / "route"
-    _seed(tool_dir, side_reads=case.side_reads, cover=case.cover)
+    if seed is None:
+        _seed(tool_dir, side_reads=case.side_reads, cover=case.cover)
+    else:
+        seed(tool_dir)
     shutil.copytree(tool_dir, route_dir)
     tool_side = connect_mcp(data_dir=tool_dir, cover_fetcher=cover_fetcher)
     route_side = connect_mcp(data_dir=route_dir)
@@ -379,8 +386,14 @@ def _route_answer(
 
 
 def _tool_answer(client: McpClient, tool: str, arguments: dict[str, Any]) -> tuple[str, Any]:
-    """The tool's answer in the same shape: its structured content, or its AD-9 error."""
-    result = client.call_tool(tool, arguments)
+    """The tool's answer in the same shape: its structured content, or its AD-9 error.
+
+    A tool that isn't registered answers ``("rpcError", error)``, so a red leaf fails at its
+    own comparison (Story 19.4).
+    """
+    result = client.answer(tool, arguments)
+    if "rpcError" in result:
+        return "rpcError", result["rpcError"]
     if result.get("isError") is True:
         return "error", error_of(result)
     return "ok", structured_of(result)
