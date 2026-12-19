@@ -112,7 +112,7 @@ def test_ac1_p0_the_six_sequence_tools_join_the_list_with_their_intent_models_sc
 ) -> None:
     # [P0] AC-1
     tools = {tool["name"]: tool for tool in mcp_client.list_tools()}
-    assert sorted(tools) == sorted({*AGENT_TOOL_NAMES, *SEQUENCE_TOOL_NAMES})
+    assert list(tools) == AGENT_TOOL_NAMES
 
     for name, (model, keys) in SEQUENCE_WRITE_TOOLS.items():
         schema = tools[name]["inputSchema"]

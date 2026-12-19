@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 12-19-2026 16:26
+last_updated: 12-19-2026 18:34
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -174,7 +174,7 @@ development_status:
   19-1-put-books-in-a-sequence: done
   19-2-see-the-sequence-s-progress: done
   19-3-up-next-follows-the-sequence: done
-  19-4-build-a-sequence-with-an-agent: review
+  19-4-build-a-sequence-with-an-agent: done
   epic-19-retrospective: optional
 action_items:
   - id: "epic-1-retro-item-1-run-an-epic-1-trace-and-gate-against-tr7"

@@ -137,8 +137,12 @@ def short_when(at: datetime, today: date) -> str:
 
 
 def _names(names: Sequence[str]) -> str:
-    """Up to :data:`SHOWN_NAMES` Book titles or sequence names, then "and N more"."""
-    shown = ", ".join(names[:SHOWN_NAMES])
+    """Up to :data:`SHOWN_NAMES` Book titles or sequence names, then "and N more".
+
+    A name is stored as sent, and an agent can send line breaks: each run of
+    whitespace becomes one space, so the question stays one paragraph (UX-DR80).
+    """
+    shown = ", ".join(" ".join(name.split()) for name in names[:SHOWN_NAMES])
     more = len(names) - SHOWN_NAMES
     return f"{shown}, and {more} more" if more > 0 else shown
 

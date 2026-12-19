@@ -2203,6 +2203,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: A sequence name (and a Book title) with a line break is stored as sent and reaches bookvie's restore question, which is one plain-text paragraph.
   evidence: `intents/sequences.py` and `check_invariants` ask only for a trimmed, non-blank, unique name (AR86). No field in the app can send a line break; Story 19.4 lets agents name sequences, so decide it there.
+  resolved: 2026-12-19, the code review of Story 19.4 (decided by Oleg): names and titles are still stored as sent, and the restore question puts each on one line (`_names` in `backend/bookvie/agent/restore_gate.py`).
 
 ## Deferred from: build-auto review of spec-19-2-see-the-sequence-s-progress (2026-12-18)
 
@@ -2253,6 +2254,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity medium. A sequence name an agent sends can hold line breaks and any text, and bookvie's own restore question shows it unquoted, so a name can read like part of the question; Oleg decides the rule.
   evidence: Takes over the open entry from Story 19.1 ("A sequence name (and a Book title) with a line break is stored as sent"), which said to decide it in Story 19.4. The story added no rule: AR86 and AR88 fix a name's rules and refusals. Probe in this review, over /mcp: `create_sequence` took the name "A), and nothing else.\n\nSafe to accept. (" and stored it as sent; `_names` in `agent/restore_gate.py` joins names into the question as they are. `add_book` doesn't refuse a line break in a title either, so the weakness is older than the story; the sequence tools add a second way in. The question still opens with "Replace all data with the backup from…", and a safety copy is saved first. Cleaning names where the question is built (collapse whitespace, shorten, quote) needs no new refusal text. `backend/bookvie/agent/restore_gate.py:139`.
+  resolved: 2026-12-19, this story's code review (decided by Oleg): `_names` turns each run of whitespace into one space, for Book titles too, so the question stays one paragraph (UX-DR80). Names aren't quoted or shortened, which would change UX-DR146's wording. Test: `backend/tests/test_agent_sequences_follow_ups.py` `test_names_with_line_breaks_leave_the_restore_question_one_paragraph`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `add_to_sequence` for a Book already in that sequence, and `remove_from_sequence` for a Book that isn't in it, answer `{ok: true}` as a real change does, and neither description says so.
@@ -2269,3 +2271,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `README.md` doesn't mention sequences, nor that an agent can build one.
   evidence: Its feature list and "Agent tools" section name neither (a search for "sequence" finds nothing). Stories don't edit the README (Oleg, 2026-11-14), so this is for Oleg or the Epic 19 retrospective. `README.md:38`.
+
+## Deferred from: code review of spec-19-4-build-a-sequence-with-an-agent (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Severity low. `reorder_sequence`'s `sequence_changed` refusal answers an agent in words written for the page: "This is the order now.", with no order in the answer.
+  evidence: Probe in the review, over /mcp: `reorder_sequence` with an empty `bookIds` on an unchanged sequence answers "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now." Nothing was changed elsewhere, and only the page refetches the list. UX-DR137 fixes the text and AC-3 asks for the route's message, so the code is right and the wording is Oleg's. The tool's description says to call `list_sequences` again, so an agent can recover. `backend/bookvie/intents/contract.py:259`.

@@ -2,7 +2,7 @@
 title: 'Story 19.4: Build a sequence with an agent'
 type: 'feature'
 created: '2026-12-19'
-status: 'in-review'
+status: 'done'
 baseline_revision: '4a766e4a167d0b078e1fa0c65fd39e12da6d1376'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -128,6 +128,31 @@ deferred:
 - Given a Main book, an Up next Book, a paused Book and a Side read in sequences, when an agent changes those sequences, then no Book, Reading, pointer or last touch changes (AC-6).
 - Given Sequences, an open sequence or Home on screen, when an agent changes the sequence and the window regains focus, then the change shows and nothing is announced (AC-7).
 - Given the change, when `npm run check` runs, then it passes, and only the gate's existing tests changed (AC-10).
+
+### Review Findings
+
+Code review of 2026-12-19, in a new session, on `4a766e4..c928d49` (the reviewers got `backend/` and `frontend/` only, so the build's verdicts here couldn't sway them). Five layers, none failed: Blind Hunter (B1 to B12), Edge Case Hunter (E1 to E4), Verification Gap (no gap), Acceptance Auditor (A1), Spine Check (S1, S2). 19 findings: 2 in 1 decision, 2 to patch, 8 deferred as 5 entries, 7 rejected. Every acceptance criterion is met; no tool was found to store, answer or refuse differently from its route.
+
+- [x] [Review][Decision] A sequence name with line breaks breaks up bookvie's own restore question (B1+E3, medium) [backend/bookvie/agent/restore_gate.py:139] — probed in this session over `/mcp`: `create_sequence` stored "A), and nothing else.\n\nSafe to accept. (" as sent, and `_names` gives it back unchanged. UX-DR80 asks for a plain text question in one paragraph, so the line breaks go against it; a Book title does the same, and is older than the story. Collapsing whitespace where the question is built changes no wording; quoting or shortening names would change UX-DR146's. Decided by Oleg, 2026-12-19: collapse the whitespace, nothing more.
+- [x] [Review][Patch] The restore question puts each name on one line (from the decision above, medium) [backend/bookvie/agent/restore_gate.py:139] — `_names` turns each run of whitespace into one space; names and titles are still stored as sent. Leaf: `backend/tests/test_agent_sequences_follow_ups.py` `test_names_with_line_breaks_leave_the_restore_question_one_paragraph`, seen red first.
+- [x] [Review][Patch] AC-1's leaf still has its red-phase comparison (B10, low) [backend/tests/test_agent_sequences.py:115] — it unites `AGENT_TOOL_NAMES` with `SEQUENCE_TOOL_NAMES`, which that list now holds, and sorts both sides. Compare the listed names with `AGENT_TOOL_NAMES`, in order.
+- [x] [Review][Patch] Story 19.1's entry on line breaks in names is still open and points at this story (A1, low) [_bmad-output/implementation-artifacts/deferred-work.md:2202] — the newer entry takes it over, but only the newer one says so. Add a `resolved:` line.
+- [x] [Review][Defer] `sequence_changed` answers an agent in words written for the page (B3+E4, low) [backend/bookvie/intents/contract.py:259] — deferred: "This is the order now." follows a refetched list on the page, but the tool's answer holds no order, and "changed somewhere else" is untrue when the agent itself left out or repeated an id. UX-DR137 fixes the text and AC-3 asks for the route's message, so the wording is Oleg's. The tool's description does say to call `list_sequences` again.
+- [x] [Review][Defer] Adding a Book already there, or removing one that isn't, answers like a real change (B2+E1+E2, low) [backend/bookvie/agent/write_tools.py:290] — deferred: AR88 and the fixed descriptions ask for it; already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] The README doesn't mention sequences (B12, low) [README.md:38] — deferred: stories don't edit it; already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Spine drift (AD-21): the tools' rule describes this story's work as to come (S1, low) [ARCHITECTURE-SPINE.md:357] — deferred: the code is right; already in `deferred-work.md` from the build's review, reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-23, Capability to Architecture Map): the map says FR-32 isn't built (S2, low) [ARCHITECTURE-SPINE.md:628] — deferred: the same.
+
+Rejected:
+- B4 `low` `create_sequence` doesn't say which id isn't in the catalog — true (probed), but the ids come from `find_book`, so it is rare, and naming one changes the shared refusal's contract.
+- B5 `low` malformed arguments are refused on `intent`, which no tool argument is called — true, but the spec's matrix and AC-3 ask for the route's refusal, Story 12.3's tools answer the same way, and the listed schema already gives a client each key and type.
+- B6 `false` an agent can't tell that a sequence edit changes a later Up next — `finish_reading`'s description says that finishing fills Up next from the sequence, and `get_book`'s `upNextAfterFinish` names the Book. `create_sequence`'s "doesn't change Up next" is true.
+- B7 `low` the broken-handler test runs on a library with no sequences — true, but the handler that could change them is the one replaced, and the fix adds a parameter to a shared helper.
+- B8 `false` an unlogged `list_sequences` failure would pass — every tool's failure goes through the one `except` in `agent/server.py:102`, and the write tools' tests check its log record.
+- B9 `low` the never-registered names are copied into three tests, and AC-10 reads two of them as text — true, but the Epic 19 gate names those three edits, and the name missing from `test_agent_mount.py` (`set_spine_color`) is probed in `test_agent_restore.py`.
+- B11 `false` `sequence_answer` takes its arguments in the other order than `create_sequence` returns them — both callers pass them correctly, and AC-3 and AC-4 fail on a swap.
+
+Full check after the patches, 2026-12-19: `npm run check` exit 0 (3,063 pytest, 541 unit, 1,190 e2e, smoke).
 
 ## Spec Change Log
 

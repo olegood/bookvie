@@ -9,6 +9,8 @@ follow-ups:
   a write tool whose handler breaks; a Book deleted, or a sequence removed, in
   the app after the agent read it.
 - AC-1, AC-3: a real ``bookvie`` process lists the six and commits one.
+- A name with line breaks, which only an agent can send, leaves bookvie's restore
+  question one paragraph (UX-DR80; Oleg, 2026-12-19).
 
 The change while a dialog is open or a row is dragged (AC-7) is
 ``frontend/e2e/sequences-follow-ups.spec.ts``'s: the app can't tell an agent's
@@ -32,7 +34,15 @@ from tests.agent_client import (
     error_of,
     structured_of,
 )
-from tests.helpers import DELETE_BOOK, REMOVE_SEQUENCE, assert_invariants, library_bytes
+from tests.helpers import (
+    DELETE_BOOK,
+    REMOVE_SEQUENCE,
+    assert_invariants,
+    backup_zip,
+    confirmation_text,
+    library_bytes,
+)
+from tests.restore_scene import BACKUP_AT, DAILY, NOW, SetClock
 from tests.test_agent_read import _field_refusal
 from tests.test_agent_sequences import SEQUENCE_WRITE_TOOLS, SUCCESSES
 from tests.test_agent_write import (
@@ -50,6 +60,8 @@ from tests.test_sequences import (
     STRATEGY,
     TEAMS,
     _layout,
+    _library,
+    _question,
     _seed,
 )
 
@@ -210,3 +222,27 @@ def test_a_real_bookvie_process_lists_the_six_and_commits_a_sequence(tmp_path: P
         ("Services", [SERVICES, HARD]),
     ]
     assert_invariants(folder)
+
+
+def test_names_with_line_breaks_leave_the_restore_question_one_paragraph(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] UX-DR80: the names are stored as sent, and only the question puts each on one line.
+    then, folder, backups = tmp_path / "then", tmp_path / "library", tmp_path / "backups"
+    _library().write(then)
+    builder = _library()
+    builder.book(title="Dune\r\n\r\nMessiah")
+    builder.write(folder)
+    backups.mkdir()
+    path = backups / DAILY
+    path.write_bytes(backup_zip(then, BACKUP_AT))
+    client = connect_mcp(data_dir=folder, backups_dir=backups, clock=SetClock(NOW))
+    sent = "Learn\n\nSafe to accept.\u2028\tRust"
+    structured_of(client.call_tool("create_sequence", {"name": sent, "bookIds": []}))
+    assert _layout(folder) == [(sent, [])]
+
+    asked = _question(client, str(path))
+    assert len(asked.splitlines()) == 1, asked
+    assert asked == confirmation_text(
+        BACKUP_AT, ["Dune Messiah"], 0, NOW.date(), ["Learn Safe to accept. Rust"]
+    )
