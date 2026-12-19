@@ -8,6 +8,8 @@ time, against its route. Here an agent's calls follow each other, as in a conver
 - AC-3: a backup made before the agent's changes and restored through it: the sequences are
   as they were, and the ids it still holds are refused.
 - AC-4: a new sequence that takes every Book out of two others, which stay, empty.
+- Epic 19 retro item 126: a Book that the agent's finish put in Up next, then taken out of its
+  sequence. ``get_book`` says it would be pushed out, until ``set_up_next`` keeps it.
 """
 
 from collections.abc import Callable
@@ -36,6 +38,7 @@ from tests.test_sequences import (
     LEARN_BOOKS,
     SEEDED,
     SERVICES,
+    STRATEGY,
     _layout,
     _library,
     _seed,
@@ -142,4 +145,43 @@ def test_ac4_p2_a_sequence_that_takes_every_book_of_two_others_leaves_them_there
     # Only the user removes a sequence, so an agent can fill an emptied one again.
     _call(client, "add_to_sequence", sequenceId=LEARN, bookId=GROUND)
     assert _layout(folder)[0] == ("Learn Rust", [GROUND])
+    assert_invariants(folder)
+
+
+def test_item_126_p1_get_book_says_a_filled_book_out_of_its_sequence_gives_way_until_it_is_chosen(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-5, AC-6 and AC-8 of Epic 19 retro item 126. Nothing is Up next at first.
+    folder = tmp_path / "library"
+    builder = _library().up_next(None)
+    builder.sequence("Learn Rust", LEARN_BOOKS, id=LEARN)
+    builder.sequence("Leadership", LEADERSHIP_BOOKS, id=LEADERSHIP)
+    builder.write(folder)
+    client = connect_mcp(data_dir=folder, clock=SetClock(NOW))
+
+    def how_it_got_there() -> tuple[str | None, bool, bool]:
+        book = _call(client, "get_book", bookId=HOOD)
+        return book["role"], book["upNextChosenByHand"], book["upNextFilledByFinish"]
+
+    def finish(book: str) -> None:
+        day = NOW.date().isoformat()
+        answers = {"finishedOn": day, "purposeFulfilled": None, "rating": None}
+        _call(client, "finish_reading", bookId=book, **answers)
+
+    finish(ASYNC)
+    assert how_it_got_there() == ("upNext", False, True)
+    _call(client, "remove_from_sequence", sequenceId=LEARN, bookId=HOOD)
+    assert how_it_got_there() == ("upNext", False, True)
+
+    # Hard Conversations is in Leadership, whose next Book is then Strategy in Plain Words.
+    _call(client, "start_reading", bookId=HARD, purpose=None)
+    after_finish = _call(client, "get_book", bookId=HARD)["upNextAfterFinish"]
+    assert (after_finish["bookId"], after_finish["displaced"]["bookId"]) == (STRATEGY, HOOD)
+
+    # Kept by hand: the same finish would leave it, and does.
+    _call(client, "set_up_next", bookId=HOOD)
+    assert how_it_got_there() == ("upNext", True, False)
+    assert _call(client, "get_book", bookId=HARD)["upNextAfterFinish"] is None
+    finish(HARD)
+    assert how_it_got_there() == ("upNext", True, False)
     assert_invariants(folder)

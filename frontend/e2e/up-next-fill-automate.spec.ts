@@ -3,7 +3,8 @@
 // line when the dialog is opened again, beside a refused date, for a Book that
 // isn't Main, and with a title that has no break; and Set as Up next on a Book
 // the app itself parked: by a Pause on this page, by a fill, by joining a
-// sequence, and when another tab's start overtakes the press.
+// sequence, and when another tab's start overtakes the press. And, for Epic 19
+// retro item 126, on a filled Book that leaves its sequence while its page is open.
 //
 // The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
 
@@ -11,10 +12,10 @@ import type { Locator, Page } from '@playwright/test'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, storedLibrary } from './home.ts'
-import { sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
+import { FINISH_READING, REMOVE_FROM_SEQUENCE, sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
 import { detailButton, holdRoute, statusSeen, watchStatus } from './library.ts'
 import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
-import { ASYNC, HARD, HOOD, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
+import { ASYNC, HARD, HOOD, LEARN_RUST, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
 
 const KEEPS = 'Keeps it Up next when you finish a Book of a sequence.'
 const REPLACES = 'Replaces the current Up next.'
@@ -205,6 +206,40 @@ test.describe('Story 19.3 Keeping a parked Book (automate)', () => {
 
     await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
     expect(storedLibrary(server)).toMatchObject({ upNextBookId: PROGRAMMING.id, upNextChosenByHand: false })
+  })
+
+  test('[P1] item 126 AC-6 a filled Book that leaves its sequence while its page is open keeps Set as Up next, its hint and the focus on it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(372, { upNextBookId: null }))
+    const finish = { bookId: ASYNC.id, finishedOn: '2026-10-20', purposeFulfilled: null, rating: null }
+    await sendIntent(page.request, server, FINISH_READING, finish)
+    await page.goto(`${server.url}/book/${HOOD.id}`)
+    await expect(detailButton(page, 'Move to another sequence')).toBeVisible()
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    await setUpNext(page).focus()
+    await watchStatus(page)
+
+    // Another tab takes it out of Learn Rust, then this one regains focus and refetches.
+    await sendIntent(page.request, server, REMOVE_FROM_SEQUENCE, { sequenceId: LEARN_RUST, bookId: HOOD.id })
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+
+    await expect(detailButton(page, 'Add to sequence')).toBeVisible()
+    await expect(setUpNext(page)).toBeFocused()
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    expect(await statusSeen(page)).toEqual([])
+
+    await page.keyboard.press('Enter')
+    const line = `${HOOD.title} is Up next.`
+    await expect(page.getByRole('status')).toHaveText(line)
+    await expect(setUpNext(page)).toHaveCount(0)
+    expect(await statusSeen(page)).toEqual([{ text: line, focused: 'Start reading' }])
+    expect(storedLibrary(server)).toMatchObject({
+      upNextBookId: HOOD.id,
+      upNextChosenByHand: true,
+      upNextFilledByFinish: false,
+    })
   })
 
   test("[P2] AC-12 a press that another tab's start overtakes says nothing, and the button is there for the Book as it is now", async ({
