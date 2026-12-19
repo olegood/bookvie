@@ -2310,3 +2310,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
   summary: Spine drift (AD-21), reconciled before the next epic: the Tools rule's summary of `get_book`'s new description doesn't say how the Book came to be in Up next.
   evidence: It names "the Book's sequence, and what finishing it would put in Up next". The description also says whether the Book was chosen by hand (Story 19.3) and whether a finish put it there (this item). The binding rule, the code's text equal to `epics.md`'s, holds. The code is right. `ARCHITECTURE-SPINE.md:372`.
+
+## Deferred from: code review of spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
+  summary: Spine drift (AD-13), reconciled before the next epic: the version 7 bullet's reason for `false` is too broad.
+  evidence: It says "whether a fill or a pause put an unchosen Book there isn't known". One case can be told apart: an unchosen version 6 Up next Book with no unfinished Reading came from a fill, since `pause` and `start-reading` park only the Main book. The build's review reworded the migration's docstring for this, and the entry above says the ADs match the code. The rule (`false` in every older library or backup) does match, and the code is right; only the reason needs rewording. `ARCHITECTURE-SPINE.md:252`.

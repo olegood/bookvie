@@ -123,8 +123,10 @@ class Library(_Model):
     """Whether the Up next Book was chosen by hand; false when Up next is empty. Changed with
     the pointer, by :mod:`bookvie.domain.up_next` alone."""
     up_next_filled_by_finish: bool
-    """Whether a finish put the Up next Book there (AR98), and it is there because of that;
-    false when Up next is empty or chosen by hand. Changed with the pointer, as the flag is."""
+    """Whether a finish put the Up next Book there (AR98), so that a later one can replace it
+    even in no sequence. False when Up next is empty, when the Book was chosen by hand, and when
+    a start or a pause put it there, even if a finish would have picked it. Changed with the
+    pointer, as the flag is."""
     side_read_book_ids: list[str]
     sequences: list[Sequence]
     """In creation order, which is the order shown."""

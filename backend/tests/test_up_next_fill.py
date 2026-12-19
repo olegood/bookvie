@@ -646,7 +646,7 @@ class UpNextPlan(RuleBasedStateMachine):
             # Random steps seldom finish a Main book of a created sequence. Building Services
             # comes next in this one, not Learn Rust's next Book.
             self._create([ASYNC, SERVICES, HOOD])
-            self.up_next_and_its_flag_are_the_models()
+            self.up_next_its_flag_and_its_mark_are_the_models()
         if left is not None:
             self._finish_twice_around_a_leaving_up_next(n, left == "taken out")
 
@@ -656,7 +656,7 @@ class UpNextPlan(RuleBasedStateMachine):
         # because the sequence goes), and a Book whose sequence has more to read is finished.
         # Hypothesis checks the invariant only after ``seed``, so each step is compared here.
         self._finish(self.main)
-        self.up_next_and_its_flag_are_the_models()
+        self.up_next_its_flag_and_its_mark_are_the_models()
         book = self.up_next
         if not self._order_of(book):
             return
@@ -664,10 +664,10 @@ class UpNextPlan(RuleBasedStateMachine):
             self._take_out(book)
         else:
             self._remove(self._sequence_of(book))
-        self.up_next_and_its_flag_are_the_models()
+        self.up_next_its_flag_and_its_mark_are_the_models()
         orders = [[b for b in order if b not in self.finished] for order in self.orders.values()]
         self._begin(self._pick(n, [b for order in orders if len(order) > 1 for b in order]))
-        self.up_next_and_its_flag_are_the_models()
+        self.up_next_its_flag_and_its_mark_are_the_models()
         self._finish(self.main)
 
     def teardown(self) -> None:
@@ -835,7 +835,7 @@ class UpNextPlan(RuleBasedStateMachine):
         self.orders[sequence] = moved
 
     @invariant()
-    def up_next_and_its_flag_are_the_models(self) -> None:
+    def up_next_its_flag_and_its_mark_are_the_models(self) -> None:
         library = self.store.library
         flag, mark = library.up_next_chosen_by_hand, library.up_next_filled_by_finish
         assert (library.up_next_book_id, flag) == (self.up_next, self.chosen)

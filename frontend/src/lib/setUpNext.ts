@@ -1,7 +1,7 @@
 // Set as Up next's copy and where it is offered (EXPERIENCE.md → Book
 // detail actions, Spine popover, Book states). Only the server decides what
-// `set-up-next` stores, and whether the Book there was chosen by hand; the
-// client offers it from what the views say of the Book.
+// `set-up-next` stores, and whether the Book there was chosen by hand or put
+// there by a finish; the client offers it from what the views say of the Book.
 
 import type { BookDetailView, ShelfBook } from '../api/index.ts'
 

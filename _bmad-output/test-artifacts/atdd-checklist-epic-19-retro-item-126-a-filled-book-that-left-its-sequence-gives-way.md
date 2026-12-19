@@ -47,14 +47,14 @@ AI generation, sequential, in this session, with no 4A or 4B subagent (19.3 prec
 
 | AC | Level | Priority | Leaf | First assertion (the criterion) |
 |---|---|---|---|---|
-| AC-1 | API | P0 | `backend/tests/test_filled_up_next.py:98` | a started version 6 library has the mark, false |
-| AC-2 | API, 14 cases | P0 | `backend/tests/test_filled_up_next.py:233` | Up next, its flag and its mark after each writer |
-| AC-3 | API, 4 cases | P0 | `backend/tests/test_filled_up_next.py:268` | Up next is the other sequence's next Book |
-| AC-4 | API, 8 cases | P0 | `backend/tests/test_filled_up_next.py:363` | Up next, its flag and its mark are as before |
+| AC-1 | API | P0 | `backend/tests/test_filled_up_next.py:95` | a started version 6 library has the mark, false |
+| AC-2 | API, 14 cases | P0 | `backend/tests/test_filled_up_next.py:242` | Up next, its flag and its mark after each writer |
+| AC-3 | API, 5 cases | P0 | `backend/tests/test_filled_up_next.py:283` | Up next is the other sequence's next Book |
+| AC-4 | API, 8 cases | P0 | `backend/tests/test_filled_up_next.py:377` | Up next, its flag and its mark are as before |
 | AC-5 | E2E | P0 | `frontend/e2e/filled-up-next.spec.ts:38` | the dialog says "Rust Under the Hood becomes Up next. Systems Programming Basics returns to the catalog." |
 | AC-6 | E2E | P0 | `frontend/e2e/filled-up-next.spec.ts:76` | **Set as Up next** is there, described by the hint |
-| AC-7 | API, state machine | P0 | `backend/tests/test_filled_up_next.py:388`; since the build, `UpNextPlan` in `backend/tests/test_up_next_fill.py`, run by `::test_ac9_p0_…` | after every step the mark is the model's, and the rest as today |
-| AC-8 | API | P1 | `backend/tests/test_filled_up_next.py:415` | `finish_reading`'s description ends with the new sentence |
+| AC-7 | API, state machine | P0 | `UpNextPlan` in `backend/tests/test_up_next_fill.py`, run by `::test_ac9_p0_…` (until the build, a leaf of its own in `test_filled_up_next.py`) | after every step the mark is the model's, and the rest as today |
+| AC-8 | API | P1 | `backend/tests/test_filled_up_next.py:403` | `finish_reading`'s description ends with the new sentence |
 | AC-9 | Command | — | none | `npm run check`, the build's to show |
 
 ## What each leaf covers after its first assertion
@@ -137,7 +137,7 @@ AC-4 says that a Book stays, which is true today. It is red only for the missing
 - [x] `UpNextPlan` with the one rule (note 1). (AC-7) (done: `backend/tests/test_up_next_fill.py::test_ac9_p0_…`)
 - [x] `npm run check`. (AC-9) (done: the spec's Auto Run Result)
 
-**Run:** `cd backend && uv run pytest tests/test_filled_up_next.py`; `npm --prefix frontend run e2e -- e2e/filled-up-next.spec.ts`.
+**Run:** `cd backend && uv run pytest tests/test_filled_up_next.py`; for AC-7, `uv run pytest tests/test_up_next_fill.py -k ac9`, also in `backend`; `npm --prefix frontend run e2e -- e2e/filled-up-next.spec.ts`.
 
 ## Suite
 

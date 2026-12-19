@@ -2,7 +2,7 @@
 title: 'A filled Book that left its sequence gives way'
 type: 'feature'
 created: '2026-12-19'
-status: 'in-review'
+status: 'done'
 baseline_revision: '54a68afb29b459e89f80c02fa94aa97d1dfe96f0'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -116,6 +116,32 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`.
 - **AC-7:** Given random intents, when `UpNextPlan` runs, then the pointer, the flag, the mark, the Main book and the sequences are the model's.
 - **AC-8:** Given the two tools, when their descriptions are read, then they are `epics.md`'s.
 - **AC-9:** Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-19, a new session, on `54a68af..0b6f316`. Layers: Blind Hunter (B1 to B13), Edge Case Hunter (E1), Verification Gap (no findings), Acceptance Auditor (A1 to A3), Spine Check (S1 to S3); none failed. 20 findings: 5 in four patches, 4 in three deferred entries, 11 rejected. No behavior of the app was found wrong.
+
+- [x] [Review][Patch] Low. The ATDD checklist still points to where the tests were: its **Run** line doesn't run AC-7, which moved to `test_up_next_fill.py::test_ac9_p0_…`, and six line numbers of `test_filled_up_next.py` and AC-3's "4 cases" are out of date (B2, B3) [_bmad-output/test-artifacts/atdd-checklist-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md:140]
+- [x] [Review][Patch] Low. AC-3's test is named "a filled Book in no sequence", but its case `moved-into-the-other-sequence` has the Book in one. Name it for the Book that left its sequence, and say in the case's comment that it gives way with or without the mark (B8) [backend/tests/test_filled_up_next.py:282]
+- [x] [Review][Patch] Low. `lib/setUpNext.ts`'s head comment says the server decides whether the Book was chosen by hand, and leaves out the mark that `detailOffersSetUpNext` now reads. `UpNextPlan`'s invariant is also named for the flag alone (B11) [frontend/src/lib/setUpNext.ts:3, backend/tests/test_up_next_fill.py:838]
+- [x] [Review][Patch] Low. The `Library.up_next_filled_by_finish` docstring, "and it is there because of that", doesn't say what it leaves out: a Book that was already there when a finish would have picked it (B12) [backend/bookvie/domain/model.py:125]
+- [x] [Review][Defer] Low. Spine drift (AD-13): the version 7 bullet says it "isn't known" whether a fill or a pause put an unchosen Book there. One case can be told apart, as the build's review found (S1, B5) [ARCHITECTURE-SPINE.md:252] — deferred: the code is right; reconciled before the next epic.
+- [x] [Review][Defer] Low. Spine drift (AD-13, AD-18, AD-19): the Capability Map's FR-32 row and the seed don't name the mark (S2) [ARCHITECTURE-SPINE.md:612, :639] — deferred: already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Low. Spine drift (AD-21): the summary of `get_book` doesn't say how the Book came to be in Up next (S3) [ARCHITECTURE-SPINE.md:372] — deferred: already in `deferred-work.md` from the build's review.
+
+The guard test `test_no_module_outside_domain_up_next_assigns_up_next_or_its_flag` keeps its name, since two ATDD checklists cite it.
+
+Full check after the patches, 2026-12-19: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,111 passed, unit 541 passed, e2e 1,202 passed, smoke ok.
+
+Rejected:
+- `low` `UpNextPlan` reads the mark from the store's library in memory, where the red leaf read the file, and the notes say no assertion changed (B1, A2) — the pointer and the flag are read the same way, and AC-1 to AC-4 read the file. What is wrong is a sentence of this spec; recorded here.
+- `low` Design Notes still say "Version 6 doesn't say" (B4, A3) — a spec edit; Residual risks already corrects it.
+- `low` A version 6 file that already holds `upNextFilledByFinish: true` keeps it (E1, A1) — probed and true, but no bookvie wrote that key at version 6, so only a hand-edited file has it. The other steps have the same shape, and Story 19.3's review rejected the same finding.
+- `false` `put_up_next` takes two booleans, so both can be true (B6) — no caller passes both, and `check_invariants` refuses the commit.
+- `false` `LibraryBuilder.up_next(book, filled_by_finish=True)` builds an invalid library (B7) — it raises `InvariantViolation` at once, naming both fields (probed), so no test can run on it.
+- `false` No API case for a filled Book that never left its sequence (B9) — with such a Book wrongly kept, three tests fail: two rows of the rule's table and `moved-into-the-other-sequence` (probed).
+- `false` A Book already parked in Up next when a finish would have picked it stays unmarked, so it can keep the slot once it leaves its sequence (B10) — true, and it is the intent: "A start or a finish that leaves Up next as it is keeps it", and the matrix's "Parked Book that left". Oleg was reading that Book.
+- `false` Two older migration tests would pass a wrong mark (B13) — with the step writing true for any Up next, and with it always writing true, both fail (probed): an Up next from version 5 or older counts as chosen, so the invariants refuse the mark.
 
 ## Implementation Notes
 

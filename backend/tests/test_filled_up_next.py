@@ -269,7 +269,8 @@ GIVES_WAY: dict[str, tuple[dict[str, Any], Step, tuple[bool, bool]]] = {
     "sequence-removed": ({}, (REMOVE_SEQUENCE, {"sequenceId": LEARN}), (False, False)),
     "taken-out-and-paused": ({"paused": (HARD, HOOD)}, HOOD_OUT, (True, False)),
     "taken-out-and-on-the-side": ({"side": (HOOD,)}, HOOD_OUT, (False, True)),
-    # In a sequence again, after Strategy in Plain Words: it gives way as any Book of one does.
+    # In a sequence again, after Strategy in Plain Words: it gives way as any Book of one does,
+    # marked or not.
     "moved-into-the-other-sequence": (
         {},
         (ADD_TO_SEQUENCE, {"sequenceId": LEADERSHIP, "bookId": HOOD}),
@@ -279,7 +280,7 @@ GIVES_WAY: dict[str, tuple[dict[str, Any], Step, tuple[bool, bool]]] = {
 
 
 @pytest.mark.parametrize("case", list(GIVES_WAY))
-def test_ac3_p0_a_filled_book_in_no_sequence_gives_way_to_the_next_sequences_book(
+def test_ac3_p0_a_filled_book_that_left_its_sequence_gives_way_to_the_next_sequences_book(
     tmp_path: Path, case: str
 ) -> None:
     # [P0] AC-3
