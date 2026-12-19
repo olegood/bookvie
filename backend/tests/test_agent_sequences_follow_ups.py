@@ -5,7 +5,8 @@ follow-ups:
 
 - AC-2: ``list_sequences`` refuses an argument by name, and answers ``couldnt_save``
   when its view breaks, as its route's 500 does.
-- AC-3: a write tool whose handler breaks; a Book deleted, or a sequence removed, in
+- AC-3: a ``bookIds`` that isn't a list of strings, refused as the route refuses it;
+  a write tool whose handler breaks; a Book deleted, or a sequence removed, in
   the app after the agent read it.
 - AC-1, AC-3: a real ``bookvie`` process lists the six and commits one.
 
@@ -104,6 +105,27 @@ def test_an_unexpected_failure_in_a_sequence_tools_handler_is_couldnt_save_as_th
     _assert_a_broken_handler_breaks_tool_and_route_alike(
         connect_mcp, tmp_path, monkeypatch, caplog, tool, SUCCESSES[tool]
     )
+
+
+@pytest.mark.parametrize("sent", [[42], [None], [SERVICES, 42], SERVICES], ids=repr)
+@pytest.mark.parametrize("tool", ["create_sequence", "reorder_sequence"])
+def test_book_ids_that_are_no_list_of_strings_are_refused_as_the_route_refuses_them(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, tool: str, sent: Any
+) -> None:
+    # [P2] AC-3. The tools' only list; one bare id is a likely slip for an agent.
+    folder = tmp_path / "library"
+    _seed(folder)
+    client = connect_mcp(data_dir=folder)
+    before = library_bytes(folder)
+    arguments = {**SUCCESSES[tool], "bookIds": sent}
+
+    refused = error_of(client.call_tool(tool, arguments))
+    route = post_intent(client.http, f"/api/intents/{tool.replace('_', '-')}", arguments, None)
+    assert route.status_code == 422, route.text
+    assert refused == route.json()["error"]
+    assert refused["code"] == "invalid_fields"
+    assert [field["field"] for field in refused["fields"]] == ["intent"]
+    assert library_bytes(folder) == before
 
 
 @pytest.mark.parametrize(

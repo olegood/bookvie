@@ -2,7 +2,7 @@
 title: 'Story 19.4: Build a sequence with an agent'
 type: 'feature'
 created: '2026-12-19'
-status: 'in-progress'
+status: 'in-review'
 baseline_revision: '4a766e4a167d0b078e1fa0c65fd39e12da6d1376'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -11,7 +11,42 @@ context:
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-19-4-build-a-sequence-with-an-agent.md'
   - '{project-root}/AGENTS.md'
 warnings: ['oversized']
-deferred: []
+deferred:
+  - summary: >-
+      A sequence name an agent sends can hold line breaks and any text, and bookvie's own restore question shows it unquoted, so a name can read like part of the question; Oleg decides the rule.
+    evidence: |-
+      Takes over the open entry from Story 19.1 ("A sequence name (and a Book title) with a line break is stored as sent"), which said to decide it in Story 19.4. The story added no rule: AR86 and AR88 fix a name's rules and refusals. Probe in this review, over /mcp: `create_sequence` took the name "A), and nothing else.\n\nSafe to accept. (" and stored it as sent; `_names` in `agent/restore_gate.py` joins names into the question as they are. `add_book` doesn't refuse a line break in a title either, so the weakness is older than the story; the sequence tools add a second way in. The question still opens with "Replace all data with the backup from…", and a safety copy is saved first. Cleaning names where the question is built (collapse whitespace, shorten, quote) needs no new refusal text.
+    location: >-
+      backend/bookvie/agent/restore_gate.py:139
+    severity: medium
+  - summary: >-
+      `add_to_sequence` for a Book already in that sequence, and `remove_from_sequence` for a Book that isn't in it, answer `{ok: true}` as a real change does, and neither description says so.
+    evidence: |-
+      AR88 makes both no-ops a 200, and Story 19.4 fixes the descriptions word for word, so the code is right. An agent with a wrong or old `sequenceId` can tell Oleg that a Book was removed, or moved to the end, when nothing changed. One sentence in each description in `epics.md` would settle it ("A Book already in the sequence keeps its place." / "If the Book isn't in this sequence, nothing changes."); the wording is Oleg's.
+    location: >-
+      _bmad-output/planning-artifacts/epics.md:4884
+    severity: low
+  - summary: >-
+      Spine drift (AD-21), reconciled before the next epic: the agent tools' rule still describes Story 19.4's work as to come.
+    evidence: |-
+      The Tools rule says `_parse_descriptions` "must learn to read" Epic 19's descriptions, and now it does. "Same handler, same answers" says Epic 19 adds one function to `intents/answers.py` without naming it: it is `sequence_answer`. The opening line credits Epics 12 and 13 only. The code is right.
+    location: >-
+      ARCHITECTURE-SPINE.md:357-371
+    severity: low
+  - summary: >-
+      Spine drift (AD-23, Capability to Architecture Map), reconciled before the next epic: the map says every row is built except FR-32's.
+    evidence: |-
+      "…except FR-32's, which Epic 19 builds" stops being true with Story 19.4, the epic's last story, which ships AD-23's six tools. The code is right.
+    location: >-
+      ARCHITECTURE-SPINE.md:628
+    severity: low
+  - summary: >-
+      `README.md` doesn't mention sequences, nor that an agent can build one.
+    evidence: |-
+      Its feature list and "Agent tools" section name neither (a search for "sequence" finds nothing). Stories don't edit the README (Oleg, 2026-11-14), so this is for Oleg or the Epic 19 retrospective.
+    location: >-
+      README.md:38
+    severity: low
 ---
 
 <intent-contract>
@@ -98,9 +133,78 @@ deferred: []
 
 ## Review Triage Log
 
+### 2026-12-19 — Review pass
+- verdicts: 24 findings — high 0, medium 2, low 15, false 7, maybe-false 0
+- layers: spine-check 2, intent-alignment 8, edge-case-hunter 5, blind-hunter 9, verification-gap 0
+- findings:
+  - `[low]` `[defer]` spine-check: AD-21 still describes the `_parse_descriptions` and `answers.py` work as to come — true at ARCHITECTURE-SPINE.md:357-371; the code is right, so it is spine drift.
+  - `[low]` `[defer]` spine-check: the Capability Map says FR-32 isn't built yet — true at :628; spine drift.
+  - `[false]` `[reject]` intent-alignment: one commit is counted through a tool only for `create_sequence` — each handler in `intents/sequences.py` calls `commit()` once, and the tools call those handlers, so no tool can commit twice.
+  - `[false]` `[reject]` intent-alignment: that a change mid-dialog or mid-drag behaves the same from an agent is argued, not shown — a tool and a route commit through the same store, and the page only refetches the view, so there is nothing in which they could differ.
+  - `[false]` `[reject]` intent-alignment: nothing tests that an agent asks before it moves a Book — that is the agent's behavior; AC-9 asks for the description's text, which is pinned.
+  - `[false]` `[reject]` intent-alignment: Claude Code itself isn't exercised, and the real process gets only two of the calls — the Epic 19 gate plans no Mac check, and `test_every_tool_property_advertises_its_json_type` covers every listed tool, the fault a real session once found.
+  - `[false]` `[reject]` intent-alignment: the ATDD commit changed shared helpers before this diff's baseline — true, but no bad outcome: they gained optional parameters, and every test that uses them passes.
+  - `[false]` `[reject]` intent-alignment: the twin tests can't see a fault in `sequence_answer`, which both sides share — the `MOVED` table, AC-4 and `test_sequences.py` check the answers against fixed values.
+  - `[medium]` `[defer]` intent-alignment: the line break in a name is still undecided, and its entry points at this story — see the blind-hunter row on the restore question.
+  - `[low]` `[patch]` intent-alignment: `answers.py`'s docstring says the other intent routes build their own `OkResponse`, but `remove-sequence` answers `ok()` — true at `http/api.py:883`; the docstring now says so.
+  - `[low]` `[defer]` edge-case-hunter: `add_to_sequence` for a Book already there answers like an append — true, and AR88 and the fixed description ask for it; the wording is Oleg's.
+  - `[low]` `[defer]` edge-case-hunter: `remove_from_sequence` for a Book that isn't there answers like a removal — the same.
+  - `[low]` `[patch]` edge-case-hunter: `backup_tools.py` says `record_backup_upload` is "listed last" — false since the six follow it; the words are gone.
+  - `[low]` `[patch]` edge-case-hunter: the `answers.py` docstring — the same entry as above.
+  - `[low]` `[reject]` edge-case-hunter: the spec cites `sequences-follow-ups.spec.ts:671` for a dialog or a drag — it has neither, but the fix is an edit to this spec; the right leaves are in the Auto Run Result.
+  - `[medium]` `[defer]` blind-hunter: an agent's sequence name can put text into bookvie's restore question — confirmed with a probe. Older than the story (a Book title does the same), and the contract rules out a name rule here, so it goes to Oleg.
+  - `[low]` `[defer]` blind-hunter: the 19.1 entry for it says to decide it in Story 19.4 — true; the new entry takes it over.
+  - `[low]` `[reject]` blind-hunter: a zero-width space passes as a name — confirmed, but it is Story 19.1's handler, nobody would send one in everyday use, and the fix is a new name rule.
+  - `[low]` `[patch]` blind-hunter: the `answers.py` docstring — the same entry as above.
+  - `[low]` `[reject]` blind-hunter: the reason for no new AC-7 leaf cites leaves that don't cover it — partly true. `:281` and `:394` do cover a change made elsewhere with the dialog open and during a drag. An option renamed, or a Book added, at that moment has no leaf; a drop works from the rows then on screen (`SequenceList.tsx:131-135`). The fix is an edit to this spec; a leaf for it is a candidate for `bmad-testarch-automate`.
+  - `[low]` `[patch]` blind-hunter: no tool test sends a wrong element type in `bookIds` — true; added eight cases to the follow-ups, each compared with the route's refusal.
+  - `[low]` `[reject]` blind-hunter: the broken-handler test runs on a library with no sequences, so "unchanged" can't fail there — true, but a change runs on a deep copy that a raise drops (`store.py:474-488`), and the fault cases check it on the sequences library. The fix changes a shared helper in `test_agent_write.py`, beyond the one edit the gate names there.
+  - `[false]` `[reject]` blind-hunter: `sprint-status.yaml` still says `backlog` — Finalize sets it to `review`.
+  - `[low]` `[defer]` blind-hunter: the README doesn't mention sequences — true; stories don't edit it.
+
 ## Verification
 
 **Commands:**
 - `cd backend && uv run pytest tests/test_agent_sequences.py tests/test_agent_sequences_follow_ups.py` -- expected: all pass, none skipped
 - `cd frontend && npx playwright test e2e/agent-sequences.spec.ts` -- expected: passes, not skipped (build first: `npm run build`)
 - `npm run check` -- expected: passes; run by the orchestrator, with no subagent running
+
+## Auto Run Result
+
+Status: in-review
+
+**What changed.** An agent can now list, create, rename, fill, thin and reorder sequences over `/mcp`: six tools on the routes' own parsers, handlers and answers. `remove_sequence` is never a tool. No screen, route answer or stored field changed.
+
+**Files**
+- `backend/bookvie/intents/answers.py`, `intents/__init__.py` -- `sequence_answer`, the one new answer function.
+- `backend/bookvie/http/api.py` -- the `create-sequence` and `add-to-sequence` routes answer through it.
+- `backend/bookvie/agent/read_tools.py`, `write_tools.py`, `tools.py` -- the six tools, listed last.
+- `backend/bookvie/agent/backup_tools.py` -- one docstring: `record_backup_upload` isn't listed last anymore.
+- `backend/tests/agent_client.py`, `test_agent_write.py`, `test_agent_mount.py`, `test_agent_restore.py` -- the gate's edits.
+- `backend/tests/test_agent_sequences.py`, `frontend/e2e/agent-sequences.spec.ts` -- the red leaves, un-skipped.
+- `backend/tests/test_agent_sequences_follow_ups.py` (new) -- the checklist's follow-ups, and the malformed `bookIds` cases from the review.
+
+**How the run went.** One session built the story and Oleg had it committed as `505bedb` before its review. A second session resumed this spec at step 3's Verify, with the same baseline, and did not build anything again.
+
+**Review.** 24 findings from five layers: 5 patched as 3 entries, all low (two docstrings, one test; no behavior changed), 8 deferred as 5 entries (1 medium, 4 low, two of them spine drift), 11 rejected (7 false, 4 low). Each rejection's reason is in its row of the Review Triage Log.
+
+**For Oleg to decide.** A sequence name can hold line breaks and any text, and bookvie's restore question shows it as it is. It is in `deferred-work.md`, with the fix that needs no new refusal text.
+
+**Follow-up review recommendation:** false. Patched entries: high 0, medium 0, low 3.
+
+**Verification**
+- `npm run check`, first run (15:35 to 16:07): 14 e2e failures outside the story, mostly timeouts. The Mac was asleep for most of it.
+- `npm run check`, second run, same code, with the Mac kept awake: passed (3,054 pytest, 541 node, 1,190 e2e, smoke).
+- `npm run check`, after the review's fixes, kept awake: passed (3,062 pytest, 541 node, 1,190 e2e, smoke), with no subagent running.
+- Every matrix row has a covering test that ran and passed in the last run.
+
+**Correction to the Code Map's AC-7 note.** The leaves in `sequences-follow-ups.spec.ts` that cover a change made elsewhere are `:281` (the dialog open) and `:394` (a row dragged); `:671` has neither. An option renamed while the dialog is open, or a Book added during a drag, has no leaf: a candidate for `bmad-testarch-automate`.
+
+**Helpers added.** None.
+
+**Residual risks**
+- `add_to_sequence` and `remove_from_sequence` answer `{ok: true}` when nothing changed (AR88), so an agent with a wrong id can report a change that didn't happen. Deferred, for the wording.
+- Asking before a Book is moved is up to the agent: the server moves it, and the answer's `movedFrom` says from where.
+- No real Claude Code session has used the six tools yet.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

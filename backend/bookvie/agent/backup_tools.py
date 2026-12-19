@@ -8,7 +8,7 @@ unchangedSinceUpload}``. Its one optional argument, ``forUpload`` (Story
 13.3), is sent only by a Dropbox backup run (the ``bookvie-backup`` skill):
 the file is written the same way, but "Last export" doesn't move.
 
-``record_backup_upload`` (Story 13.3, AD-22), listed last, stores how a
+``record_backup_upload`` (Story 13.3, AD-22) stores how a
 Dropbox backup run ended (uploaded, skipped or failed) in ``local-state.json``
 under ``autoBackup`` through :func:`~bookvie.intents.record_backup_upload`,
 and answers ``{ok: true}``. A bad argument is ``invalid_fields`` naming it,

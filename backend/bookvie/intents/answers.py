@@ -2,8 +2,8 @@
 
 Each is built from the handler's result. Those seventeen routes (``http/api.py``)
 and their write tools (``agent/``) both answer through these, so a route and
-its tool can't drift apart. The other intent routes build their
-``OkResponse`` themselves.
+its tool can't drift apart. ``remove-sequence``, which is never a tool, answers
+``ok`` too. The other intent routes build their ``OkResponse`` themselves.
 """
 
 from .contract import MovedFrom, OkResponse

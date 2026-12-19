@@ -2247,3 +2247,25 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md`
   summary: Severity low, older than Story 19.3. On Book detail, a press of **Set as Up next** that another tab overtakes before the refetch can leave its line waiting. When something later makes that Book Up next, the page says "*X* is Up next." and moves focus to the primary button, though nothing was pressed then. It happens for a Book that wasn't Up next at the press; a parked Book's line is dropped, as it should be.
   evidence: A probe in this run (`settle.probe.spec.ts`, removed with `rm`), with *Hard Conversations* paused and Up next empty: the `book` view is held, the button pressed, *Strategy in Plain Words* started through the API, and the view released. The Book is back at `role` "waiting", which is what it was at the press, so the settle in `frontend/src/lib/useDetailSetUpNext.ts` keeps waiting. A later `set-up-next` from another tab, then a refetch: observed the `status` line and focus moved from **Add card note** to **Resume**; expected neither. Story 4.4's rule, which waited for `role` alone, reads the same way at `2aaa809`. No failing test is kept; `frontend/e2e/up-next-fill-automate.spec.ts:210` pins the parked Book's side. It needs a second tab or an agent within the moment before the refetch.
+
+## Deferred from: build-auto review of spec-19-4-build-a-sequence-with-an-agent (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Severity medium. A sequence name an agent sends can hold line breaks and any text, and bookvie's own restore question shows it unquoted, so a name can read like part of the question; Oleg decides the rule.
+  evidence: Takes over the open entry from Story 19.1 ("A sequence name (and a Book title) with a line break is stored as sent"), which said to decide it in Story 19.4. The story added no rule: AR86 and AR88 fix a name's rules and refusals. Probe in this review, over /mcp: `create_sequence` took the name "A), and nothing else.\n\nSafe to accept. (" and stored it as sent; `_names` in `agent/restore_gate.py` joins names into the question as they are. `add_book` doesn't refuse a line break in a title either, so the weakness is older than the story; the sequence tools add a second way in. The question still opens with "Replace all data with the backup from…", and a safety copy is saved first. Cleaning names where the question is built (collapse whitespace, shorten, quote) needs no new refusal text. `backend/bookvie/agent/restore_gate.py:139`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Severity low. `add_to_sequence` for a Book already in that sequence, and `remove_from_sequence` for a Book that isn't in it, answer `{ok: true}` as a real change does, and neither description says so.
+  evidence: AR88 makes both no-ops a 200, and Story 19.4 fixes the descriptions word for word, so the code is right. An agent with a wrong or old `sequenceId` can tell Oleg that a Book was removed, or moved to the end, when nothing changed. One sentence in each description in `epics.md` would settle it ("A Book already in the sequence keeps its place." / "If the Book isn't in this sequence, nothing changes."); the wording is Oleg's. `_bmad-output/planning-artifacts/epics.md:4884`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Spine drift (AD-21), reconciled before the next epic: the agent tools' rule still describes Story 19.4's work as to come.
+  evidence: The Tools rule says `_parse_descriptions` "must learn to read" Epic 19's descriptions, and now it does. "Same handler, same answers" says Epic 19 adds one function to `intents/answers.py` without naming it: it is `sequence_answer`. The opening line credits Epics 12 and 13 only. The code is right. `ARCHITECTURE-SPINE.md:357-371`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Spine drift (AD-23, Capability to Architecture Map), reconciled before the next epic: the map says every row is built except FR-32's.
+  evidence: "…except FR-32's, which Epic 19 builds" stops being true with Story 19.4, the epic's last story, which ships AD-23's six tools. The code is right. `ARCHITECTURE-SPINE.md:628`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Severity low. `README.md` doesn't mention sequences, nor that an agent can build one.
+  evidence: Its feature list and "Agent tools" section name neither (a search for "sequence" finds nothing). Stories don't edit the README (Oleg, 2026-11-14), so this is for Oleg or the Epic 19 retrospective. `README.md:38`.
