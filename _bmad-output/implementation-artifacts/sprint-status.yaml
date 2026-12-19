@@ -1653,7 +1653,7 @@ action_items:
       `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before the next
       release."
     owner: "John (PM)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools"
     epic: 19

@@ -2181,6 +2181,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: README.md still says the app has five pages and lists the nav without Sequences.
   evidence: Stories don't edit README.md, so it needs its own docs change once the epic's pages are settled. `README.md:51`.
+  resolved: 2026-12-19, Epic 19 retro item 130. The README lists Sequences as a feature and a page, and says what agents can do with them and that they can't remove one.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: `delete-book.spec.ts` holds its own copy of the observer that `recordNotFound` in `e2e/library.ts` now shares.
@@ -2271,6 +2272,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `README.md` doesn't mention sequences, nor that an agent can build one.
   evidence: Its feature list and "Agent tools" section name neither (a search for "sequence" finds nothing). Stories don't edit the README (Oleg, 2026-11-14), so this is for Oleg or the Epic 19 retrospective. `README.md:38`.
+  resolved: 2026-12-19, Epic 19 retro item 130. The README lists Sequences as a feature and a page, and says what agents can do with them and that they can't remove one.
 
 ## Deferred from: code review of spec-19-4-build-a-sequence-with-an-agent (2026-12-19)
 

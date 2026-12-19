@@ -31,6 +31,7 @@ Re-reading is welcome and never counts as lost progress.
 - **Home.** The Main book with its gauge and page field: type the page you reached, press Enter, and the percentage, "~N days left" and the bookcase slice follow. Up next, Waiting for you and up to three Side reads keep every paused book in view.
 - **Reading.** Start a book with an optional Purpose, pause it, set what's Up next, and finish it with "Purpose fulfilled?" and a 1–5 rating. Re-reads are new Readings, and books read before bookvie get a back-filled one from a Finished on date.
 - **Catalog.** See the library as a Bookcase of spines, a List or Tiles of covers; books without a cover get a typeset one. Sort it either way. Filter by Favourites, Status, Type, Language, Tag and Publisher, and combine them. Star the books that mattered to you.
+- **Sequences.** Line up books to read one after another, such as a plan for learning Rust, and see how far through the line you are: one bar with a segment per book, the books and pages read, and how long the rest will take. Reorder it by dragging or from the keyboard. Finishing a book puts the sequence's next one in Up next, unless you chose another book yourself.
 - **New book panel.** Agent-friendly labels, required fields, a cover, and a duplicate warning by ISBN or title + author.
 - **Card notes.** Quotes and notes with a page or page range. Browse them as boxes, one per book in its spine color, or as a list; go through a book's notes as a pile; search across all books.
 - **Pace and stats.** The quick pace calculator for one book or the whole unread library, and Stats for any date range, with a bar per month (per year past 24 months).
@@ -48,7 +49,7 @@ Ideas for what comes next are tracked as [GitHub issues](https://github.com/oleg
 
 ## Design
 
-The visual direction is **Birch Morning**: bright, flat and Nordic, with pale birch wood and one sage accent. The dark theme is the same room in the evening. Sans-serif for everything the app says, serif only for book titles. The app has five pages (Home, Catalog, Stats, Card notes, Backup) plus Book detail.
+The visual direction is **Birch Morning**: bright, flat and Nordic, with pale birch wood and one sage accent. The dark theme is the same room in the evening. Sans-serif for everything the app says, serif only for book titles. The app has six pages (Home, Catalog, Sequences, Stats, Card notes, Backup), plus Book detail and a page for each sequence.
 
 ## Getting started
 
@@ -81,6 +82,8 @@ A running `bookvie` serves MCP tools at `/mcp`, so an agent in Claude Code can t
 claude mcp add --transport http --scope user bookvie http://127.0.0.1:8765/mcp
 claude mcp add --transport http --scope user bookvie-dev http://127.0.0.1:8766/mcp
 ```
+
+An agent can look things up, record your reading, add and edit books and card notes, and build, rename, fill and reorder sequences. It can't delete a book or remove a sequence: only you can, in the app.
 
 bookvie must be running for its tools to appear. If you start `bookvie` (or `bookvie --dev`) after the Claude Code session started, run `/mcp` in Claude Code, pick the entry and choose reconnect. The URL is exactly `/mcp`, with no trailing slash. A request from a web page is refused by the same guard as the app's API: a foreign `Origin` or `Host`, or a cross-site or same-site `Sec-Fetch-Site`.
 
