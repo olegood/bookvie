@@ -69,7 +69,7 @@ Book detail is a page, not an overlay.
 | Duplicate dialog | **Add book** or **Save changes** when FR-3 matches (over the New book or Edit book panel) | FR-3; D22, D39 | Flow 1 |
 | Start dialog | Start reading or Resume anywhere | FR-5, FR-7–FR-9; D24, D33, D34 | Flows 3, 10 |
 | Finish dialog | Entering the last page; **Mark finished** on Book detail | FR-14; D28, D31 | Flows 4, 9 |
-| Card note panel | **Add card note** on the Main book card or Book detail; Edit on a note | FR-17 | Flow 6 |
+| Card note panel | **Add card note** on the Main book card, Book detail or the open box of a Book with no notes; Edit on a note | FR-17 | Flow 6 |
 | Pile | Card notes list or Book detail's Card notes block ("Go through as a pile", or opening a search result) | FR-18, FR-19 | Flow 6 |
 | Sequence name dialog | **New sequence** on Sequences; **Rename** on a card's "⋯" menu or an open sequence | FR-32 | Flow 18 |
 | Add to sequence dialog | **Add to sequence** or **Move to another sequence** on Book detail | FR-32; sequences plan D2 | Flow 18 |
@@ -366,11 +366,11 @@ Use: after the last page is entered; **Mark finished** on Book detail.
 
 ### Card note panel
 
-Use: Home (Main book card), Book detail; Card notes list (edit).
+Use: Home (Main book card), Book detail, the open box of a Book with no notes; Card notes list (edit).
 
 - **Role:** small modal styled as an index card.
 - **Opening focus:** on Note.
-- **Fields:** Note (required) and Page (required), prefilled with the current page (at least 1), or empty when the Book has no Reading. When the current page hasn't loaded yet, the panel opens with Page empty and fills it once when it arrives, unless the user has changed the field; nothing is announced and focus doesn't move.
+- **Fields:** Note (required) and Page (required), prefilled with the current page (at least 1), or empty when the Book has no Reading. When the current page hasn't loaded yet, the panel opens with Page empty and fills it once when it arrives, unless the user has changed the field; nothing is announced and focus doesn't move. If Page has focus then, or gets it from a refused save, the filled page is selected, so typing replaces it.
 - **Page format:** accepts "42", "42–45", "42-45", "42 – 45", with or without "p." or "pp."; "42–42" is stored as 42. Valid pages are 1 to the Book's page count. A reversed range ("45–42") is refused: "The first page must come before the last." More than one range is refused: "Use one page or one range."
 - **Errors:** `aria-invalid`, message linked by `aria-describedby`, announced in `alert`.
 - **Save note** saves and closes (unless Add another is on, below); the "See card notes · N" count (on Book detail, the Card notes block) updates; `status` announces "Card note saved." The user never leaves the page they were on.

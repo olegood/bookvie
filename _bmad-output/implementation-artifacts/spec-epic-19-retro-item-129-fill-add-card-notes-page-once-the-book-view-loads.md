@@ -2,10 +2,10 @@
 title: 'Fill Add card note''s Page once the book view loads'
 type: 'bugfix'
 created: '2026-12-19'
-status: 'in-review'
+status: 'done'
 baseline_revision: '5419efb244937a802d08425fdbda936d11e91bec'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 deferred:
   - summary: >-
       Spine drift (AD-3), reconciled before the next epic: "An open form keeps the values it opened with, and AD-7's refetch doesn't change them" now has one exception.
@@ -93,6 +93,39 @@ A Book's open box with no notes has **Add card note**, which fills Page with the
 - AC-3: Given a Page already filled, when the Book's page changes in another tab and the view is read again, then Page stays as it was, and the next opening has the new page.
 - AC-4: Given each mutation probe, when its leaf runs, then it fails at the assertion about the changed behavior. With the edit reversed by hand, `git status` shows only this spec's changes.
 - AC-5: Given the whole suite, when `npm run check` runs, then it passes, and every existing leaf passes unchanged.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-20, a new session, on `38c16f5..5e45397`. Layers: Blind Hunter (B1 to B11), Edge Case Hunter (E1 to E6), Verification Gap (V1 to V3), Acceptance Auditor (A1 to A6), Spine Check (S1, S2); none failed. 28 findings: 18 in eight patches, 2 deferred, 8 rejected.
+
+- [x] [Review][Patch] Medium. After a refused early save, a filled Page takes focus without being selected, so typing 42 gives "12042". The layout effect selects only when Page has focus as the fill arrives, and `save()` moves focus there later. On the follow-up risk; probed: 5 of 6 runs gave "12042", with the `book` view answering last and with `card-notes` answering last. The refused-save leaf checks neither focus nor typing (B1, B2, E1, E4, E5, A1) [frontend/src/components/CardNotePanel.tsx:167]
+- [x] [Review][Patch] Medium. No leaf has the view arrive after the press for a Book with no Reading, so a fill that skips an empty prefill, and takes a later page, would pass. The code is right (probed) (V1, A2) [frontend/e2e/open-box.spec.ts:423]
+- [x] [Review][Patch] Medium. No leaf shows that a half-typed Page keeps its caret when the view arrives, so an effect that selects it would pass: "4", the view, "2" would give "2". The code is right (probed) (V2) [frontend/e2e/open-box.spec.ts:269]
+- [x] [Review][Patch] Low. The failed-view leaf's "no message" check can't see one: opening the panel empties the regions, and an announcement waits 100 ms. No leaf has the view fail while the panel is open. The code is right (probed) (V3, B4, B5, E3) [frontend/e2e/open-box.spec.ts:350]
+- [x] [Review][Patch] Low. The focused-Page leaf doesn't check that Page is empty before the release, so it would pass with no late fill at all: Tab selects a Page that is already filled (B3) [frontend/e2e/open-box.spec.ts:403]
+- [x] [Review][Patch] Low. EXPERIENCE.md → Card note panel doesn't say that a late fill is selected when Page has focus (B6, A6) [EXPERIENCE.md:373]
+- [x] [Review][Patch] Low. EXPERIENCE.md's "Use" line and surface table leave out the open box with no notes, the only opener where the late fill can happen (B7) [EXPERIENCE.md:369, :72]
+- [x] [Review][Patch] Low. `CardNotePanel`'s head comment still says only "Page (prefilled by the opener)" (B8) [frontend/src/components/CardNotePanel.tsx:50]
+- [x] [Review][Defer] Low. Spine drift (AD-3): an open form keeps the values it opened with (S1) [ARCHITECTURE-SPINE.md:91] — deferred: already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Low. Spine drift (AD-7): "Dialogs read fresh views" doesn't say that the Card note panel opens without waiting and keeps the first page it knows, a cached one included (S2) [ARCHITECTURE-SPINE.md:169] — deferred: the code follows this spec; reconciled before the next epic.
+
+Follow-up risk: the layout effect in `CardNotePanel.tsx` that selects a late fill; covered by `open-box.spec.ts:436` (existing, failed with the effect's select removed). What the effect missed, a fill that comes before a refusal moves focus to Page, is covered by `open-box.spec.ts:460` (added, failed with the new select removed).
+
+Mutation runs after the patches, 2026-12-20, one at a time on the item 129 block, each edit reversed and the files' checksums matched:
+- No select after a refusal: both leaves at `:460` failed, "12042". A select there that ignores whether the user changed Page: `:486` failed, "2".
+- No select in the layout effect: `:436` failed, and `:460` with the `book` view last. An effect that ignores whether the user changed Page: `:486` and `:509` failed, "2".
+- A late empty prefill skipped: `:529` failed, "30". A failed `book` view that announces: `:378` failed.
+- Probe 1: AC-2 failed, expected "42", received "120", with four more leaves. Probe 1b: AC-2 failed, expected "", received "120". Probe 2: both AC-3 leaves failed, expected "120", received "150", and both no-Reading leaves.
+
+Full check after the patches, 2026-12-20: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,112 passed, unit 541 passed, e2e 1,220 passed, smoke ok.
+
+Rejected:
+- `low` The matrix row "Saved before the view arrives" has the message first and the fill second, but with the view still out the fill comes first (A3) — true, and already under Residual risks. The end state is the same, the row's order does happen after a failed read, and the fix edits this spec.
+- `low` The fill is lost when another tab adds the Book's first note before the view arrives (A4, E2, E6) — true: the page stops reading the `book` view once it has notes. It needs another tab's note in that short moment, Page can still be typed, and the fix adds state to the page.
+- `low` The probe record says the probes were run again, but probes 1 and 1b weren't (A5) — the fix edits this spec. This review ran both again on the final code, below.
+- `false` The deleted-Book case (`null`) isn't stated (B9) — `useOptionalBookView`'s comment states it, and a deleted Book's page becomes the not-found page, so its empty Page harms nothing.
+- `low` The Auto Run Result says "two medium entries", where the log has six medium findings (B10) — the fix edits this spec.
+- `low` Nothing below e2e tests "the first known value, once", and the rule is split over two files (B11) — only `useCardNoteFlow` renders the panel, the prop's comment states the contract, and AC-3's leaves fail without it. A latch in the panel would add state for an opener that doesn't exist.
 
 ## Design Notes
 

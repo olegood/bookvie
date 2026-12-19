@@ -49,7 +49,10 @@ type FieldErrors = Partial<Record<FieldKey, string>>
  * The Card note panel (DESIGN.md / EXPERIENCE.md → Card note panel): a modal
  * `dialog` "Card note" styled as a 360px index card, with Note (a required
  * `textarea`, focused on open) and Page (prefilled by the opener), then
- * **Save note** and **Cancel**.
+ * **Save note** and **Cancel**. A prefill the opener learns only after the
+ * panel has opened still fills Page, unless the user has changed it. While
+ * Page has focus, or when a refusal moves focus there, that prefill is
+ * selected, so typing replaces it.
  *
  * Nothing is checked here: Save note sends `add-card-note` with both values
  * as typed, and only the server parses Page. A 422 shows each field's
@@ -94,6 +97,8 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
   // Add mode: `null` until the user changes Page (emptying it counts), so a prefill that comes late still shows.
   const [typedPage, setTypedPage] = useState(note ? pageFieldValue(note.pageStart, note.pageEnd) : null)
   const page = typedPage ?? initialPage ?? ''
+  // Whether the user has changed Page, for `save` once its answer is in: its own `typedPage` is from the press.
+  const pageChanged = useRef(note !== undefined)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const [showAlert, setShowAlert] = useState(false)
@@ -164,7 +169,11 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
     }
     setErrors(fieldErrors)
     if (fieldErrors.text !== undefined) noteField.current?.focus()
-    else if (fieldErrors.page !== undefined) pageField.current?.focus()
+    else if (fieldErrors.page !== undefined) {
+      pageField.current?.focus()
+      // The prefill may have come while the save was out, before Page had focus.
+      if (!pageChanged.current) pageField.current?.select()
+    }
     // Couldn't save, a gone Book, or anything else: the line shows above the buttons.
     else setShowAlert(true)
     announce('alert', result.message)
@@ -272,7 +281,10 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
             value={page}
             autoComplete="off"
             error={errors.page}
-            onChange={(event) => setTypedPage(event.target.value)}
+            onChange={(event) => {
+              pageChanged.current = true
+              setTypedPage(event.target.value)
+            }}
           />
           {!note && (
             <div className={styles.addAnotherRow}>

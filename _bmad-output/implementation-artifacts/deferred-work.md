@@ -2328,3 +2328,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
   summary: Spine drift (AD-3), reconciled before the next epic: "An open form keeps the values it opened with, and AD-7's refetch doesn't change them" now has one exception.
   evidence: An Add card note panel opened in an open box before the `book` view has loaded takes its Page from the first view that arrives, once, unless the user has changed the field (`useCardNoteFlow.tsx`, `CardNotePanel.tsx`). The spec asks for exactly this, so the code is right. The rest of the sentence holds: a Page that is filled or typed isn't changed by a later refetch. `ARCHITECTURE-SPINE.md:91`.
+
+## Deferred from: code review of spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads (2026-12-20)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
+  summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "Dialogs read fresh views" doesn't say what the Card note panel does.
+  evidence: The bullet says that a dialog that fixes its answers when it opens waits for views fetched after it mounted, never a cached copy. The Add card note panel of an open box opens without waiting and keeps the first page it knows, which can come from a cached `book` view (`useCardNoteFlow.tsx`, `CardNotesPage.tsx`). The spec asks for opening at once, so the code is right. The bullet should name the panel as an exception, since the user sees Page and can change it. If Oleg decides to fix the old cached page ("Deferred from: ATDD of spec-epic-19-retro-item-129", above), word it for that instead. `ARCHITECTURE-SPINE.md:169`.
