@@ -1643,7 +1643,7 @@ action_items:
       `frontend/src/pages/CardNotesPage.tsx`, `frontend/src/lib/useCardNoteFlow.tsx`,
       `frontend/e2e/open-box.spec.ts`. Due: before the next release."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-130-add-sequences-to-the-readme"
     epic: 19
