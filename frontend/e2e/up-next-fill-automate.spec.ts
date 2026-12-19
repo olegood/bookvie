@@ -1,0 +1,241 @@
+// Story 19.3 Up next follows the sequence: what the ATDD leaves, the build's
+// follow-ups and the review left open (E2E, automate). The Finish dialog's
+// line when the dialog is opened again, beside a refused date, for a Book that
+// isn't Main, and with a title that has no break; and Set as Up next on a Book
+// the app itself parked: by a Pause on this page, by a fill, by joining a
+// sequence, and when another tab's start overtakes the press.
+//
+// The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
+
+import type { Locator, Page } from '@playwright/test'
+import { twoFrames } from './finish-moment.ts'
+import { expect, test } from './fixtures.ts'
+import { mainBookCard, storedLibrary } from './home.ts'
+import { sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
+import { detailButton, holdRoute, statusSeen, watchStatus } from './library.ts'
+import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
+import { ASYNC, HARD, HOOD, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
+
+const KEEPS = 'Keeps it Up next when you finish a Book of a sequence.'
+const REPLACES = 'Replaces the current Up next.'
+const LINE = `${HOOD.title} becomes Up next. ${HARD.title} moves to Waiting for you.`
+/** Async Rust is Main at p.372, and Hard Conversations only landed in Up next. */
+const PARKED = asyncAt(372, { upNextChosenByHand: false })
+
+const setUpNext = (page: Page) => detailButton(page, 'Set as Up next')
+const dialogButton = (dialog: Locator, name: 'Done' | 'Cancel') => dialog.getByRole('button', { name, exact: true })
+
+/** **Mark finished** on the Book detail that is open: its Finish dialog. */
+async function markFinished(page: Page, title: string): Promise<Locator> {
+  await detailButton(page, 'Mark finished').click()
+  const dialog = finishDialog(page, title)
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+test.beforeEach(async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 1000 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+})
+
+test.describe("Story 19.3 The Finish dialog's Up next line (automate)", () => {
+  test('[P1] AC-10 cancelled and opened again, the dialog says what the finish would do now', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${ASYNC.id}`)
+    const first = await markFinished(page, ASYNC.title)
+    await expect(first).toHaveAccessibleDescription(LINE)
+    await dialogButton(first, 'Cancel').click()
+    await expect(first).toHaveCount(0)
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: ASYNC.id, upNextBookId: HARD.id })
+
+    // Chosen in another tab, with no refetch here in between.
+    await sendIntent(page.request, server, SET_UP_NEXT, { bookId: HARD.id })
+    const again = await markFinished(page, ASYNC.title)
+
+    await expect(again).toHaveAccessibleDescription('')
+    await expect(again).not.toContainText('Up next')
+    await dialogButton(again, 'Done').click()
+    await expect(mainBookCard(page).getByRole('button', { name: `Resume ${HARD.title}`, exact: true })).toBeFocused()
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HARD.id, upNextChosenByHand: true })
+  })
+
+  test('[P1] AC-10 a refused date leaves the line and fills nothing; corrected, Done fills', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${ASYNC.id}`)
+    const dialog = await markFinished(page, ASYNC.title)
+    const date = dialog.getByLabel('Finished on', { exact: true })
+    await date.fill('2999-01-01')
+    await dialogButton(dialog, 'Done').click()
+
+    await expect(dialog.getByText("Finished on can't be in the future.", { exact: true })).toBeVisible()
+    await expect(date).toBeFocused()
+    await expect(dialog.getByText(LINE, { exact: true })).toBeVisible()
+    await expect(dialog).toHaveAccessibleDescription(LINE)
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: ASYNC.id, upNextBookId: HARD.id })
+
+    await date.fill('2026-10-20')
+    await dialogButton(dialog, 'Done').click()
+    await expect(
+      mainBookCard(page).getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true }),
+    ).toBeFocused()
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
+  })
+
+  test('[P2] AC-10 finishing a Book that is not Main says nothing of Up next and leaves it; the Main book then names the one after', async ({
+    page,
+    seededServer,
+  }) => {
+    const paused = { readings: [{ startDate: '2026-09-10', currentPage: 100, pausedAt: '2026-09-20' }] }
+    const main = { readings: [{ startDate: '2026-10-01', currentPage: 372 }] }
+    const server = await seededServer(rustShelf({ [ASYNC.id]: main, [HOOD.id]: paused }, { upNextChosenByHand: false }))
+    await page.goto(`${server.url}/book/${HOOD.id}`)
+    const dialog = await markFinished(page, HOOD.title)
+
+    await expect(dialog).toHaveAccessibleDescription('')
+    await expect(dialog).not.toContainText('Up next')
+
+    await dialogButton(dialog, 'Done').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(page).toHaveURL(`${server.url}/book/${HOOD.id}`)
+    expect(storedLibrary(server)).toMatchObject({
+      mainBookId: ASYNC.id,
+      upNextBookId: HARD.id,
+      upNextChosenByHand: false,
+    })
+
+    // Read early, so the Main book's finish goes past it.
+    await page.goto(`${server.url}/book/${ASYNC.id}`)
+    await expect(await markFinished(page, ASYNC.title)).toHaveAccessibleDescription(
+      `${SERVICES.title} becomes Up next. ${HARD.title} moves to Waiting for you.`,
+    )
+  })
+
+  test('[P3] AC-10 titles with nowhere to break wrap inside the dialog', async ({ page, seededServer }) => {
+    const long = 'Unbroken'.repeat(20)
+    const main = { readings: [{ startDate: '2026-10-01', currentPage: 372 }] }
+    const server = await seededServer(
+      rustShelf({ [ASYNC.id]: main, [HOOD.id]: { title: long } }, { upNextChosenByHand: false }),
+    )
+    await page.goto(`${server.url}/book/${ASYNC.id}`)
+    const dialog = await markFinished(page, ASYNC.title)
+    const line = dialog.getByText(`${long} becomes Up next. ${HARD.title} moves to Waiting for you.`, { exact: true })
+    await expect(line).toBeVisible()
+
+    expect(await line.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+  })
+})
+
+test.describe('Story 19.3 Keeping a parked Book (automate)', () => {
+  test('[P1] AC-12 a Pause on Book detail parks the Book there, and the same page offers to keep it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(372, { upNextBookId: null }))
+    await page.goto(`${server.url}/book/${ASYNC.id}`)
+    await expect(detailButton(page, 'Pause')).toBeVisible()
+    await expect(setUpNext(page)).toHaveCount(0)
+    await watchStatus(page)
+    await detailButton(page, 'Pause').click()
+
+    await expect(detailButton(page, 'Resume')).toBeFocused()
+    const pausedLine = `Paused ${ASYNC.title} at p.372. It's Up next.`
+    await expect(page.getByRole('status')).toHaveText(pausedLine)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: ASYNC.id, upNextChosenByHand: false })
+
+    await setUpNext(page).click()
+    const keptLine = `${ASYNC.title} is Up next.`
+    await expect(page.getByRole('status')).toHaveText(keptLine)
+    await expect(setUpNext(page)).toHaveCount(0)
+    expect(await statusSeen(page)).toEqual([
+      { text: pausedLine, focused: 'Resume' },
+      { text: keptLine, focused: 'Resume' },
+    ])
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: ASYNC.id, upNextChosenByHand: true })
+  })
+
+  test("[P1] AC-12 the Book a finish put in Up next can be kept too: another sequence's finish then leaves it", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(server.url)
+    await savePage(page, ASYNC.pages)
+    await dialogButton(finishDialog(page, ASYNC.title), 'Done').click()
+    await expect(
+      mainBookCard(page).getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true }),
+    ).toBeFocused()
+
+    await page.goto(`${server.url}/book/${HOOD.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    await setUpNext(page).click()
+    await expect(page.getByRole('status')).toHaveText(`${HOOD.title} is Up next.`)
+    await expect(detailButton(page, 'Start reading')).toBeFocused()
+
+    await sendIntent(page.request, server, START_READING, { bookId: HARD.id, purpose: null })
+    await page.goto(`${server.url}/book/${HARD.id}`)
+    const dialog = await markFinished(page, HARD.title)
+    await expect(dialog).toHaveAccessibleDescription('')
+    await dialogButton(dialog, 'Done').click()
+    await expect(
+      mainBookCard(page).getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true }),
+    ).toBeFocused()
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: true })
+  })
+
+  test('[P2] AC-12 a parked Book in no sequence gets the button once it joins one, on the same page', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(372, { upNextBookId: PROGRAMMING.id, upNextChosenByHand: false }))
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await detailButton(page, 'Add to sequence').click()
+    await expect(setUpNext(page)).toHaveCount(0)
+    const dialog = sequenceDialog(page, `Add ${PROGRAMMING.title} to a sequence`)
+    await dialog.getByRole('radio', { name: 'Leadership, 4 Books', exact: true }).check()
+    await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: PROGRAMMING.id, upNextChosenByHand: false })
+  })
+
+  test("[P2] AC-12 a press that another tab's start overtakes says nothing, and the button is there for the Book as it is now", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${HARD.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    await watchStatus(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    // Before this page has seen its choice, a start parks Async Rust over it.
+    await sendIntent(page.request, server, START_READING, { bookId: STRATEGY.id, purpose: null })
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: STRATEGY.id, upNextBookId: ASYNC.id })
+    release()
+
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await expect(setUpNext(page)).not.toHaveAttribute('aria-disabled', 'true')
+    // A line is said 100ms after focus moves for it, so focus that stayed is what shows none is on its way.
+    await twoFrames(page)
+    await expect(setUpNext(page)).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+    await expect(page.getByRole('alert')).toHaveText('')
+
+    // Pressed again, with nothing in the way: said once.
+    await setUpNext(page).click()
+    await expect(page.getByRole('status')).toHaveText(`${HARD.title} is Up next.`)
+    expect(await statusSeen(page)).toEqual([{ text: `${HARD.title} is Up next.`, focused: 'Resume' }])
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: HARD.id, upNextChosenByHand: true })
+  })
+})

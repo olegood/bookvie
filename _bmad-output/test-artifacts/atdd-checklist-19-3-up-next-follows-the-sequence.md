@@ -116,11 +116,11 @@ This run changes no assertion in them. The gate's own list stands. Running the b
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-10: a couldn't-save line and the Up next line in the dialog together.
-- [ ] AC-10: another tab changes Up next while the dialog is open.
-- [ ] AC-12: a press that fails keeps the button, the hint and focus.
-- [ ] AC-12: the hint for a parked Book, against "Replaces the current Up next." for any other.
-- [ ] AC-13: the fill after a finish from Book detail.
+- [x] AC-10: a couldn't-save line and the Up next line in the dialog together. (done: `frontend/e2e/up-next-fill-follow-ups.spec.ts:34`)
+- [x] AC-10: another tab changes Up next while the dialog is open. (done: `frontend/e2e/up-next-fill-follow-ups.spec.ts:64`; opened again, `frontend/e2e/up-next-fill-automate.spec.ts:42`)
+- [x] AC-12: a press that fails keeps the button, the hint and focus. (done: `frontend/e2e/up-next-fill-follow-ups.spec.ts:87`)
+- [x] AC-12: the hint for a parked Book, against "Replaces the current Up next." for any other. (done: `frontend/e2e/up-next-fill-follow-ups.spec.ts:203`)
+- [x] AC-13: the fill after a finish from Book detail. (done: `frontend/e2e/up-next-fill-follow-ups.spec.ts:224`)
 
 ## Earlier leaves
 
@@ -177,15 +177,15 @@ AC-5 and AC-7 say that nothing is filled, which is true today. They are red only
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] Version 6: the field, its migration, its rule, `as_v5`, the builder's `# RED` condition removed, the gate's pins. (AC-1)
-- [ ] `domain/up_next`, the only writer of `upNextBookId` and the flag; every intent that changes Up next goes through it. (AC-2, AC-3, AC-9)
-- [ ] `fill_after_finish`, used by the finish and by the `book` view. (AC-4 to AC-8, AC-11)
-- [ ] `upNextAfterFinish` and `upNextChosenByHand`, `api:gen`, the gate's view tests. (AC-11)
-- [ ] The Finish dialog's line. (AC-10, AC-17)
-- [ ] **Set as Up next** for a parked Book, its hint and its settle. (AC-12)
-- [ ] The three descriptions and `_EPIC_19_STORIES`. (AC-14)
-- [ ] `ReadingPlan` with sequences and the flag. (AC-9)
-- [ ] Un-skip each leaf as its part lands, seeing it red first; `npm run check`. (AC-13, AC-15, AC-16)
+- [x] Version 6: the field, its migration, its rule, `as_v5`, the builder's `# RED` condition removed, the gate's pins. (AC-1) (done: `backend/tests/test_up_next_fill.py::test_ac1_p0_…`, `backend/tests/test_up_next_rule.py::test_an_empty_up_next_cant_be_chosen_by_hand`)
+- [x] `domain/up_next`, the only writer of `upNextBookId` and the flag; every intent that changes Up next goes through it. (AC-2, AC-3, AC-9) (done: `backend/tests/test_up_next_rule.py::test_no_module_outside_domain_up_next_assigns_up_next_or_its_flag`, `backend/tests/test_up_next_fill.py::test_ac2_p0_…`, `::test_ac3_p0_…`, `::test_ac9_p0_…`)
+- [x] `fill_after_finish`, used by the finish and by the `book` view. (AC-4 to AC-8, AC-11) (done: `backend/tests/test_up_next_fill.py::test_ac4_p0_…` to `::test_ac8_p0_…` and `::test_ac11_p0_…`, `backend/tests/test_up_next_fill_follow_ups.py`)
+- [x] `upNextAfterFinish` and `upNextChosenByHand`, `api:gen`, the gate's view tests. (AC-11) (done: `backend/tests/test_up_next_fill.py::test_ac11_p0_…`)
+- [x] The Finish dialog's line. (AC-10, AC-17) (done: `frontend/e2e/up-next-fill.spec.ts:71`, `:224`)
+- [x] **Set as Up next** for a parked Book, its hint and its settle. (AC-12) (done: `frontend/e2e/up-next-fill.spec.ts:117`, `frontend/e2e/up-next-fill-automate.spec.ts:136`, `:210`)
+- [x] The three descriptions and `_EPIC_19_STORIES`. (AC-14) (done: `backend/tests/test_up_next_fill.py::test_ac14_p1_…`)
+- [x] `ReadingPlan` with sequences and the flag. (AC-9) (done: `backend/tests/test_reading_state_machine.py`)
+- [x] Un-skip each leaf as its part lands, seeing it red first; `npm run check`. (AC-13, AC-15, AC-16) (done: `frontend/e2e/up-next-fill.spec.ts:160`, `:184`, `:204`; nothing is skipped in the full check)
 
 **Run:** `cd backend && uv run pytest tests/test_up_next_fill.py`; `cd frontend && npx playwright test e2e/up-next-fill.spec.ts` (`--headed` or `--debug` to watch).
 
