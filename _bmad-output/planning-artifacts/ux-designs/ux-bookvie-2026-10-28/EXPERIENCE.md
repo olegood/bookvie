@@ -370,7 +370,7 @@ Use: Home (Main book card), Book detail; Card notes list (edit).
 
 - **Role:** small modal styled as an index card.
 - **Opening focus:** on Note.
-- **Fields:** Note (required) and Page (required), prefilled with the current page (at least 1), or empty when the Book has no Reading.
+- **Fields:** Note (required) and Page (required), prefilled with the current page (at least 1), or empty when the Book has no Reading. When the current page hasn't loaded yet, the panel opens with Page empty and fills it once when it arrives, unless the user has changed the field; nothing is announced and focus doesn't move.
 - **Page format:** accepts "42", "42–45", "42-45", "42 – 45", with or without "p." or "pp."; "42–42" is stored as 42. Valid pages are 1 to the Book's page count. A reversed range ("45–42") is refused: "The first page must come before the last." More than one range is refused: "Use one page or one range."
 - **Errors:** `aria-invalid`, message linked by `aria-describedby`, announced in `alert`.
 - **Save note** saves and closes (unless Add another is on, below); the "See card notes · N" count (on Book detail, the Card notes block) updates; `status` announces "Card note saved." The user never leaves the page they were on.

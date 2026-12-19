@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useAddCardNote, useDeleteCardNote, useEditCardNote } from '../api/index.ts'
 import { announce, clearAnnouncements } from '../lib/announce.ts'
 import { readAddAnother, writeAddAnother } from '../lib/cardNoteAddAnother.ts'
@@ -23,7 +23,11 @@ export type EditedNote = { id: string; text: string; pageStart: number; pageEnd:
 type Props = {
   /** The Book the note is for. */
   bookId: string
-  /** Add mode: the Page field's prefill, as `lib/cardNotes.notePrefill` gives it. Ignored in edit mode. */
+  /**
+   * Add mode: the Page field's prefill, as `lib/cardNotes.notePrefill` gives it, or `undefined` while the
+   * opener doesn't know it yet. Page shows it as it is until the user changes the field, so the opener must
+   * not change it once known (`useCardNoteFlow` keeps the first known value). Ignored in edit mode.
+   */
   initialPage?: string
   /** Edit mode: the note to change, which prefills Note and Page. */
   note?: EditedNote
@@ -79,7 +83,7 @@ type FieldErrors = Partial<Record<FieldKey, string>>
  * card note** sends `delete-card-note`, and a failure (`card_note_not_found`
  * included) shows its line inside the dialog.
  */
-export default function CardNotePanel({ bookId, initialPage = '', note, onCancel, onSaved, onDeleted }: Props) {
+export default function CardNotePanel({ bookId, initialPage, note, onCancel, onSaved, onDeleted }: Props) {
   const headingId = useId()
   const noteId = useId()
   const noteMessageId = `${noteId}-message`
@@ -87,7 +91,9 @@ export default function CardNotePanel({ bookId, initialPage = '', note, onCancel
   const editNote = useEditCardNote()
   const sendDelete = useDeleteCardNote()
   const [text, setText] = useState(note?.text ?? '')
-  const [page, setPage] = useState(note ? pageFieldValue(note.pageStart, note.pageEnd) : initialPage)
+  // Add mode: `null` until the user changes Page (emptying it counts), so a prefill that comes late still shows.
+  const [typedPage, setTypedPage] = useState(note ? pageFieldValue(note.pageStart, note.pageEnd) : null)
+  const page = typedPage ?? initialPage ?? ''
   const [errors, setErrors] = useState<FieldErrors>({})
   const [busy, setBusy] = useState(false)
   const [showAlert, setShowAlert] = useState(false)
@@ -98,6 +104,13 @@ export default function CardNotePanel({ bookId, initialPage = '', note, onCancel
   // Add another (add mode only): the remembered choice, and the notes saved in this opening.
   const [addAnother, setAddAnother] = useState(() => !note && readAddAnother())
   const [savedCount, setSavedCount] = useState(0)
+
+  // A prefill that comes while Page has focus is selected, as tabbing into a filled field does, so typing
+  // replaces it. Focus isn't moved, and a Page the user has changed is left alone.
+  useLayoutEffect(() => {
+    const field = pageField.current
+    if (typedPage === null && initialPage !== undefined && field && document.activeElement === field) field.select()
+  }, [initialPage, typedPage])
 
   const dismiss = () => {
     if (inFlight.current) {
@@ -259,7 +272,7 @@ export default function CardNotePanel({ bookId, initialPage = '', note, onCancel
             value={page}
             autoComplete="off"
             error={errors.page}
-            onChange={(event) => setPage(event.target.value)}
+            onChange={(event) => setTypedPage(event.target.value)}
           />
           {!note && (
             <div className={styles.addAnotherRow}>

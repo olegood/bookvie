@@ -2322,3 +2322,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
   summary: Severity low. In an open box with no notes, **Add card note** can fill Page with an old page when the Book's `book` view was cached before the page moved on. The user may not notice, and the note is then saved at the wrong page. Oleg decides whether to fix it.
   evidence: A probe in this run (`item-129.probe.spec.ts`, removed with `rm`): Book detail opened at p.120, then p.150 saved on Home, then "See card notes" and **Add card note** with the `book` view held. Page read "120" with p.150 stored, and still "120" after the fresh view arrived; the next opening read "150". `useOptionalBookView` (`frontend/src/api/views.ts:271`) returns the cached copy while it refetches, and the panel reads it once. It needs a press before the refetch answers, which is quick on a local server. Item 129 covers only a view that hasn't loaded at all.
+
+## Deferred from: build-auto review of spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads (2026-12-20)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
+  summary: Spine drift (AD-3), reconciled before the next epic: "An open form keeps the values it opened with, and AD-7's refetch doesn't change them" now has one exception.
+  evidence: An Add card note panel opened in an open box before the `book` view has loaded takes its Page from the first view that arrives, once, unless the user has changed the field (`useCardNoteFlow.tsx`, `CardNotePanel.tsx`). The spec asks for exactly this, so the code is right. The rest of the sentence holds: a Page that is filled or typed isn't changed by a later refetch. `ARCHITECTURE-SPINE.md:91`.

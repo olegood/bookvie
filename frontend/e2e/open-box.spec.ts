@@ -33,11 +33,11 @@ import { cardNotePanel, cardNotesBlock, editOf, editPanel, noteItem, SAVED } fro
 import { systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { DUNE_ID, LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
-import { sendIntent, UPDATE_PAGE } from './intents.ts'
-import { bookId, designComponentValue, holdRoute } from './library.ts'
+import { DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
+import { ADD_CARD_NOTE, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
+import { bookId, designComponentValue, failView, holdRoute } from './library.ts'
 import { DUNE_WITH_NOTES, FEAR, pile, pileOpener, position } from './pile.ts'
-import { COULDNT_LOAD } from './stats.ts'
+import { afterAnnounceDelay, COULDNT_LOAD } from './stats.ts'
 
 /** The `book` view, which an open box with no notes reads for Add card note's Page. */
 const BOOK_VIEW = '**/api/views/book?*'
@@ -228,8 +228,16 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
   /** The open box's own **Add card note**, shown while the Book has no notes. */
   const opener = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Add card note', exact: true })
 
-  // Red phase: Page stays empty when the view arrives. The build un-skips this leaf.
-  test.skip("[P1] AC-1 Add card note pressed before the book view has loaded fills Page with the Book's current page once the view arrives, and keeps the note being typed", async ({
+  /** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
+  const readAgain = async (page: Page) => {
+    const again = page.waitForResponse(BOOK_VIEW)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await (await again).finished()
+    await twoFrames(page)
+  }
+
+  // The `book` view is held until the panel is open, so the press always comes first (the race CI hit).
+  test("[P1] AC-1 Add card note pressed before the book view has loaded fills Page with the Book's current page once the view arrives, and keeps the note being typed", async ({
     page,
     seededServer,
   }) => {
@@ -310,5 +318,149 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
     await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
     await opener(page).click()
     await expect(pageField(panel)).toHaveValue('150')
+  })
+
+  test('[P2] AC-3 a Page filled after the press stays as it is when the view is read again', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const release = await holdRoute(page, BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+    release()
+    await expect(pageField(panel)).toHaveValue('120')
+    // The fill announces nothing, also once an announcement's delay has passed.
+    await afterAnnounceDelay(page)
+    await expect(page.getByRole('status')).toBeEmpty()
+    await expect(page.getByRole('alert')).toBeEmpty()
+
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('120')
+
+    // The view has the new page: the next opening has it.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await opener(page).click()
+    await expect(pageField(panel)).toHaveValue('150')
+  })
+
+  test("[P2] when the book view can't be loaded, Page stays empty, can be typed in, and the note saves", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await failView(page, BOOK_VIEW)
+    const failed = page.waitForResponse(BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await failed
+    await twoFrames(page)
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+    await expect(page.getByRole('alert')).toBeEmpty()
+
+    await noteField(panel).fill('Light is the left hand of darkness.')
+    await pageField(panel).fill('42')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 42 },
+    ])
+  })
+
+  test('[P2] a save sent with Page empty before the book view has loaded is refused, the view fills Page, and the next save stores the note', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const release = await holdRoute(page, BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await noteField(panel).fill('Light is the left hand of darkness.')
+    const refused = page.waitForResponse(`**${ADD_CARD_NOTE}`)
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    expect((await refused).status()).toBe(422)
+    await expect(pageField(panel)).toHaveValue('')
+
+    // An intent's answer shows once the views have been read again, so the message needs the release too.
+    release()
+    await expect(pageField(panel)).toHaveValue('120')
+    await expect(pageField(panel)).toHaveAccessibleDescription('Page is required.')
+    await expect(noteField(panel)).toHaveValue('Light is the left hand of darkness.')
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes ?? []).toEqual([])
+
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 120 },
+    ])
+  })
+
+  test('[P2] a late fill selects the Page it fills when Page has focus, so typing replaces it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const release = await holdRoute(page, BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(noteField(panel)).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(pageField(panel)).toBeFocused()
+
+    release()
+    await expect(pageField(panel)).toHaveValue('120')
+    await expect(pageField(panel)).toBeFocused()
+    await page.keyboard.type('42')
+    await expect(pageField(panel)).toHaveValue('42')
+  })
+
+  test('[P2] a Book with no Reading leaves Page empty, also when it is started elsewhere and the view is read again', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: [LEFT_HAND] })
+    const loaded = page.waitForResponse(BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await (await loaded).finished()
+    await twoFrames(page)
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+
+    await sendIntent(page.request, server, START_READING, { bookId: LEFT_HAND_ID, purpose: null })
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 30 })
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('')
+
+    // The view has the new Reading: the next opening has its page.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await opener(page).click()
+    await expect(pageField(panel)).toHaveValue('30')
+  })
+
+  test('[P2] a book view that loads after a failed read fills Page, and "Page is required." stays', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await failView(page, BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await noteField(panel).fill('Light is the left hand of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(pageField(panel)).toHaveAccessibleDescription('Page is required.')
+    await expect(pageField(panel)).toHaveValue('')
+
+    await page.unroute(BOOK_VIEW)
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('120')
+    await expect(pageField(panel)).toHaveAccessibleDescription('Page is required.')
   })
 })

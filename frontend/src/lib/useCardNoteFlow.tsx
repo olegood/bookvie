@@ -1,6 +1,9 @@
 // Add card note, from the Main book card or from Book detail (EXPERIENCE.md →
-// Card note panel). The opener's press opens the panel with Page prefilled
-// as the opener says. Cancel or Esc returns focus to the opener once the
+// Card note panel). The opener's press opens the panel at once, with Page
+// prefilled as the opener says. An opener that doesn't know the page yet (the
+// open box, until its `book` view has loaded) gives `undefined`: the first
+// value it gives while the panel is open then fills Page, once, unless the
+// user has changed the field. Cancel or Esc returns focus to the opener once the
 // panel has unmounted; a save does the same, then `status` reads "Card note
 // saved." (the refocus-then-announce order of Book detail's other flows).
 // The user stays on the page either way. With Add another on (Story 9.2) an
@@ -17,8 +20,11 @@ import { CARD_NOTE_SAVED, noteAfterDelete } from './cardNotes.ts'
 type Options = {
   /** The Book the note is for, or `null` when there is none (the opener isn't shown). */
   bookId: string | null
-  /** The Page field's prefill (`notePrefill`), read when the panel opens. */
-  initialPage: string
+  /**
+   * The Page field's prefill (`notePrefill`), or `undefined` while it isn't known yet. The panel keeps the
+   * first known value, from the press or after it; a later one waits for the next opening.
+   */
+  initialPage: string | undefined
 }
 
 type CardNoteFlow = {
@@ -30,7 +36,7 @@ type CardNoteFlow = {
   panel: ReactNode
 }
 
-type Opened = { bookId: string; initialPage: string }
+type Opened = { bookId: string; initialPage: string | undefined }
 
 export function useCardNoteFlow({ bookId, initialPage }: Options): CardNoteFlow {
   const [opened, setOpened] = useState<Opened | null>(null)
@@ -38,6 +44,11 @@ export function useCardNoteFlow({ bookId, initialPage }: Options): CardNoteFlow 
   // Bumped when the panel closes, so focus returns to the opener once it has unmounted.
   const [refocus, setRefocus] = useState(0)
   const saved = useRef(false)
+
+  // Opened before the prefill was known: take the first one that comes, once.
+  if (opened !== null && opened.initialPage === undefined && initialPage !== undefined) {
+    setOpened({ ...opened, initialPage })
+  }
 
   useEffect(() => {
     if (refocus === 0) return

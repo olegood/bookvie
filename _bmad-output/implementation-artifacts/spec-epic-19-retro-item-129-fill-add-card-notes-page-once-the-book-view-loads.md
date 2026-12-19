@@ -2,9 +2,18 @@
 title: 'Fill Add card note''s Page once the book view loads'
 type: 'bugfix'
 created: '2026-12-19'
-status: 'ready-for-dev'
+status: 'in-review'
+baseline_revision: '5419efb244937a802d08425fdbda936d11e91bec'
 review_loop_iteration: 0
-followup_review_recommended: false
+followup_review_recommended: true
+deferred:
+  - summary: >-
+      Spine drift (AD-3), reconciled before the next epic: "An open form keeps the values it opened with, and AD-7's refetch doesn't change them" now has one exception.
+    evidence: |-
+      An Add card note panel opened in an open box before the `book` view has loaded takes its Page from the first view that arrives, once, unless the user has changed the field (`useCardNoteFlow.tsx`, `CardNotePanel.tsx`). The spec asks for exactly this, so the code is right. The rest of the sentence holds: a Page that is filled or typed isn't changed by a later refetch.
+    location: >-
+      ARCHITECTURE-SPINE.md:91
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md'
   - '{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md'
@@ -74,9 +83,9 @@ A Book's open box with no notes has **Add card note**, which fills Page with the
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `CardNotesPage.tsx`, `useCardNoteFlow.tsx`, `CardNotePanel.tsx` -- fill an unchanged Page when the view arrives -- the fix.
-- [ ] `frontend/e2e/open-box.spec.ts` -- un-skip AC-1, seen failing first, and replace its red-phase comment -- the red leaf.
-- [ ] The two mutation probes, recorded here -- AC-2 and AC-3 pass before the fix, so only a probe shows they catch anything.
+- [x] `CardNotesPage.tsx`, `useCardNoteFlow.tsx`, `CardNotePanel.tsx` -- fill an unchanged Page when the view arrives -- the fix.
+- [x] `frontend/e2e/open-box.spec.ts` -- un-skip AC-1, seen failing first, and replace its red-phase comment -- the red leaf.
+- [x] The two mutation probes, recorded here -- AC-2 and AC-3 pass before the fix, so only a probe shows they catch anything.
 
 **Acceptance Criteria:**
 - AC-1: Given an open box with no notes whose `book` view hasn't loaded, when **Add card note** is pressed and the view then arrives, then Page goes from empty to the Book's current page, focus and the text in Note stay, and the note saves at that page.
@@ -92,7 +101,89 @@ A Book's open box with no notes has **Add card note**, which fills Page with the
 - **Why fill and not wait:** the retro allowed either. Waiting makes the button seem dead for a moment, and dead for good when the view can't be loaded.
 - **The CI proof comes with the next push.** Locally Story 14.3's AC-1 leaf already passes, because the view arrives before the press. AC-1 here makes the same race certain.
 
+### Mutation probes (build, 2026-12-19)
+
+Run one at a time on `open-box.spec.ts -g "retro item 129"`, with the SPA rebuilt by each run's global setup. Each edit was reversed by hand, and the files' checksums matched afterwards.
+
+- **Red first:** AC-1, un-skipped on the unfixed code, failed at its Page assertion: Page expected "120", received "". AC-2 and AC-3 passed.
+- **Probe 1, the fill ignores whether the user changed Page** (`CardNotePanel.tsx`: when `initialPage` changes to a known value, `setTypedPage(initialPage)`): AC-2 failed at its Page assertion, expected "42", received "120". AC-1 and AC-3 passed.
+- **Probe 1b, extra, an emptied Page counts as unchanged** (`CardNotePanel.tsx`: `typedPage || (initialPage ?? '')`): AC-2 failed at the same assertion in its second round, expected "", received "120". Probe 1 stops in the first round, so it doesn't show this one.
+- **Probe 2, Page follows the view while unchanged** (`useCardNoteFlow.tsx`: `opened.initialPage !== initialPage` in place of `opened.initialPage === undefined`): AC-3 failed at the Page assertion after the view is read again, expected "120", received "150". AC-1 and AC-2 passed.
+
+Run again after the review's patches, on the final leaves:
+
+- **Probe 2 again, the same edit:** three leaves failed, each at the Page assertion after the view is read again: AC-3 (a Page already filled) and AC-3 (a Page filled after the press), expected "120", received "150"; and the Book with no Reading, expected "", received "30". The other leaves passed.
+- **Probe 3, a loaded Book with no Reading gives `undefined`** (`CardNotesPage.tsx`): the no-Reading leaf failed, expected "", received "30".
+- **Probe 4, no selection on a late fill** (`CardNotePanel.tsx`, without the layout effect): the focused-Page leaf failed, expected "42", received "12042".
+- **Probe 5, the fill announces** (a temporary `announce('status', …)`): the filled-after-the-press leaf failed at its `status` assertion.
+
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
-- E2E tests: `frontend/e2e/open-box.spec.ts`, three leaves: AC-1, skipped, un-skipped by the build; AC-2 and AC-3, active
+- E2E tests: `frontend/e2e/open-box.spec.ts`, three leaves: AC-1, AC-2 and AC-3; the build un-skipped AC-1 and added six leaves to the same block
+
+## Review Triage Log
+
+### 2026-12-20 — Review pass
+
+- verdicts: 26 findings — high 0, medium 6, low 19, false 1, maybe-false 0
+- findings:
+  - `[medium]` `[patch]` Blind: a fill that arrives while Page has focus mangles the number being typed — A probe typed 42 after the fill and got "12042"; before this change it gave "42". `CardNotePanel.tsx` now selects the filled text when Page has focus. New leaf, seen failing without it.
+  - `[low]` `[reject]` Blind: "Page is required." can show on a Page that reads "120" — The intent's matrix asks for it: the message stays until the next save. Hiding it would add a branch against that row.
+  - `[low]` `[patch]` Blind: the refused-save leaf's title claims the message is kept through the fill — The message appears only after the release. Retitled to what happens.
+  - `[low]` `[reject]` Blind: a save sent while the view is out keeps the panel busy until it answers — True, but `sendIntent` has always waited for the active views (`api/intents.ts`). It needs a slow `book` view, unlikely on a local server, and the fix would change how every intent ends.
+  - `[medium]` `[patch]` Blind: no test would catch losing "not loaded" versus "loaded with no Reading" — The Emma leaf sees "" in both cases. New leaf, seen failing under probe 3.
+  - `[low]` `[reject]` Blind: the fill is lost if the Book gets its first note elsewhere while the panel waits — True: the page stops reading the `book` view once it has notes. It needs another tab's note in the moment before the view arrives; Page can still be typed, and the fix adds state to the page.
+  - `[false]` `[reject]` Blind: the late prefill isn't checked against the Book it is for — `CardNotesBody` is keyed by `location.key`, so its Book can't change under an open panel, and the other two callers never pass `undefined`.
+  - `[low]` `[patch]` Blind: the panel's prop comment doesn't say the opener must hold the value steady — Comment added.
+  - `[low]` `[patch]` Blind: recovery after a failed view is untested — New leaf: the view fails, then loads, and fills Page.
+  - `[low]` `[reject]` Blind: the spec's test and probe record doesn't match the diff — The fix edits this spec. The probes were run again on the final leaves and are recorded above.
+  - `[low]` `[reject]` Blind: the spec has no evidence for AC-5 — The fix edits this spec. The check's result is under Auto Run Result.
+  - `[low]` `[patch]` Blind: the steps that read the view again are copied between leaves — Local helper `readAgain`, used by the build's leaves. The red-phase leaves stay as they were.
+  - `[low]` `[patch]` Blind: EXPERIENCE.md doesn't describe the late fill — One sentence added to Card note panel, Fields.
+  - `[medium]` `[patch]` Edge: typing in a focused Page after the fill gives 12042 — The first row's defect and fix.
+  - `[low]` `[reject]` Edge: the fill is lost when another tab's note arrives first — As the Blind row on the same point.
+  - `[low]` `[reject]` Edge: an older cached view counts as the first known value — It predates this change, the intent excludes it, and it is already in `deferred-work.md` for Oleg to decide.
+  - `[low]` `[reject]` Edge: Page shows "120" with "Page is required." until the next save — As the Blind row on the same point: the matrix asks for it.
+  - `[medium]` `[patch]` Verification gap: "loaded, with no Reading" as Page's one fill is not covered — Filed as a regression gap; the new no-Reading leaf covers it.
+  - `[low]` `[patch]` Intent: the "Saved before the view arrives" row's order isn't the one shown, and no leaf shows a visible message surviving the fill — With the view held, the fill comes first, because `sendIntent` waits for it. The row's order happens after a failed read, which the new recovery leaf shows.
+  - `[medium]` `[patch]` Intent: "No Reading counts as its one fill" is implemented but not observed — The new no-Reading leaf.
+  - `[low]` `[patch]` Intent: "announces nothing" isn't asserted at the fill — The filled-after-the-press leaf now expects `status` and `alert` empty once an announcement's delay has passed.
+  - `[medium]` `[patch]` Intent: the fill is checked with focus on Note only — The focused-Page leaf; this gap hid the first row's defect.
+  - `[low]` `[reject]` Intent: the probe record names only AC-1 to AC-3 — The fix edits this spec. Run again and recorded above.
+  - `[low]` `[patch]` Intent: two leaves are labeled AC-1, which covers neither — Label removed.
+  - `[low]` `[reject]` Intent: AC-5 and the CI symptom aren't evidenced in the diff — The check is under Auto Run Result. The CI proof comes with the next push, as the Design Notes say.
+  - `[low]` `[defer]` Spine: AD-3 says an open form keeps the values it opened with — Spine drift: the code follows the spec. In `deferred-work.md`.
+
+## Auto Run Result
+
+Status: in-review
+
+**What changed.** In an open box with no notes, **Add card note** still opens its panel at once. When the Book's `book` view arrives after the press, it fills Page, once, unless the user has changed the field. If Page has focus at that moment, the filled number is selected, so typing replaces it.
+
+**Files.**
+- `frontend/src/pages/CardNotesPage.tsx`: gives no prefill until the view has loaded, unlike a loaded Book with no Reading, whose prefill is empty.
+- `frontend/src/lib/useCardNoteFlow.tsx`: keeps the first known prefill, from the press or after it.
+- `frontend/src/components/CardNotePanel.tsx`: shows the prefill until Page is changed, and selects a late one when Page has focus.
+- `frontend/e2e/open-box.spec.ts`: AC-1 un-skipped, and six leaves added.
+- `EXPERIENCE.md`: one sentence on the late fill, in Card note panel, Fields.
+- `deferred-work.md`: one spine-drift entry.
+
+**Review.** Five layers, 26 findings: medium 6, low 19, false 1. Fourteen were patched as nine fixes (medium 2, low 7), one was deferred (spine drift, AD-3), and eleven were rejected. Each has its reason in the Review Triage Log.
+
+**Follow-up review recommended:** true. Two medium entries were patched. The risk to look at is the layout effect in `CardNotePanel.tsx` that selects a late fill: it was written after the review, so no review layer has read it. A leaf covers it and was seen failing without it.
+
+**Verification.**
+- Before the review's patches, `npm run check` passed: 3,112 backend, 541 unit and 1,211 browser tests.
+- After them it was run whole again, and passed (exit 0): 3,112 backend, 541 unit and 1,214 browser tests, none skipped, coverage gates and smoke ok. Story 14.3's AC-1 leaf passed unchanged.
+- Every matrix row has a test that ran and passed. Two of them, the failed view and the early save, had none before this build.
+- The mutation probes are recorded in the Design Notes. The "view can't be loaded", refused-save and "loads after a failed read" leaves had no mutation run against them.
+
+**Helpers added:** `readAgain`, local to the item 129 block in `open-box.spec.ts`: it makes the page read the `book` view again and waits for the answer. The existing `refocus` (`sequence-bar.ts`) waits for Home's views.
+
+**Residual risks.**
+- With the view still out, a refused early save shows "Page is required." only once the view has answered, so under a Page that already reads the Book's page. The matrix describes the message first; that order happens only after a failed read. The end state is the same.
+- If the Book gets its first note in another tab before the view arrives, the fill doesn't come. Page can still be typed.
+- The CI proof for Story 14.3's AC-1 leaf comes with the next push.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
