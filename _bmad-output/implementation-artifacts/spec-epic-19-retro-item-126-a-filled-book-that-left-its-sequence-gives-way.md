@@ -75,6 +75,7 @@ Backend paths are under `backend/bookvie/`, client paths under `frontend/src/`.
 - The writer: `test_up_next_rule.py` (`FIELDS`, the rule's table, `put_up_next`).
 - The view: `test_book_view.py:89`, `views.test.ts:169`, `setUpNext.test.ts:33-42` (its answers stay).
 - Today's rule: `UpNextPlan` in `test_up_next_fill.py`, the `kept` line and its AR98 comment. It needs its own record of the mark.
+- The same rule in words: `test_reading_state_machine.py:36-37` (docstring). No Book leaves a sequence there, so its model stays right and passes as it is (added by the ATDD run).
 
 ## Tasks & Acceptance
 

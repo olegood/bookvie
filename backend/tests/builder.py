@@ -53,13 +53,26 @@ def _dumps(doc: dict[str, Any]) -> bytes:
     return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def as_v6(library_json: bytes) -> bytes:
+    """Current ``library.json`` bytes as schemaVersion 6 wrote them: no ``upNextFilledByFinish``.
+
+    Only for libraries whose Up next, if any, isn't marked as put there by a finish: v6
+    can't say it was (Epic 19 retro item 126).
+    """
+    doc = json.loads(library_json)
+    doc["schemaVersion"] = 6
+    if doc.pop("upNextFilledByFinish", False):
+        raise ValueError("a finish put the Up next Book there; v6 can't say so")
+    return _dumps(doc)
+
+
 def as_v5(library_json: bytes) -> bytes:
     """Current ``library.json`` bytes as schemaVersion 5 wrote them: no ``upNextChosenByHand``.
 
     Only for libraries whose Up next, if any, was chosen by hand: v5 can't say it wasn't,
     and its Up next counts as chosen (Story 19.3).
     """
-    doc = json.loads(library_json)
+    doc = json.loads(as_v6(library_json))
     doc["schemaVersion"] = 5
     has_up_next = doc["upNextBookId"] is not None
     if doc.pop("upNextChosenByHand") != has_up_next:
@@ -128,6 +141,7 @@ class LibraryBuilder:
         self._sequences: list[dict[str, Any]] = []
         self._chosen_by_hand: bool | None = None
         """What a test says of Up next; ``None`` is the default: chosen when there is one."""
+        self._filled_by_finish = False
         self._stamps = 0
 
     def _stamp(self) -> str:
@@ -230,10 +244,18 @@ class LibraryBuilder:
         self._doc["mainBookId"] = book_id
         return self
 
-    def up_next(self, book_id: str | None, *, chosen_by_hand: bool | None = None) -> LibraryBuilder:
-        """Up next, chosen by hand unless ``chosen_by_hand`` says otherwise (Story 19.3)."""
+    def up_next(
+        self,
+        book_id: str | None,
+        *,
+        chosen_by_hand: bool | None = None,
+        filled_by_finish: bool = False,
+    ) -> LibraryBuilder:
+        """Up next, chosen by hand unless ``chosen_by_hand`` says otherwise (Story 19.3), and
+        put there by a finish only when ``filled_by_finish`` says so (Epic 19 retro item 126)."""
         self._doc["upNextBookId"] = book_id
         self._chosen_by_hand = chosen_by_hand
+        self._filled_by_finish = filled_by_finish
         return self
 
     def side_read(self, book_id: str) -> LibraryBuilder:
@@ -260,6 +282,10 @@ class LibraryBuilder:
         doc = {**self._doc, "sequences": self._sequences}
         chosen = self._chosen_by_hand
         doc["upNextChosenByHand"] = doc["upNextBookId"] is not None if chosen is None else chosen
+        # RED (Epic 19 retro item 126): until ``Library`` has the mark, a seed leaves it out, so
+        # a red leaf reaches its first assertion. The build drops the condition with the field.
+        if "up_next_filled_by_finish" in Library.model_fields:
+            doc["upNextFilledByFinish"] = self._filled_by_finish
         return doc
 
     # --- output ------------------------------------------------------------
@@ -288,6 +314,7 @@ class LibraryBuilder:
         for sequence in partial.pop("sequences", []):
             builder._add_sequence(dict(sequence))
         builder._chosen_by_hand = partial.pop("upNextChosenByHand", None)
+        builder._filled_by_finish = partial.pop("upNextFilledByFinish", False)
         builder._doc.update(partial)
         return builder
 

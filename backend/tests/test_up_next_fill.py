@@ -612,6 +612,10 @@ class UpNextPlan(RuleBasedStateMachine):
     shares no code with the app. AR97 and AR98 say what is in Up next; the model keeps its own
     order of each sequence, through every change of one, and its own set of finished Books."""
 
+    marks = False
+    """RED (Epic 19 retro item 126): whether the app marks the Book a finish put in Up next, so
+    that it gives way once it is in no sequence. The build drops this with today's rule."""
+
     @initialize(
         parked=st.sampled_from([HARD, ALONE]),
         left=st.sampled_from([None, "taken out", "sequence removed"]),
@@ -627,6 +631,8 @@ class UpNextPlan(RuleBasedStateMachine):
         self.main: str | None = ASYNC
         self.up_next: str | None = parked
         self.chosen = False
+        self.filled = False
+        """A finish put the Up next Book there, and it is there because of that."""
         self.finished = {GROUND, TEAMS}
         self.reading = {ASYNC, HARD}
         """The Books with an unfinished Reading, active or paused."""
@@ -692,9 +698,9 @@ class UpNextPlan(RuleBasedStateMachine):
             return
         start_reading(self.store, self.clock, parse_start_reading_intent(json.dumps(_start(book))))
         if self.main is not None:
-            self.up_next, self.chosen = self.main, False
+            self.up_next, self.chosen, self.filled = self.main, False, False
         elif self.up_next == book:
-            self.up_next, self.chosen = None, False
+            self.up_next, self.chosen, self.filled = None, False, False
         self.main = book
         self.reading.add(book)
 
@@ -702,7 +708,7 @@ class UpNextPlan(RuleBasedStateMachine):
     @rule()
     def pause_main(self) -> None:
         pause(self.store, self.clock, parse_pause_intent(json.dumps({"bookId": self.main})))
-        self.main, self.up_next, self.chosen = None, self.main, False
+        self.main, self.up_next, self.chosen, self.filled = None, self.main, False, False
 
     @rule(n=st.integers(0, 8))
     def choose(self, n: int) -> None:
@@ -714,7 +720,7 @@ class UpNextPlan(RuleBasedStateMachine):
         set_up_next(self.store, self.clock, parse_set_up_next_intent(json.dumps({"bookId": book})))
         # AD-9: only a Book already chosen is a no-op; a parked one takes the choice.
         assert (library_bytes(self.data_dir) == before) is no_op
-        self.up_next, self.chosen = book, True
+        self.up_next, self.chosen, self.filled = book, True, False
 
     @rule(n=st.integers(0, 8))
     def finish(self, n: int) -> None:
@@ -735,16 +741,17 @@ class UpNextPlan(RuleBasedStateMachine):
         self.finished.add(book)
         self.reading.discard(book)
         if self.up_next == book:
-            self.up_next, self.chosen = None, False
+            self.up_next, self.chosen, self.filled = None, False, False
         if self.main != book:
             return
         self.main = None
         left = [other for other in self._order_of(book) if other not in self.finished]
         # AR98 today: in no sequence it keeps the slot, even one a finish put there whose
         # sequence it has since left. Epic 19 retro item 126 changes that, here too.
-        kept = self.up_next is not None and (self.chosen or not self._order_of(self.up_next))
+        alone = not self._order_of(self.up_next) and not (self.marks and self.filled)
+        kept = self.up_next is not None and (self.chosen or alone)
         if left and not kept and self.up_next != left[0]:
-            self.up_next, self.chosen = left[0], False
+            self.up_next, self.chosen, self.filled = left[0], False, True
 
     @rule(n=st.integers(0, 8))
     def delete(self, n: int) -> None:
@@ -759,7 +766,7 @@ class UpNextPlan(RuleBasedStateMachine):
         if self.main == book:
             self.main = None
         if self.up_next == book:
-            self.up_next, self.chosen = None, False
+            self.up_next, self.chosen, self.filled = None, False, False
 
     @rule(s=st.integers(0, 4), n=st.integers(0, 8))
     def add(self, s: int, n: int) -> None:
@@ -830,6 +837,9 @@ class UpNextPlan(RuleBasedStateMachine):
         library = self.store.library
         flag = library.up_next_chosen_by_hand
         assert (library.up_next_book_id, flag) == (self.up_next, self.chosen)
+        if self.marks:
+            # The stored document, so a missing field fails here and not with an AttributeError.
+            assert _doc(self.data_dir).get("upNextFilledByFinish") is self.filled
         assert library.main_book_id == self.main
         assert {s.id: s.book_ids for s in library.sequences} == self.orders
         check_invariants(library)
