@@ -53,12 +53,26 @@ def _dumps(doc: dict[str, Any]) -> bytes:
     return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
 
 
+def as_v5(library_json: bytes) -> bytes:
+    """Current ``library.json`` bytes as schemaVersion 5 wrote them: no ``upNextChosenByHand``.
+
+    Only for libraries whose Up next, if any, was chosen by hand: v5 can't say it wasn't,
+    and its Up next counts as chosen (Story 19.3).
+    """
+    doc = json.loads(library_json)
+    doc["schemaVersion"] = 5
+    has_up_next = doc["upNextBookId"] is not None
+    if doc.pop("upNextChosenByHand", has_up_next) != has_up_next:
+        raise ValueError("the Up next Book wasn't chosen by hand; v5 can't say so")
+    return _dumps(doc)
+
+
 def as_v4(library_json: bytes) -> bytes:
     """Current ``library.json`` bytes as schemaVersion 4 wrote them: no ``sequences``.
 
     Only for libraries with no sequence, which v4 can't hold (Epic 19).
     """
-    doc = json.loads(library_json)
+    doc = json.loads(as_v5(library_json))
     doc["schemaVersion"] = 4
     if doc.pop("sequences", []):
         raise ValueError("the library has sequences; v4 has none")
@@ -112,6 +126,8 @@ class LibraryBuilder:
             "books": [],
         }
         self._sequences: list[dict[str, Any]] = []
+        self._chosen_by_hand: bool | None = None
+        """What a test says of Up next; ``None`` is the default: chosen when there is one."""
         self._stamps = 0
 
     def _stamp(self) -> str:
@@ -214,8 +230,10 @@ class LibraryBuilder:
         self._doc["mainBookId"] = book_id
         return self
 
-    def up_next(self, book_id: str | None) -> LibraryBuilder:
+    def up_next(self, book_id: str | None, *, chosen_by_hand: bool | None = None) -> LibraryBuilder:
+        """Up next, chosen by hand unless ``chosen_by_hand`` says otherwise (Story 19.3)."""
         self._doc["upNextBookId"] = book_id
+        self._chosen_by_hand = chosen_by_hand
         return self
 
     def side_read(self, book_id: str) -> LibraryBuilder:
@@ -238,16 +256,22 @@ class LibraryBuilder:
         self._sequences.append(sequence)
         return sequence["id"]
 
-    def _with_sequences(self) -> dict[str, Any]:
-        return {**self._doc, "sequences": self._sequences}
+    def _document(self) -> dict[str, Any]:
+        doc = {**self._doc, "sequences": self._sequences}
+        # RED (Story 19.3): until ``Library`` has the flag, a seed leaves it out, so a red leaf
+        # reaches its first assertion. The build drops the condition with the field.
+        if "up_next_chosen_by_hand" in Library.model_fields:
+            chosen = self._chosen_by_hand
+            doc["upNextChosenByHand"] = (
+                doc["upNextBookId"] is not None if chosen is None else chosen
+            )
+        return doc
 
     # --- output ------------------------------------------------------------
 
     def build(self) -> Library:
         """The library as built; types are validated, invariants are not."""
-        return Library.model_validate_json(
-            json.dumps(self._with_sequences(), default=_json_default)
-        )
+        return Library.model_validate_json(json.dumps(self._document(), default=_json_default))
 
     def write(self, data_dir: Path) -> Path:
         """Check invariants, then write ``library.json`` into ``data_dir``."""
@@ -268,6 +292,7 @@ class LibraryBuilder:
             builder._add_book(dict(book))
         for sequence in partial.pop("sequences", []):
             builder._add_sequence(dict(sequence))
+        builder._chosen_by_hand = partial.pop("upNextChosenByHand", None)
         builder._doc.update(partial)
         return builder
 
