@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-12-19T23:39:28.145532+01:00",
+  "repo": "bookvie",
+  "target": {
+    "type": "epic",
+    "id": "19",
+    "label": "Epic 19: Read Books in a row"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "Second pass, at 1e6c5fc (Stories 19.1 to 19.4 and retro items 125, 126, 127, 130, 132 and 133) plus two tests added by this trace, with no change to app code. The first pass at 1e6c5fc was a FAIL on P0 49/50 and P1 22/23, and Oleg chose to add the tests and gate again. This pass's full npm run check exited 0 (541 unit; 3112 pytest with the coverage gate: domain 100.00%, intents+store 97.83%; 1205 e2e, none failed, flaky or skipped; smoke). P0 coverage is 100% (50/50), P1 100% (23/23; TR7 requires 95%), P2 1/1, overall 100% (74/74) of the Story 19.1 to 19.4 ACs. Workflow rule 4 gives PASS. Added: sequences-automate.spec.ts:192 (19.1 AC-19, P0: a drop made before a save's refetch settles sends nothing) and :237 (19.1 AC-23, P1: a tile is the same with and without a sequence). Each passed 10 of 10 runs on unchanged app code, and each alone failed in its file when its behavior was broken. Every gate P0 risk is green: Readings untouched, backups, one sequence per Book, never backwards, the fill and the flag. E19-V1 and E19-V2 were weighed against the fill by re-running the retro's two HomePage.tsx mutations: the first fails home-sequence-follow-ups.spec.ts:622, :659, :686 and :729, the second fails :686, so both are closed. The epic's three new error codes have route and tool tests. All app edits were reversed. Open before Epic 20, outside this gate: three unresolved spine drift entries from item 126 (deferred-work.md:2307, :2311, :2317) and retro item 131; item 129 is due before the next release.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/epic-19-traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}
