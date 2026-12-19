@@ -10,7 +10,9 @@
 // and a long finished title, and the open sequence's pace field.
 //
 // As there, Up next is Leadership's, chosen by hand, so only the finish visit
-// can keep the pane on Learn Rust.
+// can keep the pane on Learn Rust. The last block is the other way round (Epic
+// 19 retro item 125): that Book is only parked, so the finish puts Learn Rust's
+// next Book in Up next, and the moment and the visit meet the fill.
 
 import type { Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
@@ -18,7 +20,7 @@ import { main } from './catalog-filter.ts'
 import { mainNav } from './dev-mode.ts'
 import { recordFillScrollY, ringed, twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { mainBookCard, sliceSpine, startDialog } from './home.ts'
+import { mainBookCard, sliceSpine, startDialog, storedLibrary } from './home.ts'
 import { PAUSE, sendIntent, SET_UP_NEXT, START_READING, UPDATE_PAGE } from './intents.ts'
 import {
   bookId,
@@ -601,6 +603,73 @@ test.describe('Story 19.2 The finish in the pane, further', () => {
     release()
     await expect(sequencePane(page).getByText('Up next: Book 2 of 4', { exact: true })).toBeVisible()
     expect(await segmentMotions(page)).toEqual([])
+  })
+})
+
+test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () => {
+  /** Async Rust finished from the page field, at p.160 before; Hard Conversations only parked in Up next. */
+  async function finishThatFills(page: Page, url: string): Promise<void> {
+    await page.goto(url)
+    await expect(sequencePane(page).getByText('Book 3 of 5', { exact: true })).toBeVisible()
+    await savePage(page, ASYNC.pages)
+    await finishDialog(page, ASYNC.title).getByRole('button', { name: 'Done', exact: true }).click()
+  }
+  const parked = () => asyncAt(160, { upNextChosenByHand: false })
+
+  // Red phase: ships since Story 19.3, so it passes today. The build un-skips it and runs its mutation probe.
+  test.skip('[P1] AC-1 a finish that fills Up next plays the segment once with the spine, says the sequence, and keeps the pane on the finished Book', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(parked())
+    await finishThatFills(page, server.url)
+
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
+
+    const [fill] = await segmentMotions(page)
+    expect(fill.segment).toBe(ASYNC_AT)
+    expect(fill.from).toBeCloseTo(0.4, 1)
+    const spines = await spineFills(page)
+    expect(spines).toHaveLength(1)
+    expect(Math.abs(fill.at - spines[0]), 'the segment and the spine start together').toBeLessThan(100)
+    await expect(page.getByRole('status')).toHaveText(
+      `Finished ${ASYNC.title}. 7 of 13 finished. Learn Rust: 3 of 5 Books.`,
+    )
+    const pane = sequencePane(page)
+    await expect(pane.getByRole('link')).toHaveText(['Learn Rust'])
+    await expect(pane.getByText(`${ASYNC.title} finished`, { exact: true })).toBeVisible()
+    await expect(pane.getByText(DONE, { exact: true })).toBeVisible()
+    await expect(
+      mainBookCard(page).getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true }),
+    ).toBeFocused()
+    // The finish did fill: without it, this would be the leaf with a hand-chosen Up next again.
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
+    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    expect(await segmentMotions(page)).toHaveLength(1)
+    expect(await spineFills(page)).toHaveLength(1)
+  })
+
+  // Red phase: ships since Story 19.3, so it passes today. The build un-skips it and runs its mutation probe.
+  test.skip('[P1] AC-2 the filled Book started in another tab ends the visit: the pane stays on the sequence and moves to its place', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(parked())
+    await finishThatFills(page, server.url)
+    const pane = sequencePane(page)
+    await expect(pane.getByText(`${ASYNC.title} finished`, { exact: true })).toBeVisible()
+    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+
+    await sendIntent(page.request, server, START_READING, { bookId: HOOD.id, purpose: null })
+    await refocus(page)
+
+    await expect(pane.getByText('Book 4 of 5', { exact: true })).toBeVisible()
+
+    await expect(pane).not.toContainText('finished')
+    await expect(pane.getByRole('link')).toHaveText(['Learn Rust'])
+    await expect(mainBookCard(page).getByRole('link', { name: HOOD.title, exact: true })).toBeVisible()
+    expect(await segmentMotions(page)).toHaveLength(1)
+    expect(await spineFills(page)).toHaveLength(1)
   })
 })
 

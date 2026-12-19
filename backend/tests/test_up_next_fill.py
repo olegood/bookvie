@@ -13,8 +13,8 @@ AC-17, are read in the browser (``frontend/e2e/up-next-fill.spec.ts``).
 - AC-6: where the displaced Book goes; only the finished Book is touched.
 - AC-7: no other finish, and no pause, edit or delete, fills anything.
 - AC-8: a finish that couldn't be saved left both undone.
-- AC-9: random starts, pauses, choices, finishes, deletes and reorders, against a
-  model of AR97 and AR98 that shares no code with the app (:class:`UpNextPlan`).
+- AC-9: random starts, pauses, choices, finishes, deletes and sequence changes, against
+  a model of AR97 and AR98 that shares no code with the app (:class:`UpNextPlan`).
 - AC-11: the ``book`` view's ``upNextAfterFinish`` and ``upNextChosenByHand``.
 - AC-14: three tools' descriptions.
 
@@ -48,7 +48,18 @@ from bookvie.domain.model import SCHEMA_VERSION
 from bookvie.intents.delete_book import delete_book, parse_delete_book_intent
 from bookvie.intents.finish_reading import finish_reading, parse_finish_reading_intent
 from bookvie.intents.pause import parse_pause_intent, pause
-from bookvie.intents.sequences import parse_reorder_sequence_intent, reorder_sequence
+from bookvie.intents.sequences import (
+    add_to_sequence,
+    create_sequence,
+    parse_add_to_sequence_intent,
+    parse_create_sequence_intent,
+    parse_remove_from_sequence_intent,
+    parse_remove_sequence_intent,
+    parse_reorder_sequence_intent,
+    remove_from_sequence,
+    remove_sequence,
+    reorder_sequence,
+)
 from bookvie.intents.set_up_next import parse_set_up_next_intent, set_up_next
 from bookvie.intents.start_reading import parse_start_reading_intent, start_reading
 from bookvie.store import StartupError, Store, migrations
@@ -600,8 +611,12 @@ class UpNextPlan(RuleBasedStateMachine):
     """Up next and its flag under random intents, predicted by a model written from AR97 and
     AR98 alone: it keeps its own order of each sequence and its own set of finished Books."""
 
-    @initialize(parked=st.sampled_from([HARD, ALONE]))
-    def seed(self, parked: str) -> None:
+    @initialize(
+        parked=st.sampled_from([HARD, ALONE]),
+        left=st.sampled_from([None, "taken out", "sequence removed"]),
+        n=st.integers(0, 8),
+    )
+    def seed(self, parked: str, left: str | None, n: int) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self._tmp.name)
         _shelf(parked, False).write(self.data_dir)
@@ -615,6 +630,25 @@ class UpNextPlan(RuleBasedStateMachine):
         """The Books with an unfinished Reading, active or paused."""
         self.orders = {LEARN: list(LEARN_BOOKS), LEADERSHIP: list(LEADERSHIP_BOOKS)}
         self.gone: set[str] = set()
+        self.created = 0
+        if left is not None:
+            self._finish_twice_around_a_leaving_up_next(n, left == "taken out")
+
+    def _finish_twice_around_a_leaving_up_next(self, n: int, alone: bool) -> None:
+        # E19-R1: random steps almost never make these four in a row, so some examples begin
+        # with them. The finish fills Up next, that Book leaves its sequence (``alone``, or
+        # because the sequence goes), and a Book whose sequence has more to read is finished.
+        self._finish(self.main)
+        book = self.up_next
+        if not self._order_of(book):
+            return
+        if alone:
+            self._take_out(book)
+        else:
+            self._remove(self._sequence_of(book))
+        orders = [[b for b in order if b not in self.finished] for order in self.orders.values()]
+        self._begin(self._pick(n, [b for order in orders if len(order) > 1 for b in order]))
+        self._finish(self.main)
 
     def teardown(self) -> None:
         tmp = getattr(self, "_tmp", None)
@@ -630,9 +664,19 @@ class UpNextPlan(RuleBasedStateMachine):
     def _order_of(self, book: str | None) -> list[str]:
         return next((order for order in self.orders.values() if book in order), [])
 
+    def _sequence_of(self, book: str) -> str:
+        return next(key for key, order in self.orders.items() if book in order)
+
+    def _leave(self, book: str) -> None:
+        for order in self.orders.values():
+            if book in order:
+                order.remove(book)
+
     @rule(n=st.integers(0, 8))
     def start(self, n: int) -> None:
-        book = self._pick(n, [book for book in self._books() if book != self.main])
+        self._begin(self._pick(n, [book for book in self._books() if book != self.main]))
+
+    def _begin(self, book: str | None) -> None:
         if book is None:
             return
         start_reading(self.store, self.clock, parse_start_reading_intent(json.dumps(_start(book))))
@@ -685,6 +729,8 @@ class UpNextPlan(RuleBasedStateMachine):
             return
         self.main = None
         left = [other for other in self._order_of(book) if other not in self.finished]
+        # AR98 today: in no sequence it keeps the slot, even one a finish put there whose
+        # sequence it has since left. Epic 19 retro item 126 changes that, here too.
         kept = self.up_next is not None and (self.chosen or not self._order_of(self.up_next))
         if left and not kept and self.up_next != left[0]:
             self.up_next, self.chosen = left[0], False
@@ -698,16 +744,68 @@ class UpNextPlan(RuleBasedStateMachine):
         self.gone.add(book)
         self.finished.discard(book)
         self.reading.discard(book)
-        for order in self.orders.values():
-            if book in order:
-                order.remove(book)
+        self._leave(book)
         if self.main == book:
             self.main = None
         if self.up_next == book:
             self.up_next, self.chosen = None, False
 
-    @rule(sequence=st.sampled_from([LEARN, LEADERSHIP]), by=st.integers(1, 3))
-    def rotate(self, sequence: str, by: int) -> None:
+    @rule(s=st.integers(0, 4), n=st.integers(0, 8))
+    def add(self, s: int, n: int) -> None:
+        sequence, book = self._pick(s, list(self.orders)), self._pick(n, self._books())
+        if sequence is None or book is None:
+            return
+        before = library_bytes(self.data_dir)
+        no_op = book in self.orders[sequence]
+        intent = {"sequenceId": sequence, "bookId": book}
+        add_to_sequence(self.store, parse_add_to_sequence_intent(json.dumps(intent)))
+        # AD-9: a Book already in it keeps its place, and nothing is written.
+        assert (library_bytes(self.data_dir) == before) is no_op
+        if not no_op:
+            self._leave(book)
+            self.orders[sequence].append(book)
+
+    @rule(n=st.integers(0, 8))
+    def take_out(self, n: int) -> None:
+        self._take_out(self._pick(n, [b for order in self.orders.values() for b in order]))
+
+    def _take_out(self, book: str | None) -> None:
+        if book is None:
+            return
+        intent = {"sequenceId": self._sequence_of(book), "bookId": book}
+        remove_from_sequence(self.store, parse_remove_from_sequence_intent(json.dumps(intent)))
+        self._leave(book)
+
+    @rule(picks=st.lists(st.integers(0, 8), max_size=3))
+    def create(self, picks: list[int]) -> None:
+        if len(self.orders) == 5:
+            return
+        # A Book only once: the intent refuses a repeated one.
+        books = list(dict.fromkeys(b for n in picks if (b := self._pick(n, self._books()))))
+        self.created += 1
+        intent = {"name": f"Plan {self.created}", "bookIds": books}
+        parsed = parse_create_sequence_intent(json.dumps(intent))
+        sequence, _ = create_sequence(self.store, parsed)
+        for book in books:
+            self._leave(book)
+        self.orders[sequence] = books
+
+    @rule(s=st.integers(0, 4))
+    def remove(self, s: int) -> None:
+        self._remove(self._pick(s, list(self.orders)))
+
+    def _remove(self, sequence: str | None) -> None:
+        if sequence is None:
+            return
+        intent = {"sequenceId": sequence}
+        remove_sequence(self.store, parse_remove_sequence_intent(json.dumps(intent)))
+        del self.orders[sequence]
+
+    @rule(s=st.integers(0, 4), by=st.integers(1, 3))
+    def rotate(self, s: int, by: int) -> None:
+        sequence = self._pick(s, list(self.orders))
+        if sequence is None:
+            return
         order = self.orders[sequence]
         moved = order[by:] + order[:by]
         intent = {"sequenceId": sequence, "bookIds": moved}
@@ -720,6 +818,7 @@ class UpNextPlan(RuleBasedStateMachine):
         flag = library.up_next_chosen_by_hand
         assert (library.up_next_book_id, flag) == (self.up_next, self.chosen)
         assert library.main_book_id == self.main
+        assert {s.id: s.book_ids for s in library.sequences} == self.orders
         check_invariants(library)
 
 
