@@ -8,10 +8,14 @@
 // on the open box is the scoped page as before Epic 14, with no view toggle.
 // The strip is found by `openBoxStrip` (card-note-boxes.ts), without class
 // names. These specs turn the "list" fixture off, so a box opens from Boxes.
+// Epic 19 retro item 129 (E19-C1) adds the last block: in an open box with no
+// notes, Add card note takes Page from the `book` view, which can arrive after
+// the press.
 
 import { readFileSync } from 'node:fs'
+import type { Page } from '@playwright/test'
 import { backToTop, LAST_NOTE, LONG_NOTES, scrollToY } from './back-to-top.ts'
-import { seeCardNotes } from './card-note-add-another.ts'
+import { noteField, pageField, seeCardNotes } from './card-note-add-another.ts'
 import {
   box,
   boxLinks,
@@ -27,11 +31,16 @@ import {
 } from './card-note-boxes.ts'
 import { cardNotePanel, cardNotesBlock, editOf, editPanel, noteItem, SAVED } from './card-note-keys.ts'
 import { systemColor } from './dev-mode.ts'
+import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { DUNE_ID, LEFT_HAND_ID, mainAt } from './home.ts'
-import { bookId, designComponentValue } from './library.ts'
+import { DUNE_ID, LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
+import { sendIntent, UPDATE_PAGE } from './intents.ts'
+import { bookId, designComponentValue, holdRoute } from './library.ts'
 import { DUNE_WITH_NOTES, FEAR, pile, pileOpener, position } from './pile.ts'
 import { COULDNT_LOAD } from './stats.ts'
+
+/** The `book` view, which an open box with no notes reads for Add card note's Page. */
+const BOOK_VIEW = '**/api/views/book?*'
 
 const TOKENS_CSS = new URL('../src/styles/tokens.css', import.meta.url)
 
@@ -212,5 +221,94 @@ test.describe("Story 14.3 See the open box in its Book's color (ATDD)", () => {
     for (const [, key, value] of tokens.matchAll(/^\s*--open-box-strip-([\w-]+):\s*([^;]+);/gm)) {
       expect(value.trim(), `--open-box-strip-${key}`).toBe(designComponentValue('open-box-strip', key))
     }
+  })
+})
+
+test.describe('Epic 19 retro item 129 Add card note in an open box before the book view has loaded (ATDD)', () => {
+  /** The open box's own **Add card note**, shown while the Book has no notes. */
+  const opener = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Add card note', exact: true })
+
+  // Red phase: Page stays empty when the view arrives. The build un-skips this leaf.
+  test.skip("[P1] AC-1 Add card note pressed before the book view has loaded fills Page with the Book's current page once the view arrives, and keeps the note being typed", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const release = await holdRoute(page, BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(noteField(panel)).toBeFocused()
+    await page.keyboard.type('Light is the left hand')
+    // Held: the panel is open before the view has loaded.
+    await expect(pageField(panel)).toHaveValue('')
+
+    release()
+    await expect(pageField(panel)).toHaveValue('120')
+
+    // The typing goes on where it was, and the note is saved at that page.
+    await expect(noteField(panel)).toBeFocused()
+    await page.keyboard.type(' of darkness.')
+    await expect(noteField(panel)).toHaveValue('Light is the left hand of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 120 },
+    ])
+  })
+
+  // Active: it passes before the fix too, and fails on a fill that ignores what was typed.
+  test('[P1] AC-2 a Page typed, or typed and emptied, before the book view has loaded stays as it is when the view arrives', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    for (const left of ['42', '']) {
+      const release = await holdRoute(page, BOOK_VIEW)
+      await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+      await opener(page).click()
+      const panel = cardNotePanel(page)
+      await pageField(panel).fill('42')
+      await pageField(panel).fill(left)
+
+      const arrived = page.waitForResponse(BOOK_VIEW)
+      release()
+      await (await arrived).finished()
+      await twoFrames(page)
+      await expect(pageField(panel)).toHaveValue(left)
+
+      // The view is in: the next opening has the Book's page.
+      await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+      await opener(page).click()
+      await expect(pageField(panel)).toHaveValue('120')
+      await page.unroute(BOOK_VIEW)
+    }
+  })
+
+  // Active: it passes before the fix too, and fails on a Page that follows the view while the panel is open.
+  test('[P2] AC-3 a Page already filled stays as it is when the Book moves on in another tab and the view is read again', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const loaded = page.waitForResponse(BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await (await loaded).finished()
+    await twoFrames(page)
+    await opener(page).click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('120')
+
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    const again = page.waitForResponse(BOOK_VIEW)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await (await again).finished()
+    await twoFrames(page)
+    await expect(pageField(panel)).toHaveValue('120')
+
+    // The view has the new page: the next opening has it.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await opener(page).click()
+    await expect(pageField(panel)).toHaveValue('150')
   })
 })

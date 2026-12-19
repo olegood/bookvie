@@ -2316,3 +2316,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
   summary: Spine drift (AD-13), reconciled before the next epic: the version 7 bullet's reason for `false` is too broad.
   evidence: It says "whether a fill or a pause put an unchosen Book there isn't known". One case can be told apart: an unchosen version 6 Up next Book with no unfinished Reading came from a fill, since `pause` and `start-reading` park only the Main book. The build's review reworded the migration's docstring for this, and the entry above says the ADs match the code. The rule (`false` in every older library or backup) does match, and the code is right; only the reason needs rewording. `ARCHITECTURE-SPINE.md:252`.
+
+## Deferred from: ATDD of spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
+  summary: Severity low. In an open box with no notes, **Add card note** can fill Page with an old page when the Book's `book` view was cached before the page moved on. The user may not notice, and the note is then saved at the wrong page. Oleg decides whether to fix it.
+  evidence: A probe in this run (`item-129.probe.spec.ts`, removed with `rm`): Book detail opened at p.120, then p.150 saved on Home, then "See card notes" and **Add card note** with the `book` view held. Page read "120" with p.150 stored, and still "120" after the fresh view arrived; the next opening read "150". `useOptionalBookView` (`frontend/src/api/views.ts:271`) returns the cached copy while it refetches, and the panel reads it once. It needs a press before the refetch answers, which is quick on a local server. Item 129 covers only a view that hasn't loaded at all.
