@@ -1609,7 +1609,7 @@ action_items:
       `backend/bookvie/domain/up_next.py`, `backend/bookvie/domain/model.py`, `backend/bookvie/store/migrations/__init__.py`.
       Due: before Epic 20's first story."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-127-reconcile-the-spine-with-epic-19"
     epic: 19
