@@ -98,11 +98,11 @@ This run changes no assertion in them. The gate's list is complete: on the throw
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-2: `list_sequences` refuses an argument, as the other read tools do, and a failing view answers `couldnt_save`.
-- [ ] AC-3: a handler that breaks gives `couldnt_save`, as the route's 500 does (`_assert_a_broken_handler_breaks_tool_and_route_alike` needs to know the tools' module).
-- [ ] AC-3: a Book found with `find_book` and then deleted in the app is `book_not_found`, and a sequence listed and then removed in the app is `sequence_not_found`.
-- [ ] AC-1, AC-3: a real `bookvie` process lists and commits a sequence tool (`running_bookvie`).
-- [ ] AC-7: an agent's change while a sequence dialog is open, or while a row is dragged.
+- [x] AC-2: `list_sequences` refuses an argument, as the other read tools do, and a failing view answers `couldnt_save`. (done: `backend/tests/test_agent_sequences_follow_ups.py:69`, `:83`)
+- [x] AC-3: a handler that breaks gives `couldnt_save`, as the route's 500 does (`_assert_a_broken_handler_breaks_tool_and_route_alike` needs to know the tools' module). (done: `backend/tests/test_agent_sequences_follow_ups.py:109`)
+- [x] AC-3: a Book found with `find_book` and then deleted in the app is `book_not_found`, and a sequence listed and then removed in the app is `sequence_not_found`. (done: `backend/tests/test_agent_sequences_follow_ups.py:153`, `:179`)
+- [x] AC-1, AC-3: a real `bookvie` process lists and commits a sequence tool (`running_bookvie`). (done: `backend/tests/test_agent_sequences_follow_ups.py:199`)
+- [x] AC-7: an agent's change while a sequence dialog is open, or while a row is dragged. (done: `frontend/e2e/agent-sequences-automate.spec.ts:43`, `:70`, `:99`)
 
 ## Earlier leaves
 
@@ -153,12 +153,12 @@ AC-8 is already true of the call itself: `remove_sequence` is unknown today. It 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `list_sequences`, a read tool over `views.sequences`. (AC-2)
-- [ ] The one new function in `intents/answers.py`, used by the `create-sequence` and `add-to-sequence` routes and their tools. (AC-3, AC-4)
-- [ ] The five write tools over the routes' parsers and handlers, with the descriptions word for word; all six in `TOOLS`. (AC-1, AC-3 to AC-6, AC-9)
-- [ ] The edits above to the existing tests. (AC-8, AC-10)
-- [ ] The line-break decision (question 1).
-- [ ] Un-skip each leaf as its part lands, seeing it red first; `npm run check`. (AC-7, AC-10)
+- [x] `list_sequences`, a read tool over `views.sequences`. (AC-2) (done: `backend/tests/test_agent_sequences.py::test_ac2_p0_…`)
+- [x] The one new function in `intents/answers.py`, used by the `create-sequence` and `add-to-sequence` routes and their tools. (AC-3, AC-4) (done: `backend/tests/test_agent_sequences.py::test_ac3_p0_…`, `::test_ac4_p0_…`; that both routes and tools use `sequence_answer` was read in the code review)
+- [x] The five write tools over the routes' parsers and handlers, with the descriptions word for word; all six in `TOOLS`. (AC-1, AC-3 to AC-6, AC-9) (done: `backend/tests/test_agent_sequences.py::test_ac1_p0_…`, `::test_ac3_p0_…` to `::test_ac6_p0_…`, `::test_ac9_p1_…`)
+- [x] The edits above to the existing tests. (AC-8, AC-10) (done: `backend/tests/test_agent_sequences.py::test_ac8_p0_…`, `::test_ac10_p1_…`)
+- [x] The line-break decision (question 1). (done: `backend/tests/test_agent_sequences_follow_ups.py:227`; Oleg, 2026-12-19: names are stored as sent, and the restore question puts each on one line)
+- [x] Un-skip each leaf as its part lands, seeing it red first; `npm run check`. (AC-7, AC-10) (done: `frontend/e2e/agent-sequences.spec.ts:31`; nothing is skipped in the full check)
 
 **Run:** `cd backend && uv run pytest tests/test_agent_sequences.py`; `cd frontend && npx playwright test e2e/agent-sequences.spec.ts` (`--headed` or `--debug` to watch).
 

@@ -6,8 +6,7 @@
 // The agent calls bookvie's own `/mcp`, as Claude Code does, while a page is
 // open; the window then regains focus, which refetches the views on screen.
 
-import type { Page } from '@playwright/test'
-import { main, recordStatus } from './catalog-filter.ts'
+import { expectNothingSaid, main, recordStatus } from './catalog-filter.ts'
 import { expect, test } from './fixtures.ts'
 import { callTool } from './library.ts'
 import { sequencePane } from './sequence-bar.ts'
@@ -27,16 +26,6 @@ import {
   THREE_SEQUENCES,
 } from './sequences.ts'
 import { focusWindow } from './update-notice.ts'
-
-/** Longer than the 100 ms `announce` waits before it sets a line. */
-const PAST_THE_ANNOUNCE_MS = 300
-
-/** Nothing was said since `announced` began, in `status` or `alert`, once a line had time to show. */
-async function expectNothingSaid(page: Page, announced: () => Promise<string[]>): Promise<void> {
-  await page.evaluate((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)), PAST_THE_ANNOUNCE_MS)
-  expect((await announced()).filter((text) => text !== '')).toEqual([])
-  await expect(page.getByRole('alert')).toHaveText('')
-}
 
 test.describe('Story 19.4 Build a sequence with an agent (ATDD)', () => {
   test("[P0] AC-7 an agent's change shows on Sequences, an open sequence and Home once the window regains focus, and nothing is said", async ({

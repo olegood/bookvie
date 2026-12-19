@@ -2,79 +2,75 @@
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-03c-aggregate', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-12-19'
-storyId: '19.3'
-storyKey: '19-3-up-next-follows-the-sequence'
+storyId: '19.4'
+storyKey: '19-4-build-a-sequence-with-an-agent'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md (Intent, I/O matrix, Review Findings, Triage Log, Auto Run Result)
-  - _bmad-output/test-artifacts/atdd-checklist-19-3-up-next-follows-the-sequence.md (criteria, Green-phase follow-ups)
-  - _bmad-output/planning-artifacts/epics.md (Story 19.3)
+  - _bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md (Intent, I/O matrix, Review Findings, Triage Log, Auto Run Result)
+  - _bmad-output/test-artifacts/atdd-checklist-19-4-build-a-sequence-with-an-agent.md (criteria, Green-phase follow-ups)
+  - _bmad-output/planning-artifacts/epics.md (Story 19.4, the Epic 19 gate)
   - _bmad-output/implementation-artifacts/deferred-work.md
   - _bmad/tea/config.yaml
   - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
-  - backend/bookvie/domain/up_next.py, the five intents that write Up next, views/shelf.py
-  - frontend/src/lib/{useDetailSetUpNext,setUpNext,useOneClickFlow,announce}.ts, components/FinishDialog.tsx
-  - backend/tests/{test_up_next_fill,test_up_next_rule,test_sequences,test_full_data_round_trip}.py, frontend/e2e/{up-next-fill,up-next-fill-follow-ups,set-up-next,pause}.spec.ts
+  - backend/bookvie/agent/{read_tools,write_tools,tools,restore_gate}.py, intents/{answers,sequences}.py, domain/up_next.py
+  - frontend/src/components/{AddToSequenceDialog,SequenceNameDialog,SequenceList}.tsx
+  - backend/tests/{test_agent_sequences,test_agent_sequences_follow_ups,test_sequences,test_up_next_fill_follow_ups}.py, frontend/e2e/{agent-sequences,sequences-follow-ups,home-sequence}.spec.ts
 ---
 
-# Automation Summary: Story 19.3 Up next follows the sequence
+# Automation Summary: Story 19.4 Build a sequence with an agent
 
 ## Preflight
 
-- **Done at HEAD:** `sprint-status.yaml` at HEAD (`1cacc92`, the code review's commit) reads `19-3-up-next-follows-the-sequence: done`, and the tree was clean.
-- **Same session as the end of the review:** this session checked the review's patches, committed its record, and then ran this step. Every result below is from this step's own runs.
+- **Done at HEAD:** `sprint-status.yaml` at HEAD (`54c1f65`, the code review's commit) reads `19-4-build-a-sequence-with-an-agent: done`, and the tree was clean.
+- **Same session as the code review.** Every result below is from this step's own runs.
 - **Stack:** fullstack. **Frameworks:** pytest, node:test, Playwright (Chromium).
 - **Mode:** BMad-Integrated.
 - **Config:** `tea_use_playwright_utils: false`, `tea_use_pactjs_utils: false`; `tea_execution_mode: auto`. No CLI browser exploration: the pages were read from the specs and the source. The generic knowledge fragments were not read; the repo's own specs set the patterns.
 
 ## Coverage plan
 
-The ATDD leaves, the build's tests and the review's already cover the 17 criteria, and all 5 "Green-phase follow-ups" were done by the build. What was open: each of those tests finishes the Main book of a library seeded as it needs it, so nothing covered what the app's own steps and files lead to.
+The ATDD leaves, the build's tests and the review's already cover the 10 criteria, and 4 of the 5 "Green-phase follow-ups" were done by the build. Open were the fifth (a change while a dialog is open or a row is held), which the build's summary named as a candidate for this step, and what several calls in a row lead to, since each earlier test calls one tool against its route.
 
 | Target | Level | Priority | Test |
 |---|---|---|---|
-| AC-1: the sequences and the flag through a real `GET /api/export` and restore, then a finish (2 cases) | API | P1 | `test_up_next_fill_follow_ups.py:61` |
-| AC-4, AC-5: a sequence read to its end, each Book started from Up next | API | P1 | `:86` |
-| AC-4, AC-11: a Book the fill put there, pushed out by another sequence's finish | API | P1 | `:105` |
-| AC-4, AC-5, AC-11: sequences changed before the finish; the view says what it then does (10 cases) | API | P1 | `:205` |
-| AC-10: the dialog cancelled and opened again after another tab's choice | E2E | P1 | `up-next-fill-automate.spec.ts:42` |
-| AC-10: a refused date keeps the line and fills nothing | E2E | P1 | `:65` |
-| AC-10: the dialog of a Book that isn't Main | E2E | P2 | `:90` |
-| AC-10: titles with nowhere to break | E2E | P3 | `:119` |
-| AC-12: a Pause on Book detail, then the offer on the same page | E2E | P1 | `:136` |
-| AC-12: keeping the Book a fill put there | E2E | P1 | `:164` |
-| AC-12: a parked Book that joins a sequence on this page | E2E | P2 | `:193` |
-| AC-12: a press that another tab's start overtakes | E2E | P2 | `:210` |
+| AC-4, AC-5: a plan built, reordered and read from; the finish puts its next Book in Up next | API | P1 | `test_agent_sequences_automate.py:50` |
+| AC-3: a backup from before the agent's changes, restored through it; its new id is refused | API | P1 | `:90` |
+| AC-4: a sequence that takes every Book of two others leaves them there, empty | API | P2 | `:121` |
+| AC-7: the sequence chosen in the dialog is renamed, and another is added | E2E | P1 | `agent-sequences-automate.spec.ts:43` |
+| AC-7: the agent puts the Book in the chosen sequence first | E2E | P1 | `:70` |
+| AC-7: a Book added while a row is held, then dropped | E2E | P1 | `:99` |
+| AC-7: Home's pane comes and goes with the Main book's sequence | E2E | P1 | `:128` |
+| AC-3: a name with line breaks on the pages and in Rename | E2E | P2 | `:153` |
 
 **Scope:** selective. **Generation:** sequential, in this session, so no temp JSON was written.
 
 ## Files
 
-- **Added:** `backend/tests/test_up_next_fill_follow_ups.py` (14 tests), `frontend/e2e/up-next-fill-automate.spec.ts` (8 tests).
-- **Updated:** the ATDD checklist, `deferred-work.md`, this summary.
-- **ATDD checklist:** all 14 open lines ticked with their tests; `grep -cF '[ ]'` gives 0.
-- **Production code:** none changed. Each mutation below was reverted by the script that made it.
+- **Added:** `backend/tests/test_agent_sequences_automate.py` (3 tests), `frontend/e2e/agent-sequences-automate.spec.ts` (5 tests).
+- **Updated:** `frontend/e2e/catalog-filter.ts` and `agent-sequences.spec.ts` (one helper moved, no assertion changed), the ATDD checklist, `deferred-work.md`, this summary.
+- **ATDD checklist:** all 11 open lines ticked with their tests; `grep -cF '[ ]'` gives 0.
+- **Production code:** none changed.
 
 ## Helpers
 
-- **Reused:** pytest: `_shelf`, `_slot`, `_finish`, `_start`, `_send`, `_view`, `_doc` (`test_up_next_fill.py`), `_export` (`test_full_data_round_trip.py`), `api_client`, `post_restore`, `library_bytes`, `assert_invariants`. e2e: `asyncAt`, `rustShelf`, `savePage`, `finishDialog` (`sequence-bar.ts`), the Books and `sequenceDialog` (`sequences.ts`), `sendIntent` (`intents.ts`), `detailButton`, `holdRoute`, `watchStatus`, `statusSeen` (`library.ts`), `mainBookCard`, `storedLibrary` (`home.ts`), `twoFrames` (`finish-moment.ts`).
-- **Added:** none shared. Local to the new spec: `setUpNext`, as in the story's other two specs, `dialogButton` and `markFinished`, which opens the dialog from the Book detail already on screen (`up-next-fill.spec.ts`'s `finishFromDetail` navigates and takes only the Main book).
+- **Moved, not new:** `expectNothingSaid`, from `agent-sequences.spec.ts` to `catalog-filter.ts`, beside the `recordStatus` it reads, because the new spec needs it too.
+- **Reused:** pytest: `structured_of`, `error_of` (`agent_client.py`), `confirm`, `structured`, `SetClock`, `NOW` (`restore_scene.py`), `_library`, `_seed`, `_layout` and the Books (`test_sequences.py`), `library_bytes`, `assert_invariants`. e2e: `callTool`, `detailButton` (`library.ts`), `recordStatus`, `focusWindow`, `sequencePane`, `requestsTo`, and from `sequences.ts` the Books and sequences, `sequenceDialog`, `nameField`, `chooseCardAction`, `cardLink`, `listTitles`, `bookRow`, `bookList`, `dragTo`, `beforeRow`, `linesAcross`, `storedSequences`.
+- **Added:** none shared. Local to `test_agent_sequences_automate.py`: `_call`, a shorthand for `structured_of(client.call_tool(…))` with keyword arguments.
 
 ## Defect found
 
-One, severity low, older than this story (Story 4.4's settle): after a press of **Set as Up next** that another tab overtakes, the line can stay waiting and be said later, with focus moved. Logged in `deferred-work.md` under "automate of spec-19-3"; the code is unchanged and no failing test is kept.
+One, severity low: the Rename dialog runs the words of a name with line breaks together ("Systemsand services"), and saving an edit stores it that way. Only an agent can send such a name. Logged in `deferred-work.md` under "automate of spec-19-4"; the code is unchanged and no failing test is kept.
 
 ## Validation
 
-- The new e2e spec 5 times over: 40 of 40 passed.
-- **Mutations:** 12, all caught: the dialog from a cached view; its line hidden by a field message; a fill from any finish; no wrap rule; a settle that speaks whatever the Book's role; the button offered in no sequence; a pause that counts as chosen; a fill that counts as chosen; an export without the choice; an export without the sequences; a Book in no sequence replaced; a chosen Book replaced.
-- **Fixed on the way:** the settle mutation first stayed green, because the test read `status` before `announce`'s 100ms delay. It now checks that focus stayed, which moves first.
+- The new e2e spec 5 times over: 25 of 25 passed.
+- **Mutations:** 11, all caught, each in a copy of the repo outside the checkout: a reorder that saves nothing; `movedFrom` grouped by sequence; an emptied sequence dropped; a fill with the last unfinished Book; a restore that keeps the current sequences; the dialog's options frozen at opening; a stale choice sent; a drag ended by a new row; Home's pane only during a finish visit; line breaks shown on the card; an unchanged name with line breaks sent.
 - Prettier, `tsc`, oxlint, ruff: clean.
-- `npm run check`, 2026-12-19, on the final tests: exit 0. pytest 2946 passed, unit 541 passed, e2e 1189 passed, smoke ok, none skipped. That is the review's 2932 pytest and 1181 e2e plus this run's 14 and 8.
+- `npm run check`, 2026-12-19, on the final tests: exit 0. pytest 3066 passed, unit 541 passed, e2e 1195 passed, smoke ok, none skipped. That is the review's 3063 pytest and 1190 e2e plus this run's 3 and 5.
 
 ## Assumptions and risks
 
-- **Not tested:** the dialog's line going out of date while it is open, beyond what `up-next-fill-follow-ups.spec.ts:64` pins (the spine defers the revision check), and a library upgraded on the installed app.
+- **Not tested:** two writers at the same moment (the tools add no state of their own, and `test_store_commits.py:266` covers concurrent commits), and a real Claude Code session using the six tools. The epic plans no manual check.
 
 ## Next
 
-Story 19.4 can start: 19.3 isn't the epic's last story. The spine drift entries in `deferred-work.md` wait for the reconciliation before the next epic.
+19.4 is Epic 19's last story. Before the next epic's first story come the Epic 19 retrospective (`bmad-retrospective`), the epic's trace and gate, and the spine reconciliation.

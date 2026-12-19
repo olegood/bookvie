@@ -2277,3 +2277,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `reorder_sequence`'s `sequence_changed` refusal answers an agent in words written for the page: "This is the order now.", with no order in the answer.
   evidence: Probe in the review, over /mcp: `reorder_sequence` with an empty `bookIds` on an unchanged sequence answers "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now." Nothing was changed elsewhere, and only the page refetches the list. UX-DR137 fixes the text and AC-3 asks for the route's message, so the code is right and the wording is Oleg's. The tool's description says to call `list_sequences` again, so an agent can recover. `backend/bookvie/intents/contract.py:259`.
+
+## Deferred from: automate of spec-19-4-build-a-sequence-with-an-agent (2026-12-19)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
+  summary: Severity low. The Rename dialog runs the words of a name with line breaks together, and saving an edit stores it that way. Only an agent can send such a name, and saving it unchanged sends nothing.
+  evidence: A probe in this run (`rename-break.probe.spec.ts`, removed with `rm`): `create_sequence` with the name "Systems\n\nand services". Its card reads "Systems and services"; the **Name** field reads "Systemsand services", because a text input drops line breaks, and typing "!" then Enter stored "Systemsand services!". Expected "Systems and services" in the field. The field takes the stored name as it is (`frontend/src/components/SequenceNameDialog.tsx:31`). No failing test is kept; `frontend/e2e/agent-sequences-automate.spec.ts:153` pins that the name shows on one line and that saving it unchanged sends nothing.

@@ -190,3 +190,13 @@ export async function recordStatus(page: Page): Promise<() => Promise<string[]>>
   })
   return async () => (await page.evaluate(() => (window as Window & { statusTexts?: string[] }).statusTexts)) ?? []
 }
+
+/** Longer than the 100 ms `announce` waits before it sets a line. */
+const PAST_THE_ANNOUNCE_MS = 300
+
+/** Nothing was said since `recordStatus` began, in `status` or `alert`, once a line had time to show. */
+export async function expectNothingSaid(page: Page, announced: () => Promise<string[]>): Promise<void> {
+  await page.evaluate((ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)), PAST_THE_ANNOUNCE_MS)
+  expect((await announced()).filter((text) => text !== '')).toEqual([])
+  await expect(page.getByRole('alert')).toHaveText('')
+}
