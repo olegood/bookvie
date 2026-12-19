@@ -2,25 +2,34 @@
 // done, for branches the ATDD and follow-up leaves don't reach. A long list in
 // the Add to sequence dialog, saves on a sequence that another tab has
 // removed, the edge of Add a Book's 8 results, a disabled arrow's color and a
-// title's room at 1024px.
+// title's room at 1024px. From the epic's trace (Epic 19 retro item 128): a
+// drop while a save's refetch is out, and the tiles of Books in a sequence.
 
 import { search } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
-import { REMOVE_SEQUENCE, sendIntent } from './intents.ts'
-import { bookId, designColor, detailButton, rgbOf } from './library.ts'
+import { REMOVE_SEQUENCE, REORDER_SEQUENCE, requestsTo, sendIntent } from './intents.ts'
+import { ACCENT, bookId, designColor, detailButton, rgbOf } from './library.ts'
 import {
   addPane,
+  ASYNC,
+  beforeRow,
+  bookList,
+  bookRow,
+  dragTo,
   GROUND,
   HARD,
+  HOOD,
   LEADERSHIP,
   LEARN_RUST,
+  linesAcross,
   listTitles,
   mainButton,
   nameField,
   OWNERSHIP,
   PROGRAMMING,
   removeDialog,
+  RUST_TITLES,
   sequence,
   sequenceDialog,
   sequenceId,
@@ -30,6 +39,7 @@ import {
   storedSequences,
   THREE_SEQUENCES,
 } from './sequences.ts'
+import { storeTiles, tileItem, tiles } from './tiles.ts'
 
 const SEQUENCE_GONE = "This sequence isn't there anymore."
 
@@ -176,5 +186,65 @@ test.describe('Story 19.1 The open sequence (automate)', () => {
     // 2 lines of book-title-md, 18px × 1.2, with the rest cut.
     expect((await title.boundingBox())!.height).toBeCloseTo(43.2, 0)
     expect(await title.evaluate((node) => node.scrollHeight - node.clientHeight)).toBeGreaterThan(20)
+  })
+
+  // Catches a drop that skips the one save at a time that the buttons keep to (AR92).
+  test('[P0] AC-19 a drop made before the refetch of a move settles sends nothing, and the same drop works after it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    await page.emulateMedia({ colorScheme: 'light' })
+    await page.goto(sequenceUrl(server, LEARN_RUST))
+    await expect(listTitles(page)).toHaveText(RUST_TITLES)
+    const reorders = requestsTo(page, REORDER_SEQUENCE)
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    await page.route('**/api/views/sequences', async (route) => {
+      await held
+      await route.continue()
+    })
+    /** Rust Under the Hood to the first place; the line shows that the list would take the drop. */
+    const dropFirst = async () => {
+      await dragTo(page, bookRow(page, HOOD.title), await beforeRow(bookList(page).getByRole('listitem').first()))
+      await expect.poll(async () => (await linesAcross(bookList(page), ACCENT)).length).toBe(1)
+      await page.mouse.up()
+      await expect.poll(async () => (await linesAcross(bookList(page), ACCENT)).length).toBe(0)
+    }
+    await mainButton(page, `Move up ${OWNERSHIP.title}`).press('Enter')
+    const moved = [OWNERSHIP, GROUND, ASYNC, HOOD, SERVICES]
+    const stored = () => storedSequences(server)[0][1]
+    await expect.poll(stored).toEqual(moved.map((book) => book.id))
+    await expect(listTitles(page)).toHaveText(RUST_TITLES)
+    await dropFirst()
+
+    release()
+    await expect(listTitles(page)).toHaveText(moved.map((book) => book.title))
+    await expect(page.getByRole('status')).toHaveText('Ownership by Example is now Book 1 of 5.')
+    await expect(page.getByRole('alert')).toHaveText('')
+    expect(stored()).toEqual(moved.map((book) => book.id))
+    // The second request is this drop's, so the one before sent none.
+    await dropFirst()
+    await expect(listTitles(page).first()).toHaveText(HOOD.title)
+    await expect(page.getByRole('status')).toHaveText('Rust Under the Hood is now Book 1 of 5.')
+    expect(reorders).toHaveLength(2)
+  })
+})
+
+test.describe('Story 19.1 From a Book to a sequence (automate)', () => {
+  // Catches a tile that says, in its name or anywhere else, that its Book is in a sequence (UX-DR138).
+  test('[P1] AC-23 a tile is the same whether its Book is in a sequence or in none', async ({ page, seededServer }) => {
+    await storeTiles(page)
+    const seen = []
+    for (const sequences of [THREE_SEQUENCES.sequences, []]) {
+      const server = await seededServer({ ...THREE_SEQUENCES, sequences })
+      await page.goto(`${server.url}/catalog`)
+      const items = tiles(page).getByRole('listitem')
+      await expect(items).toHaveCount(SHELF.books.length)
+      await expect(tileItem(page, `${ASYNC.title} by T. Varga, Main book, 40%`)).toBeVisible()
+      seen.push(await items.evaluateAll((nodes) => nodes.map((node) => node.outerHTML)))
+    }
+    expect(seen[0]).toEqual(seen[1])
   })
 })
