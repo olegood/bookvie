@@ -1594,7 +1594,7 @@ action_items:
       standalone spec through the story pipeline. Changes: `frontend/e2e/home-sequence-follow-ups.spec.ts`,
       `backend/tests/test_up_next_fill.py`. Due: before Epic 20's first story."
     owner: "Murat (TEA)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way"
     epic: 19
