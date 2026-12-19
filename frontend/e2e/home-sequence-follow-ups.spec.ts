@@ -724,6 +724,60 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     expect(await segmentMotions(page)).toHaveLength(1)
     expect(await spineFills(page)).toHaveLength(1)
   })
+
+  // Catches a moment that doesn't wait for the `sequences` view, and so reads the older copy's counts.
+  test('[P1] finished from Book detail, the moment waits for the sequences view, then plays once and says its new count', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(parked())
+    const release = await finishOverACachedCopy(page, server.url)
+    await expect(
+      mainBookCard(page).getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true }),
+    ).toBeFocused()
+    expect(await fillAt(page, ASYNC_AT)()).toBeCloseTo(0.4, 1)
+    expect([await segmentMotions(page), await spineFills(page)]).toEqual([[], []])
+    await expect(page.getByRole('status')).toHaveText('')
+
+    release()
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
+    const [[fill], [started]] = [await segmentMotions(page), await spineFills(page)]
+    expect(fill.from).toBeCloseTo(0.4, 1)
+    expect(Math.abs(fill.at - started), 'the segment and the spine start together').toBeLessThan(100)
+    await expect(page.getByRole('status')).toHaveText(
+      `Finished ${ASYNC.title}. 7 of 13 finished. Learn Rust: 3 of 5 Books.`,
+    )
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
+  })
+
+  // Catches a segment that plays over a copy that doesn't know of the finish.
+  test('[P2] when the sequences view fails after Done the spine plays alone, and a later fetch names the finished Book with no motion', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(parked())
+    await page.goto(server.url)
+    const pane = sequencePane(page)
+    await expect(pane).toBeVisible()
+    await savePage(page, ASYNC.pages)
+    const dialog = finishDialog(page, ASYNC.title)
+    await expect(dialog).toBeVisible()
+    await failView(page, SEQUENCES_VIEW)
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(`Finished ${ASYNC.title}. 7 of 13 finished.`)
+    await expect.poll(() => spineFills(page)).toHaveLength(1)
+    await expect(pane.getByText('Book 3 of 5', { exact: true })).toBeVisible()
+    expect(await segmentMotions(page)).toEqual([])
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await refocus(page)
+    await expect(pane.getByText(`${ASYNC.title} finished`, { exact: true })).toBeVisible()
+    await expect(pane.getByText(DONE, { exact: true })).toBeVisible()
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
+    await twoFrames(page)
+    expect(await segmentMotions(page)).toEqual([])
+    expect(await spineFills(page)).toHaveLength(1)
+  })
 })
 
 test.describe('Story 19.2 The bar and the pane, further', () => {
