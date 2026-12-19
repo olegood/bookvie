@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 12-19-2026 18:34
+last_updated: 12-19-2026 19:30
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -170,12 +170,12 @@ development_status:
   18-3-viewing-a-book-counts-as-use-in-this-browser: done
   epic-18-retrospective: done
 
-  epic-19: in-progress
+  epic-19: done
   19-1-put-books-in-a-sequence: done
   19-2-see-the-sequence-s-progress: done
   19-3-up-next-follows-the-sequence: done
   19-4-build-a-sequence-with-an-agent: done
-  epic-19-retrospective: optional
+  epic-19-retrospective: done
 action_items:
   - id: "epic-1-retro-item-1-run-an-epic-1-trace-and-gate-against-tr7"
     epic: 1
@@ -1582,3 +1582,112 @@ action_items:
     owner: "Amelia (Dev)"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-18-retro-2026-11-30.md"
+  - id: "epic-19-retro-item-125-pin-a-finish-that-fills-up-next-on-home"
+    epic: 19
+    action: "Pin a finish that fills Up next on Home (E19-V1, V2, V3). Add a home-sequence-follow-ups.spec.ts
+      leaf with motion on and a parked Up next of another sequence: after Done the
+      segment plays once with the spine, status ends with the sequence's line, the
+      pane names the finished Book and focus is on Start reading. Add a case where
+      the filled Book is started elsewhere during the visit and the pane moves to
+      its place. Re-run this retro's two HomePage.tsx mutations: each must fail a
+      leaf. Add add, take-out, create and remove rules to UpNextPlan. Run it as a
+      standalone spec through the story pipeline. Changes: `frontend/e2e/home-sequence-follow-ups.spec.ts`,
+      `backend/tests/test_up_next_fill.py`. Due: before Epic 20's first story."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way"
+    epic: 19
+    action: "Let a Book that a finish put in Up next give way once it is in no sequence
+      (E19-R1; Oleg's rule, 2026-12-19). The next finish of a sequence's Book replaces
+      it; a Book chosen by hand, or a standalone Book parked by a start or a pause,
+      still keeps the slot. It needs a stored mark for a filled Book (schemaVersion
+      7 with a migration). Reordering a sequence still never changes Up next (E19-R2,
+      accepted). Amend AR97 and AR98 and the spine's AD-19 first, then run it as a
+      standalone spec through the story pipeline, after item 125. Changes: `_bmad-output/planning-artifacts/epics.md`,
+      `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`,
+      `backend/bookvie/domain/up_next.py`, `backend/bookvie/domain/model.py`, `backend/bookvie/store/migrations/__init__.py`.
+      Due: before Epic 20's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-127-reconcile-the-spine-with-epic-19"
+    epic: 19
+    action: "Reconcile the spine with Epic 19: close the fifteen drift entries (deferred-work.md:2165,
+      :2169, :2173, :2177, :2191, :2195, :2210, :2214, :2218, :2222, :2228, :2232,
+      :2242, :2263, :2267; AD-6, AD-7, AD-19, AD-21, AD-23, Structural Seed, Capability
+      Map) and add a resolved: line to each. Record E19-R2 as accepted in AD-19: a
+      reorder after a fill leaves Up next as it is. Changes: `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`,
+      `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 20."
+    owner: "Winston (Architect)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-128-trace-and-gate-epic-19"
+    epic: 19
+    action: "Trace and gate Epic 19: run bmad-testarch-trace against TR7 and the gate's
+      P0 risks (Readings untouched, backups, one sequence per Book, never backwards,
+      the fill, the flag; epics.md, Epic 19 Gate), weighing E19-V1 and V2 against
+      the fill. Changes: `_bmad-output/test-artifacts/traceability/epic-19-traceability-matrix.md`,
+      `_bmad-output/test-artifacts/traceability/epic-19-gate-decision.json`. Due:
+      before Epic 20, after item 125."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads"
+    epic: 19
+    action: "Fix Add card note's empty Page in an open box with no notes (E19-C1):
+      pressed before the book view has loaded, Page stays empty. Fill an untouched
+      Page when the view arrives, or wait for the view before the panel opens, and
+      keep typed text. Add a leaf that holds the book view; open-box.spec.ts:48 then
+      passes in CI. Run it as a standalone spec through the story pipeline. Changes:
+      `frontend/src/pages/CardNotesPage.tsx`, `frontend/src/lib/useCardNoteFlow.tsx`,
+      `frontend/e2e/open-box.spec.ts`. Due: before the next release."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-130-add-sequences-to-the-readme"
+    epic: 19
+    action: "Add sequences to the README: the Sequences page in the list of pages
+      and the nav, the feature itself, and the six agent tools (deferred from stories
+      19.1 and 19.4), and resolve both deferred-work.md entries. Changes: `README.md`,
+      `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before the next
+      release."
+    owner: "John (PM)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools"
+    epic: 19
+    action: "Word the sequence notes in the agent tools, with Oleg approving the text
+      (E19-R3, R4 and two deferred entries of Story 19.4): add_to_sequence and remove_from_sequence
+      say when nothing changes; create_sequence and add_to_sequence say that a parked
+      Up next Book can then be replaced by a finish and that set_up_next keeps it;
+      get_home and list_catalog name the sequence data they answer; reorder_sequence's
+      refusal reads true for an agent. Update the descriptions in epics.md, the code
+      and their tests together, and resolve the entries. Changes: `_bmad-output/planning-artifacts/epics.md`,
+      `backend/bookvie/agent/write_tools.py`, `backend/bookvie/agent/read_tools.py`,
+      `backend/bookvie/intents/contract.py`, `_bmad-output/implementation-artifacts/deferred-work.md`.
+      Due: before Epic 20's first story."
+    owner: "John (PM)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-132-run-checks-awake-and-warn-before-a-clear"
+    epic: 19
+    action: "Run checks awake, with a true exit code, and warn before a /clear (E19-P1,
+      P2, P3). Add a persistent fact to bmad-build-auto and bmad-code-review: run
+      npm run check under caffeinate -i and let its own exit code be the command's
+      (no trailing echo or pipe); while a check runs or a commit is held for it, the
+      first line of every reply says so and says not to /clear yet; if Oleg asks for
+      a commit meanwhile, say what is unverified before committing. Changes: `_bmad/custom/bmad-build-auto.toml`,
+      `_bmad/custom/bmad-code-review.toml`. Due: before Epic 20's first build."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-19-retro-item-133-quote-globs-and-use-exclude-pathspecs-in-zsh"
+    epic: 19
+    action: "Extend the zsh rule in AGENTS.md (E19-P4): quote globs passed to a command
+      (grep --include='*.py'), since zsh stops on one that matches no file; and exclude
+      paths in git with ':(exclude)_bmad-output', since ':!_bmad-output' fails on
+      the underscore. Changes: `AGENTS.md`. Due: before Epic 20's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
