@@ -10,9 +10,10 @@
 // and a long finished title, and the open sequence's pace field.
 //
 // As there, Up next is Leadership's, chosen by hand, so only the finish visit
-// can keep the pane on Learn Rust. The last block is the other way round (Epic
-// 19 retro item 125): that Book is only parked, so the finish puts Learn Rust's
-// next Book in Up next, and the moment and the visit meet the fill.
+// can keep the pane on Learn Rust. The block "A finish that fills Up next"
+// (Epic 19 retro item 125) is the other way round: that Book is only parked, so
+// the finish puts Learn Rust's next Book in Up next, and the moment and the
+// visit meet the fill.
 
 import type { Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
@@ -616,8 +617,9 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
   }
   const parked = () => asyncAt(160, { upNextChosenByHand: false })
 
-  // Red phase: ships since Story 19.3, so it passes today. The build un-skips it and runs its mutation probe.
-  test.skip('[P1] AC-1 a finish that fills Up next plays the segment once with the spine, says the sequence, and keeps the pane on the finished Book', async ({
+  // Catches a segment that doesn't play, or a `status` that leaves out the sequence, when the
+  // Book the finish put in Up next is in the finished Book's own sequence (E19-V1).
+  test('[P1] AC-1 a finish that fills Up next plays the segment once with the spine, says the sequence, and keeps the pane on the finished Book', async ({
     page,
     seededServer,
   }) => {
@@ -649,16 +651,24 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     expect(await spineFills(page)).toHaveLength(1)
   })
 
-  // Red phase: ships since Story 19.3, so it passes today. The build un-skips it and runs its mutation probe.
-  test.skip('[P1] AC-2 the filled Book started in another tab ends the visit: the pane stays on the sequence and moves to its place', async ({
+  // Catches a Main book of that same sequence that doesn't end the visit, or a visit whose end
+  // fills something again (E19-V2).
+  test('[P1] AC-2 the filled Book started in another tab ends the visit: the pane stays on the sequence and moves to its place', async ({
     page,
     seededServer,
   }) => {
+    // Tall enough that the finished spine stays in view once there is a Main book again: a second
+    // fill would then start within frames, not after a scroll.
+    await page.setViewportSize({ width: 1280, height: 1200 })
     const server = await seededServer(parked())
     await finishThatFills(page, server.url)
     const pane = sequencePane(page)
     await expect(pane.getByText(`${ASYNC.title} finished`, { exact: true })).toBeVisible()
+    // Seen before the screenshot below, which ends a running fill.
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
     await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    // Without the fill, Rust Under the Hood would be Book 4 of 5 all the same.
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
 
     await sendIntent(page.request, server, START_READING, { bookId: HOOD.id, purpose: null })
     await refocus(page)
@@ -668,6 +678,9 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     await expect(pane).not.toContainText('finished')
     await expect(pane.getByRole('link')).toHaveText(['Learn Rust'])
     await expect(mainBookCard(page).getByRole('link', { name: HOOD.title, exact: true })).toBeVisible()
+    // A second fill would have started by then; two frames are too few.
+    await twoFrames(page)
+    await twoFrames(page)
     expect(await segmentMotions(page)).toHaveLength(1)
     expect(await spineFills(page)).toHaveLength(1)
   })

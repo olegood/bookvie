@@ -614,9 +614,10 @@ class UpNextPlan(RuleBasedStateMachine):
     @initialize(
         parked=st.sampled_from([HARD, ALONE]),
         left=st.sampled_from([None, "taken out", "sequence removed"]),
+        planned=st.booleans(),
         n=st.integers(0, 8),
     )
-    def seed(self, parked: str, left: str | None, n: int) -> None:
+    def seed(self, parked: str, left: str | None, planned: bool, n: int) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.data_dir = Path(self._tmp.name)
         _shelf(parked, False).write(self.data_dir)
@@ -631,6 +632,10 @@ class UpNextPlan(RuleBasedStateMachine):
         self.orders = {LEARN: list(LEARN_BOOKS), LEADERSHIP: list(LEADERSHIP_BOOKS)}
         self.gone: set[str] = set()
         self.created = 0
+        if planned:
+            # Random steps seldom finish a Main book of a created sequence. Building Services
+            # comes next in this one, not Learn Rust's next Book.
+            self._create([ASYNC, SERVICES, HOOD])
         if left is not None:
             self._finish_twice_around_a_leaving_up_next(n, left == "taken out")
 
@@ -781,7 +786,9 @@ class UpNextPlan(RuleBasedStateMachine):
         if len(self.orders) == 5:
             return
         # A Book only once: the intent refuses a repeated one.
-        books = list(dict.fromkeys(b for n in picks if (b := self._pick(n, self._books()))))
+        self._create(list(dict.fromkeys(b for n in picks if (b := self._pick(n, self._books())))))
+
+    def _create(self, books: list[str]) -> None:
         self.created += 1
         intent = {"name": f"Plan {self.created}", "bookIds": books}
         parsed = parse_create_sequence_intent(json.dumps(intent))

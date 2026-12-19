@@ -2,9 +2,11 @@
 title: 'Pin a finish that fills Up next on Home'
 type: 'chore'
 created: '2026-12-19'
-status: 'ready-for-dev'
+status: 'in-review'
 baseline_commit: '1f6dc88'
+baseline_revision: '3a6169f7cd821c1089836d18cc2de64608baf168'
 review_loop_iteration: 0
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md'
@@ -96,15 +98,51 @@ The retro changed `HomePage.tsx` in two ways that break V1 and V2, and 91 tests 
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-epic-19-retro-item-125-pin-a-finish-that-fills-up-next-on-home.md`
-- E2E tests: `frontend/e2e/home-sequence-follow-ups.spec.ts`, two skipped leaves (AC-1, AC-2)
+- E2E tests: `frontend/e2e/home-sequence-follow-ups.spec.ts`, two leaves (AC-1, AC-2), skipped by the ATDD and un-skipped by the build
 - Store test: `backend/tests/test_up_next_fill.py`, `UpNextPlan` (AC-3), active. Its `seed` also starts some examples with a filled Book leaving its sequence, since random steps didn't get there.
+
+## Implementation Notes
+
+Build, 2026-12-19 (`bmad-build-auto`, from `3a6169f`).
+
+**Edits (tests only):**
+- `frontend/e2e/home-sequence-follow-ups.spec.ts`: the two leaves are un-skipped (`:622`, `:656`), and each red-phase comment now says what the leaf catches. After the build's review, the V2 leaf also checks that the finish filled Up next, waits for the first fill before its first screenshot, and waits four frames before it counts the fills again. Its window is 1200px high, so the spine stays in view: at 1000px a second fill waits for a 27px scroll and starts only after 110 to 135 ms.
+- `backend/tests/test_up_next_fill.py`: the ATDD's `UpNextPlan` already has the four rules, the comparison of the sequences and the AR98 comment by the `kept` line. After the build's review, `seed` starts some examples with the Main book in a created sequence (`planned`), through `_create`, the `create` rule's body. Over three runs a finish filled from a created sequence 8, 10 and 9 times, and a filled Book out of its sequence kept the slot 14, 10 and 17 times.
+
+**Helpers added:** none by the build.
+
+**Known good:** both leaves with `--repeat-each=10`: 20 passed.
+
+**Probe 1** (`HomePage.tsx`, `settle`): `line: visited === undefined || (view.status === 'ready' && visited.id === view.data.currentSequenceId) ? null : sequenceFinishStatus(visited)`. SPA rebuilt, `home-sequence-follow-ups.spec.ts`: 2 failed, 23 passed. Re-run on the two leaves after the review's edits, with the lines below.
+- The V1 leaf failed at `:629`: 0 segment motions, 1 expected.
+- The V2 leaf failed too, at `:668`, for the same missing motion.
+
+**Probe 2** (`HomePage.tsx`, "A Main book again ends the visit"): `&& view.data.currentSequenceId !== moment.visiting` added. SPA rebuilt, the same file: 1 failed, 24 passed. Only the V2 leaf failed, at `:676` after the review's edits: "Book 4 of 5" not found.
+
+**Probe from the build's review** (`HomePage.tsx`, the same branch): `setMoment({ ...moment, finishing: { ...moment.finishing }, visiting: null })`, which replays the spine's fill. The V2 leaf failed 30 of 30 runs (10 each with 1, 2 and 4 workers), at `:685`: 2 spine fills, 1 expected.
+
+**Probes 3 and 4**, one edit at a time in `backend/bookvie`. Each ran `pytest tests/test_up_next_fill.py -k ac9` three times, with no saved Hypothesis examples. Every run failed at the invariant's first assertion, Up next and its flag. All five were run again after `planned` was added to `seed`, the first four without shrinking and on scratch copies of `backend/`: 3 of 3 failed each time.
+
+| Edit | Result |
+|---|---|
+| `add_to_sequence`: `clear_up_next(library, book_id)` after the append | 3 of 3 failed |
+| `remove_from_sequence`: `clear_up_next(library, book_id)` after the remove | 3 of 3 failed |
+| `create_sequence`: `clear_up_next` for each of `book_ids` after `_take_out` | 3 of 3 failed |
+| `remove_sequence`: `clear_up_next` for each of the sequence's Books | 3 of 3 failed |
+| `fill_after_finish`: `or library.sequence_of(current) is None` removed | 3 of 3 failed |
+
+In the runs for `remove_from_sequence`, `remove_sequence` and `fill_after_finish`, Hypothesis's shortest failing example is the steps that `seed` begins with.
+
+**Reverts:** each edit was undone by reversing it, with no git command. The three files' checksums are the ones from before the probes, and the SPA was rebuilt.
+
+**Time:** `-k ac9` alone takes 17 s, as before this spec (13 s before `planned`), so `max_examples` and `stateful_step_count` stay as they were. A failing run takes 30 s to 4 minutes, because Hypothesis shrinks the failure.
 
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/e2e/home-sequence-follow-ups.spec.ts` -- add the V1 and V2 leaves -- E19-V1, E19-V2.
-- [ ] `backend/tests/test_up_next_fill.py` -- add the four rules and the comparison of the sequences -- E19-V3.
-- [ ] Run the mutation probes and record them in this spec.
+- [x] `frontend/e2e/home-sequence-follow-ups.spec.ts` -- add the V1 and V2 leaves -- E19-V1, E19-V2.
+- [x] `backend/tests/test_up_next_fill.py` -- add the four rules and the comparison of the sequences -- E19-V3.
+- [x] Run the mutation probes and record them in this spec.
 
 **Acceptance Criteria:**
 - **AC-1:** Given a parked Up next of another sequence and motion on, when the Main book is finished on Home and the finish fills Up next, then the V1 leaf's assertions hold in Chromium.
@@ -114,3 +152,59 @@ The retro changed `HomePage.tsx` in two ways that break V1 and V2, and 91 tests 
 - **AC-5:** Given the whole suite, when `npm run check` runs, then it passes, and every existing leaf passes unchanged.
 
 ## Spec Change Log
+
+## Review Triage Log
+
+### 2026-12-19 — Review pass
+- verdicts: 23 findings — high 0, medium 3, low 13, false 7, maybe-false 0
+- findings:
+  - `[low]` `[reject]` Blind 1: the notes hold no `npm run check` result for AC-5 — the fix is a spec edit; the check ran before the review and again after the patches, both recorded under Auto Run Result.
+  - `[false]` `[reject]` Blind 2: the new comparison of the sequences was never shown to fail — with `add_to_sequence` inserting at the front, 4 of 4 runs failed at exactly that assertion.
+  - `[false]` `[reject]` Blind 3: the probes don't show that the random `take_out` and `remove` rules catch anything — with `left` pinned to `None`, both mutants failed 4 of 4 runs.
+  - `[medium]` `[patch]` Blind 4: the V2 leaf's "nothing fills again" counts can miss a late fill — with a mutant that replays the spine's fill, the leaf passed 10 of 10. It now waits `twoFrames` twice in a 1200px-high window, where the spine needs no scroll; the mutant fails 30 of 30.
+  - `[false]` `[reject]` Blind 5: the V1 leaf's `status` assertion is unproven — with `announce('status', line)`, which keeps the motion and drops the sequence, the leaf failed 2 of 2 at that assertion.
+  - `[low]` `[patch]` Blind 6: the two leaf comments say less than the leaves catch — reworded.
+  - `[low]` `[reject]` Blind 7: the V2 leaf doesn't check that the visit stays ended after a pause — beyond the V2 text, as the reviewer says; the same branch sets `visiting` to null for any Main book, and "a Main book started in another tab ends the visit, and it does not resume" pins that.
+  - `[low]` `[reject]` Blind 8: probe 1's edit was recorded with an ellipsis — a spec edit; the notes now give the whole expression.
+  - `[low]` `[reject]` Blind 9: the checksums can't be checked and `git status` isn't recorded — a spec edit; recorded under Auto Run Result.
+  - `[medium]` `[patch]` Edge 1: the V2 leaf reads the motion counts once, with no frames awaited — same defect and fix as Blind 4.
+  - `[low]` `[patch]` Edge 2: the V2 leaf never checks that the finish filled Up next, and Rust Under the Hood is Book 4 of 5 either way — it now asserts the stored library before the start.
+  - `[low]` `[patch]` Edge 3: the first `paintAt` screenshot could end the fill before it was recorded — possible from the order of events, not reproduced; the leaf now polls for the motion first.
+  - `[medium]` `[patch]` Verification gap 1: the V2 leaf doesn't wait for the frames a second fill needs — same defect and fix as Blind 4; the reviewer's mutant is the one used.
+  - `[low]` `[reject]` Verification gap 2: no `npm run check` result — as Blind 1.
+  - `[low]` `[patch]` Verification gap 3: the file's head comment calls the item 125 block the last one — it now names the block.
+  - `[false]` `[reject]` Intent 1: the filled Book leaving its sequence is scripted in `seed`, not purely random — disclosed, and no bad outcome: the random rules catch the same mutants alone (Blind 3).
+  - `[low]` `[patch]` Intent 2: nothing shows that a later finish fills from a created sequence — it happened in only some measured runs; `seed` now starts some examples with the Main book in a created sequence (8, 10 and 9 fills in three runs).
+  - `[false]` `[reject]` Intent 3: probe 1 fails at the motion, so the `status` assertion wasn't reached — settled as Blind 5.
+  - `[false]` `[reject]` Intent 4: probe 1 fails both leaves — the intent asks that the V1 leaf fail, and it does; probe 2 fails the V2 leaf alone.
+  - `[false]` `[reject]` Intent 5: in V1 the pane being Learn Rust's doesn't show the visit by itself — the leaf also asserts "Async Rust in Practice finished", which only the visit shows.
+  - `[low]` `[reject]` Intent 6: the V2 leaf starts the other Book after the fill, not during it — the intent names no moment within the visit, and a start in the middle of a 600 ms fill needs its own paused-animation setup.
+  - `[low]` `[reject]` Intent 7: the spine's starting fill isn't measured — the intent's "from the page saved before" is about the segment, and the fill doesn't change `fromPercent`.
+  - `[low]` `[reject]` Intent 8: no full-check result — as Blind 1.
+  - Spine Check: no findings (AD-6, AD-7, AD-17, AD-18, AD-19, AD-23).
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary.** Tests only. Two browser leaves pin Home's finish moment and visit when the finish also fills Up next (E19-V1, E19-V2). The random-intent test adds, takes out, creates and removes between finishes, and compares the sequences with its model (E19-V3). The new tests pass on today's code: the app needed no change.
+
+**Files changed since `3a6169f`.**
+- `frontend/e2e/home-sequence-follow-ups.spec.ts` — the two leaves un-skipped; the V2 leaf hardened after the review; comments.
+- `backend/tests/test_up_next_fill.py` — `UpNextPlan.seed` also starts some examples with the Main book in a created sequence, through `_create`.
+- This spec.
+
+**Helpers added.** None in a shared module. `_create` in `UpNextPlan` is the `create` rule's body, so that `seed` can call it.
+
+**Review findings.** 23 (medium 3, low 13, false 7). Patched 8 findings as 5 fixes: one medium (the replay, reported three times) and four low. Deferred none. Rejected 15, each with its reason in the Review Triage Log.
+
+**Follow-up review recommended: false.** One medium and four low entries were patched.
+
+**Verification.**
+- `caffeinate -i npm run check`, run alone, before the review: exit 0 — pytest 3,066 passed, e2e 1,197 passed, smoke ok.
+- The same after the patches: exit 0 — pytest 3,066 passed, e2e 1,197 passed, smoke ok.
+- Every probe in the Implementation Notes fails its test on the final code. `HomePage.tsx`'s checksum is the one from before the probes, and `git status` listed only the three files above.
+
+**Residual risks.** The V2 leaf's wait for a second fill is four frames, not an event: a replay that starts later than that would go unseen.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
