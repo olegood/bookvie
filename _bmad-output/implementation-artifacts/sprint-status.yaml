@@ -1680,7 +1680,7 @@ action_items:
       a commit meanwhile, say what is unverified before committing. Changes: `_bmad/custom/bmad-build-auto.toml`,
       `_bmad/custom/bmad-code-review.toml`. Due: before Epic 20's first build."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-133-quote-globs-and-use-exclude-pathspecs-in-zsh"
     epic: 19
