@@ -608,8 +608,9 @@ def test_ac8_p0_after_a_finish_that_couldnt_be_saved_neither_the_finish_nor_the_
 
 
 class UpNextPlan(RuleBasedStateMachine):
-    """Up next and its flag under random intents, predicted by a model written from AR97 and
-    AR98 alone: it keeps its own order of each sequence and its own set of finished Books."""
+    """Up next, its flag and the sequences under random intents, predicted by a model that
+    shares no code with the app. AR97 and AR98 say what is in Up next; the model keeps its own
+    order of each sequence, through every change of one, and its own set of finished Books."""
 
     @initialize(
         parked=st.sampled_from([HARD, ALONE]),
@@ -636,6 +637,7 @@ class UpNextPlan(RuleBasedStateMachine):
             # Random steps seldom finish a Main book of a created sequence. Building Services
             # comes next in this one, not Learn Rust's next Book.
             self._create([ASYNC, SERVICES, HOOD])
+            self.up_next_and_its_flag_are_the_models()
         if left is not None:
             self._finish_twice_around_a_leaving_up_next(n, left == "taken out")
 
@@ -643,7 +645,9 @@ class UpNextPlan(RuleBasedStateMachine):
         # E19-R1: random steps almost never make these four in a row, so some examples begin
         # with them. The finish fills Up next, that Book leaves its sequence (``alone``, or
         # because the sequence goes), and a Book whose sequence has more to read is finished.
+        # Hypothesis checks the invariant only after ``seed``, so each step is compared here.
         self._finish(self.main)
+        self.up_next_and_its_flag_are_the_models()
         book = self.up_next
         if not self._order_of(book):
             return
@@ -651,8 +655,10 @@ class UpNextPlan(RuleBasedStateMachine):
             self._take_out(book)
         else:
             self._remove(self._sequence_of(book))
+        self.up_next_and_its_flag_are_the_models()
         orders = [[b for b in order if b not in self.finished] for order in self.orders.values()]
         self._begin(self._pick(n, [b for order in orders if len(order) > 1 for b in order]))
+        self.up_next_and_its_flag_are_the_models()
         self._finish(self.main)
 
     def teardown(self) -> None:

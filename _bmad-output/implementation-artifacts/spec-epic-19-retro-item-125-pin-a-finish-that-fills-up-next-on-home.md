@@ -2,7 +2,7 @@
 title: 'Pin a finish that fills Up next on Home'
 type: 'chore'
 created: '2026-12-19'
-status: 'in-review'
+status: 'done'
 baseline_commit: '1f6dc88'
 baseline_revision: '3a6169f7cd821c1089836d18cc2de64608baf168'
 review_loop_iteration: 0
@@ -150,6 +150,37 @@ In the runs for `remove_from_sequence`, `remove_sequence` and `fill_after_finish
 - **AC-3:** Given random adds, take-outs, creates and removes between starts, pauses, choices, finishes, deletes and reorders, then Up next, its flag, the Main book and the sequences are always the model's.
 - **AC-4:** Given each mutation probe, when its test runs, then it fails at the assertion about the changed behavior. Reverted by hand afterwards, `git status` shows only this spec's changes.
 - **AC-5:** Given the whole suite, when `npm run check` runs, then it passes, and every existing leaf passes unchanged.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-19, a new session. Diff `1f6dc88..HEAD` (the ATDD's `3a6169f` and the build's `9c046a6`). Layers: Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check; none failed. 21 findings: 9 in five patches, 12 rejected, none deferred or left to decide.
+
+- [x] [Review][Patch] Medium. No leaf reads the frames between **Done** and the fill when the finish fills Up next. Dropping `held` there (`if (held !== null && mainBook === null && sequenceOf(held.bookId) === currentSequenceId) held = null`) passed all 67 leaves of `home-sequence*` and `up-next-fill*`: the segment shows full, then drops back to the saved page and fills. Add a leaf with the parked seed, `recordPaneFrames` and `doneWithAGap` (Verification Gap) [frontend/e2e/home-sequence-follow-ups.spec.ts:659]
+- [x] [Review][Patch] Medium. The V2 leaf doesn't tell a visit that ended from one that is only hidden while Rust Under the Hood is Main. Probe 2's edit with `finishedId` also requiring `mainBook === null` passed the same 67 leaves; a pause then brings "Async Rust in Practice finished" back. Pause the Book at the end of the leaf and expect "Up next: Book 4 of 5" (Verification Gap) [frontend/e2e/home-sequence-follow-ups.spec.ts:717]
+- [x] [Review][Patch] Medium. The V1 leaf's last "fills once" counts are read with nothing awaited. A fill replayed 100 ms after the first passed 4 of 4 runs, and one at 30 ms passed 2 of 4. Wait for the moment's ring to go first (Blind Hunter, Edge Case Hunter, Acceptance Auditor) [frontend/e2e/home-sequence-follow-ups.spec.ts:650]
+- [x] [Review][Patch] Low. Up to six intents run inside `seed` before the invariant first compares anything, so a wrong model doesn't fail "where it goes wrong", as the intent asks. Compare after each seeded step (Blind Hunter, Edge Case Hunter, Acceptance Auditor) [backend/tests/test_up_next_fill.py:635]
+- [x] [Review][Patch] Low. `UpNextPlan`'s docstring still says it models AR97 and AR98 alone; it now models the sequence changes too (Blind Hunter) [backend/tests/test_up_next_fill.py:591]
+
+**Probes run by this review on the patched tests** (each `HomePage.tsx` edit undone by reversing it, same checksum afterwards; the backend edits on scratch copies):
+- Unmutated: the three item 125 leaves with `--repeat-each=10`, 30 passed; `-k ac9` passed.
+- Probe 1: all three leaves failed, at the missing motion (`:629`, `:670`, `:698`). Probe 2: only the V2 leaf, at `:706`.
+- The `held` edit above: only the new leaf, at `:680`. The hidden visit: only the V2 leaf, at `:720`. A fill replayed after 100 ms: all three (`:653`, `:680`, `:715`).
+- Probes 3 and 4: each of the five edits failed `-k ac9` 3 of 3 times, without shrinking.
+
+- Full check after the patches, 2026-12-19: `caffeinate -i npm run check` from the repo root, run alone, exit 0 — pytest 3,066 passed, unit 541 passed, e2e 1,198 passed, smoke ok.
+
+**Rejected:**
+- `low` V2's "nothing fills again" waits four frames, a guess (Blind Hunter) — the mutant that replays the fill when a Main book comes back failed 8 of 8 runs here.
+- `low` V2 doesn't assert that the spine is wholly in view at 1200px (Edge Case Hunter) — it is today, as the same mutant's failures show; a guard for a later layout.
+- `false` A third of the examples lose their starting state for nothing, when a standalone Book is parked and `left` is set (Blind Hunter) — those examples finish the Main book with a standalone Book in Up next, which is the model's `kept` case.
+- `low` The new rules ignore what the intents answer, `movedFrom` (Blind Hunter) — `test_sequences.py` AC-4 asserts it for an add and a create.
+- `low` The comparison ignores the sequences' names and order (Blind Hunter) — a create that inserts first and one that stores another name each fail 5 tests of `test_sequences.py`.
+- `low` The random test doesn't compare Books and Readings (Blind Hunter) — a take-out and a remove that empty every Book's Readings each fail 4 tests of `test_sequences.py`.
+- `low` `rotate` doesn't check its no-op, and two no-ops and `rename_sequence` are never generated (Blind Hunter) — `test_sequences.py` AC-5 pins all five no-ops as writing nothing; a rename is outside the intent's four rules.
+- `low` The ATDD checklist's line numbers, `seed` and times are from before the build (Blind Hunter) — it records the ATDD run; the leaves are found by title.
+- `low` The Auto Run Result's patch counts don't match the triage log: by entry it is three medium and five low (Blind Hunter, Acceptance Auditor, two findings) — a spec edit; recorded here.
+- `low` The state "a filled Book leaves its sequence" is mostly scripted in `seed`, where the intent says random (Acceptance Auditor) — disclosed in the spec; with `left` and `planned` off, the random rules alone still caught all five mutants of probes 3 and 4, 3 of 3 runs each.
+- `low` The ATDD undid its `HomePage.tsx` probes with `cp` (Acceptance Auditor) — no git command was used and the file is unchanged; nothing to fix.
 
 ## Spec Change Log
 

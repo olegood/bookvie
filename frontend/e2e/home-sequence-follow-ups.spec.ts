@@ -647,12 +647,42 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     // The finish did fill: without it, this would be the leaf with a hand-chosen Up next again.
     expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
     await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+    // The moment is over once its ring has gone; a second fill soon after the first is counted by then.
+    await expect.poll(() => ringed(sliceSpine(page, ASYNC.title))).toBe(false)
+    await twoFrames(page)
     expect(await segmentMotions(page)).toHaveLength(1)
     expect(await spineFills(page)).toHaveLength(1)
   })
 
-  // Catches a Main book of that same sequence that doesn't end the visit, or a visit whose end
-  // fills something again (E19-V2).
+  // Catches a pane that drops the finished Book's saved page between **Done** and the fill, since
+  // the Book the finish put in Up next is in the same sequence anyway.
+  test('[P1] from sending the last page to the fill no frame shows the segment fuller, or the filled Book in the pane', async ({
+    page,
+    seededServer,
+  }) => {
+    await page.addInitScript(recordPaneFrames, RUST_COLORS[ASYNC_AT])
+    const server = await seededServer(parked())
+    await page.goto(server.url)
+    await expect(sequencePane(page).getByText('Book 3 of 5', { exact: true })).toBeVisible()
+    await savePage(page, ASYNC.pages)
+    await expect(finishDialog(page, ASYNC.title)).toBeVisible()
+    await doneWithAGap(page, ASYNC.title)
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
+    await expect.poll(async () => (await paneFrames(page)).at(-1)?.fill).toBeGreaterThan(0.97)
+
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: null, upNextBookId: HOOD.id, upNextChosenByHand: false })
+    const frames = await paneFrames(page)
+    expect([...new Set(frames.map(({ name, place }) => `${name}: ${place}`))]).toEqual([
+      'Learn Rust: Book 3 of 5',
+      `Learn Rust: ${ASYNC.title} finished`,
+    ])
+    const fills = frames.map(({ fill }) => fill)
+    expect(fills).toEqual(fills.toSorted((a, b) => a - b))
+    expect(fills[0]).toBeCloseTo(0.4, 1)
+  })
+
+  // Catches a Main book of that same sequence that doesn't end the visit, or only hides it until
+  // there is none again, or a visit whose end fills something again (E19-V2).
   test('[P1] AC-2 the filled Book started in another tab ends the visit: the pane stays on the sequence and moves to its place', async ({
     page,
     seededServer,
@@ -679,6 +709,16 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     await expect(pane.getByRole('link')).toHaveText(['Learn Rust'])
     await expect(mainBookCard(page).getByRole('link', { name: HOOD.title, exact: true })).toBeVisible()
     // A second fill would have started by then; two frames are too few.
+    await twoFrames(page)
+    await twoFrames(page)
+    expect(await segmentMotions(page)).toHaveLength(1)
+    expect(await spineFills(page)).toHaveLength(1)
+
+    // Paused there too: no Main book again, on the same history entry, and the visit stays over.
+    await sendIntent(page.request, server, PAUSE, { bookId: HOOD.id })
+    await refocus(page)
+    await expect(pane.getByText('Up next: Book 4 of 5', { exact: true })).toBeVisible()
+    await expect(pane).not.toContainText('finished')
     await twoFrames(page)
     await twoFrames(page)
     expect(await segmentMotions(page)).toHaveLength(1)
