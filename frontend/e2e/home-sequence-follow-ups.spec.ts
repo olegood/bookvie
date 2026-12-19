@@ -36,12 +36,13 @@ import {
   ASYNC_AT,
   ASYNC_SPINE,
   asyncAt,
-  barPalette,
-  fillsOf,
+  fillAt,
   finishDialog,
+  HOME_VIEW,
   numbersUnder,
-  paintOf,
+  paintAt,
   recordSegmentMotion,
+  refocus,
   RUST_COLORS,
   rustShelf,
   savePage,
@@ -64,22 +65,10 @@ import {
   SEQUENCES_VIEW,
 } from './sequences.ts'
 
-const HOME_VIEW = '**/api/views/home'
 const HOOD_AT = 3
 /** Async Rust, finished once and the Main book again at p.372. */
 const REREAD = [...finished(ASYNC.pages), { startDate: '2026-10-01', currentPage: 372 }]
 const DONE = '3 of 5 Books · 1,080 of 1,900 pages · 56%'
-
-/** The window regains focus, which refetches the views on screen; resolves once both have answered. */
-async function refocus(page: Page): Promise<void> {
-  const answered = [HOME_VIEW, SEQUENCES_VIEW].map((view) => page.waitForResponse(view))
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
-  await Promise.all(answered)
-}
-
-const fillAt = (page: Page, at: number) => async () => (await fillsOf(sequenceBar(sequencePane(page))))[at]
-const paintAt = async (page: Page, at: number) =>
-  (await paintOf(sequenceBar(sequencePane(page)), RUST_COLORS, barPalette('light')))[at]
 
 type PaneFrame = { name: string; place: string; fill: number; solid: boolean; dialog: boolean }
 

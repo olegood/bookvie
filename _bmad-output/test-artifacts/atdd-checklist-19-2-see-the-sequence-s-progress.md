@@ -117,11 +117,11 @@ This run changes no assertion in them. The gate names two, `test_views.py:18` (`
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-4: no Measured pace leaves the field empty.
-- [ ] AC-6: a long sequence name in the pane.
-- [ ] AC-10: starting a Book at its last page holds nothing (AR96).
-- [ ] AC-12: a later refetch doesn't stop a fill that has started (AR96).
-- [ ] AC-16: a failed `sequences` refetch during the visit.
+- [x] AC-4: no Measured pace leaves the field empty. (done: `frontend/e2e/home-sequence-automate.spec.ts:321`)
+- [x] AC-6: a long sequence name in the pane. (done: `frontend/e2e/home-sequence-follow-ups.spec.ts:624`)
+- [x] AC-10: starting a Book at its last page holds nothing (AR96). (done: `frontend/e2e/home-sequence-follow-ups.spec.ts:153`)
+- [x] AC-12: a later refetch doesn't stop a fill that has started (AR96). (done: `frontend/e2e/home-sequence-follow-ups.spec.ts:223`, 2 cases)
+- [x] AC-16: a failed `sequences` refetch during the visit. (done: `frontend/e2e/home-sequence-automate.spec.ts:155`)
 
 ## Earlier leaves
 
@@ -175,13 +175,13 @@ This run changes no assertion in them. The gate names two, `test_views.py:18` (`
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `HomeView.currentSequenceId`, `api:gen`, the gate's two tests. (AC-5)
-- [ ] The bar on the card and the open page, its numbers, its accessible value. (AC-1 to AC-3)
-- [ ] The pace calculator on the open sequence, from `pagesLeft`. (AC-4)
-- [ ] Home's pane. (AC-6, AC-7)
-- [ ] The hold and the finish: `fromPage`, the visit, two views and one moment. (AC-8 to AC-14, AC-16)
-- [ ] The look, forced colors, axe. (AC-15)
-- [ ] Un-skip each leaf as its part lands, seeing it red first; `npm run check`.
+- [x] `HomeView.currentSequenceId`, `api:gen`, the gate's two tests. (AC-5) (done: `backend/tests/test_current_sequence.py:34`, `backend/tests/test_views.py:28`, `frontend/src/api/views.test.ts:38`)
+- [x] The bar on the card and the open page, its numbers, its accessible value. (AC-1 to AC-3) (done: `frontend/e2e/sequence-bar.spec.ts:76`, `:133`, `:192`)
+- [x] The pace calculator on the open sequence, from `pagesLeft`. (AC-4) (done: `frontend/e2e/sequence-bar.spec.ts:241`)
+- [x] Home's pane. (AC-6, AC-7) (done: `frontend/e2e/home-sequence.spec.ts:83`, `:124`)
+- [x] The hold and the finish: `fromPage`, the visit, two views and one moment. (AC-8 to AC-14, AC-16) (done: `frontend/e2e/home-sequence.spec.ts:175` to `:428`)
+- [x] The look, forced colors, axe. (AC-15) (done: `frontend/e2e/sequence-bar.spec.ts:314`)
+- [x] Un-skip each leaf as its part lands, seeing it red first; `npm run check`. (done: none of the 16 leaves is skipped in this run's `npm run check`, which passes)
 
 **Run:** `cd backend && uv run pytest tests/test_current_sequence.py`; `cd frontend && npx playwright test e2e/sequence-bar.spec.ts e2e/home-sequence.spec.ts` (`--headed` or `--debug` to watch).
 

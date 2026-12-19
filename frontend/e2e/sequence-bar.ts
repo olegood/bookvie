@@ -13,7 +13,7 @@ import type { Locator, Page } from '@playwright/test'
 import { main } from './catalog-filter.ts'
 import { mainBookCard } from './home.ts'
 import { designColor, rgbOf } from './library.ts'
-import { ASYNC, HARD, RUST_TITLES, THREE_SEQUENCES } from './sequences.ts'
+import { ASYNC, HARD, RUST_TITLES, SEQUENCES_VIEW, THREE_SEQUENCES } from './sequences.ts'
 import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 import { pixelsAt } from './typeset-covers.ts'
 
@@ -23,6 +23,9 @@ export const RUST_COLORS = RUST_HEX.map(rgbOf)
 /** Async Rust in Practice, Learn Rust's third Book, in the bar (from 0) and as a finished spine. */
 export const ASYNC_AT = RUST_TITLES.indexOf(ASYNC.title)
 export const ASYNC_SPINE = `${ASYNC.title} by ${ASYNC.authors[0]}, finished`
+
+/** The home view, as a route to hold or fail. */
+export const HOME_VIEW = '**/api/views/home'
 
 type SeedBook = { id: string; title: string; readings?: object[] } & Record<string, unknown>
 
@@ -70,6 +73,13 @@ export async function savePage(page: Page, to: number): Promise<void> {
   const card = mainBookCard(page)
   await card.getByRole('spinbutton', { name: 'Page', exact: true }).fill(String(to))
   await card.getByRole('button', { name: 'Update', exact: true }).click()
+}
+
+/** On Home the window regains focus, which refetches the views on screen; resolves once both have answered. */
+export async function refocus(page: Page): Promise<void> {
+  const answered = [HOME_VIEW, SEQUENCES_VIEW].map((view) => page.waitForResponse(view))
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await Promise.all(answered)
 }
 
 export type Segment = {
@@ -191,6 +201,13 @@ export async function paintOf(bar: Locator, colors: readonly string[], palette: 
     }
   })
 }
+
+/** How far the pane's segment `at` (from 0) of Learn Rust is filled, for `expect.poll`. */
+export const fillAt = (page: Page, at: number) => async () => (await fillsOf(sequenceBar(sequencePane(page))))[at]
+
+/** What is painted in the pane's segment `at` (from 0) of Learn Rust, in light. A one-shot read. */
+export const paintAt = async (page: Page, at: number) =>
+  (await paintOf(sequenceBar(sequencePane(page)), RUST_COLORS, barPalette('light')))[at]
 
 export type BarNumber = {
   text: string
