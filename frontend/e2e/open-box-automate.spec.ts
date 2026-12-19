@@ -6,10 +6,13 @@
 // window at 1024px and 1440px and scrolls away with the page. It starts under
 // the update notice when that shows. It stays through a focus refetch, takes a
 // new spine color, and takes its height from `--open-box-strip-height`.
+// Epic 19 retro item 129 adds the last block: Add another from an empty open
+// box, where the first save ends the empty view its Page was filled from.
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { backToTop, LAST_NOTE, LONG_NOTES, scrollToY } from './back-to-top.ts'
+import { addAnother, noteField, pageField, savedCount } from './card-note-add-another.ts'
 import {
   box,
   boxLinks,
@@ -23,10 +26,11 @@ import {
   PILE_BOXES,
   PILE_SHELF,
 } from './card-note-boxes.ts'
-import { cardNotesBlock } from './card-note-keys.ts'
+import { cardNotePanel, cardNotesBlock, noteItem, SAVED } from './card-note-keys.ts'
 import { expect, test } from './fixtures.ts'
+import { LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { AXE_TAGS, bookId, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, detailButton, holdRoute, rgbOf } from './library.ts'
 import { answerAppInfo, NEWER_VERSION, noticeSentence, productionInfo } from './update-notice.ts'
 
 /** PILE_SHELF's Candide (5 notes, read), Dubliners (2 notes, unread, set by the user) and Austerlitz (no notes). */
@@ -259,5 +263,47 @@ test.describe("Story 14.3 See the open box in its Book's color (automate)", () =
     // Change the token on :root, and the strip follows it.
     await page.evaluate(() => document.documentElement.style.setProperty('--open-box-strip-height', '12px'))
     await expect.poll(async () => (await openBoxStrip(page))?.height).toBe(12)
+  })
+})
+
+test.describe('Epic 19 retro item 129 Add card note in an open box before the book view has loaded (automate)', () => {
+  // The first save gives the Book a note: the empty view goes, and the page stops reading the `book` view.
+  test('[P1] with Add another on, a Page filled after the press stays for the next note, once the first save has ended the empty view', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const release = await holdRoute(page, '**/api/views/book?*')
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    await addAnother(panel).check()
+    await expect(pageField(panel)).toHaveValue('')
+    release()
+    await expect(pageField(panel)).toHaveValue('120')
+
+    await noteField(panel).fill('Light is the left hand of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(savedCount(panel)).toHaveText('1 note saved')
+    // Behind the panel the note shows, and the panel is still ready for the next one.
+    await expect(noteItem(page.getByRole('main'), 'Light is the left hand of darkness.')).toBeAttached()
+    await expect(page.getByText('No card notes yet.', { exact: true })).toHaveCount(0)
+    await expect(noteField(panel)).toHaveValue('')
+    await expect(noteField(panel)).toBeFocused()
+    await expect(pageField(panel)).toHaveValue('120')
+
+    await page.keyboard.type('Darkness is the right hand of light.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(savedCount(panel)).toHaveText('2 notes saved')
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 120 },
+      { text: 'Darkness is the right hand of light.', pageStart: 120 },
+    ])
+
+    // The opener went with the empty view: focus parks on `main`.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(panel).toBeHidden()
+    await expect(page.getByRole('main')).toBeFocused()
   })
 })
