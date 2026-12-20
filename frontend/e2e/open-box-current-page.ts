@@ -1,0 +1,34 @@
+// Shared by open-box.spec.ts and its automate leaves: an empty open box whose
+// `book` view the app has read before its Book moved on, and that view read
+// again.
+
+import type { Page } from '@playwright/test'
+import { mainNav } from './dev-mode.ts'
+import { twoFrames } from './finish-moment.ts'
+import { expect } from './fixtures.ts'
+import { LEFT_HAND_ID, mainBookCard } from './home.ts'
+import { detailButton } from './library.ts'
+import { savePage } from './sequence-bar.ts'
+
+/** The `book` view, which an open box with no notes reads for Add card note's Page, as a route to hold or fail. */
+export const BOOK_VIEW = '**/api/views/book?*'
+
+/** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
+export async function readAgain(page: Page): Promise<void> {
+  const again = page.waitForResponse(BOOK_VIEW)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await (await again).finished()
+  await twoFrames(page)
+}
+
+/**
+ * Book detail at p.120, then p.150 saved on Home: the app still holds the `book` view with p.120,
+ * which only a page that shows it reads again.
+ */
+export async function cacheOldPage(page: Page, url: string): Promise<void> {
+  await page.goto(`${url}/book/${LEFT_HAND_ID}`)
+  await expect(detailButton(page, 'Add card note')).toBeVisible()
+  await mainNav(page).getByRole('link', { name: 'Home', exact: true }).click()
+  await savePage(page, 150)
+  await expect(mainBookCard(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '150')
+}

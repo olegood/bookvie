@@ -53,6 +53,8 @@ AI generation, sequential, in this session: three e2e leaves. No recording was n
 
 **No leaf of their own:** a read on focus that fails after the view had loaded, a Page typed first with an older copy at hand, and an older copy of a Book whose new read has no Reading. All three are candidates for `bmad-testarch-automate`.
 
+**Now covered (2026-12-20):** the build added the first and the third to `open-box.spec.ts` ("a later read that fails …", "… a new read with no current Reading is the one fill …"); `bmad-testarch-automate` added the second to `open-box-automate.spec.ts` ("a Page typed while an older book view is being read again …"). `cacheOldPage` now lives in `open-box-current-page.ts`.
+
 ## Earlier leaves
 
 Earlier leaves: this story adds no input to a result existing leaves assert; it takes one away, the older copy. The Page prefill of the empty open box is asserted by `open-box.spec.ts` (Story 14.3's AC-1 and item 129's block), `open-box-automate.spec.ts` (item 129's leaf) and `card-notes.spec.ts` (both AC-5 leaves on the empty scoped view). All of them start from a page load, so none has an older copy at the press except where it has read the view again and waited for it. `carried-search-automate.spec.ts:178` opens an empty open box from Home, but doesn't add a note there.

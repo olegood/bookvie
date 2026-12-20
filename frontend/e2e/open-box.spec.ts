@@ -33,27 +33,17 @@ import {
   searchField,
 } from './card-note-boxes.ts'
 import { cardNotePanel, cardNotesBlock, editOf, editPanel, noteItem, SAVED } from './card-note-keys.ts'
-import { mainNav, systemColor } from './dev-mode.ts'
+import { systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard, storedBook } from './home.ts'
+import { DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, FINISH_READING, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
 import { bookId, designComponentValue, detailButton, failView, holdRoute } from './library.ts'
+import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
 import { DUNE_WITH_NOTES, FEAR, pile, pileOpener, position } from './pile.ts'
-import { savePage } from './sequence-bar.ts'
 import { afterAnnounceDelay, COULDNT_LOAD } from './stats.ts'
 
-/** The `book` view, which an open box with no notes reads for Add card note's Page. */
-const BOOK_VIEW = '**/api/views/book?*'
 const CARD_NOTES_VIEW = '**/api/views/card-notes?*'
-
-/** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
-const readAgain = async (page: Page) => {
-  const again = page.waitForResponse(BOOK_VIEW)
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
-  await (await again).finished()
-  await twoFrames(page)
-}
 
 const TOKENS_CSS = new URL('../src/styles/tokens.css', import.meta.url)
 
@@ -604,18 +594,6 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
 
 // The app already holds a `book` view with an earlier page at the press; only the latest read's answer fills Page.
 test.describe('Add card note waits for the current page in an open box (ATDD)', () => {
-  /**
-   * Book detail at p.120, then p.150 saved on Home: the app still holds the `book` view with p.120,
-   * which only a page that shows it reads again.
-   */
-  const cacheOldPage = async (page: Page, url: string) => {
-    await page.goto(`${url}/book/${LEFT_HAND_ID}`)
-    await expect(detailButton(page, 'Add card note')).toBeVisible()
-    await mainNav(page).getByRole('link', { name: 'Home', exact: true }).click()
-    await savePage(page, 150)
-    await expect(mainBookCard(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '150')
-  }
-
   test("[P1] AC-1 with an older book view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
     page,
     seededServer,

@@ -8,11 +8,14 @@
 // new spine color, and takes its height from `--open-box-strip-height`.
 // Epic 19 retro item 129 adds the last block: Add another from an empty open
 // box, where the first save ends the empty view its Page was filled from.
+// The block after it ("Add card note waits for the current page") presses with
+// an earlier `book` view at hand: a Page typed while the view is read again,
+// and a new read that fails while the panel is open.
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { backToTop, LAST_NOTE, LONG_NOTES, scrollToY } from './back-to-top.ts'
-import { addAnother, noteField, pageField, savedCount } from './card-note-add-another.ts'
+import { addAnother, noteField, pageField, savedCount, seeCardNotes } from './card-note-add-another.ts'
 import {
   box,
   boxLinks,
@@ -27,10 +30,13 @@ import {
   PILE_SHELF,
 } from './card-note-boxes.ts'
 import { cardNotePanel, cardNotesBlock, noteItem, SAVED } from './card-note-keys.ts'
+import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
 import { AXE_TAGS, bookId, detailButton, holdRoute, rgbOf } from './library.ts'
+import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
+import { afterAnnounceDelay } from './stats.ts'
 import { answerAppInfo, NEWER_VERSION, noticeSentence, productionInfo } from './update-notice.ts'
 
 /** PILE_SHELF's Candide (5 notes, read), Dubliners (2 notes, unread, set by the user) and Austerlitz (no notes). */
@@ -273,7 +279,7 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
     seededServer,
   }) => {
     const server = await seededServer(mainAt(120))
-    const release = await holdRoute(page, '**/api/views/book?*')
+    const release = await holdRoute(page, BOOK_VIEW)
     await page.goto(cardNotesPage(server, LEFT_HAND_ID))
     await detailButton(page, 'Add card note').click()
     const panel = cardNotePanel(page)
@@ -305,5 +311,69 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
     await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
     await expect(panel).toBeHidden()
     await expect(page.getByRole('main')).toBeFocused()
+  })
+})
+
+// The app holds the `book` view with p.120 and the Book is at p.150, so each press comes while the view is read again.
+test.describe('Add card note waits for the current page in an open box (automate)', () => {
+  test('[P2] a Page typed while an older book view is being read again stays when the current page arrives, and the note saves at it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await cacheOldPage(page, server.url)
+    const release = await holdRoute(page, BOOK_VIEW)
+    await seeCardNotes(page, 0).click()
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+    await noteField(panel).fill('Light is the left hand of darkness.')
+    await pageField(panel).fill('42')
+
+    const arrived = page.waitForResponse(BOOK_VIEW)
+    release()
+    await (await arrived).finished()
+    await twoFrames(page)
+    await expect(pageField(panel)).toHaveValue('42')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 42 },
+    ])
+  })
+
+  test('[P2] a new read that fails while the panel is open never brings the older page, and the next read that answers fills the current one, saying nothing', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await cacheOldPage(page, server.url)
+    let fail = () => {}
+    const held = new Promise<void>((resolve) => (fail = resolve))
+    await page.route(BOOK_VIEW, async (route) => {
+      await held
+      await route.fulfill({ status: 500, body: '' })
+    })
+    await seeCardNotes(page, 0).click()
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    await expect(noteField(panel)).toBeFocused()
+    await page.keyboard.type('Light is the left hand')
+
+    const failed = page.waitForResponse(BOOK_VIEW)
+    fail()
+    expect((await failed).status()).toBe(500)
+    await twoFrames(page)
+    await expect(pageField(panel)).toHaveValue('')
+
+    await page.unroute(BOOK_VIEW)
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('150')
+    // The fill is silent, and the note being typed goes on.
+    await afterAnnounceDelay(page)
+    await expect(page.getByRole('status')).toBeEmpty()
+    await expect(page.getByRole('alert')).toBeEmpty()
+    await expect(noteField(panel)).toBeFocused()
+    await expect(noteField(panel)).toHaveValue('Light is the left hand')
   })
 })
