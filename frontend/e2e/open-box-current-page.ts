@@ -1,5 +1,5 @@
-// Shared by open-box.spec.ts and its automate leaves: an empty open box whose
-// `book` view the app has read before its Book moved on, and that view read
+// Shared by open-box.spec.ts, its automate leaves and add-card-note.spec.ts:
+// a `book` view the app has read before its Book moved on, and that view read
 // again.
 
 import type { Page } from '@playwright/test'
@@ -10,7 +10,7 @@ import { LEFT_HAND_ID, mainBookCard } from './home.ts'
 import { detailButton } from './library.ts'
 import { savePage } from './sequence-bar.ts'
 
-/** The `book` view, which an open box with no notes reads for Add card note's Page, as a route to hold or fail. */
+/** The `book` view, which gives Add card note its Page on Book detail and in an open box, as a route to hold or fail. */
 export const BOOK_VIEW = '**/api/views/book?*'
 
 /** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */

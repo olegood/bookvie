@@ -80,6 +80,8 @@ function FailedBook({ retry }: { retry: () => void }) {
 
 type BookDetailProps = {
   book: BookDetailView
+  /** `book` is what the latest read of the view answered, not an earlier copy. */
+  upToDate: boolean
   onDelete: DeleteBook
   /** Opens the Finish dialog, which the page hosts so a refetch to not-found keeps it. */
   onFinish: () => void
@@ -89,7 +91,15 @@ type BookDetailProps = {
   sequenceButton: RefObject<HTMLButtonElement | null>
 }
 
-function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, sequenceButton }: BookDetailProps) {
+function BookDetail({
+  book,
+  upToDate,
+  onDelete,
+  onFinish,
+  finishButton,
+  onAddToSequence,
+  sequenceButton,
+}: BookDetailProps) {
   usePageTitle(book.title)
   const catalog = useCatalogView()
   const tags = catalog.status === 'ready' ? catalog.data.tags : NO_TAGS
@@ -107,7 +117,10 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
     button: cardNoteButton,
     open: openCardNote,
     panel: cardNotePanel,
-  } = useCardNoteFlow({ bookId: book.id, initialPage: notePrefill(current?.currentPage ?? null) })
+  } = useCardNoteFlow({
+    bookId: book.id,
+    initialPage: upToDate ? notePrefill(current?.currentPage ?? null) : undefined,
+  })
   // Search card notes, in the block: the shown notes and the count once typing pauses.
   const [noteQuery, setNoteQuery] = useState('')
   const shownNotes = blockNotes(book.cardNotes, noteQuery)
@@ -403,10 +416,13 @@ function BookDetail({ book, onDelete, onFinish, finishButton, onAddToSequence, s
  * Esc returns focus to the last viewed note's Edit if shown, else "Go
  * through as a pile". **Add card note**
  * (`lib/useCardNoteFlow.tsx`) opens the Card note panel with Page prefilled
- * from Current reading (at least 1), empty without one; Cancel, Esc and a
- * save return focus to it, and after a save `status` reads "Card note
- * saved.". Each shown note's **Edit** ("Edit p.96";
- * `useCardNoteEditFlow`) opens the same panel as "Edit card note", with
+ * from Current reading (at least 1), empty without one. While the view is
+ * being read again, or after a read that failed, the page still shows the
+ * copy it has, but the panel opens with Page empty, and the next read that
+ * succeeds fills it if the user hasn't changed it. Cancel, Esc and a save
+ * return focus to **Add card note**, and after a save `status` reads "Card note saved.".
+ * Each shown note's **Edit** ("Edit p.96"; `useCardNoteEditFlow`) opens the
+ * same panel as "Edit card note", with
  * **Delete** at the left stacking the "Delete this card note?" Confirm
  * dialog over it (Story 5.2). After a save focus goes to that note's Edit
  * (the block heading if the edit moved it out of the notes shown), then
@@ -594,6 +610,7 @@ export default function BookDetailPage() {
       <BookDetail
         key={id}
         book={view.data}
+        upToDate={!view.fetching && !view.fetchFailed}
         onDelete={onDelete}
         onFinish={() => setFinishingId(bookId)}
         finishButton={finishButton}

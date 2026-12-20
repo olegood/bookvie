@@ -12,10 +12,29 @@
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
-import { twoFrames } from './finish-moment.ts'
+import { noMainHeading, twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, mainBookCard, sizeOf, storedBook } from './home.ts'
-import { ADD_CARD_NOTE, DELETE_BOOK, intentOf, requestsTo, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
+import {
+  DUNE,
+  DUNE_ID,
+  LEFT_HAND,
+  LEFT_HAND_ID,
+  libraryBytes,
+  mainAt,
+  mainBookCard,
+  sizeOf,
+  storedBook,
+} from './home.ts'
+import {
+  ADD_CARD_NOTE,
+  DELETE_BOOK,
+  intentOf,
+  PAUSE,
+  requestsTo,
+  sendIntent,
+  START_READING,
+  UPDATE_PAGE,
+} from './intents.ts'
 import {
   AXE_TAGS,
   bottomOf,
@@ -30,7 +49,7 @@ import {
   topOf,
   watchStatus,
 } from './library.ts'
-import { BOOK_VIEW, cacheOldPage } from './open-box-current-page.ts'
+import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
 import { HOME_VIEW } from './sequence-bar.ts'
 
 const SAVED = 'Card note saved.'
@@ -544,7 +563,9 @@ test.describe('Story 5.1 Add a card note while reading', () => {
   })
 })
 
-// Skipped until the build (red phase): the page on screen fills Page at the press today, old or not.
+// Both pages show the view they have while it is read again. Its page may be old by then, so the panel waits for the
+// latest read to answer: Page stays empty while that read is out or after it failed, and only the page of the Book the
+// panel was opened for fills it.
 test.describe('Add card note waits for the current page on Book detail and Home (ATDD)', () => {
   /** The card's title, which opens Book detail. */
   const openFromHome = (page: Page) =>
@@ -557,7 +578,7 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     await again
   }
 
-  test.skip("[P1] AC-1 on Book detail with an older view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
+  test("[P1] AC-1 on Book detail with an older view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
     page,
     seededServer,
   }) => {
@@ -584,7 +605,7 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     ])
   })
 
-  test.skip('[P1] AC-2 on Home back in the window after the Book moved on in another tab, Page stays empty until Home has been read again, then fills, and the note saves at that page', async ({
+  test('[P1] AC-2 on Home back in the window after the Book moved on in another tab, Page stays empty until Home has been read again, then fills, and the note saves at that page', async ({
     page,
     seededServer,
   }) => {
@@ -613,7 +634,7 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     ])
   })
 
-  test.skip("[P2] AC-3 on Book detail with an older view at hand, a current page that can't be read leaves Page empty, and the note saves at the page typed", async ({
+  test("[P2] AC-3 on Book detail with an older view at hand, a current page that can't be read leaves Page empty, and the note saves at the page typed", async ({
     page,
     seededServer,
   }) => {
@@ -636,7 +657,7 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
   })
 
-  test.skip('[P2] AC-4 on Home, a read that fails after the Book moved on leaves Page empty, and the note saves at the page typed', async ({
+  test('[P2] AC-4 on Home, a read that fails after the Book moved on leaves Page empty, and the note saves at the page typed', async ({
     page,
     seededServer,
   }) => {
@@ -661,7 +682,7 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
   })
 
-  test.skip('[P1] AC-5 on Home, when the read answers with another Main book, its page never fills Page, and the note stays with the Book it was opened for', async ({
+  test('[P1] AC-5 on Home, when the read answers with another Main book, its page never fills Page, and the note stays with the Book it was opened for', async ({
     page,
     seededServer,
   }) => {
@@ -687,5 +708,100 @@ test.describe('Add card note waits for the current page on Book detail and Home 
     await expect(page.getByRole('status')).toHaveText(SAVED)
     expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
     expect(storedBook(server, DUNE_ID).cardNotes).toEqual([])
+  })
+
+  test('[P2] on Home, a page typed before the current page arrives stays as typed', async ({ page, seededServer }) => {
+    const server = await seededServer(mainAt(120))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    const release = await holdRoute(page, HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await addCardNote(page).click()
+    const pageField = cardNotePanel(page).getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+    await pageField.fill('42')
+
+    release()
+    // Under the open panel the card now shows p.150, so the answer has rendered.
+    await expect(mainBookCard(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '150')
+    await twoFrames(page)
+    await expect(pageField).toHaveValue('42')
+  })
+
+  test('[P2] on Home, after a read that failed, a later read that answers fills Page in the open panel', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    await failView(page, HOME_VIEW)
+    const failed = page.waitForResponse(HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await failed
+    await twoFrames(page)
+    await addCardNote(page).click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    await page.unroute(HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await expect(pageField).toHaveValue('150')
+    await expect(panel.getByRole('textbox', { name: 'Note', exact: true })).toBeFocused()
+  })
+
+  test('[P2] on Home, when the read answers with no Main book, Page stays empty until the Book it was opened for is Main again, then fills, and the note saves at that page', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, PAUSE, { bookId: LEFT_HAND_ID })
+    const release = await holdRoute(page, HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await addCardNote(page).click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    release()
+    await expect(noMainHeading(page)).toBeVisible()
+    await twoFrames(page)
+    await expect(pageField).toHaveValue('')
+
+    // "No Main book" wasn't the one fill: the Book's own page still fills Page.
+    await sendIntent(page.request, server, START_READING, { bookId: LEFT_HAND_ID, purpose: null })
+    await startReadingAgain(page, HOME_VIEW)
+    await expect(pageField).toHaveValue('120')
+    await panel.getByRole('textbox', { name: 'Note', exact: true }).fill('Light is the left hand of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 120 }])
+  })
+
+  test('[P2] on Book detail, a Book with no Reading leaves Page empty, also when it is started elsewhere and the view is read again', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ books: [LEFT_HAND] })
+    await page.goto(`${server.url}/book/${LEFT_HAND_ID}`)
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    await sendIntent(page.request, server, START_READING, { bookId: LEFT_HAND_ID, purpose: null })
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 30 })
+    await readAgain(page)
+    await expect(pageField).toHaveValue('')
+
+    // The view has the new Reading: the next opening has its page.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await detailButton(page, 'Add card note').click()
+    await expect(pageField).toHaveValue('30')
   })
 })

@@ -1,8 +1,10 @@
 // View queries: GET /api/views/<noun>, keyed ['view', <noun>]. A page sees
 // one of three states. A failed first load is `failed` with a retry; a failed
-// background refetch keeps the last data and reports nothing. The hooks that
-// promise a fresh view (`useOptionalBookView`, `useFreshBookView`,
-// `useFreshHomeView`) don't give that data after a failed read.
+// background refetch keeps the last data, still `ready`; only a hook with a
+// flag for it says so (`useHomeView`'s `upToDate`, `fetchFailed` in
+// `useBookView` and `useSequencesView`). The hooks that promise a fresh view
+// (`useOptionalBookView`, `useFreshBookView`, `useFreshHomeView`) don't give
+// that data after a failed read.
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -89,8 +91,15 @@ function useView<N extends ViewName>(name: N): ViewState<Views[N]> {
   return toViewState<Views[N]>(query)
 }
 
-export function useHomeView(): ViewState<HomeView> {
-  return useView('home')
+/**
+ * The home view, plus `upToDate`: its data is what the latest read answered.
+ * `false` while any read is out, a background one included, and after a failed
+ * one; a `ready` view then shows an earlier copy, which may predate a change
+ * made elsewhere.
+ */
+export function useHomeView(): ViewState<HomeView> & { upToDate: boolean } {
+  const query = useQuery({ queryKey: viewKey('home'), queryFn: () => fetchView('home') })
+  return { ...toViewState<HomeView>(query), upToDate: !query.isFetching && query.status === 'success' }
 }
 
 /**

@@ -1,11 +1,13 @@
-// Add card note, from the Main book card or from Book detail (EXPERIENCE.md →
-// Card note panel). The opener's press opens the panel at once, with Page
-// prefilled as the opener says. An opener that doesn't know the current page
-// (the open box, until the latest read of its `book` view has answered, even
-// with an earlier copy at hand) gives `undefined`: the first value it gives
-// while the panel is open then fills Page, once, unless the user has changed
-// the field. Cancel or Esc returns focus to the opener once the panel has
-// unmounted; a save does the same, then `status` reads "Card note saved."
+// Add card note, from the Main book card, Book detail or an open box with no
+// notes (EXPERIENCE.md → Card note panel). The opener's press opens the panel
+// at once, with Page prefilled as the opener says. An opener knows the current
+// page only when the latest read of its view (`home` or `book`) has answered:
+// while a read is out, or after one that failed, it gives `undefined`, even
+// with an earlier copy on screen. The first value it then gives for the Book
+// the panel was opened for fills Page, once, unless the user has changed the
+// field; Home's Main book can change under an open panel, and another Book's
+// page never fills it. Cancel or Esc returns focus to the opener once the panel
+// has unmounted; a save does the same, then `status` reads "Card note saved."
 // (the refocus-then-announce order of Book detail's other flows). The user
 // stays on the page either way. With Add another on (Story 9.2) an add save
 // keeps the panel open instead: the panel clears Note, refocuses it and
@@ -22,8 +24,9 @@ type Options = {
   /** The Book the note is for, or `null` when there is none (the opener isn't shown). */
   bookId: string | null
   /**
-   * The Page field's prefill (`notePrefill`), or `undefined` while the opener doesn't know the current page. The
-   * panel keeps the first known value, from the press or after it; a later one waits for the next opening.
+   * The Page field's prefill for `bookId` (`notePrefill`), or `undefined` while the opener doesn't know the current
+   * page. The panel keeps the first known value for its Book, from the press or after it; a later one waits for the
+   * next opening.
    */
   initialPage: string | undefined
 }
@@ -46,8 +49,8 @@ export function useCardNoteFlow({ bookId, initialPage }: Options): CardNoteFlow 
   const [refocus, setRefocus] = useState(0)
   const saved = useRef(false)
 
-  // Opened before the prefill was known: take the first one that comes, once.
-  if (opened !== null && opened.initialPage === undefined && initialPage !== undefined) {
+  // Opened before the prefill was known: take the first one that comes for the same Book, once.
+  if (opened !== null && opened.initialPage === undefined && opened.bookId === bookId && initialPage !== undefined) {
     setOpened({ ...opened, initialPage })
   }
 

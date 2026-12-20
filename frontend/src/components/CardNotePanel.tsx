@@ -25,8 +25,9 @@ type Props = {
   bookId: string
   /**
    * Add mode: the Page field's prefill, as `lib/cardNotes.notePrefill` gives it, or `undefined` while the
-   * opener doesn't know it yet. Page shows it as it is until the user changes the field, so the opener must
-   * not change it once known (`useCardNoteFlow` keeps the first known value). Ignored in edit mode.
+   * opener doesn't know the Book's current page: its view is being read, or the last read failed. Page shows
+   * it as it is until the user changes the field, so the opener must not change it once known
+   * (`useCardNoteFlow` keeps the first known value). Ignored in edit mode.
    */
   initialPage?: string
   /** Edit mode: the note to change, which prefills Note and Page. */
@@ -49,10 +50,11 @@ type FieldErrors = Partial<Record<FieldKey, string>>
  * The Card note panel (DESIGN.md / EXPERIENCE.md → Card note panel): a modal
  * `dialog` "Card note" styled as a 360px index card, with Note (a required
  * `textarea`, focused on open) and Page (prefilled by the opener), then
- * **Save note** and **Cancel**. A prefill the opener learns only after the
- * panel has opened still fills Page, unless the user has changed it. While
- * Page has focus, or when a refusal moves focus there, that prefill is
- * selected, so typing replaces it.
+ * **Save note** and **Cancel**. Opened while the Book's current page isn't
+ * known, Page is empty, with no message; a prefill the opener learns after
+ * that still fills it, unless the user has changed it. While Page has focus,
+ * or when a refusal moves focus there, that prefill is selected, so typing
+ * replaces it.
  *
  * Nothing is checked here: Save note sends `add-card-note` with both values
  * as typed, and only the server parses Page. A 422 shows each field's

@@ -547,6 +547,7 @@ export default function HomePage() {
             <div className={styles.main}>
               <MainBookCard
                 book={mainBook}
+                upToDate={view.upToDate}
                 lastExportAt={lastExportAt}
                 now={now}
                 titleRef={titleLink}

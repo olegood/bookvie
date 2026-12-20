@@ -47,14 +47,20 @@ const NO_MAIN_BOOK = 'No Main book.'
  *
  * Under the cover, a stack of `button-secondary` actions: **Add card note**
  * opens the Card note panel (`lib/useCardNoteFlow.tsx`) with Page prefilled
- * at the current page (at least 1); after a save focus returns to it, then
- * `status` reads "Card note saved.". Then the link "See card notes · N"
- * (named "See card notes, N notes"; "See card notes" at 0), styled as a
- * `button-secondary`, opens the Card notes page scoped to the Book; N is the
- * home view's `cardNoteCount`, so it follows an add.
+ * at the current page (at least 1). While Home is being read again, or after
+ * a read that failed (`upToDate` is false), the card still shows the page it
+ * has, but the panel opens with Page empty, and the next read that succeeds
+ * fills it if the user hasn't changed it and the Book is still the Main book.
+ * After a save focus returns to the button, then `status` reads "Card note
+ * saved.".
+ * Then the link "See card notes · N" (named "See card notes, N notes"; "See
+ * card notes" at 0), styled as a `button-secondary`, opens the Card notes
+ * page scoped to the Book; N is the home view's `cardNoteCount`, so it
+ * follows an add.
  */
 export default function MainBookCard({
   book,
+  upToDate,
   lastExportAt,
   now,
   titleRef,
@@ -71,6 +77,8 @@ export default function MainBookCard({
   pauseFailed = false,
 }: {
   book: HomeMainBook | null
+  /** `book` is what the latest read of the home view answered (`useHomeView`), not an earlier copy. */
+  upToDate: boolean
   upNext?: HomeUpNext | null
   onStartUpNext?: (bookId: string) => void
   suggestRef?: Ref<HTMLButtonElement>
@@ -94,7 +102,7 @@ export default function MainBookCard({
     panel: cardNotePanel,
   } = useCardNoteFlow({
     bookId: book?.id ?? null,
-    initialPage: notePrefill(book?.currentPage ?? null),
+    initialPage: upToDate ? notePrefill(book?.currentPage ?? null) : undefined,
   })
   if (book === null) {
     return (
