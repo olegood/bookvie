@@ -95,11 +95,11 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] The six descriptions, in `epics.md`, `read_tools.py` and `write_tools.py` together. (AC-1)
-- [ ] The refusal, in `contract.py`, `epics.md` (two places) and `EXPERIENCE.md` (two places), with `STALE` in `open-sequence.spec.ts`. (AC-5, AC-6)
-- [ ] Un-skip AC-1 and AC-5, each seen failing first.
-- [ ] `deferred-work.md`: two `resolved:` lines and the AD-21 drift entry.
-- [ ] `npm run check`. (AC-7)
+- [x] The six descriptions, in `epics.md`, `read_tools.py` and `write_tools.py` together. (AC-1) (done: backend/tests/test_agent_sequence_notes.py:95)
+- [x] The refusal, in `contract.py`, `epics.md` (two places) and `EXPERIENCE.md` (two places), with `STALE` in `open-sequence.spec.ts`. (AC-5, AC-6) (done: backend/tests/test_agent_sequence_notes.py:208, frontend/e2e/open-sequence.spec.ts:375 and :526; no match for the old text outside history)
+- [x] Un-skip AC-1 and AC-5, each seen failing first. (done: backend/tests/test_agent_sequence_notes.py:95, :208, no skip left; the spec's Implementation Notes record that both were seen failing in one run)
+- [x] `deferred-work.md`: two `resolved:` lines and the AD-21 drift entry. (done: deferred-work.md:2276, :2298 and the build-auto section of 2026-12-20)
+- [x] `npm run check`. (AC-7) (done: exit 0, 2026-12-20, in the automate run)
 
 **Run:** `cd backend && uv run pytest tests/test_agent_sequence_notes.py`; `npm --prefix frontend run e2e -- e2e/open-sequence.spec.ts`.
 

@@ -10,6 +10,8 @@ time, against its route. Here an agent's calls follow each other, as in a conver
 - AC-4: a new sequence that takes every Book out of two others, which stay, empty.
 - Epic 19 retro item 126: a Book that the agent's finish put in Up next, then taken out of its
   sequence. ``get_book`` says it would be pushed out, until ``set_up_next`` keeps it.
+- Epic 19 retro item 131: ``get_home`` and ``list_catalog`` between the agent's changes. They
+  say where each Book is after every one, the two that change nothing included.
 """
 
 from collections.abc import Callable
@@ -184,4 +186,66 @@ def test_item_126_p1_get_book_says_a_filled_book_out_of_its_sequence_gives_way_u
     assert _call(client, "get_book", bookId=HARD)["upNextAfterFinish"] is None
     finish(HARD)
     assert how_it_got_there() == ("upNext", True, False)
+    assert_invariants(folder)
+
+
+def test_item_131_p1_get_home_and_list_catalog_say_where_each_book_is_after_every_change(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-2 and AC-4 of Epic 19 retro item 131. Async Rust is Main, Rust Under the Hood is
+    # Up next, and there is no sequence yet.
+    folder = tmp_path / "library"
+    _library().write(folder)
+    client = connect_mcp(data_dir=folder)
+
+    def told() -> tuple[dict[str, tuple[str, int, int]], str | None]:
+        """Each Book in a sequence (its name, the place, of how many), and the one Home shows."""
+        home, catalog = _call(client, "get_home"), _call(client, "list_catalog")
+        placed = [
+            {
+                book["id"]: (at["name"], at["place"], at["bookCount"])
+                for book in answer["books"]
+                if (at := book["sequence"]) is not None
+            }
+            for answer in (home, catalog)
+        ]
+        assert placed[0] == placed[1]
+        return placed[0], home["currentSequenceId"]
+
+    assert told() == ({}, None)
+
+    # Up next is in a sequence, but the Main book isn't: Home shows none.
+    created = _call(client, "create_sequence", name="Learn Rust", bookIds=[HOOD, GROUND])
+    learn = created["ids"]["sequenceId"]
+    assert told() == ({HOOD: ("Learn Rust", 1, 2), GROUND: ("Learn Rust", 2, 2)}, None)
+
+    _call(client, "add_to_sequence", sequenceId=learn, bookId=ASYNC)
+    three = {
+        HOOD: ("Learn Rust", 1, 3),
+        GROUND: ("Learn Rust", 2, 3),
+        ASYNC: ("Learn Rust", 3, 3),
+    }
+    assert told() == (three, learn)
+    # Already there: the answer is ok, and it keeps its place instead of going to the end.
+    assert _call(client, "add_to_sequence", sequenceId=learn, bookId=HOOD) == {"ok": True}
+    assert told() == (three, learn)
+
+    # Moved to another sequence: the Books after it move up.
+    _call(client, "create_sequence", name="Internals", bookIds=[HOOD])
+    moved = {
+        HOOD: ("Internals", 1, 1),
+        GROUND: ("Learn Rust", 1, 2),
+        ASYNC: ("Learn Rust", 2, 2),
+    }
+    assert told() == (moved, learn)
+    # Not in this one any more: the answer is ok, and it stays where it is.
+    assert _call(client, "remove_from_sequence", sequenceId=learn, bookId=HOOD) == {"ok": True}
+    assert told() == (moved, learn)
+
+    _call(client, "reorder_sequence", sequenceId=learn, bookIds=[ASYNC, GROUND])
+    swapped = moved | {ASYNC: ("Learn Rust", 1, 2), GROUND: ("Learn Rust", 2, 2)}
+    assert told() == (swapped, learn)
+
+    _call(client, "remove_from_sequence", sequenceId=learn, bookId=ASYNC)
+    assert told() == ({HOOD: ("Internals", 1, 1), GROUND: ("Learn Rust", 1, 1)}, None)
     assert_invariants(folder)
