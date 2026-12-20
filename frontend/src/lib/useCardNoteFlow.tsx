@@ -1,15 +1,16 @@
 // Add card note, from the Main book card or from Book detail (EXPERIENCE.md →
 // Card note panel). The opener's press opens the panel at once, with Page
-// prefilled as the opener says. An opener that doesn't know the page yet (the
-// open box, until its `book` view has loaded) gives `undefined`: the first
-// value it gives while the panel is open then fills Page, once, unless the
-// user has changed the field. Cancel or Esc returns focus to the opener once the
-// panel has unmounted; a save does the same, then `status` reads "Card note
-// saved." (the refocus-then-announce order of Book detail's other flows).
-// The user stays on the page either way. With Add another on (Story 9.2) an
-// add save keeps the panel open instead: the panel clears Note, refocuses it
-// and announces itself, and `onSaved` isn't called, so nothing here runs
-// until Cancel or Esc closes it (which announces nothing).
+// prefilled as the opener says. An opener that doesn't know the current page
+// (the open box, until the latest read of its `book` view has answered, even
+// with an earlier copy at hand) gives `undefined`: the first value it gives
+// while the panel is open then fills Page, once, unless the user has changed
+// the field. Cancel or Esc returns focus to the opener once the panel has
+// unmounted; a save does the same, then `status` reads "Card note saved."
+// (the refocus-then-announce order of Book detail's other flows). The user
+// stays on the page either way. With Add another on (Story 9.2) an add save
+// keeps the panel open instead: the panel clears Note, refocuses it and
+// announces itself, and `onSaved` isn't called, so nothing here runs until
+// Cancel or Esc closes it (which announces nothing).
 
 import { useCallback, useEffect, useRef, useState, type ReactNode, type RefCallback, type RefObject } from 'react'
 import type { BookCardNote } from '../api/index.ts'
@@ -21,8 +22,8 @@ type Options = {
   /** The Book the note is for, or `null` when there is none (the opener isn't shown). */
   bookId: string | null
   /**
-   * The Page field's prefill (`notePrefill`), or `undefined` while it isn't known yet. The panel keeps the
-   * first known value, from the press or after it; a later one waits for the next opening.
+   * The Page field's prefill (`notePrefill`), or `undefined` while the opener doesn't know the current page. The
+   * panel keeps the first known value, from the press or after it; a later one waits for the next opening.
    */
   initialPage: string | undefined
 }

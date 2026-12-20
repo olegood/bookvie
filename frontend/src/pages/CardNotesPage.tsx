@@ -160,9 +160,10 @@ function Group({
  * after any navigation. With no notes the page reads "No card notes yet."
  * with no field; scoped, it adds **Add card note** (`useCardNoteFlow`, Page
  * prefilled from the Book's current page, which the `book` view brings;
- * pressed before that view has loaded, the panel opens with Page empty and
- * the view fills it if the user hasn't changed it). An unknown or deleted
- * Book in `?book=` shows the not-found page.
+ * pressed while that view is being read, for the first time or again, or
+ * after a read that failed, the panel opens with Page empty, and the next
+ * answer fills it if the user hasn't changed it). An unknown or deleted Book
+ * in `?book=` shows the not-found page.
  *
  * Unscoped with notes (Story 14.2; EXPERIENCE.md → Card notes shelf), the
  * toolbar adds the remembered Boxes · List toggle (`lib/cardNotesView.ts`,
@@ -288,7 +289,7 @@ function CardNotesBody({
   }, [carriedLine])
 
   // The scoped empty view's Add card note: Page prefilled from the Book's current page. `undefined` until the
-  // `book` view has loaded, unlike a loaded Book with no Reading, whose prefill is empty.
+  // latest read of the `book` view has answered, unlike a Book with no Reading, whose prefill is empty.
   const scopedEmpty = scope !== null && groups.length === 0
   const scopedBook = useOptionalBookView(scopedEmpty ? scope.bookId : undefined)
   const {

@@ -2,9 +2,32 @@
 title: 'Add card note waits for the current page before it fills Page'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'ready-for-dev'
+status: 'in-review'
+baseline_revision: '2c5e3d5c703eb88b388757307969645f00af1792'
 review_loop_iteration: 0
 followup_review_recommended: false
+deferred:
+  - summary: >-
+      Spine drift (AD-3), reconciled before the next epic: the one field that can be filled after a form opens waits for the latest read's answer, not for the first `book` view the app has.
+    evidence: |-
+      Found by the build and by the spine check. The spec asks for it, so the code is right. Recorded in deferred-work.md under "Deferred from: build-auto of spec-add-card-note-waits-for-the-current-page".
+    location: >-
+      ARCHITECTURE-SPINE.md:91
+    severity: low
+  - summary: >-
+      Spine drift (AD-7), reconciled before the next epic: "Dialogs read fresh views" says that the Add card note panel can keep a page from a cached `book` view; in an open box it no longer can while a read is out or after a failed one.
+    evidence: |-
+      Found by the build and by the spine check. The new wording should cover the open box only: Home and Book detail still prefill from the view they show. Recorded in the same section of deferred-work.md.
+    location: >-
+      ARCHITECTURE-SPINE.md:169
+    severity: low
+  - summary: >-
+      On Book detail and Home, Add card note can still fill Page with an old page while a cached view is being read again, or after that read failed.
+    evidence: |-
+      Both show a cached view while it is read again (`toViewState`), and give its page to `useCardNoteFlow` at the press. The same fault as this spec's, by another opener. Older than this change, and the intent keeps both as they are today, so Oleg decides. Read in the code, not run.
+    location: >-
+      frontend/src/pages/BookDetailPage.tsx:110, frontend/src/components/MainBookCard.tsx:95
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md'
   - '{project-root}/_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md'
@@ -65,11 +88,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/src/api/views.ts` -- give no view while a read is out or after a failed one -- the fix.
-- [ ] `frontend/e2e/open-box.spec.ts` -- un-skip the three leaves, seen failing first, and replace the block's red-phase comment -- the red leaves.
-- [ ] `EXPERIENCE.md` and the comments named above -- say what Page waits for.
-- [ ] The two mutation probes, recorded here.
-- [ ] `deferred-work.md` -- two spine-drift entries (AD-3, AD-7), and a `resolved:` line on the ATDD entry of item 129 that this spec closes.
+- [x] `frontend/src/api/views.ts` -- give no view while a read is out or after a failed one -- the fix.
+- [x] `frontend/e2e/open-box.spec.ts` -- un-skip the three leaves, seen failing first, and replace the block's red-phase comment -- the red leaves.
+- [x] `EXPERIENCE.md` and the comments named above -- say what Page waits for.
+- [x] The two mutation probes, recorded here.
+- [x] `deferred-work.md` -- two spine-drift entries (AD-3, AD-7), and a `resolved:` line on the ATDD entry of item 129 that this spec closes.
 
 **Acceptance Criteria:**
 - AC-1: Given a Book whose `book` view was read before its page moved on, when **Add card note** is pressed in its empty open box while the view is being read again, then Page is empty until the Book's current page has arrived, then fills with it, focus and the text in Note stay, and the note saves at that page.
@@ -84,7 +107,76 @@ context:
 - **One way to do it:** in `useOptionalBookView`, return `undefined` when `query.isFetching || query.isError`, else `query.data`. The ATDD run tried this line: the three leaves, item 129's block and Story 14.3's leaves passed, three times each. A name or comment should then say that the hook gives only the latest read's answer.
 - **Back in the window (AC-2)** isn't in the report that led to the decision. It is the same fault by another route: the panel fills from a copy while a newer read is out. The decision's words, "until the Book's current page has arrived", cover it.
 
+### Mutation probes (build, 2026-12-20)
+
+Run one at a time on `open-box.spec.ts` and `open-box-automate.spec.ts` with `-g "Add card note"` (19 leaves), with the SPA rebuilt by each run's global setup. Each edit was in `useOptionalBookView` (`frontend/src/api/views.ts`) and was reversed by hand; the file's checksum matched afterwards, and the 19 leaves passed again.
+
+- **Red first:** AC-1, AC-2 and AC-3, un-skipped on the unfixed code, each failed at their first Page assertion: expected "", received "120".
+- **Probe 1, a view counts once it has been read since the page opened** (`!query.isFetchedAfterMount` in place of `query.isFetching`): only AC-2 failed, at its first Page assertion, expected "", received "120".
+- **Probe 2, a failed read gives the earlier copy** (without `|| query.isError`): only AC-3 failed, at its first Page assertion, expected "", received "120".
+- **Two more leaves** (matrix audit, the build's parent run): "a later read that fails …" and "… a new read with no current Reading is the one fill …", in the same block. On the unfixed code all five leaves failed at their first Page assertion, expected "", received "120". With the two probes run again on the final test file, probe 1 failed only AC-2, and probe 2 failed AC-3 and the later-read leaf. The matrix row "Page typed first" is covered by item 129's AC-2 leaf.
+
 ### ATDD Artifacts
 
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-add-card-note-waits-for-the-current-page.md`
 - E2E tests: `frontend/e2e/open-box.spec.ts`, three leaves, AC-1 to AC-3, skipped; the build un-skips them
+
+## Review Triage Log
+
+### 2026-12-20 — Review pass
+- verdicts: 22 findings — high 0, medium 0, low 17, false 5, maybe-false 0
+- findings:
+  - `[low]` `[reject]` Blind: Page never fills when a note added elsewhere ends the empty view while the panel waits — true: `CardNotesPage` asks for the `book` view only while the Book has no notes. It needs another tab's first note and a press within the same read; Page can still be typed, and the fix adds state to the page. Item 129's reviews rejected it on the same grounds; this change widens it to a view that is being read again.
+  - `[low]` `[patch]` Blind: EXPERIENCE.md's new words read as true for Home and Book detail too — true: both prefill from the view they show. Limited to the open box.
+  - `[low]` `[defer]` Blind: the same fault stays on Book detail and Home, with no entry — true, read in `BookDetailPage.tsx:110` and `MainBookCard.tsx:95`. Older than this change, and the intent keeps both as they are. Entry added for Oleg to decide.
+  - `[low]` `[patch]` Blind: the `resolved:` line says an earlier page never fills Page — true: with no read out, the latest answer fills it even if the Book has moved on since. Reworded to what the hook does.
+  - `[low]` `[reject]` Blind: nothing reads the view again after a failed read until the window regains focus — true, and the spec's matrix asks for it ("A later read that answers fills it"; no message). Local reads rarely fail, and a read on the press is new behavior.
+  - `[low]` `[patch]` Blind: the `views.ts` header says a failed background refetch keeps the last data — no longer true of this hook. The header names the exception.
+  - `[low]` `[reject]` Blind: no unit test for the new rule — true, but five leaves fail without it, and each half has a leaf that fails when only that half is removed. Extracting a function for a one-line condition adds surface.
+  - `[false]` `[reject]` Blind: "Page typed first" isn't tested with an older copy — the matrix row doesn't name an older copy, and item 129's AC-2 leaf covers what it says. With an older copy the panel gets the same `undefined`. The ATDD checklist lists that variant for `bmad-testarch-automate`.
+  - `[false]` `[reject]` Blind: the probe record's 19 leaves should be 17 — the filter matches 18 in `open-box.spec.ts` without the two leaves added later (20 with them, counted in this run), plus 1 in `open-box-automate.spec.ts`: 19.
+  - `[false]` `[reject]` Blind: stale or missing build status in the spec — the ATDD line records what that step delivered, and the check's result is written at Finalize.
+  - `[low]` `[reject]` Edge: the fill is lost when `card-notes` brings a note before `book` answers — as the first Blind row.
+  - `[low]` `[reject]` Edge: a read that began before the page changed, still out, counts as the latest — true: a mount or focus joins a read that is out. It needs the change to land between the server's answer and its arrival, or within one local read. Older than this change, and the fix cancels reads in every intent.
+  - `[low]` `[reject]` Intent: AC-1's leaf doesn't assert that nothing is announced — the fill is item 129's, whose leaf asserts it, and the later-read leaf asserts silence here.
+  - `[false]` `[reject]` Intent: AC-2's leaf sends `visibilitychange`, not `focus` — both events call the same `setFocused` in `queryClient.ts`, and this is how the suite models it everywhere.
+  - `[low]` `[reject]` Intent: no leaf presses while the read is out and then has it fail, with an older copy — true. The panel gets `undefined` before and after, the case item 129's leaf runs without a copy. Left to `bmad-testarch-automate`.
+  - `[low]` `[reject]` Intent: AC-3's leaf doesn't assert "no message" — the later-read leaf asserts it after the same failure. An existing leaf's assertions stay as they are.
+  - `[low]` `[reject]` Intent: `toHaveValue` retries, so "filled at the press" is not shown — true of item 129's leaves. With no read out the value is in the panel's first render, as before.
+  - `[false]` `[reject]` Intent: "Page typed first" runs uncached only — as the Blind row.
+  - `[low]` `[reject]` Intent: a focus joins a read that is already out — as the second Edge row.
+  - `[low]` `[reject]` Intent: the Book moves on elsewhere and nothing reads the view — true, and the matrix's "No read out" row asks for the fill at the press.
+  - `[low]` `[defer]` Spine: AD-3 — spine drift, recorded by the build in `deferred-work.md`.
+  - `[low]` `[defer]` Spine: AD-7 — spine drift, recorded by the build in `deferred-work.md`.
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary:** In an open box with no notes, **Add card note** no longer fills Page from an earlier copy of the `book` view. `useOptionalBookView` gives no view while a read is out or after one that failed, so the panel opens at once with Page empty, and the latest read's answer fills it once, as item 129 built it.
+
+**Files changed:**
+- `frontend/src/api/views.ts`: the fix, the hook's comment, and the exception in the file header.
+- `frontend/src/pages/CardNotesPage.tsx`, `frontend/src/lib/useCardNoteFlow.tsx`: comments only.
+- `frontend/e2e/open-box.spec.ts`: the three leaves un-skipped, two leaves added, the red-phase comment replaced.
+- `EXPERIENCE.md`: Card note panel → Fields says when Page waits, in the open box.
+- `deferred-work.md`: two spine-drift entries (AD-3, AD-7), the `resolved:` line on item 129's ATDD entry, and one new entry (Book detail and Home).
+
+**Helpers:** none added. `readAgain` moved from item 129's block to the top of `open-box.spec.ts`, unchanged, so that both blocks use it.
+
+**Review:** 22 findings from five layers, all `low` (17) or `false` (5).
+- Patched: 3 `low`, all wording (`EXPERIENCE.md`, the `resolved:` line, the `views.ts` header).
+- Deferred: 3 `low`. AD-3 and AD-7 spine drift, and the same fault on Book detail and Home, which Oleg decides.
+- Rejected: 16, each with its reason in the Review Triage Log.
+- Follow-up review: not recommended. No `high` or `medium` entry was patched.
+
+**Verification:**
+- `npm run check` on the final tree (`caffeinate -i`, exit code 0): 541 frontend unit tests, 3124 pytest tests with the coverage gates met, 1226 e2e tests, smoke ok. An earlier run was stopped partway, with no result, because a review patch was about to change `views.ts`.
+- All five leaves failed on the unfixed code, and each probe failed the leaf it should (Design Notes, "Mutation probes"). After each edit was reversed by hand, the checksum of `views.ts` matched.
+- `git status` showed only this spec's seven files. No existing assertion, title or seed changed.
+
+**Residual risks:**
+- If the Book gets its first note elsewhere before the view answers, the fill doesn't come. Page can still be typed. This now also holds while the view is being read again.
+- A read that began before the page changed and is still out counts as the latest. It needs the change to land within one local read.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

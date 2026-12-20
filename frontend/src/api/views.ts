@@ -1,6 +1,7 @@
 // View queries: GET /api/views/<noun>, keyed ['view', <noun>]. A page sees
 // one of three states. A failed first load is `failed` with a retry; a failed
-// background refetch keeps the last data and reports nothing.
+// background refetch keeps the last data and reports nothing (except
+// `useOptionalBookView`, which then gives no data).
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -265,8 +266,10 @@ export function useCachedCardNotesView(): (bookId?: string) => CardNotesView | n
 }
 
 /**
- * The `book` view of `id` when it is given, else nothing is fetched:
- * `undefined` until loaded (or on a failed load), `null` when the Book is gone.
+ * What the latest read of the `book` view of `id` answered; nothing is
+ * fetched without an `id`. `undefined` while any read is out, a background one
+ * included, and after a failed one, even when an earlier copy is cached (it
+ * may predate a change made elsewhere); `null` when the Book is gone.
  */
 export function useOptionalBookView(id: string | undefined): BookDetailView | null | undefined {
   const query = useQuery({
@@ -274,7 +277,8 @@ export function useOptionalBookView(id: string | undefined): BookDetailView | nu
     queryFn: () => fetchBookView(id ?? ''),
     enabled: id !== undefined,
   })
-  return id === undefined ? undefined : query.data
+  if (id === undefined || query.isFetching || query.isError) return undefined
+  return query.data
 }
 
 /**

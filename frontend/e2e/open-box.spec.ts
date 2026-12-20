@@ -36,7 +36,7 @@ import { mainNav, systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard, storedBook } from './home.ts'
-import { ADD_CARD_NOTE, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
+import { ADD_CARD_NOTE, FINISH_READING, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
 import { bookId, designComponentValue, detailButton, failView, holdRoute } from './library.ts'
 import { DUNE_WITH_NOTES, FEAR, pile, pileOpener, position } from './pile.ts'
 import { savePage } from './sequence-bar.ts'
@@ -45,6 +45,14 @@ import { afterAnnounceDelay, COULDNT_LOAD } from './stats.ts'
 /** The `book` view, which an open box with no notes reads for Add card note's Page. */
 const BOOK_VIEW = '**/api/views/book?*'
 const CARD_NOTES_VIEW = '**/api/views/card-notes?*'
+
+/** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
+const readAgain = async (page: Page) => {
+  const again = page.waitForResponse(BOOK_VIEW)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await (await again).finished()
+  await twoFrames(page)
+}
 
 const TOKENS_CSS = new URL('../src/styles/tokens.css', import.meta.url)
 
@@ -231,14 +239,6 @@ test.describe("Story 14.3 See the open box in its Book's color (ATDD)", () => {
 test.describe('Epic 19 retro item 129 Add card note in an open box before the book view has loaded (ATDD)', () => {
   /** The open box's own **Add card note**, shown while the Book has no notes. */
   const opener = (page: Page) => page.getByRole('main').getByRole('button', { name: 'Add card note', exact: true })
-
-  /** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
-  const readAgain = async (page: Page) => {
-    const again = page.waitForResponse(BOOK_VIEW)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
-    await (await again).finished()
-    await twoFrames(page)
-  }
 
   // The `book` view is held until the panel is open, so the press always comes first (the race CI hit).
   test("[P1] AC-1 Add card note pressed before the book view has loaded fills Page with the Book's current page once the view arrives, and keeps the note being typed", async ({
@@ -601,7 +601,7 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
   })
 })
 
-// Skipped until the build (red phase): an earlier `book` view fills Page at the press today.
+// The app already holds a `book` view with an earlier page at the press; only the latest read's answer fills Page.
 test.describe('Add card note waits for the current page in an open box (ATDD)', () => {
   /**
    * Book detail at p.120, then p.150 saved on Home: the app still holds the `book` view with p.120,
@@ -615,7 +615,7 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     await expect(mainBookCard(page).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '150')
   }
 
-  test.skip("[P1] AC-1 with an older book view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
+  test("[P1] AC-1 with an older book view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
     page,
     seededServer,
   }) => {
@@ -640,7 +640,7 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     ])
   })
 
-  test.skip('[P1] AC-2 back in the window after the Book moved on in another tab, Page stays empty until the view has been read again, then fills', async ({
+  test('[P1] AC-2 back in the window after the Book moved on in another tab, Page stays empty until the view has been read again, then fills', async ({
     page,
     seededServer,
   }) => {
@@ -663,7 +663,7 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     await expect(pageField(panel)).toHaveValue('150')
   })
 
-  test.skip("[P2] AC-3 with an older book view at hand, a current page that can't be read leaves Page empty, and the note saves at the page typed", async ({
+  test("[P2] AC-3 with an older book view at hand, a current page that can't be read leaves Page empty, and the note saves at the page typed", async ({
     page,
     seededServer,
   }) => {
@@ -685,5 +685,69 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
       { text: 'Light is the left hand of darkness.', pageStart: 42 },
     ])
+  })
+
+  test('[P2] a later read that fails leaves Page empty at the press, and the next read that answers fills it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    const loaded = page.waitForResponse(BOOK_VIEW)
+    await page.goto(cardNotesPage(server, LEFT_HAND_ID))
+    await (await loaded).finished()
+    await twoFrames(page)
+
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    await failView(page, BOOK_VIEW)
+    // Not `readAgain`: a faked answer never reports that it has finished.
+    const failed = page.waitForResponse(BOOK_VIEW)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    expect((await failed).status()).toBe(500)
+    await twoFrames(page)
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+    await afterAnnounceDelay(page)
+    await expect(page.getByRole('status')).toBeEmpty()
+    await expect(page.getByRole('alert')).toBeEmpty()
+
+    await page.unroute(BOOK_VIEW)
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('150')
+  })
+
+  test('[P2] with an older book view at hand, a new read with no current Reading is the one fill: Page stays empty when the Book is started elsewhere', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await cacheOldPage(page, server.url)
+    // Finished in another tab: the app still holds the view with a current Reading.
+    await sendIntent(page.request, server, FINISH_READING, {
+      bookId: LEFT_HAND_ID,
+      finishedOn: '2026-10-20',
+      purposeFulfilled: null,
+      rating: null,
+    })
+    const release = await holdRoute(page, BOOK_VIEW)
+    await seeCardNotes(page, 0).click()
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    await expect(pageField(panel)).toHaveValue('')
+    const arrived = page.waitForResponse(BOOK_VIEW)
+    release()
+    await (await arrived).finished()
+    await twoFrames(page)
+    await expect(pageField(panel)).toHaveValue('')
+
+    await sendIntent(page.request, server, START_READING, { bookId: LEFT_HAND_ID, purpose: null })
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 30 })
+    await readAgain(page)
+    await expect(pageField(panel)).toHaveValue('')
+
+    // The view has the new Reading: the next opening has its page.
+    await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await detailButton(page, 'Add card note').click()
+    await expect(pageField(panel)).toHaveValue('30')
   })
 })
