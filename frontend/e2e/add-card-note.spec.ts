@@ -6,23 +6,32 @@
 // a couldn't-save inside the panel, Esc, and the Tab cycle. How
 // `add-card-note` parses the Page and what it refuses (CRD-API-001, TR8) is
 // proven at API level in backend/tests/test_add_card_note.py.
+// The last block ("Add card note waits for the current page") is about a view
+// the app read earlier: its old page never fills Page, here as in the open box
+// (open-box.spec.ts).
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND_ID, libraryBytes, mainAt, mainBookCard, sizeOf, storedBook } from './home.ts'
-import { ADD_CARD_NOTE, DELETE_BOOK, intentOf, requestsTo } from './intents.ts'
+import { ADD_CARD_NOTE, DELETE_BOOK, intentOf, requestsTo, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
 import {
   AXE_TAGS,
   bottomOf,
   COULDNT_SAVE,
   COULDNT_SAVE_BODY,
+  detailButton,
+  failView,
+  holdRoute,
   INK_TERTIARY,
   settled,
   statusSeen,
   topOf,
   watchStatus,
 } from './library.ts'
+import { BOOK_VIEW, cacheOldPage } from './open-box-current-page.ts'
+import { HOME_VIEW } from './sequence-bar.ts'
 
 const SAVED = 'Card note saved.'
 const BOOK_GONE = "This book isn't in your catalog anymore."
@@ -532,5 +541,151 @@ test.describe('Story 5.1 Add a card note while reading', () => {
       await expect(page.getByRole('main').getByRole('region', { name: 'Card notes (4)', exact: true })).toBeVisible()
       expect(await axe(`${colorScheme} block`)).toEqual([])
     }
+  })
+})
+
+// Skipped until the build (red phase): the page on screen fills Page at the press today, old or not.
+test.describe('Add card note waits for the current page on Book detail and Home (ATDD)', () => {
+  /** The card's title, which opens Book detail. */
+  const openFromHome = (page: Page) =>
+    mainBookCard(page).getByRole('link', { name: 'The Left Hand of Darkness', exact: true }).click()
+
+  /** The window becomes visible, which reads `view` again; resolves once the request is out. */
+  const startReadingAgain = async (page: Page, view: string) => {
+    const again = page.waitForRequest(view)
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await again
+  }
+
+  test.skip("[P1] AC-1 on Book detail with an older view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await cacheOldPage(page, server.url)
+    const release = await holdRoute(page, BOOK_VIEW)
+    await openFromHome(page)
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    const note = panel.getByRole('textbox', { name: 'Note', exact: true })
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+    await expect(note).toBeFocused()
+    await page.keyboard.type('Light is the left hand')
+
+    release()
+    await expect(pageField).toHaveValue('150')
+    await expect(note).toBeFocused()
+    await page.keyboard.type(' of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 150 },
+    ])
+  })
+
+  test.skip('[P1] AC-2 on Home back in the window after the Book moved on in another tab, Page stays empty until Home has been read again, then fills, and the note saves at that page', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    const release = await holdRoute(page, HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await addCardNote(page).click()
+    const panel = cardNotePanel(page)
+    const note = panel.getByRole('textbox', { name: 'Note', exact: true })
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+    await expect(note).toBeFocused()
+    await page.keyboard.type('Light is the left hand')
+
+    release()
+    await expect(pageField).toHaveValue('150')
+    await expect(note).toBeFocused()
+    await page.keyboard.type(' of darkness.')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([
+      { text: 'Light is the left hand of darkness.', pageStart: 150 },
+    ])
+  })
+
+  test.skip("[P2] AC-3 on Book detail with an older view at hand, a current page that can't be read leaves Page empty, and the note saves at the page typed", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await cacheOldPage(page, server.url)
+    await failView(page, BOOK_VIEW)
+    const failed = page.waitForResponse(BOOK_VIEW)
+    await openFromHome(page)
+    await failed
+    await twoFrames(page)
+    await detailButton(page, 'Add card note').click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    await panel.getByRole('textbox', { name: 'Note', exact: true }).fill('Light is the left hand of darkness.')
+    await pageField.fill('42')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
+  })
+
+  test.skip('[P2] AC-4 on Home, a read that fails after the Book moved on leaves Page empty, and the note saves at the page typed', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
+    await failView(page, HOME_VIEW)
+    const failed = page.waitForResponse(HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await failed
+    await twoFrames(page)
+    await addCardNote(page).click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    await panel.getByRole('textbox', { name: 'Note', exact: true }).fill('Light is the left hand of darkness.')
+    await pageField.fill('42')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
+  })
+
+  test.skip('[P1] AC-5 on Home, when the read answers with another Main book, its page never fills Page, and the note stays with the Book it was opened for', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(120, { others: [{ ...DUNE, readings: [{ currentPage: 77 }] }] }))
+    await page.goto(`${server.url}/`)
+    await expect(addCardNote(page)).toBeVisible()
+    await sendIntent(page.request, server, START_READING, { bookId: DUNE_ID, purpose: null })
+    const release = await holdRoute(page, HOME_VIEW)
+    await startReadingAgain(page, HOME_VIEW)
+    await addCardNote(page).click()
+    const panel = cardNotePanel(page)
+    const pageField = panel.getByRole('textbox', { name: 'Page', exact: true })
+    await expect(pageField).toHaveValue('')
+
+    release()
+    // Under the open panel the card now shows the new Main book, so the answer has rendered.
+    await expect(mainBookCard(page).getByRole('link', { name: 'Dune', exact: true })).toBeVisible()
+    await twoFrames(page)
+    await expect(pageField).toHaveValue('')
+    await panel.getByRole('textbox', { name: 'Note', exact: true }).fill('Light is the left hand of darkness.')
+    await pageField.fill('42')
+    await panel.getByRole('button', { name: 'Save note', exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    expect(storedBook(server, LEFT_HAND_ID).cardNotes).toMatchObject([{ pageStart: 42 }])
+    expect(storedBook(server, DUNE_ID).cardNotes).toEqual([])
   })
 })
