@@ -6,6 +6,10 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.6.0] - 2026-12-20
+
 ### Added
 
 - Line up Books to read one after another in a sequence, such as a plan for learning Rust: the new Sequences page lists them, and each has its own page, where you add, reorder and remove its Books. Reorder by dragging, or with Move up and Move down. A Book is in one sequence at most; adding it to another moves it, and bookvie says so (Epic 19).
@@ -214,7 +218,8 @@ The first complete version: all seven v1 epics (41 stories) are done.
 - The Change color refusal is still announced after its popover closes.
 - The pace calculator agrees with Home's days-left figure.
 
-[Unreleased]: https://github.com/olegood/bookvie/compare/v2.5.0...HEAD
+[Unreleased]: https://github.com/olegood/bookvie/compare/v2.6.0...HEAD
+[2.6.0]: https://github.com/olegood/bookvie/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/olegood/bookvie/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/olegood/bookvie/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/olegood/bookvie/compare/v2.2.0...v2.3.0
