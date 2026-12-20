@@ -1,0 +1,164 @@
+"""Epic 19 retro item 131: the agent tools say what they do to a sequence (API, ATDD).
+
+Six descriptions and one refusal get new words, and nothing else changes. The criteria are
+the spec's (``spec-epic-19-retro-item-131-…``):
+
+- AC-1: the six descriptions, word for word.
+- AC-3: a Book parked in Up next gives way once it is in a sequence, unless ``set_up_next``
+  keeps it, as ``create_sequence`` and ``add_to_sequence`` now say.
+- AC-5: ``sequence_changed`` reads true when the agent itself left out or repeated a Book.
+
+AC-2, the no-ops, is ``test_agent_sequences.py``'s AC-3 test. AC-4, the sequence data in
+``get_home`` and ``list_catalog``, is ``test_sequences.py``'s AC-10, ``test_current_sequence.py``
+and ``test_agent_read.py``. AC-6 is read in the browser (``frontend/e2e/open-sequence.spec.ts``).
+"""
+
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from tests.agent_client import McpClient, error_of, structured_of
+from tests.helpers import REORDER_SEQUENCE, assert_invariants, library_bytes
+from tests.test_cover import _post as post_intent
+from tests.test_up_next_fill import (
+    ALONE,
+    ASYNC,
+    HOOD,
+    LEADERSHIP,
+    LEARN,
+    LEARN_BOOKS,
+    Slot,
+    _finish,
+    _shelf,
+    _slot,
+    _start,
+)
+
+# --- AC-1: the six descriptions ------------------------------------------------------------------
+
+# The spec's texts, as literals: epics.md and the code get them in the same commit, so comparing
+# the two (test_agent_sequences.py, test_agent_read.py) can't show that they are there.
+CAN_BE_REPLACED = (
+    "But once the Book in Up next is in a sequence, finishing the Main book can replace it, "
+    "unless it was chosen by hand: if the user wants it kept, call set_up_next with its id."
+)
+SAYS = {
+    "list_catalog": (
+        "Every Book in the catalog with its title, authors, type, tags, role, current page, "
+        "percent read and the sequence it is in with its place there (or null). Use it to answer "
+        "questions across the library, such as which unread Books are about a topic."
+    ),
+    "get_home": (
+        "What the user is reading now: the Main book with its page and days left, Up next, the "
+        "paused Books waiting, the Side reads, and when the library was last exported. books "
+        "lists every Book with the sequence it is in and its place there (or null). "
+        "currentSequenceId is the sequence Home shows: the Main book's, or the Up next Book's "
+        "when there is no Main book (or null)."
+    ),
+    "create_sequence": (
+        "Create a sequence: a name no other sequence has, and the Books' ids from find_book in "
+        "reading order (an empty list makes an empty sequence). A Book can be in one sequence "
+        "only, so a Book that is in another one moves here, and movedFrom names the sequence it "
+        "left: check list_sequences first, and ask the user before you move a Book. Returns the "
+        "new sequence's id. It starts no Reading and doesn't change Up next. " + CAN_BE_REPLACED
+    ),
+    "add_to_sequence": (
+        "Add a Book to the end of a sequence. A Book already in this sequence keeps its place: "
+        "nothing changes, though the answer is still ok. A Book that is in another sequence moves "
+        "here, and movedFrom names the one it left: ask the user before you move a Book. Use "
+        "reorder_sequence to put it elsewhere in the order. It doesn't change Up next. "
+        + CAN_BE_REPLACED
+    ),
+    "remove_from_sequence": (
+        "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
+        "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
+        "library. The sequence stays too, even when it is empty: only the user can remove a "
+        "sequence, in the app."
+    ),
+    "reorder_sequence": (
+        "Change the order of a sequence's Books. Send every id in the sequence once, in the new "
+        "order. If the ids aren't exactly the Books in the sequence now, it is refused with "
+        "sequence_changed: call list_sequences again and redo the order."
+    ),
+}
+
+
+@pytest.mark.skip(
+    reason="RED: item 131 not built: the six descriptions are Stories 12.2's and 19.4's"
+)
+def test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer(
+    mcp_client: McpClient,
+) -> None:
+    # [P1] AC-1
+    tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
+    assert {name: tools[name] for name in SAYS} == SAYS
+
+
+# --- AC-3: a parked Book that joins a sequence ---------------------------------------------------
+
+# Each way an agent puts the parked Book in a sequence, as its description warns.
+JOINS: dict[str, dict[str, Any]] = {
+    "create_sequence": {"name": "Basics", "bookIds": [ALONE]},
+    "add_to_sequence": {"sequenceId": LEADERSHIP, "bookId": ALONE},
+}
+
+
+@pytest.mark.parametrize("kept", [False, True], ids=["left-there", "kept-with-set_up_next"])
+@pytest.mark.parametrize("tool", list(JOINS))
+def test_ac3_p1_a_parked_book_an_agent_puts_in_a_sequence_gives_way_unless_set_up_next_keeps_it(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, tool: str, kept: bool
+) -> None:
+    # [P1] AC-3: Systems Programming Basics, in no sequence, is paused for Async Rust in Practice.
+    folder = tmp_path / "library"
+    _shelf(main=ALONE).write(folder)
+    client = connect_mcp(data_dir=folder)
+
+    def call(name: str, arguments: dict[str, Any]) -> None:
+        assert structured_of(client.call_tool(name, arguments))["ok"] is True, name
+
+    call("pause", {"bookId": ALONE})
+    call("start_reading", _start(ASYNC))
+    parked: Slot = (ALONE, False)
+    assert _slot(folder) == parked
+
+    call(tool, JOINS[tool])
+    assert _slot(folder) == parked
+    if kept:
+        call("set_up_next", {"bookId": ALONE})
+    call("finish_reading", _finish(ASYNC))
+
+    assert _slot(folder) == ((ALONE, True) if kept else (HOOD, False))
+    assert_invariants(folder)
+
+
+# --- AC-5: the refusal ------------------------------------------------------------------------------
+
+CHANGED = "The new order wasn't saved, because it doesn't match the Books in this sequence now."
+
+
+@pytest.mark.skip(reason="RED: item 131 not built: the refusal says the sequence changed elsewhere")
+@pytest.mark.parametrize(
+    "sent",
+    [LEARN_BOOKS[1:], [*LEARN_BOOKS, LEARN_BOOKS[0]]],
+    ids=["left-out", "repeated"],
+)
+def test_ac5_p1_a_reorder_that_doesnt_list_the_sequences_books_is_refused_in_words_true_for_an_agent(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, sent: list[str]
+) -> None:
+    # [P1] AC-5: nothing changed elsewhere; the mistake is in what was sent.
+    folder = tmp_path / "library"
+    _shelf().write(folder)
+    client = connect_mcp(data_dir=folder)
+    before = library_bytes(folder)
+    order = {"sequenceId": LEARN, "bookIds": sent}
+
+    told = error_of(client.answer("reorder_sequence", order))
+    assert told["message"] == CHANGED
+
+    assert told["code"] == "sequence_changed"
+    # The open sequence page shows the route's message, so it is the same text.
+    route = post_intent(client.http, REORDER_SEQUENCE, order, None)
+    assert (route.status_code, route.json()["error"]) == (409, told)
+    assert library_bytes(folder) == before
