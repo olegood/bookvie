@@ -2,7 +2,7 @@
 title: 'Add card note on Book detail and Home waits for the current page before it fills Page'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'in-review'
+status: 'done'
 baseline_revision: '90e375a47921fafecff09c0d3d43ff3f7c5ab4a7'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -99,6 +99,30 @@ context:
 - AC-5: Given the panel opened on Home while Home is being read again, when the answer has another Main book, then that Book's page never fills Page, and the note saves to the Book the panel was opened for.
 - AC-6: Given each mutation probe, when its leaves run, then they fail at the assertion about the changed behavior. With the edit reversed by hand, `git status` shows only this spec's changes.
 - AC-7: Given the whole suite, when `npm run check` runs, then it passes, and every existing leaf passes unchanged.
+
+### Review Findings
+
+Code review, 2026-12-20, in a new session: five layers, 20 findings (none `high` or `medium`). Re-run in this session on the block's nine leaves, each edit reversed by hand and the checksums matching: without the Book check (probe 1) AC-5 (expected "", received "77") and the no-Main-book leaf (expected "120", received "") failed; with a failed read counted (probe 2) AC-3, AC-4 and the later-read leaf failed; with a read that is out ignored (probe 3) AC-1, AC-2, AC-5, the typed-page leaf and the no-Main-book leaf failed, probes 2 and 3 each with expected "", received "120". On the committed code the nine leaves passed, before the probes and after them.
+
+- [x] [Review][Patch] Fields says that an earlier page "doesn't count, even when it is the one on screen", but with no read out the page on screen does fill Page, even if the Book has moved on since or a save is still out: say when the page counts [EXPERIENCE.md:373]
+- [x] [Review][Patch] The comment says that the next read that succeeds fills Page if the Book is still the Main book; the panel also waits through reads with another Main book, or none, and fills when its Book is Main again [frontend/src/components/MainBookCard.tsx:52]
+- [x] [Review][Patch] Two rewritten comments are badly wrapped: one line runs past the rest, others are cut short [frontend/src/pages/BookDetailPage.tsx:423, frontend/src/components/MainBookCard.tsx:54]
+- [x] [Review][Defer] Spine drift (AD-3), reconciled before the next epic [ARCHITECTURE-SPINE.md:91] — deferred: the code is right; already recorded by the build in `deferred-work.md`, checked and not repeated
+- [x] [Review][Defer] Spine drift (AD-7), reconciled before the next epic [ARCHITECTURE-SPINE.md:169] — deferred: as above
+
+Full check after the patches, 2026-12-20: `npm run check` (`caffeinate -i`) exit code 0: 3124 pytest, 541 unit and 1237 e2e tests passed, smoke ok.
+
+**Rejected:**
+
+- `low` (four layers: Blind, Edge, Verification Gap, Auditor) On Home, **Add card note** pressed after **Update** and before the save has answered takes the old page: true, read in the code (`sendIntent` reads the views again only after the answer). The press has to fall within one request to the local server, the matrix's "No read out" row asks for this fill, it is older than this change, and the fix needs a signal from the page field to the card. The wording it contradicts is the first patch.
+- `low` (Edge) A read that began before that save answers while the panel waits, and its old page is the one fill: true, and narrower still: the read, the save and the press all have to overlap.
+- `low` (Blind) When Home's Main book changes under the open panel, nothing in the panel names its Book: true. The Book has to change elsewhere while the panel is open, the panel never named its Book, and naming it is a design change.
+- `false` (Blind) `CHANGELOG.md` has no entry: the changelog is filled in one pass before a release (`10c0e61`, `6baf425`), `scripts/changelog.sh draft` lists every `fix` commit since the last tag, and the release script refuses an empty `[Unreleased]`.
+- `low` (Blind, Auditor) No leaf on these two pages for a filled Page that stays after a further read, a read that fails under the open panel, a late fill while Page has focus, a read after an intent, Home opened from a cached view, or Book detail on window focus: true. The first three run in the shared hook and panel, which `open-box.spec.ts` pins; the rest go through the one expression that each page's leaves pin. Candidates for `bmad-testarch-automate`.
+- `low` (Blind) AC-5's leaf doesn't check where focus goes after the save: true. It goes to the card's button, as before this change. A candidate for `bmad-testarch-automate`.
+- `low` (Blind) "The latest read answered" is written in three places: true. Each is one line, and each has a leaf that fails when either half is missing.
+- `low` (Blind) `useHomeView` repeats the `home` query, and `upToDate` has no unit test: true. `useHomeViewFetchedAfterMount` repeats it too, and the probes show that the leaves catch each half.
+- `false` (Blind) The block's title still ends in "(ATDD)": finished blocks keep it in this suite (`open-box.spec.ts:230`, `:596`), next to their "(automate)" ones.
 
 ## Design Notes
 

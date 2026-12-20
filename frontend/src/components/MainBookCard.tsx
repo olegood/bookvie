@@ -50,13 +50,12 @@ const NO_MAIN_BOOK = 'No Main book.'
  * at the current page (at least 1). While Home is being read again, or after
  * a read that failed (`upToDate` is false), the card still shows the page it
  * has, but the panel opens with Page empty, and the next read that succeeds
- * fills it if the user hasn't changed it and the Book is still the Main book.
+ * with this Book as the Main book fills it, if the user hasn't changed it.
  * After a save focus returns to the button, then `status` reads "Card note
- * saved.".
- * Then the link "See card notes · N" (named "See card notes, N notes"; "See
- * card notes" at 0), styled as a `button-secondary`, opens the Card notes
- * page scoped to the Book; N is the home view's `cardNoteCount`, so it
- * follows an add.
+ * saved.". Then the link "See card notes · N" (named "See card notes, N
+ * notes"; "See card notes" at 0), styled as a `button-secondary`, opens the
+ * Card notes page scoped to the Book; N is the home view's `cardNoteCount`,
+ * so it follows an add.
  */
 export default function MainBookCard({
   book,

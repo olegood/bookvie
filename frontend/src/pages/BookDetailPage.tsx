@@ -420,9 +420,9 @@ function BookDetail({
  * being read again, or after a read that failed, the page still shows the
  * copy it has, but the panel opens with Page empty, and the next read that
  * succeeds fills it if the user hasn't changed it. Cancel, Esc and a save
- * return focus to **Add card note**, and after a save `status` reads "Card note saved.".
- * Each shown note's **Edit** ("Edit p.96"; `useCardNoteEditFlow`) opens the
- * same panel as "Edit card note", with
+ * return focus to **Add card note**, and after a save `status` reads "Card
+ * note saved.". Each shown note's **Edit** ("Edit p.96";
+ * `useCardNoteEditFlow`) opens the same panel as "Edit card note", with
  * **Delete** at the left stacking the "Delete this card note?" Confirm
  * dialog over it (Story 5.2). After a save focus goes to that note's Edit
  * (the block heading if the edit moved it out of the notes shown), then
