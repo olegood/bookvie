@@ -2,7 +2,7 @@
 title: 'Word the sequence notes in the agent tools'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'b2eb5b7f7c3b5ecf90687ac1926a93999c422e0a'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -104,6 +104,29 @@ context:
 - **AC-5:** Given an unchanged sequence, when `reorder_sequence` leaves out or repeats a Book, then it is refused with `sequence_changed` and the new text, through the tool and the route alike, and nothing changes.
 - **AC-6:** Given an open sequence changed in another tab, when Oleg moves or drops a Book, then `alert` has the new text, the new list shows, and focus follows UX-DR137.
 - **AC-7:** Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-20, a new session, on `b2eb5b7..8b20567`. Layers: Blind Hunter (B1 to B9), Edge Case Hunter (E1, E2), Verification Gap (no gaps), Acceptance Auditor (A1), Spine Check (S1); none failed. 13 findings: 1 in one patch, 3 in two deferred entries, 9 rejected.
+
+- [x] [Review][Patch] Low. AC-4 has no test that reads sequence data through `get_home` or `list_catalog`. `test_sequences.py` and `test_current_sequence.py` read the routes, and `test_agent_read.py` compares each tool with its route on a library with no sequence, so the tools are only ever seen answering null. The module docstring names those three as AC-4's cover. The code is right by reading: the tools answer the same views (B1) [backend/tests/test_agent_sequence_notes.py:14]
+- [x] [Review][Defer] Low. `create_sequence`'s and `add_to_sequence`'s warning names only an Up next Book that is in a sequence, so an agent can take one in no sequence as safe. One that a finish put there isn't (B3, E1) [backend/bookvie/agent/write_tools.py:270, :299] — deferred: the sentence is true as written and the intent fixes it word for word, so more wording is Oleg's to decide, together with the build's entry on `remove_from_sequence`.
+- [x] [Review][Defer] Low. Spine drift (AD-21): the Tools rule leaves out `list_catalog` and `get_home`, and the four texts reworded with no tool change (S1) [ARCHITECTURE-SPINE.md:372] — deferred: already in `deferred-work.md` from the build.
+
+The patch: `test_ac4_p1_…` in `test_agent_sequence_notes.py`, three cases (a Main book, only an Up next Book, neither), and the docstring no longer claims the cover. Seen failing, 2026-12-20, one edit at a time, each reversed and the file's checksum matched: `list_catalog` answering null sequences failed all three cases, and `get_home` answering a null `currentSequenceId` failed two. `test_agent_read.py` passed under both.
+
+Full check after the patch, 2026-12-20: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,123 passed, unit 541 passed, e2e 1,221 passed, smoke ok.
+
+Rejected:
+- `false` The Up next warning leaves out that putting the Main book in a sequence turns the fill on (B2) — if the Up next Book is in a sequence, the sentence already warns that a finish can replace it. If it was parked and is in none, the fill keeps it (`fill_after_finish`). `finish_reading`'s description gives the whole rule.
+- `false` The no-op sentences don't say how to tell which case happened (B4) — `list_sequences`' description says "Call it before you change a sequence", and it lists each sequence's Books. The sentences are the ones the resolved entry asked for.
+- `false` `reorder_sequence` and `rename_sequence` don't say that they have no-ops too (B5) — there the order or the name is already the one sent, so an agent that reports it as saved says nothing wrong.
+- `low` The page's alert no longer says that the sequence was changed elsewhere, or that the list is the order now (B6) — true, and Oleg chose it: one text for both readers (option A). The Design Notes record what the page loses.
+- `false` `EXPERIENCE.md`'s two edits have no amendment note (B7) — no rule asks for one, and its quoted texts carry none. `epics.md` has the notes.
+- `false` AC-5's cases leave out an empty list, an unknown Book and an extra one (B8) — `reorder_sequence` has one comparison and one constant message for all of them, and `test_agent_sequences.py` compares the tool's refusal with the route's for an extra and a deleted Book.
+- `false` `agent_client.py`'s docstrings don't mention the edit in place (B9) — they say which later lines replace an earlier one. Here no line replaces another, so they are still right, and the edited lines carry the note.
+- `low` `remove_from_sequence` says a Book that isn't in the sequence answers ok, but one deleted from the library is refused with `book_not_found` (E2) — true, and nothing is written. The refusal says what is wrong, and no description lists the refusals every tool shares.
+- `low` The task "Un-skip the ATDD's tests one by one" is ticked, though two leaves were un-skipped together (A1) — the Implementation Notes say so, and the fix edits this spec.
 
 ## Implementation Notes
 

@@ -2348,3 +2348,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md`
   summary: Severity low. `remove_from_sequence`'s description doesn't say that a Book a finish put in Up next can still be replaced once it is out of its sequence.
   evidence: `fill_after_finish` keeps an unchosen Book in no sequence only when no finish put it there (AR98, Epic 19 retro item 126). `add_to_sequence` and `create_sequence` now warn about a Book that joins a sequence, so an agent could take the opposite as true: that taking the Book out protects it. `finish_reading`'s description states the exception, and `get_book` says whether a finish put the Book there, so the facts are there to read. Item 131 fixes the text word for word, so the code is right and a sentence here is Oleg's to decide. `backend/bookvie/agent/write_tools.py:314`.
+
+## Deferred from: code review of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md`
+  summary: Severity low. `create_sequence`'s and `add_to_sequence`'s warning names only an Up next Book that is in a sequence, so an agent can take one in no sequence as safe.
+  evidence: "once the Book in Up next is in a sequence, finishing the Main book can replace it" is true, but a Book that a finish put in Up next can be replaced in no sequence too (`library.up_next_filled_by_finish` in `fill_after_finish`, AR98, Epic 19 retro item 126). It is the same gap as `remove_from_sequence`'s, in the build-auto review's entry above, so decide the two together. `finish_reading`'s description states the rule, and `get_book` says whether a finish put the Book there. The intent fixes the texts word for word, so the code is right and the wording is Oleg's. `backend/bookvie/agent/write_tools.py:270`, `:299`.

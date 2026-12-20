@@ -7,12 +7,14 @@ the spec's (``spec-epic-19-retro-item-131-…``):
 - AC-2: taking out a Book that is in no sequence changes nothing, though the answer is ok.
 - AC-3: a Book parked in Up next gives way once it is in a sequence, unless ``set_up_next``
   keeps it, as ``create_sequence`` and ``add_to_sequence`` now say.
+- AC-4: ``get_home`` and ``list_catalog`` answer each Book's sequence and place, and
+  ``get_home`` the sequence Home shows.
 - AC-5: ``sequence_changed`` reads true when the agent itself left out or repeated a Book.
 
 AC-2's other no-ops, a Book already there and one of another sequence, are
-``test_agent_sequences.py``'s AC-3 test. AC-4, the sequence data in
-``get_home`` and ``list_catalog``, is ``test_sequences.py``'s AC-10, ``test_current_sequence.py``
-and ``test_agent_read.py``. AC-6 is read in the browser (``frontend/e2e/open-sequence.spec.ts``).
+``test_agent_sequences.py``'s AC-3 test. The routes' side of AC-4 is ``test_sequences.py``'s
+AC-10 and ``test_current_sequence.py``. AC-6 is read in the browser
+(``frontend/e2e/open-sequence.spec.ts``).
 """
 
 from collections.abc import Callable
@@ -29,8 +31,11 @@ from tests.test_up_next_fill import (
     ASYNC,
     HOOD,
     LEADERSHIP,
+    LEADERSHIP_BOOKS,
     LEARN,
     LEARN_BOOKS,
+    STRATEGY,
+    TITLES,
     Slot,
     _finish,
     _shelf,
@@ -148,6 +153,46 @@ def test_ac3_p1_a_parked_book_an_agent_puts_in_a_sequence_gives_way_unless_set_u
 
     assert _slot(folder) == ((ALONE, True) if kept else (HOOD, False))
     assert_invariants(folder)
+
+
+# --- AC-4: the sequence data the read tools answer -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("main", "up_next", "current"),
+    [(ASYNC, STRATEGY, LEARN), (None, STRATEGY, LEADERSHIP), (None, None, None)],
+    ids=["main-books", "up-nexts-with-no-main-book", "neither"],
+)
+def test_ac4_p1_get_home_and_list_catalog_answer_each_books_sequence_and_the_one_home_shows(
+    connect_mcp: Callable[..., McpClient],
+    tmp_path: Path,
+    main: str | None,
+    up_next: str | None,
+    current: str | None,
+) -> None:
+    # [P1] AC-4: read through the tools, on a library that has sequences.
+    folder = tmp_path / "library"
+    _shelf(up_next, main=main).write(folder)
+    client = connect_mcp(data_dir=folder)
+    expected: dict[str, Any] = dict.fromkeys(TITLES)
+    for sequence, name, books in (
+        (LEARN, "Learn Rust", LEARN_BOOKS),
+        (LEADERSHIP, "Leadership", LEADERSHIP_BOOKS),
+    ):
+        for place, book in enumerate(books, start=1):
+            expected[book] = {
+                "id": sequence,
+                "name": name,
+                "place": place,
+                "bookCount": len(books),
+            }
+
+    home = structured_of(client.call_tool("get_home"))
+    catalog = structured_of(client.call_tool("list_catalog"))
+
+    for answer in (home, catalog):
+        assert {book["id"]: book["sequence"] for book in answer["books"]} == expected
+    assert home["currentSequenceId"] == current
 
 
 # --- AC-5: the refusal ------------------------------------------------------------------------------
