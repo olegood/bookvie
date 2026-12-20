@@ -2308,16 +2308,19 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
   summary: Spine drift (AD-13, AD-18, AD-19; Capability to Architecture Map and Structural Seed), reconciled before the next epic: FR-32's row and the seed's `up_next` line don't name the mark or version 7.
   evidence: The row lists `up_next_chosen_by_hand` and `upNextChosenByHand` without `up_next_filled_by_finish` and `upNextFilledByFinish`, and `store/migrations` as "versions 5 and 6". The seed calls `up_next` "the one writer of Up next and its flag, and the fill"; it also writes the mark. The ADs themselves were amended before the build (`8a377a4`) and match the code. The code is right. `ARCHITECTURE-SPINE.md:612`, `:639`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. The Capability Map's FR-32 row and the Structural Seed's `up_next` line name the mark, and the row names version 7 (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
   summary: Spine drift (AD-21), reconciled before the next epic: the Tools rule's summary of `get_book`'s new description doesn't say how the Book came to be in Up next.
   evidence: It names "the Book's sequence, and what finishing it would put in Up next". The description also says whether the Book was chosen by hand (Story 19.3) and whether a finish put it there (this item). The binding rule, the code's text equal to `epics.md`'s, holds. The code is right. `ARCHITECTURE-SPINE.md:372`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. AD-21's Tools rule says that `get_book`'s description tells whether the Book was chosen by hand or put there by a finish (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: code review of spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way (2026-12-19)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way.md`
   summary: Spine drift (AD-13), reconciled before the next epic: the version 7 bullet's reason for `false` is too broad.
   evidence: It says "whether a fill or a pause put an unchosen Book there isn't known". One case can be told apart: an unchosen version 6 Up next Book with no unfinished Reading came from a fill, since `pause` and `start-reading` park only the Main book. The build's review reworded the migration's docstring for this, and the entry above says the ADs match the code. The rule (`false` in every older library or backup) does match, and the code is right; only the reason needs rewording. `ARCHITECTURE-SPINE.md:252`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. AD-13's version 7 bullet says that an older file doesn't record what put the Book there, and names the one case that can be told apart (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: ATDD of spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads (2026-12-19)
 
@@ -2330,18 +2333,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
   summary: Spine drift (AD-3), reconciled before the next epic: "An open form keeps the values it opened with, and AD-7's refetch doesn't change them" now has one exception.
   evidence: An Add card note panel opened in an open box before the `book` view has loaded takes its Page from the first view that arrives, once, unless the user has changed the field (`useCardNoteFlow.tsx`, `CardNotePanel.tsx`). The spec asks for exactly this, so the code is right. The rest of the sentence holds: a Page that is filled or typed isn't changed by a later refetch. `ARCHITECTURE-SPINE.md:91`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. AD-3 names the one field that can be filled after a form opens (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: code review of spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads (2026-12-20)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
   summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "Dialogs read fresh views" doesn't say what the Card note panel does.
   evidence: The bullet says that a dialog that fixes its answers when it opens waits for views fetched after it mounted, never a cached copy. The Add card note panel of an open box opens without waiting and keeps the first page it knows, which can come from a cached `book` view (`useCardNoteFlow.tsx`, `CardNotesPage.tsx`). The spec asks for opening at once, so the code is right. The bullet should name the panel as an exception, since the user sees Page and can change it. If Oleg decides to fix the old cached page ("Deferred from: ATDD of spec-epic-19-retro-item-129", above), word it for that instead. `ARCHITECTURE-SPINE.md:169`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. AD-7 names the Add card note panel as an exception, as built. Whether to fix the old cached page is still open, in the ATDD entry above (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: build-auto of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md`
   summary: Severity low. Spine drift (AD-21), reconciled before the next epic: the Tools rule doesn't say that `list_catalog`'s and `get_home`'s descriptions changed in Epic 19.
   evidence: It says that Epic 19 adds its six tools' descriptions and changes four (`finish_reading`, `set_up_next`, `get_book`, `preview_restore`), so it reads as if Epic 12's others, apart from `get_stats`, are still as Epic 12 fixed them. Retro item 131 amended both texts in place, in Epic 12's Story 12.2 in `epics.md`, to name the sequence data the two tools answer. It also reworded four of Story 19.4's, though no tool does or returns anything new, and the rule says each text changes in the story that changes its tool. The binding rule, the code's text equal to `epics.md`'s, holds. The code is right. `ARCHITECTURE-SPINE.md:372`.
+  resolved: 2026-12-20, spine reconciliation before Epic 20. AD-21's Tools rule names both, and says that a text can be reworded with no change in its tool (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: build-auto review of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
 
