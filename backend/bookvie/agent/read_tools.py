@@ -124,9 +124,9 @@ GET_BOOK = AgentTool(
 LIST_CATALOG = AgentTool(
     name="list_catalog",
     description=(
-        "Every Book in the catalog with its title, authors, type, tags, role, current page and "
-        "percent read. Use it to answer questions across the library, such as which unread "
-        "Books are about a topic."
+        "Every Book in the catalog with its title, authors, type, tags, role, current page, "
+        "percent read and the sequence it is in with its place there (or null). Use it to answer "
+        "questions across the library, such as which unread Books are about a topic."
     ),
     model=NoArguments,
     run=_list_catalog,
@@ -146,7 +146,10 @@ GET_HOME = AgentTool(
     name="get_home",
     description=(
         "What the user is reading now: the Main book with its page and days left, Up next, the "
-        "paused Books waiting, the Side reads, and when the library was last exported."
+        "paused Books waiting, the Side reads, and when the library was last exported. books "
+        "lists every Book with the sequence it is in and its place there (or null). "
+        "currentSequenceId is the sequence Home shows: the Main book's, or the Up next Book's "
+        "when there is no Main book (or null)."
     ),
     model=NoArguments,
     run=_get_home,

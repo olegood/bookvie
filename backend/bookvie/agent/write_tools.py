@@ -267,7 +267,9 @@ CREATE_SEQUENCE = _write_tool(
         "reading order (an empty list makes an empty sequence). A Book can be in one sequence "
         "only, so a Book that is in another one moves here, and movedFrom names the sequence it "
         "left: check list_sequences first, and ask the user before you move a Book. Returns the "
-        "new sequence's id. It starts no Reading and doesn't change Up next."
+        "new sequence's id. It starts no Reading and doesn't change Up next. But once the Book "
+        "in Up next is in a sequence, finishing the Main book can replace it, unless it was "
+        "chosen by hand: if the user wants it kept, call set_up_next with its id."
     ),
     CreateSequenceIntent,
     parse_create_sequence_intent,
@@ -291,9 +293,12 @@ RENAME_SEQUENCE = _write_tool(
 ADD_TO_SEQUENCE = _write_tool(
     "add_to_sequence",
     (
-        "Add a Book to the end of a sequence. A Book that is in another sequence moves here, and "
-        "movedFrom names the one it left: ask the user before you move a Book. Use "
-        "reorder_sequence to put it elsewhere in the order."
+        "Add a Book to the end of a sequence. A Book already in this sequence keeps its place: "
+        "nothing changes, though the answer is still ok. A Book that is in another sequence "
+        "moves here, and movedFrom names the one it left: ask the user before you move a Book. Use "
+        "reorder_sequence to put it elsewhere in the order. It doesn't change Up next. But once "
+        "the Book in Up next is in a sequence, finishing the Main book can replace it, unless it "
+        "was chosen by hand: if the user wants it kept, call set_up_next with its id."
     ),
     AddToSequenceIntent,
     parse_add_to_sequence_intent,
@@ -309,7 +314,8 @@ def _remove_from_sequence(state: Any, intent: RemoveFromSequenceIntent) -> OkRes
 REMOVE_FROM_SEQUENCE = _write_tool(
     "remove_from_sequence",
     (
-        "Take a Book out of a sequence. The Book, its Readings and its Card notes stay in the "
+        "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
+        "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
         "library. The sequence stays too, even when it is empty: only the user can remove a "
         "sequence, in the app."
     ),
@@ -328,7 +334,7 @@ REORDER_SEQUENCE = _write_tool(
     "reorder_sequence",
     (
         "Change the order of a sequence's Books. Send every id in the sequence once, in the new "
-        "order. If its Books have changed since you read them, it is refused with "
+        "order. If the ids aren't exactly the Books in the sequence now, it is refused with "
         "sequence_changed: call list_sequences again and redo the order."
     ),
     ReorderSequenceIntent,

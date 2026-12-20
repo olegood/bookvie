@@ -4,11 +4,13 @@ Six descriptions and one refusal get new words, and nothing else changes. The cr
 the spec's (``spec-epic-19-retro-item-131-…``):
 
 - AC-1: the six descriptions, word for word.
+- AC-2: taking out a Book that is in no sequence changes nothing, though the answer is ok.
 - AC-3: a Book parked in Up next gives way once it is in a sequence, unless ``set_up_next``
   keeps it, as ``create_sequence`` and ``add_to_sequence`` now say.
 - AC-5: ``sequence_changed`` reads true when the agent itself left out or repeated a Book.
 
-AC-2, the no-ops, is ``test_agent_sequences.py``'s AC-3 test. AC-4, the sequence data in
+AC-2's other no-ops, a Book already there and one of another sequence, are
+``test_agent_sequences.py``'s AC-3 test. AC-4, the sequence data in
 ``get_home`` and ``list_catalog``, is ``test_sequences.py``'s AC-10, ``test_current_sequence.py``
 and ``test_agent_read.py``. AC-6 is read in the browser (``frontend/e2e/open-sequence.spec.ts``).
 """
@@ -85,15 +87,30 @@ SAYS = {
 }
 
 
-@pytest.mark.skip(
-    reason="RED: item 131 not built: the six descriptions are Stories 12.2's and 19.4's"
-)
 def test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer(
     mcp_client: McpClient,
 ) -> None:
     # [P1] AC-1
     tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
     assert {name: tools[name] for name in SAYS} == SAYS
+
+
+# --- AC-2: a Book that isn't in the sequence ------------------------------------------------------
+
+
+def test_ac2_p1_taking_out_a_book_that_is_in_no_sequence_answers_ok_and_writes_nothing(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path
+) -> None:
+    # [P1] AC-2
+    folder = tmp_path / "library"
+    _shelf().write(folder)
+    client = connect_mcp(data_dir=folder)
+    before = library_bytes(folder)
+
+    answer = client.call_tool("remove_from_sequence", {"sequenceId": LEARN, "bookId": ALONE})
+
+    assert structured_of(answer) == {"ok": True}
+    assert library_bytes(folder) == before
 
 
 # --- AC-3: a parked Book that joins a sequence ---------------------------------------------------
@@ -138,7 +155,6 @@ def test_ac3_p1_a_parked_book_an_agent_puts_in_a_sequence_gives_way_unless_set_u
 CHANGED = "The new order wasn't saved, because it doesn't match the Books in this sequence now."
 
 
-@pytest.mark.skip(reason="RED: item 131 not built: the refusal says the sequence changed elsewhere")
 @pytest.mark.parametrize(
     "sent",
     [LEARN_BOOKS[1:], [*LEARN_BOOKS, LEARN_BOOKS[0]]],

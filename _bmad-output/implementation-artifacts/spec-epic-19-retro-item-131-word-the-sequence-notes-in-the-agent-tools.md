@@ -2,8 +2,25 @@
 title: 'Word the sequence notes in the agent tools'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'ready-for-dev'
+status: 'in-review'
+baseline_revision: 'b2eb5b7f7c3b5ecf90687ac1926a93999c422e0a'
 review_loop_iteration: 0
+followup_review_recommended: false
+deferred:
+  - summary: >-
+      `remove_from_sequence`'s description doesn't say that a Book a finish put in Up next can still be replaced once it is out of its sequence.
+    evidence: |-
+      `fill_after_finish` keeps an unchosen Book in no sequence only when no finish put it there (AR98, Epic 19 retro item 126). `add_to_sequence` and `create_sequence` now warn about a Book that joins a sequence, so an agent could take the opposite as true: that taking the Book out protects it. `finish_reading`'s description states the exception, and `get_book` says whether a finish put the Book there, so the facts are there to read. Item 131 fixes the text word for word, so the code is right and a sentence here is Oleg's to decide.
+    location: >-
+      backend/bookvie/agent/write_tools.py:314
+    severity: low
+  - summary: >-
+      Spine drift (AD-21), reconciled before the next epic: the Tools rule doesn't say that `list_catalog`'s and `get_home`'s descriptions changed in Epic 19.
+    evidence: |-
+      The rule names four changed descriptions, and says that each text changes in the story that changes its tool. Retro item 131 amended both texts in place in Story 12.2, and reworded four of Story 19.4's with no change in any tool. The binding rule, the code's text equal to `epics.md`'s, holds, so the code is right.
+    location: >-
+      ARCHITECTURE-SPINE.md:372
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md'
@@ -73,11 +90,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `epics.md`, `read_tools.py`, `write_tools.py` -- the six descriptions -- an agent is told what it can't see in an answer.
-- [ ] `contract.py`, `epics.md`, `EXPERIENCE.md` -- the refusal -- it reads true for an agent and on the page.
-- [ ] `frontend/e2e/open-sequence.spec.ts` -- `STALE` -- the page shows the server's text.
-- [ ] `deferred-work.md` -- a `resolved:` line on each of the two entries, and a new "Spine drift (AD-21)" entry: the Tools rule says that Epic 19 changes four descriptions and that Epic 12's others stay as Epic 12 fixed them; `list_catalog`'s and `get_home`'s now name the sequence data.
-- [ ] Un-skip the ATDD's tests one by one, each seen failing first.
+- [x] `epics.md`, `read_tools.py`, `write_tools.py` -- the six descriptions -- an agent is told what it can't see in an answer.
+- [x] `contract.py`, `epics.md`, `EXPERIENCE.md` -- the refusal -- it reads true for an agent and on the page.
+- [x] `frontend/e2e/open-sequence.spec.ts` -- `STALE` -- the page shows the server's text.
+- [x] `deferred-work.md` -- a `resolved:` line on each of the two entries, and a new "Spine drift (AD-21)" entry: the Tools rule says that Epic 19 changes four descriptions and that Epic 12's others stay as Epic 12 fixed them; `list_catalog`'s and `get_home`'s now name the sequence data.
+- [x] Un-skip the ATDD's tests one by one, each seen failing first.
 
 **Acceptance Criteria:**
 - **AC-1:** Given the tool list, when a client reads it, then the six descriptions are the texts above, and they equal `epics.md`'s.
@@ -90,9 +107,36 @@ context:
 
 ## Implementation Notes
 
+- The six descriptions were copied from this spec by a script, so they weren't retyped.
+- **Red first:** un-skipped before any change, AC-1 and both cases of AC-5 failed on the old texts, and AC-3's four cases passed. The two leaves were un-skipped together and seen failing in one run, not one at a time.
+- AC-6 wasn't seen failing in this build. The ATDD checklist records that probe: new `STALE`, old refusal, two leaves red.
+
 ## Spec Change Log
 
 ## Review Triage Log
+
+### 2026-12-20 — Review pass
+- verdicts: 18 findings — high 0, medium 0, low 6, false 12, maybe-false 0
+- The verification-gap layer found no gaps.
+- findings:
+  - `[false]` `[reject]` Blind: the no-op warning doesn't tell an agent how to find out which case happened — `list_sequences`' description says "Call it before you change a sequence", and `get_book` names a Book's sequence. An agent that follows them knows the case before the call.
+  - `[false]` `[reject]` Blind: `get_home`'s `currentSequenceId` sentence is ambiguous about null — The text gives the Up next Book's sequence only "when there is no Main book", so it promises no fallback for a Main book in no sequence. That matches `_current_sequence_id`, and the same answer holds `mainBook`.
+  - `[false]` `[reject]` Blind: the Up next warning leaves out that a Book kept with `set_up_next` blocks the fill — `set_up_next`'s own description says that a Book chosen this way stays in Up next when the user finishes a Book of a sequence.
+  - `[false]` `[reject]` Blind: the warning doesn't cover putting the Main book in a sequence — The sentence stays true in that case, and `finish_reading`'s description gives the whole rule from the Main book's side. `get_book`'s `upNextAfterFinish` answers it for the library as it is.
+  - `[false]` `[reject]` Blind: "chosen by hand" is unclear, and the text doesn't say where to check it — `set_up_next` says "A Book chosen this way stays in Up next", and `get_book` says that it answers whether the Book was chosen by hand.
+  - `[low]` `[reject]` Blind: the page's alert no longer says that the list on screen is the order now — Real, but the intent excludes it: one text for both readers (Oleg's option A) and no second text for the page. The new text still says "the Books in this sequence now", and the refetched list shows them.
+  - `[low]` `[patch]` Blind: the amended refusal has no amendment note in `epics.md` — `epics.md` marks other amended rules (`:280`, `:4762`). Fixed: the note follows the quoted text in UX-DR137 and in Story 19.1's AC. `EXPERIENCE.md` has no such notes anywhere, so none was added.
+  - `[false]` `[reject]` Blind: Epic 12's lines were edited in place, against "a later line replaces an earlier one" — There is no later line, so nothing is replaced and the rule isn't broken. The spec asks for the edit in place, and the drift entry records it.
+  - `[low]` `[reject]` Blind: the spec's task boxes and Implementation Notes are empty while its status is `in-review` — The fix edits this build's spec. Finalize filled them in.
+  - `[low]` `[defer]` Edge case: `remove_from_sequence` doesn't say that a Book a finish put in Up next can still be replaced — True of `fill_after_finish`, and it was true before this item. The text is fixed word for word by the intent, so it is Oleg's to decide.
+  - `[false]` `[reject]` Intent: strictly read, removing two skip markers changes existing tests — They are this item's own red-phase tests, and the task list asks for it.
+  - `[low]` `[patch]` Intent: no test takes out a Book that is in no sequence, which the matrix names — Both cases take one branch, but the row wasn't fully tested. Fixed: `test_ac2_p1_…` in `test_agent_sequence_notes.py`. It passed on its first run, since the behavior isn't new.
+  - `[false]` `[reject]` Intent: the per-Book `sequence` check reads the HTTP views for home and catalog, not the tools — `test_agent_read.py` compares each read tool's answer with its route's, so the check holds for the tools too.
+  - `[false]` `[reject]` Intent: nothing tests an agent acting on the new sentences — The intent asks for texts, and the tests read them where an agent does, in the MCP tool list.
+  - `[false]` `[reject]` Intent: a no-op's answer still looks like a real change — The intent requires it: no new field in the answer.
+  - `[false]` `[reject]` Intent: an agent-side fault changes what the page says — Oleg's option A. `open-sequence.spec.ts` reads the page's alert.
+  - `[false]` `[reject]` Intent: the same commit and `npm run check` can't be seen in the diff — The check ran before the review and again after its patches, and everything is in one commit.
+  - `[low]` `[defer]` Spine: AD-21's Tools rule leaves out `list_catalog` and `get_home`, and the four texts reworded with no tool change — Spine drift: the code is right. `deferred-work.md` already has the entry, written by this build.
 
 ## Design Notes
 
@@ -108,3 +152,35 @@ context:
 - `cd backend && uv run pytest tests/test_agent_sequences.py tests/test_agent_read.py tests/test_agent_write.py tests/test_sequences.py tests/test_catalog_publisher.py tests/test_home_recency.py tests/test_favourite.py` -- expected: pass.
 - `grep -rn "changed somewhere else, so" backend/bookvie backend/tests frontend/src frontend/e2e _bmad-output/planning-artifacts/epics.md _bmad-output/planning-artifacts/ux-designs --include='*.py' --include='*.ts' --include='*.tsx' --include='*.md'` -- expected: no match.
 - `npm run check` -- expected: exit 0.
+
+## Auto Run Result
+
+Status: in-review
+
+**What changed.** Six agent tool descriptions and the `sequence_changed` refusal have the texts Oleg approved. No tool or route does or returns anything new, apart from that one message. The open sequence page shows the same new message in its `alert`.
+
+**Files.**
+- `backend/bookvie/agent/read_tools.py`: the descriptions of `list_catalog` and `get_home`.
+- `backend/bookvie/agent/write_tools.py`: the descriptions of `create_sequence`, `add_to_sequence`, `remove_from_sequence` and `reorder_sequence`.
+- `backend/bookvie/intents/contract.py`: the refusal.
+- `epics.md`: the six descriptions, and the refusal in UX-DR137 and Story 19.1's AC, each with its amendment note.
+- `EXPERIENCE.md`: the refusal, in two places.
+- `backend/tests/test_agent_sequence_notes.py`: AC-1 and AC-5 un-skipped, and one AC-2 test added.
+- `frontend/e2e/open-sequence.spec.ts`: `STALE`.
+- `deferred-work.md`: two entries resolved, two added.
+
+**Review.** Five layers, 18 findings: low 6, false 12. Two were patched (both low), two deferred (both low) and fourteen rejected. Each has its reason in the Review Triage Log.
+
+**Follow-up review recommended:** false. No high or medium entry was patched.
+
+**Verification.**
+- Before the review's patches, `npm run check` passed (exit 0): 3,119 backend and 1,221 browser tests, smoke ok.
+- After them it was run whole again, and passed (exit 0): 3,120 backend and 1,221 browser tests, smoke ok. `deferred-work.md` got its last entry while that check ran, so `test_new_book_skill.py`, which reads it, was rerun afterwards with the modules above: 344 passed.
+- The grep for the old refusal text finds no match.
+- Every matrix row has a test that ran and passed.
+
+**Helpers added:** none.
+
+**Residual risks.** None known in the code: only texts changed. An agent sees the new descriptions once the `bookvie` server has been restarted with this version.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

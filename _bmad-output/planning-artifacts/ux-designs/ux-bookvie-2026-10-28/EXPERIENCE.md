@@ -539,7 +539,7 @@ An `ol` named "Books in *Learn Rust*". Each row: a drag handle, the Book's numbe
 - **A Book deleted from the library** leaves its sequence, and the Books after it move up (D18).
 - **Shown once saved.** Like every save, the list, the numbers and the bar change after the save succeeds and the views refetch (architecture AD-7).
 - **Couldn't save.** A failed move, drag or **Remove** shows the couldn't-save line under that Book's row, and a failed **Add** or **Move here** under that result. The order on screen stays as it was.
-- **Changed elsewhere.** A reorder sends the whole order. If another tab or an agent added or removed a Book meanwhile, the app refuses it, refetches the list, and says in `alert` "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now." After a refused **Move up** or **Move down**, focus stays on the pressed button, or goes to the `h1` if its Book is gone; a refused drag moves no focus.
+- **Changed elsewhere.** A reorder sends the whole order. If another tab or an agent added or removed a Book meanwhile, the app refuses it, refetches the list, and says in `alert` "The new order wasn't saved, because it doesn't match the Books in this sequence now." After a refused **Move up** or **Move down**, focus stays on the pressed button, or goes to the `h1` if its Book is gone; a refused drag moves no focus.
 
 ### Adding Books
 
@@ -1067,7 +1067,7 @@ Precondition: the sequence *Leadership* has four Books. Its first is finished, a
 6. **Climax:** on the shelf the spine fills with ochre, and at the same moment the third segment of the bar, still at p.372, fills to its end. The pane reads "*Async Rust in Practice* finished" and "3 of 5 Books · 1,080 of 1,900 pages · 56%". Above it, the Main book card already suggests *Rust Under the Hood* with **Start reading**, which has focus. More than half of a subject is behind Oleg, and the next step is one press away.
 7. In February the last Book is finished. The card on Sequences says "All 5 Books finished. It stays here until you remove it." Oleg leaves it there for a while, then presses **Remove sequence**. The dialog says "Remove *Learn Rust*? Its 5 Books and their readings stay in your library." Oleg confirms; the shelf hasn't changed.
 
-Failure path: at step 2 an agent adds a sixth Book while Oleg is dragging. The drop is refused: "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now." All six Books are there, and Oleg drags again.
+Failure path: at step 2 an agent adds a sixth Book while Oleg is dragging. The drop is refused: "The new order wasn't saved, because it doesn't match the Books in this sequence now." All six Books are there, and Oleg drags again.
 
 Variant, tidying up: on Book detail of *Systems for Managers* the place line reads "Book 4 of 4 in *Leadership*". Oleg presses **Move to another sequence**, chooses **New sequence**, types "Systems" and presses **Move**. `status` says "*Systems for Managers* is Book 1 of 1 in *Systems*. Moved from *Leadership*." Later, on the Sequences page, Oleg opens that card's "⋯" and renames it "Systems thinking".
 

@@ -257,8 +257,7 @@ def sequence_not_found() -> IntentError:
 
 
 SEQUENCE_CHANGED_MESSAGE = (
-    "This sequence was changed somewhere else, so the new order wasn't saved. "
-    "This is the order now."
+    "The new order wasn't saved, because it doesn't match the Books in this sequence now."
 )
 
 

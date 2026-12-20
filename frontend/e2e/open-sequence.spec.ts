@@ -63,7 +63,7 @@ import {
 
 const SEQUENCE_GONE = "This sequence isn't there anymore."
 const BOOK_GONE = "This book isn't in your catalog anymore."
-const STALE = "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now."
+const STALE = "The new order wasn't saved, because it doesn't match the Books in this sequence now."
 const EMPTY = 'No Books in this sequence yet. Find one by its title under Add a Book.'
 
 const moveUp = (page: Page, title: string) => mainButton(page, `Move up ${title}`)

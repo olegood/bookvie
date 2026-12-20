@@ -2273,6 +2273,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `add_to_sequence` for a Book already in that sequence, and `remove_from_sequence` for a Book that isn't in it, answer `{ok: true}` as a real change does, and neither description says so.
   evidence: AR88 makes both no-ops a 200, and Story 19.4 fixes the descriptions word for word, so the code is right. An agent with a wrong or old `sequenceId` can tell Oleg that a Book was removed, or moved to the end, when nothing changed. One sentence in each description in `epics.md` would settle it ("A Book already in the sequence keeps its place." / "If the Book isn't in this sequence, nothing changes."); the wording is Oleg's. `_bmad-output/planning-artifacts/epics.md:4884`.
+  resolved: 2026-12-20, Epic 19 retro item 131 (text approved by Oleg). Both descriptions say that nothing changes then, though the answer is still ok. The answers stay as they were (AR88).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Spine drift (AD-21), reconciled before the next epic: the agent tools' rule still describes Story 19.4's work as to come.
@@ -2294,6 +2295,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. `reorder_sequence`'s `sequence_changed` refusal answers an agent in words written for the page: "This is the order now.", with no order in the answer.
   evidence: Probe in the review, over /mcp: `reorder_sequence` with an empty `bookIds` on an unchanged sequence answers "This sequence was changed somewhere else, so the new order wasn't saved. This is the order now." Nothing was changed elsewhere, and only the page refetches the list. UX-DR137 fixes the text and AC-3 asks for the route's message, so the code is right and the wording is Oleg's. The tool's description says to call `list_sequences` again, so an agent can recover. `backend/bookvie/intents/contract.py:259`.
+  resolved: 2026-12-20, Epic 19 retro item 131 (decided by Oleg: one text for the agent and the page). The refusal says "The new order wasn't saved, because it doesn't match the Books in this sequence now.", and `reorder_sequence`'s description names the same condition.
 
 ## Deferred from: automate of spec-19-4-build-a-sequence-with-an-agent (2026-12-19)
 
@@ -2334,3 +2336,15 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-129-fill-add-card-notes-page-once-the-book-view-loads.md`
   summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "Dialogs read fresh views" doesn't say what the Card note panel does.
   evidence: The bullet says that a dialog that fixes its answers when it opens waits for views fetched after it mounted, never a cached copy. The Add card note panel of an open box opens without waiting and keeps the first page it knows, which can come from a cached `book` view (`useCardNoteFlow.tsx`, `CardNotesPage.tsx`). The spec asks for opening at once, so the code is right. The bullet should name the panel as an exception, since the user sees Page and can change it. If Oleg decides to fix the old cached page ("Deferred from: ATDD of spec-epic-19-retro-item-129", above), word it for that instead. `ARCHITECTURE-SPINE.md:169`.
+
+## Deferred from: build-auto of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md`
+  summary: Severity low. Spine drift (AD-21), reconciled before the next epic: the Tools rule doesn't say that `list_catalog`'s and `get_home`'s descriptions changed in Epic 19.
+  evidence: It says that Epic 19 adds its six tools' descriptions and changes four (`finish_reading`, `set_up_next`, `get_book`, `preview_restore`), so it reads as if Epic 12's others, apart from `get_stats`, are still as Epic 12 fixed them. Retro item 131 amended both texts in place, in Epic 12's Story 12.2 in `epics.md`, to name the sequence data the two tools answer. It also reworded four of Story 19.4's, though no tool does or returns anything new, and the rule says each text changes in the story that changes its tool. The binding rule, the code's text equal to `epics.md`'s, holds. The code is right. `ARCHITECTURE-SPINE.md:372`.
+
+## Deferred from: build-auto review of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md`
+  summary: Severity low. `remove_from_sequence`'s description doesn't say that a Book a finish put in Up next can still be replaced once it is out of its sequence.
+  evidence: `fill_after_finish` keeps an unchosen Book in no sequence only when no finish put it there (AR98, Epic 19 retro item 126). `add_to_sequence` and `create_sequence` now warn about a Book that joins a sequence, so an agent could take the opposite as true: that taking the Book out protects it. `finish_reading`'s description states the exception, and `get_book` says whether a finish put the Book there, so the facts are there to read. Item 131 fixes the text word for word, so the code is right and a sentence here is Oleg's to decide. `backend/bookvie/agent/write_tools.py:314`.
