@@ -1668,7 +1668,7 @@ action_items:
       `backend/bookvie/intents/contract.py`, `_bmad-output/implementation-artifacts/deferred-work.md`.
       Due: before Epic 20's first story."
     owner: "John (PM)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
   - id: "epic-19-retro-item-132-run-checks-awake-and-warn-before-a-clear"
     epic: 19
