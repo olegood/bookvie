@@ -6,7 +6,26 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Line up Books to read one after another in a sequence, such as a plan for learning Rust: the new Sequences page lists them, and each has its own page, where you add, reorder and remove its Books. Reorder by dragging, or with Move up and Move down. A Book is in one sequence at most; adding it to another moves it, and bookvie says so (Epic 19).
+- Add a Book to a sequence from its Book page, which then shows its place, such as "Book 3 of 5 in *Learn Rust*" (Epic 19).
+- See how far through a sequence you are: one bar with a segment per Book in its spine color, the Books finished and the pages read, and "How long until…?" for the pages left (Epic 19).
+- Home shows the sequence of the Main book, or of the Up next Book when there is no Main book, under the Main book card. When you finish a Book there, its segment fills together with its spine (Epic 19).
+- Finishing the Main book puts the next unfinished Book of its sequence in Up next. A Book you set as Up next yourself stays, and so does a Book in no sequence that a start or a pause put there. The Finish dialog says when another Book gives way, and Set as Up next on that Book's page keeps it there (Epic 19).
+- New agent tools: `list_sequences`, `create_sequence`, `rename_sequence`, `add_to_sequence`, `remove_from_sequence` and `reorder_sequence`. Only you can remove a whole sequence, in the app (Epic 19).
+
+### Changed
+
+- bookvie upgrades the library to store sequences the first time it starts. A backup made by this version can't be restored by an older bookvie, which refuses it and changes nothing.
+- The Book that is Up next when you update counts as one you set yourself, so finishing a Book of a sequence doesn't replace it.
+- Before a restore, the `preview_restore` agent tool, the `bookvie-restore` skill and bookvie's own question name the sequences you'd lose, along with the books and card notes.
+
+### Fixed
+
+- Add card note no longer fills Page with an old page while bookvie is reading the Book again, for example when you come back from another tab, or after it couldn't. Page stays empty until the current page is known, then fills unless you've typed one.
+- Add card note pressed before a Book's empty card notes page has finished loading fills Page once the page is known, instead of leaving it empty.
+- "How long until…?" follows your latest measured pace as long as you haven't typed one of your own.
 
 ## [2.5.0] - 2026-12-02
 
