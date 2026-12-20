@@ -162,8 +162,8 @@ function Group({
  * prefilled from the Book's current page, which the `book` view brings;
  * pressed while that view is being read, for the first time or again, or
  * after a read that failed, the panel opens with Page empty, and the next
- * answer fills it if the user hasn't changed it). An unknown or deleted Book
- * in `?book=` shows the not-found page.
+ * answer fills it if the user hasn't changed it and the Book still has no
+ * notes). An unknown or deleted Book in `?book=` shows the not-found page.
  *
  * Unscoped with notes (Story 14.2; EXPERIENCE.md → Card notes shelf), the
  * toolbar adds the remembered Boxes · List toggle (`lib/cardNotesView.ts`,

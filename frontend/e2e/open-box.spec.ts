@@ -12,7 +12,8 @@
 // notes, Add card note takes Page from the `book` view, which can arrive after
 // the press.
 // The block after it ("Add card note waits for the current page") is about a
-// `book` view the app read earlier: an old page never fills Page.
+// `book` view the app read earlier: its page doesn't fill Page while a newer
+// read is out or after one that failed.
 
 import { readFileSync } from 'node:fs'
 import type { Page } from '@playwright/test'

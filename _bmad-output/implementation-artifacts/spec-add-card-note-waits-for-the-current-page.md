@@ -2,7 +2,7 @@
 title: 'Add card note waits for the current page before it fills Page'
 type: 'bugfix'
 created: '2026-12-20'
-status: 'in-review'
+status: 'done'
 baseline_revision: '2c5e3d5c703eb88b388757307969645f00af1792'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -100,6 +100,30 @@ context:
 - AC-3: Given the older view of AC-1, when the view can't be read again, then Page stays empty, can be typed in, and the note saves at the page typed.
 - AC-4: Given each mutation probe, when its leaf runs, then it fails at the assertion about the changed behavior. With the edit reversed by hand, `git status` shows only this spec's changes.
 - AC-5: Given the whole suite, when `npm run check` runs, then it passes, and every existing leaf passes unchanged.
+
+### Review Findings
+
+Code review, 2026-12-20, in a new session: five layers, 17 findings (none `high` or `medium`). Re-run in this session: with `isFetchedAfterMount` in place of `isFetching` (probe 1) only AC-2 failed; without `isError` (probe 2) AC-3 and the later-read leaf failed, each at a Page assertion, expected "", received "120". On the committed code the 21 "Add card note" leaves passed.
+
+- [x] [Review][Patch] The header's exception names one hook, but `useFreshBookView` and `useFreshHomeView` drop the cached copy after a failed read too [frontend/src/api/views.ts:3]
+- [x] [Review][Patch] The comment says the next answer fills Page if the user hasn't changed it, but not that the Book must still have no notes [frontend/src/pages/CardNotesPage.tsx:164]
+- [x] [Review][Patch] The file header says "an old page never fills Page"; with no read out, the last answer does, even if the Book has moved on since [frontend/e2e/open-box.spec.ts:15]
+- [x] [Review][Patch] Fields puts three conditions before the verb, and doesn't say plainly that Page stays empty after a failed read until a later one answers [EXPERIENCE.md:373]
+- [x] [Review][Defer] Spine drift (AD-3), reconciled before the next epic [ARCHITECTURE-SPINE.md:91] — deferred: the code is right; already recorded by the build in `deferred-work.md`, checked and not repeated
+- [x] [Review][Defer] Spine drift (AD-7), reconciled before the next epic [ARCHITECTURE-SPINE.md:169] — deferred: as above
+
+Full check after the patches, 2026-12-20: `npm run check` (`caffeinate -i`) exit code 0: 3124 pytest, 541 unit and 1226 e2e tests passed, smoke ok.
+
+**Rejected:**
+
+- `low` (three layers: Blind, Edge, Verification Gap) The fill is lost when `card-notes` brings the Book's first note before `book` answers: true. The note can be much older than the press; only the press has to fall within the reads, with `card-notes` answering first. That is a short moment on a local server, Page can be typed, a save with Page empty is refused, and the fix needs the panel's open state in the page.
+- `low` (Edge) A read that began before the page changed, joined by a mount or focus, counts as the latest: true (`onFocus` refetches with `cancelRefetch: false`). The change has to land within one local read, and the fix adds cancelling.
+- `low` (Blind) `refetchOnMount: 'always'` isn't pinned: no default `staleTime` is set, so nothing goes wrong today, and AC-1's leaf would fail if one were. The option also wouldn't cover this hook when `enabled` turns on after the mount, which goes by staleness alone.
+- `low` (Blind) No leaf in the new block checks that the late fill is silent: true, but the fill is item 129's unchanged code, and its leaf checks that (`open-box.spec.ts:341`).
+- `low` (Auditor) "Page typed first" has no leaf with an older copy: the panel gets the same `undefined` as in item 129's AC-2 leaf. A candidate for `bmad-testarch-automate`.
+- `low` (Blind) The ATDD checklist's "No leaf of their own" list is out of date: it records that step as it was, and the fix asked for edits this spec.
+- `low` (Blind) The Auto Run Result counts five layers and the log names four: the fix edits this spec's build record.
+- `low` (Blind) The two leaves the build added sit in the "(ATDD)" block: their titles carry no AC number, and the checklist names the three red-phase leaves.
 
 ## Design Notes
 

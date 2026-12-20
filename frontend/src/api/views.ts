@@ -1,7 +1,8 @@
 // View queries: GET /api/views/<noun>, keyed ['view', <noun>]. A page sees
 // one of three states. A failed first load is `failed` with a retry; a failed
-// background refetch keeps the last data and reports nothing (except
-// `useOptionalBookView`, which then gives no data).
+// background refetch keeps the last data and reports nothing. The hooks that
+// promise a fresh view (`useOptionalBookView`, `useFreshBookView`,
+// `useFreshHomeView`) don't give that data after a failed read.
 
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
