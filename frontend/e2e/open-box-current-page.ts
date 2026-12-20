@@ -1,6 +1,6 @@
-// Shared by open-box.spec.ts, its automate leaves and add-card-note.spec.ts:
-// a `book` view the app has read before its Book moved on, and that view read
-// again.
+// Shared by open-box.spec.ts, add-card-note.spec.ts and the automate leaves of
+// both: a `book` view the app has read before its Book moved on, and a view
+// read again.
 
 import type { Page } from '@playwright/test'
 import { mainNav } from './dev-mode.ts'
@@ -13,9 +13,16 @@ import { savePage } from './sequence-bar.ts'
 /** The `book` view, which gives Add card note its Page on Book detail and in an open box, as a route to hold or fail. */
 export const BOOK_VIEW = '**/api/views/book?*'
 
-/** The window becomes visible, which reads the `book` view again; resolves once the answer has had time to render. */
-export async function readAgain(page: Page): Promise<void> {
-  const again = page.waitForResponse(BOOK_VIEW)
+/** The window becomes visible, which reads `view` again; resolves once the request is out. */
+export async function startReadingAgain(page: Page, view: string): Promise<void> {
+  const again = page.waitForRequest(view)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await again
+}
+
+/** The window becomes visible, which reads `view` again; resolves once the answer has had time to render. */
+export async function readAgain(page: Page, view: string = BOOK_VIEW): Promise<void> {
+  const again = page.waitForResponse(view)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
   await (await again).finished()
   await twoFrames(page)

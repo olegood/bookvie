@@ -44,13 +44,17 @@ export async function routeCouldntSave(page: Page, path: string): Promise<void> 
   )
 }
 
-/** Holds every request to `path` until the returned function lets them go on. */
-export async function holdRoute(page: Page, path: string): Promise<() => void> {
+/** Holds every request to `path` until the returned function lets them go on, or answers them with `answer`. */
+export async function holdRoute(
+  page: Page,
+  path: string,
+  answer: (route: Route) => Promise<void> = (route) => route.continue(),
+): Promise<() => void> {
   let release = () => {}
   const held = new Promise<void>((resolve) => (release = resolve))
   await page.route(path, async (route) => {
     await held
-    await route.continue()
+    await answer(route)
   })
   return () => release()
 }

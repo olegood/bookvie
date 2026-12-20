@@ -49,7 +49,7 @@ import {
   topOf,
   watchStatus,
 } from './library.ts'
-import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
+import { BOOK_VIEW, cacheOldPage, readAgain, startReadingAgain } from './open-box-current-page.ts'
 import { HOME_VIEW } from './sequence-bar.ts'
 
 const SAVED = 'Card note saved.'
@@ -570,13 +570,6 @@ test.describe('Add card note waits for the current page on Book detail and Home 
   /** The card's title, which opens Book detail. */
   const openFromHome = (page: Page) =>
     mainBookCard(page).getByRole('link', { name: 'The Left Hand of Darkness', exact: true }).click()
-
-  /** The window becomes visible, which reads `view` again; resolves once the request is out. */
-  const startReadingAgain = async (page: Page, view: string) => {
-    const again = page.waitForRequest(view)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
-    await again
-  }
 
   test("[P1] AC-1 on Book detail with an older view at hand, Page stays empty until the Book's current page has arrived, then fills, and the note saves at that page", async ({
     page,

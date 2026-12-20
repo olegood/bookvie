@@ -56,6 +56,8 @@ AI generation, sequential, in this session: five e2e leaves. No recording was ne
 
 **No leaf of their own:** a later read that answers after a failed one, a Page typed before the page arrives, and Home's card emptied (no Main book) under an open panel. All three are candidates for `bmad-testarch-automate`.
 
+**Now covered (2026-12-20):** the build added all three to `add-card-note.spec.ts`, on Home ("a page typed before the current page arrives …", "after a read that failed, a later read …", "when the read answers with no Main book …"). `bmad-testarch-automate` added the cases the reviews left open in `add-card-note-automate.spec.ts`. `startReadingAgain` now lives in `open-box-current-page.ts`.
+
 ## Earlier leaves
 
 Earlier leaves: this story adds no input to a result existing leaves assert; it takes one away, the older copy. The trial fix passed every spec that uses **Add card note**, and `home`, `stale-home-view` and `stale-hand-offs` (see TDD Red Phase).

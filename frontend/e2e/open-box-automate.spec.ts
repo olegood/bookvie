@@ -348,12 +348,7 @@ test.describe('Add card note waits for the current page in an open box (automate
   }) => {
     const server = await seededServer(mainAt(120))
     await cacheOldPage(page, server.url)
-    let fail = () => {}
-    const held = new Promise<void>((resolve) => (fail = resolve))
-    await page.route(BOOK_VIEW, async (route) => {
-      await held
-      await route.fulfill({ status: 500, body: '' })
-    })
+    const fail = await holdRoute(page, BOOK_VIEW, (route) => route.fulfill({ status: 500, body: '' }))
     await seeCardNotes(page, 0).click()
     await detailButton(page, 'Add card note').click()
     const panel = cardNotePanel(page)
