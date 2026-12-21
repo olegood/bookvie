@@ -117,12 +117,14 @@ export type Scroll = { spine: string | null; options: unknown }
 export function recordMotion(options?: { strayScrollendAfter?: string }): void {
   const store = window as unknown as {
     motions: Motion[]
+    motionAt: WeakMap<Motion, number>
     scrolls: Scroll[]
     scrolledAt: number[]
     scrollendAt: number[]
     strayScrollY?: number
   }
   store.motions = []
+  store.motionAt = new WeakMap()
   store.scrolls = []
   store.scrolledAt = []
   store.scrollendAt = []
@@ -147,12 +149,10 @@ export function recordMotion(options?: { strayScrollendAfter?: string }): void {
       const timing = effect.getTiming()
       const easing =
         timing.easing !== undefined && timing.easing !== 'linear' ? timing.easing : (keyframes[0]?.easing ?? 'linear')
-      store.motions.push({
-        spine: spine.getAttribute('aria-label'),
-        properties,
-        duration: Number(timing.duration),
-        easing,
-      })
+      const motion = { spine: spine.getAttribute('aria-label'), properties, duration: Number(timing.duration), easing }
+      store.motions.push(motion)
+      // Kept beside the record, not in it, so `motions` reads as before (Story 20.1).
+      store.motionAt.set(motion, performance.now())
     }
   }
   document.addEventListener('transitionrun', note, true)
@@ -254,6 +254,30 @@ export function motions(page: Page): Promise<Motion[]> {
   return page.evaluate(() => (window as unknown as { motions: Motion[] }).motions)
 }
 
+export type TimedMotion = Motion & {
+  /** `performance.now()` when it was recorded, the clock of `recordSegmentMotion`'s `at`. */
+  at: number
+}
+
+/** `motions` with when each was recorded (Story 20.1). Needs `recordMotion`. */
+export function timedMotions(page: Page): Promise<TimedMotion[]> {
+  return page.evaluate(() => {
+    const store = window as unknown as { motions: Motion[]; motionAt: WeakMap<Motion, number> }
+    return store.motions.map((motion) => ({ ...motion, at: store.motionAt.get(motion) ?? Number.NaN }))
+  })
+}
+
+/**
+ * What a motion on a spine is (Story 20.1): the ring's (only `RING_PROPERTIES`),
+ * the fill (`height`), or anything else, which is the fade. `isFill` counts the
+ * fade as a fill.
+ */
+export function motionKind(motion: Motion): 'ring' | 'fill' | 'fade' {
+  if (motion.properties.every((name) => RING_PROPERTIES.has(name))) return 'ring'
+  if (motion.properties.includes('height')) return 'fill'
+  return 'fade'
+}
+
 export function scrolls(page: Page): Promise<Scroll[]> {
   return page.evaluate(() => (window as unknown as { scrolls: Scroll[] }).scrolls)
 }
@@ -318,8 +342,16 @@ export function ringed(spine: Locator, accent = ACCENT): Promise<boolean> {
   )
 }
 
-/** Where the running fill started, in px, and the spine body's height (polled each frame until the fill runs). */
-export async function fillStart(page: Page): Promise<{ from: number; body: number }> {
+/**
+ * Where the running fill started, in px, and the spine body's height (polled
+ * each frame until the fill runs), on the spine named `label` (Left Hand's
+ * finished spine unless given), for at most `timeout` ms when given.
+ */
+export async function fillStart(
+  page: Page,
+  label = `${TITLE} by Ursula K. Le Guin, finished`,
+  timeout?: number,
+): Promise<{ from: number; body: number }> {
   const start = await page.waitForFunction(
     (label) => {
       const spine = document.querySelector(`button[aria-label="${label}"]`)
@@ -335,8 +367,8 @@ export async function fillStart(page: Page): Promise<{ from: number; body: numbe
       }
       return null
     },
-    `${TITLE} by Ursula K. Le Guin, finished`,
-    { polling: 'raf' },
+    label,
+    timeout === undefined ? { polling: 'raf' } : { polling: 'raf', timeout },
   )
   return (await start.jsonValue())!
 }

@@ -10,15 +10,17 @@
 // is the Book's exact Spine color. Nothing else about the markup is assumed.
 
 import type { Locator, Page } from '@playwright/test'
+import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
+import { expect } from './fixtures.ts'
 import { mainBookCard } from './home.ts'
-import { designColor, rgbOf } from './library.ts'
-import { ASYNC, HARD, RUST_TITLES, SEQUENCES_VIEW, THREE_SEQUENCES } from './sequences.ts'
+import { designColor, detailButton, holdRoute, rgbOf } from './library.ts'
+import { ASYNC, HARD, HOOD, OWNERSHIP, RUST_TITLES, SEQUENCES_VIEW, THREE_SEQUENCES } from './sequences.ts'
 import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 import { pixelsAt } from './typeset-covers.ts'
 
 /** A Spine color per Book of Learn Rust, in order, each far from the bar's own colors. */
-const RUST_HEX = ['#4F7096', '#B03A2E', '#2E5A88', '#6B8E23', '#7A4E8C']
+export const RUST_HEX = ['#4F7096', '#B03A2E', '#2E5A88', '#6B8E23', '#7A4E8C']
 export const RUST_COLORS = RUST_HEX.map(rgbOf)
 /** Async Rust in Practice, Learn Rust's third Book, in the bar (from 0) and as a finished spine. */
 export const ASYNC_AT = RUST_TITLES.indexOf(ASYNC.title)
@@ -43,6 +45,18 @@ export function rustShelf(changes: Record<string, object> = {}, seed: Record<str
   })
   return { ...THREE_SEQUENCES, upNextBookId: HARD.id, books, ...seed }
 }
+
+/**
+ * Learn Rust with a Book in every state (Story 19.2's, moved from sequence-bar.spec.ts): finished; finished and being re-read
+ * (paused at p.50); the Main book at p.160 of 400; on its last page, not
+ * finished; never started.
+ */
+export const EVERY_STATE = rustShelf({
+  [OWNERSHIP.id]: {
+    readings: [...finished(380), { startDate: '2026-10-01', currentPage: 50, pausedAt: '2026-10-05' }],
+  },
+  [HOOD.id]: { readings: [{ startDate: '2026-09-01', currentPage: 220, pausedAt: '2026-10-05' }] },
+})
 
 /** `rustShelf` with the Main book, Async Rust in Practice, at `page` of 400. */
 export function asyncAt(page: number, seed: Record<string, unknown> = {}) {
@@ -73,6 +87,26 @@ export async function savePage(page: Page, to: number): Promise<void> {
   const card = mainBookCard(page)
   await card.getByRole('spinbutton', { name: 'Page', exact: true }).fill(String(to))
   await card.getByRole('button', { name: 'Update', exact: true }).click()
+}
+
+/**
+ * Home, so the `sequences` view is cached; then **Mark finished** on the Main
+ * book `title`'s page, reached by its link, and **Done** with that view held,
+ * until Home shows "No Main book.". Returns the release. As
+ * `home-sequence-follow-ups.spec.ts`'s `finishOverACachedCopy`, for any title
+ * (Story 20.1).
+ */
+export async function doneOverACachedCopy(page: Page, url: string, title: string): Promise<() => void> {
+  await page.goto(url)
+  await expect(sequencePane(page)).toBeVisible()
+  await mainBookCard(page).getByRole('link', { name: title, exact: true }).click()
+  await detailButton(page, 'Mark finished').click()
+  const dialog = finishDialog(page, title)
+  await expect(dialog).toBeVisible()
+  const release = await holdRoute(page, SEQUENCES_VIEW)
+  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(mainBookCard(page).getByText('No Main book.', { exact: true })).toBeVisible()
+  return release
 }
 
 /** On Home the window regains focus, which refetches the views on screen; resolves once both have answered. */
@@ -209,6 +243,25 @@ export const fillAt = (page: Page, at: number) => async () => (await fillsOf(seq
 export const paintAt = async (page: Page, at: number) =>
   (await paintOf(sequenceBar(sequencePane(page)), RUST_COLORS, barPalette('light')))[at]
 
+/**
+ * How much of the pane's segment `at` (from 0) of Learn Rust is painted in
+ * `css` across its middle, as a share of its pixel columns, with its first and
+ * last columns as `paintOf` names them, in light (Story 20.1: `css` may be a
+ * faded color, `finished.ts`'s `fadedCss`). A one-shot read.
+ */
+export async function paintShareAt(
+  page: Page,
+  at: number,
+  css: string,
+): Promise<{ share: number; start: Painted['start']; end: Painted['end'] }> {
+  const bar = sequenceBar(sequencePane(page))
+  const colors = RUST_COLORS.map((color, n) => (n === at ? css : color))
+  const painted = (await paintOf(bar, colors, barPalette('light')))[at]
+  const { x, width } = (await segmentsOf(bar))[at]
+  const columns = Math.round(x + width) - Math.round(x)
+  return { share: Math.round((painted.color / columns) * 100) / 100, start: painted.start, end: painted.end }
+}
+
 export type BarNumber = {
   text: string
   /** From the segment's bottom edge to the top of the number's line. */
@@ -307,6 +360,11 @@ export function recordSegmentMotion(): void {
   }
   document.addEventListener('transitionrun', note, true)
   document.addEventListener('animationstart', note, true)
+}
+
+/** What a segment's motion is (Story 20.1): the fill (`width`), or anything else, which is the fade. */
+export function segmentKind(motion: SegmentMotion): 'fill' | 'fade' {
+  return motion.property === 'width' ? 'fill' : 'fade'
 }
 
 /** What `recordSegmentMotion` has recorded since the document loaded. */

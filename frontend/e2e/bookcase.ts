@@ -1,10 +1,13 @@
 // Shared by the Story 1.10 bookcase specs: DESIGN.md colors, seed builders,
 // the bookcase locators by role and name, the computed look of a spine, and
 // the Spine popover's AC-1 placement (Story 1.14), checked on Catalog and on
-// Home's slice.
+// Home's slice. Also a spine's center pixel column and the fill measured from
+// it (Story 3.5's, moved here from home-slice.spec.ts for Story 20.1's re-ink).
 
 import type { Locator, Page } from '@playwright/test'
 import { expect } from './fixtures.ts'
+import { SPINE_UNREAD_TEXT as MAIN_MARKER_CSS } from './library.ts'
+import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 
 export { ACCENT, INK, SPINE_LABEL_STRIP, SPINE_UNREAD_TEXT } from './library.ts'
 
@@ -184,4 +187,67 @@ export function look(spineButton: Locator, title: string): Promise<SpineLook> {
     },
     { text: title, transparent: TRANSPARENT },
   )
+}
+
+export type Column = { pixels: Rgb[]; stripBottom: number; stripTop: number }
+
+/**
+ * The spine's center pixel column, top to bottom (from a screenshot, decoded
+ * in the page), and where its label strip starts and ends, in px from the
+ * spine's top.
+ */
+export async function spineColumn(page: Page, spine: Locator): Promise<Column> {
+  const strip = await spine.evaluate((element, transparent) => {
+    const top = element.getBoundingClientRect().top
+    const nodes = [element, ...Array.from(element.querySelectorAll('*'))]
+    const title = (element.getAttribute('aria-label') ?? '').split(' by ')[0]
+    const label = nodes.filter((node) => node.textContent === title).at(-1) ?? element
+    for (let node: Element | null = label; node && node !== element; node = node.parentElement) {
+      if (getComputedStyle(node).backgroundColor !== transparent) {
+        const box = node.getBoundingClientRect()
+        return { stripTop: box.top - top, stripBottom: box.bottom - top }
+      }
+    }
+    return null
+  }, TRANSPARENT)
+  if (strip === null) throw new Error('the spine has no painted label strip')
+  const png = (await spine.screenshot({ animations: 'disabled' })).toString('base64')
+  const pixels = await page.evaluate(async (data) => {
+    const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
+    const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }))
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const context = canvas.getContext('2d')!
+    context.drawImage(bitmap, 0, 0)
+    const column = context.getImageData(Math.floor(bitmap.width / 2), 0, 1, bitmap.height).data
+    const out: [number, number, number][] = []
+    for (let y = 0; y < bitmap.height; y++) out.push([column[y * 4], column[y * 4 + 1], column[y * 4 + 2]])
+    return out
+  }, png)
+  return { pixels, ...strip }
+}
+
+export type Fill = {
+  /** Rows of the spine's color counted up from the plank. */
+  fillPx: number
+  /** Rows of `edge` (`spine-edge` unless given) directly above the fill. */
+  linePx: number
+  /** The open area below the label strip: 0% at the plank, 100% at the strip's lower end. */
+  areaPx: number
+  /** The pixel just above the fill line. */
+  above: Rgb
+}
+
+/** How far `color` fills the spine up from the plank, and the line above it in `edge` (light `spine-edge` by default). */
+export function measureFill({ pixels, stripBottom }: Column, color: Rgb, edge: Rgb = tupleOf(SPINE_EDGE)): Fill {
+  let y = pixels.length - 1
+  while (y >= 0 && near(pixels[y], color, 4)) y--
+  const fillPx = pixels.length - 1 - y
+  const lineStart = y
+  while (y >= 0 && near(pixels[y], edge, 24)) y--
+  return { fillPx, linePx: lineStart - y, areaPx: pixels.length - stripBottom, above: pixels[Math.max(0, y)] }
+}
+
+/** Whether a marker dot in `marker` (the Main-book marker, `spine-unread-text`, by default) is painted above the label strip. */
+export function hasMainMarker({ pixels, stripTop }: Column, marker: Rgb = tupleOf(MAIN_MARKER_CSS)): boolean {
+  return pixels.slice(0, Math.ceil(stripTop)).some((pixel) => near(pixel, marker, 6))
 }

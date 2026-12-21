@@ -5,7 +5,6 @@
 // in backend/tests/test_current_sequence.py.
 
 import AxeBuilder from '@axe-core/playwright'
-import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
@@ -26,10 +25,10 @@ import {
 import {
   type BarPalette,
   barPalette,
+  EVERY_STATE,
   numbersUnder,
   paintOf,
   RUST_COLORS,
-  rustShelf,
   segmentsOf,
   sequenceBar,
   sequencePane,
@@ -38,9 +37,7 @@ import {
   addPane,
   frameOf,
   GROUND,
-  HOOD,
   LEARN_RUST,
-  OWNERSHIP,
   RUST_TITLES,
   sequence,
   sequenceCard,
@@ -55,18 +52,6 @@ import { focusablesIn } from './stats.ts'
 const LATER = sequenceId(4)
 const ALMOST = sequenceId(5)
 const RUST_PAGES = [300, 380, 400, 220, 600]
-
-/**
- * Learn Rust with a Book in every state: finished; finished and being re-read
- * (paused at p.50); the Main book at p.160 of 400; on its last page, not
- * finished; never started.
- */
-const EVERY_STATE = rustShelf({
-  [OWNERSHIP.id]: {
-    readings: [...finished(380), { startDate: '2026-10-01', currentPage: 50, pausedAt: '2026-10-05' }],
-  },
-  [HOOD.id]: { readings: [{ startDate: '2026-09-01', currentPage: 220, pausedAt: '2026-10-05' }] },
-})
 
 test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
   test.beforeEach(async ({ page }) => {

@@ -293,6 +293,19 @@ export function designComponentValue(component: string, key: string): string {
   return match[1].replace(/^'(.*)'$/, '$1')
 }
 
+/**
+ * Every key of one component in DESIGN.md's frontmatter `components:` block,
+ * in the order written, comment lines skipped (`components.finished` →
+ * `['spine-fade', 'fade-target', …]`). Throws when the component is missing.
+ */
+export function designComponentKeys(component: string): string[] {
+  const block = designSection('components')
+    .split(new RegExp(`^ {2}${component}:[ \\t]*$`, 'm'))[1]
+    ?.split(/^ {2}\S/m)[0]
+  if (block === undefined) throw new Error(`DESIGN.md has no component ${component}`)
+  return [...block.matchAll(/^ {4}([\w-]+):/gm)].map((match) => match[1])
+}
+
 const TYPOGRAPHY_PROPS: Record<string, string> = {
   fontFamily: 'family',
   fontSize: 'size',

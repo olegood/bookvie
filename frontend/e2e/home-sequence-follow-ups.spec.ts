@@ -39,6 +39,7 @@ import {
   ASYNC_AT,
   ASYNC_SPINE,
   asyncAt,
+  doneOverACachedCopy,
   fillAt,
   finishDialog,
   HOME_VIEW,
@@ -131,15 +132,7 @@ async function doneWithAGap(page: Page, title: string): Promise<void> {
  * page with that view held: Home is back with the older copy. Returns the release.
  */
 async function finishOverACachedCopy(page: Page, url: string): Promise<() => void> {
-  await page.goto(url)
-  await expect(sequencePane(page)).toBeVisible()
-  await mainBookCard(page).getByRole('link', { name: ASYNC.title, exact: true }).click()
-  await detailButton(page, 'Mark finished').click()
-  const dialog = finishDialog(page, ASYNC.title)
-  await expect(dialog).toBeVisible()
-  const release = await holdRoute(page, SEQUENCES_VIEW)
-  await dialog.getByRole('button', { name: 'Done', exact: true }).click()
-  await expect(mainBookCard(page).getByText('No Main book.', { exact: true })).toBeVisible()
+  const release = await doneOverACachedCopy(page, url, ASYNC.title)
   await expect(sliceSpine(page, ASYNC.title)).toHaveAccessibleName(ASYNC_SPINE)
   await twoFrames(page)
   return release
