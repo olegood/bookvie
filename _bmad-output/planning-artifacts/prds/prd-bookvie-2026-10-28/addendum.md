@@ -58,6 +58,7 @@ Sources are store listings, roadmap posts, and reviews from 2021 to 2024.
 - **Back-filled Readings have no start date.** Measured pace therefore excludes them rather than guessing a duration.
 - **What history is kept.** Readings, finishes, and donations are kept. Exclusions, abandons, and per-day page logs are deliberately not recorded, because simplicity beats completeness of history.
 - **Re-reads.** A re-read is a new Reading of its own and counts again in stats. A lower current page is allowed, and the gauge simply follows it.
+- **Finished Books fade, reversing the founding image (FR-33, 2026-12-21).** bookvie began with "a finished book has its color; an unread book is an outline waiting to be colored in", so the reward was more color on the shelf. The user reversed it: the eye should go to what's left to read, so the reward is the shrinking set of Books still waiting. Considered and rejected: a full-color trophy shelf with only a stamp (it celebrates the finished, where the user wanted them to step back), a full-color Stats list as a "trophy shelf" (the user chose the fade everywhere, for consistency), and gray spines (paler keeps the hue, so the chosen spine color still matters). The stamp is navy, not red, to keep the no-red rule. The full record is in finished-books-fade-plan-2026-12-21.md and DESIGN.md → Direction history.
 - **Day types and the Reading calendar were removed (UX run, 2026-10-28).** The user dropped them as extra effort with no outcome. Catch-up is now one page update, and Stats show only Books and pages.
 
 ## Later backlog detail
@@ -92,11 +93,12 @@ Entered by hand only, with quick chips (+15m, +30m, +1h). It's approximate and j
 A separate list, not an Ownership state. Buying a wishlisted book moves it into the catalog.
 
 ### Progress visuals
-The MVP bookcase of spines (FR-24) already shows outlined unread Books, full-color read Books, and the Main book's spine filled to its percentage. The catalog tiles (FR-25, 2026-11-13) show a progress bar under the cover of a Book being read and a spine-color ribbon on a read Book; the cover itself is shown as is. Later adds:
-- a cover that fills with color as you read
+The MVP bookcase of spines (FR-24) already shows outlined unread Books and the Main book's spine filled to its percentage. The catalog tiles (FR-25, 2026-11-13) show a progress bar under the cover of a Book being read. Since FR-33 (2026-12-21), finished Books fade: spines paler, covers gray with a FINISHED stamp that replaced the tiles' ribbon, and a re-read inks the color back in up to its percentage. Later adds:
+- a cover that fills with color during a first reading (a re-read already does, FR-33)
 - an outline for a wishlisted book
 - a dust layer on long-unread Books
-- a re-read badge (in the MVP, a re-read keeps its full-color spine and gets the Main-book marker)
+
+The re-read badge was dropped on 2026-12-21: the stamp and the reading bar already mark a re-read, and FR-33 keeps to one finished mark.
 
 ### Smart shelves
 Saved filters. A smart shelf can seed a Marathon pile.

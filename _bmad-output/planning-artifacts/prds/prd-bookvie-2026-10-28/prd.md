@@ -2,7 +2,7 @@
 title: bookvie PRD
 status: final
 created: 2026-10-28
-updated: 2026-12-19
+updated: 2026-12-21
 inputs:
   - _bmad-output/brainstorming/brainstorm-personal-library-tracker-2026-10-27/brainstorm-intent.md
   - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/prd-deltas.md
@@ -13,6 +13,7 @@ inputs:
   - _bmad-output/planning-artifacts/stats-finished-books-plan-2026-11-27.md
   - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
   - _bmad-output/planning-artifacts/reading-sequences-plan-2026-12-18.md
+  - _bmad-output/planning-artifacts/finished-books-fade-plan-2026-12-21.md
 assumptions: all confirmed by the user on 2026-10-28
 ---
 
@@ -71,9 +72,9 @@ Anyone other than the single user.
 - **Sequence**: a named, ordered list of Books to read in a row, mostly to learn one skill. It only groups Books: it has no Reading of its own and never changes theirs. A Book belongs to at most one Sequence (FR-32).
 - **Purpose**: one sentence written when a Reading starts, answering "what do I need to be able to do with this knowledge?"
 - **Catch-up**: entering, on a later visit, the current page reached.
-- **Bookcase**: a row of Book spines. Unread Books are outlined; read Books show their spine color.
+- **Bookcase**: a row of Book spines. Unread Books are outlined; read Books show their spine color, faded (FR-33).
 - **Tiles**: a grid of Book covers, a third way to see the catalog next to the bookcase and the list (FR-25).
-- **Spine color**: a read Book's color on the bookcase. It's the user's choice, else derived from the cover, else taken from a curated palette.
+- **Spine color**: a Book's own color. It fills the Book's spine as it's read, and a finished Book shows it faded (FR-33). It's the user's choice, else derived from the cover, else taken from a curated palette.
 - **Quick pace calculator**: takes a pages/day value and shows an estimated finish date.
 - **Measured pace**: total pages read in finished Readings, counted from each Reading's starting page and, after a resume at another page, from that page (pages skipped on a resume don't count), divided by the total days from their start dates to their finish dates. Both the start and the finish day count, so a same-day start and finish is 1 day. Back-filled Readings are excluded.
 - **Ownership**: *owned*, or *donated* once Donation ships (see addendum).
@@ -177,9 +178,9 @@ Both screens show the bookcase, one spine per Book. The catalog shows all of it,
   - **Touch:** a Book is touched when a page is logged; a Reading is started, resumed, paused or finished; a Card note is added, edited or deleted; the Book is added or edited (its details, cover, spine color, star, Purpose, Side read mark, or set as Up next); or its page is opened. A change an agent makes counts the same (FR-28), but an agent only reading a Book doesn't, and neither does a restore or an export. Planning isn't a touch either: changing a Sequence or its Books (FR-32) touches no Book, and neither does a finish filling Up next (FR-14), though the new Up next Book still takes its place right after the Main book. A change counts from the moment it was made; where only a date is known, from the start of that day.
   - **Kept outside the library:** when each Book was last edited is kept on this computer, and when it was last opened stays in this browser. Neither is part of an export (FR-22). After a restore on another computer (FR-23), the slice orders by what the library records: Readings, Card notes and when each Book was added. Another browser has no views, so the other touches alone order the slice.
   - **Moves when Home refreshes:** a touch moves its Book the next time Home shows the library again, after a save in the app or when the user comes back to the window after an agent's change. A Book pushed past the 3rd row leaves the slice.
-  - Unread Books are outlined; read Books show their spine color (FR-1), stored exactly as chosen.
+  - Unread Books are outlined; read Books show their spine color (FR-1), stored exactly as chosen and shown faded, so the unread stand out (FR-33).
   - Up next and Waiting for you Books carry their own markers, so a paused Book that was never finished stays visible even though it's outlined.
-  - The Main book's spine is filled to its reading percentage. A re-read of a finished Book keeps its full-color spine and gets the Main-book marker instead.
+  - The Main book's spine is filled to its reading percentage. A re-read of a finished Book stays faded, with its color inked back in up to its reading percentage (FR-33), and gets the Main-book marker.
   - An overall meter shows "X of Y finished".
   - The bookcase isn't ordered by physical location; Shelves are Later (§6.2).
 
@@ -272,8 +273,8 @@ The user can see the catalog as tiles: one tile per Book with its cover, title, 
 - **Consequences:**
   - **View choice:** Bookcase (default), List, or Tiles. The last choice is remembered on this computer and isn't part of an export, like the theme and the sort.
   - **Tile:** the cover keeps its own shape, and the covers in a row stand on a shared bottom line, like books on a shelf. Under each cover are the title and the first author, each on one line and cut short when too long.
-  - **Status:** a read Book carries a bookmark ribbon in its spine color. A Book with an unfinished Reading shows a progress bar for its current page. A re-read shows both. An unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it ("finished", or "reading, page N of M").
-  - **No cover:** a Book without a cover shows a typeset cover with its title and author: on its spine color if read, outlined if unread.
+  - **Status:** a read Book's cover is gray and carries the FINISHED stamp (FR-33). A Book with an unfinished Reading shows a progress bar for its current page. A re-read shows both, with its cover inked back in up to the same percentage. An unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it ("finished", or "reading, page N of M").
+  - **No cover:** a Book without a cover shows a typeset cover with its title and author: outlined if unread, and if read on its spine color, faded and stamped (FR-33).
   - Search by title (FR-4), sort, and filters (FR-20) apply to tiles as they do to the bookcase. Opening a tile opens the Book.
   - **Speed:** with 500 Books that have covers, the first screen of tiles appears in about 1 second, and the grid doesn't jump while covers load.
 
@@ -379,7 +380,7 @@ The user can line up Books in a Sequence and see how far they are through the wh
   - **Several at once:** the user can keep any number of Sequences and switch between them by starting a Book from another one, through the FR-5 confirmation.
   - **Building one:** the user can add Books by title search in the Sequence or from a Book's page. Books can be reordered by dragging and, with the same result, from the keyboard. If the Sequence's Books changed elsewhere in the meantime, the new order is refused and the current one is shown, so no change is lost.
   - **Progress:** each Sequence shows how many of its Books are finished, how many of its pages are read, and the percentage, rounded down. A Book with a finished Reading counts all its pages, even during a re-read, so progress never goes backwards when a re-read starts. Any other Book counts the current page of its active or paused Reading, or 0 without one.
-  - **The bar:** one bar shows the whole Sequence, with a segment for each Book, in order and as wide as its pages. A very short Book stays visible next to a very long one. Read pages are filled in the Book's spine color. Beside the bar, the same progress is given in words and numbers.
+  - **The bar:** one bar shows the whole Sequence, with a segment for each Book, in order and as wide as its pages. A very short Book stays visible next to a very long one. Read pages are filled in the Book's spine color, and a finished Book's segment is faded like its spine (FR-33). Beside the bar, the same progress is given in words and numbers.
   - **The next Book:** the first unfinished Book from the top, even when a later one was read early. The Sequence offers it with Start reading or Resume, and finishing the Main book can put it in Up next (FR-14).
   - **Where it shows:** a Sequences page lists them all, in the order they were created. The main screen shows the bar of the Main book's Sequence or, without a Main book, the Up next Book's. Right after the Main book is finished, it keeps showing that Book's Sequence for the visit, so the user sees the bar fill. A Book in no Sequence shows no bar.
   - **It stays until the user removes it:** a finished Sequence stays too. Removing one asks first and says that its Books and their Readings stay. No history of removed Sequences is kept. Taking a single Book out needs no confirmation.
@@ -388,6 +389,23 @@ The user can line up Books in a Sequence and see how far they are through the wh
   - **Backups:** Sequences are part of an export and come back with a restore (FR-22, FR-23), and so does whether the Up next Book was chosen by hand. A backup from before Sequences restores with none. Its Up next Book counts as chosen by hand, and so does the Book that was Up next when bookvie was upgraded.
   - **Not included:** a Book in several Sequences; notes or a recap on a Sequence; a Sequence filter in the catalog; Sequences in Stats; and Marathons, Weekend sprints and deadlines, which stay in Later (§6.2).
 
+### 4.13 Finished Books step back *(Should)*
+Keeps the eye on what's left to read (§1 Visible progress).
+
+#### FR-33: Finished Books fade
+Finished Books step back so the Books still waiting to be read stand out. Wherever a finished Book's spine or cover appears, it looks finished, and re-reading it brings its color back as the Reading progresses.
+- **Consequences:**
+  - **Finished means read at least once:** the look applies to every Book with a finished Reading, a re-read included.
+  - **Spines fade:** a finished spine keeps the hue of its spine color, faded toward the background of the current theme. Its title stays as readable as on any other spine. Unread spines stay outlined, so they are what stands out.
+  - **Covers go gray:** a finished Book's cover image is shown in grays. A Book without a cover shows its typeset cover faded like its spine.
+  - **The FINISHED stamp:** every cover of a finished Book carries a FINISHED stamp, at every size, the smallest thumbnails included. It's the one finished mark: it replaces the tiles' finished ribbon, which is retired (FR-25). Spines and Sequence segments carry no stamp. It's never red (§5 Tone).
+  - **Re-reading inks it back in:** while a finished Book has an unfinished Reading, Main or paused, its full color comes back up to the reading percentage. A spine fills from the bottom and a Sequence segment from the left; a cover is in full color below a line at that percentage and gray above it. The stamp stays.
+  - **Everywhere:** the bookcase (FR-24) and the list, the tiles (FR-25), the Book's page, the main screen's Main book cover (FR-21) and its Up next, Sequences (FR-32), and the Stats list of finishes (FR-16).
+  - **The finish moment** fills the spine in full color, then fades it (§5 Tone).
+  - **Nothing new is stored:** the look follows from the Book's Readings. The spine color stays exactly as chosen (FR-1), and changing it shows and sets the full color; the fade is applied on top.
+  - **Status never depends on the look alone:** accessible names already say "finished" and "re-reading", and they don't change. Screen readers skip the stamp and the gray as decoration. In forced-colors mode the stamp stays visible.
+  - **Not included:** Card note boxes keep the Book's full spine color, because there the color names the Book, not its state (FR-19). The "X of Y finished" meter is unchanged (FR-24).
+
 ## 5. Cross-Cutting NFRs
 - **Local-first:** bookvie runs in a browser on one laptop or desktop. No account and no network connection are needed for any feature. bookvie's only outbound request is a cover download that an agent asks for with the cover's web address (FR-28). The Dropbox backup (FR-29) is optional, needs a Dropbox account, and runs outside bookvie; no other feature depends on it. There's no database server, and all data lives locally. A Book saved from any browser on this machine appears in every other browser.
 - **Display:** The UI is in English only. The minimum viewport is 1024px; below that the page scrolls horizontally, and there's no phone layout. The user can choose a light, dark, or system theme.
@@ -395,7 +413,7 @@ The user can line up Books in a Sequence and see how far they are through the wh
 - **Speed:** Catch-up (one page update) takes under 30 seconds and at most 2 interactions after opening the app.
 - **Data safety:** No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note, or removes a Sequence (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A save that fails is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
 - **Look and feel:** bookvie has its own tab icon, drawn for bookvie: a small shelf of three book spines on a plank, readable at 16×16, in the accent sage, with a lighter fill on a dark tab strip. A Development server shows the same drawing in amber (FR-26).
-- **Tone:** No guilt mechanics. bookvie has no streaks, no "you missed a day" message, and no red failure states. There are no greetings, exclamation marks, or praise. The finish copy is "Finished *X*." ("Finished *X* again." for a re-read), and the finish moment is a single ~600ms spine fill that never replays. The Book's segment in its Sequence's bar (FR-32) fills with it, as part of the same moment.
+- **Tone:** No guilt mechanics. bookvie has no streaks, no "you missed a day" message, and no red failure states. There are no greetings, exclamation marks, or praise. The finish copy is "Finished *X*." ("Finished *X* again." for a re-read), and the finish moment is a single ~600ms fill of the spine in its full color, which then fades (FR-33) and never replays. The Book's segment in its Sequence's bar (FR-32) fills and fades with it, as part of the same moment.
 
 ## 6. MVP Scope
 
@@ -409,7 +427,7 @@ Each item below is a one-line summary; the addendum has the full rules.
 - **Timed Sequences:** Marathon and Weekend sprint, plus deadline calculations per Sequence. Sequences without a clock are FR-32.
 - **Donation and the Past shelf:** physical Books only, with the Book's history kept.
 - **Wishlist:** a separate list. Ownership stays owned or donated.
-- **Progress visuals:** beyond the MVP bookcase (FR-24) and the tiles' progress bar (FR-25): a cover that fills with color as you read, an outline for wishlisted Books, a dust layer on long-unread Books, and a re-read badge.
+- **Progress visuals:** beyond the MVP bookcase (FR-24), the tiles' progress bar (FR-25) and the finished fade (FR-33): a cover that fills with color during a first reading (a re-read already inks its cover back in), an outline for wishlisted Books, and a dust layer on long-unread Books.
 - **Organizing extras:** smart shelves and publisher series.
 - **Card note extras:** shuffling Card notes across scopes, and Card note export.
 - **Resuming:** review pages, resume with rewind, and a pause note.
