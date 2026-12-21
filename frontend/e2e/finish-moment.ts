@@ -66,6 +66,13 @@ export const SHORTER_THAN_A_SPINE = 120
 export const SCROLL_FALLBACK_MS = 800
 
 /**
+ * How long the ring holds at full before it fades, with the spine (Story
+ * 20.1). Mirrors `RING_HOLD_MS` in `src/lib/useFinishMoment.ts`; change both
+ * together.
+ */
+export const RING_HOLD_MS = 600
+
+/**
  * How far short of `SCROLL_FALLBACK_MS` a fill started by the moment's own
  * `scrollend` lands, at the least: at `BELOW_THE_FOLD` the gap from the
  * `scrollIntoView` to the fill measured 185-267ms over 20 runs, so a bound of
@@ -269,8 +276,8 @@ export function timedMotions(page: Page): Promise<TimedMotion[]> {
 
 /**
  * What a motion on a spine is (Story 20.1): the ring's (only `RING_PROPERTIES`),
- * the fill (`height`), or anything else, which is the fade. `isFill` counts the
- * fade as a fill.
+ * the fill (`height`), or anything else, which is the fade. `isFill` counts only
+ * the fill.
  */
 export function motionKind(motion: Motion): 'ring' | 'fill' | 'fade' {
   if (motion.properties.every((name) => RING_PROPERTIES.has(name))) return 'ring'
@@ -290,10 +297,9 @@ export function resetMotion(page: Page): Promise<void> {
   })
 }
 
+/** The fill (`height`) on Left Hand's finished spine; the fade that follows the ring is not one (Story 20.1, `motionKind`). */
 export function isFill(motion: Motion): boolean {
-  return (
-    motion.spine?.startsWith(`${TITLE} by `) === true && motion.properties.some((name) => !RING_PROPERTIES.has(name))
-  )
+  return motion.spine?.startsWith(`${TITLE} by `) === true && motionKind(motion) === 'fill'
 }
 
 export function onFinishedSpine(motion: Motion): boolean {

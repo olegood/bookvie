@@ -172,6 +172,7 @@ const dune: BookDetailView = {
   cardNotes: [],
   pagesLeft: 412,
   measuredPace: null,
+  percent: null,
 }
 
 describe('the book view', () => {

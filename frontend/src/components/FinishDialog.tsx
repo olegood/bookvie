@@ -16,8 +16,9 @@ import styles from './FinishDialog.module.css'
  * 3.7). Set only by this tab's successful `finish-reading`, never derived
  * from a view change (AD-7). `reread`: an earlier Reading was already
  * finished; `fromPercent`: where the Main fill stood when the dialog opened;
- * `fromPage`: the saved page the Book's segment in Home's Sequence pane fills
- * from (AR96).
+ * `fromReinkPercent`: where a re-read's re-ink stood, the server's `percent`
+ * before the finish (AR107); `fromPage`: the saved page the Book's segment in
+ * Home's Sequence pane fills from (AR96).
  */
 export type FinishedState = {
   finished: true
@@ -25,6 +26,7 @@ export type FinishedState = {
   title: string
   reread: boolean
   fromPercent: number
+  fromReinkPercent: number
   fromPage: number
 }
 
@@ -54,6 +56,11 @@ type Props = {
    * segment in Home's Sequence pane. Without it, the saved page.
    */
   fromPage?: number
+  /**
+   * The Book's `percent` when Home's last-page save was sent: the re-ink a
+   * re-read fills from (AR107). Without it, the `book` view's `percent`.
+   */
+  fromReinkPercent?: number
   /** Cancel, Esc, or the Book gone before it opened: the opener unmounts the dialog and takes focus back. */
   onCancel: () => void
   /**
@@ -90,6 +97,7 @@ function OpenFinishDialog({
   savedLine,
   fromPercent,
   fromPage,
+  fromReinkPercent,
   onCancel,
   onFinishedHere,
 }: {
@@ -97,6 +105,7 @@ function OpenFinishDialog({
   savedLine?: string
   fromPercent?: number
   fromPage?: number
+  fromReinkPercent?: number
   onCancel: () => void
   onFinishedHere?: (title: string) => void
 }) {
@@ -167,6 +176,7 @@ function OpenFinishDialog({
         title: book.title,
         reread: book.readings.some((reading) => reading.finishDate !== null),
         fromPercent: fromPercent ?? book.currentReading?.percent ?? 0,
+        fromReinkPercent: fromReinkPercent ?? book.percent ?? 0,
         fromPage: fromPage ?? book.currentReading?.currentPage ?? 0,
       }
       void navigate('/', { state })
@@ -362,7 +372,15 @@ function OpenFinishDialog({
  * passes only the Book's id; it shows once a view fetched after it opened is
  * in, and keeps that view when a later refetch says the Book is finished or gone.
  */
-export default function FinishDialog({ bookId, savedLine, fromPercent, fromPage, onCancel, onFinishedHere }: Props) {
+export default function FinishDialog({
+  bookId,
+  savedLine,
+  fromPercent,
+  fromPage,
+  fromReinkPercent,
+  onCancel,
+  onFinishedHere,
+}: Props) {
   // Fetched after opening: a cached view of an earlier visit may predate a
   // restore or another tab's edit (the Purpose question and the re-read copy).
   const book = useFreshBookView(bookId)
@@ -381,6 +399,7 @@ export default function FinishDialog({ bookId, savedLine, fromPercent, fromPage,
       savedLine={savedLine}
       fromPercent={fromPercent}
       fromPage={fromPage}
+      fromReinkPercent={fromReinkPercent}
       onCancel={onCancel}
       onFinishedHere={onFinishedHere}
     />

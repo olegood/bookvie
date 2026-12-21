@@ -13,7 +13,7 @@ The criteria the server decides (AR74, AR79):
 - AC-3: ``StatsView.finishes`` is a required ``StatsFinish[]`` in the OpenAPI schema
   that ``api:gen`` turns into ``schema.d.ts``.
 - AC-4: ``get_stats`` returns the route's view, ``finishes`` included, and its
-  description is Story 17.1's.
+  description is Story 20.1's, which replaces Story 17.1's.
 
 The list, its rows and the Stats address are read in the browser
 (``frontend/e2e/stats-finished.spec.ts``).
@@ -27,11 +27,9 @@ from fastapi.testclient import TestClient
 
 from bookvie.http.app import create_app
 from tests.agent_client import (
-    _DESCRIPTION,
     DESCRIPTIONS,
     McpClient,
-    _epic,
-    _story_at,
+    story_descriptions,
     structured_of,
 )
 from tests.builder import LibraryBuilder
@@ -49,6 +47,7 @@ FINISH_KEYS = {
     "finishDate",
     "finishedPages",
     "rating",
+    "percent",
 }
 
 # Fixed ids, so the Book id tie-break has a known answer: EMILE_A sorts before EMILE_B.
@@ -201,6 +200,7 @@ def test_ac1_p0_finishes_hold_one_entry_per_finished_reading_in_the_range_read_a
         "finishDate": "2026-03-14",
         "finishedPages": 611,
         "rating": 4,
+        "percent": None,
     }
     # The back-fill is listed, unrated and without a cover.
     dune = by_reading[ids["dune"]]
@@ -297,7 +297,7 @@ def test_ac3_p1_the_openapi_schema_gives_stats_view_a_required_list_of_stats_fin
     assert finishes["items"] == {"$ref": "#/components/schemas/StatsFinish"}
     finish = schemas["StatsFinish"]
     assert set(finish["properties"]) == FINISH_KEYS
-    # Every key is always sent; rating and coverFile may be null.
+    # Every key is always sent; rating, coverFile and percent may be null.
     assert set(finish["required"]) == FINISH_KEYS
     assert finish["properties"]["finishedPages"]["type"] == "integer"
 
@@ -312,15 +312,7 @@ def test_the_openapi_schema_documents_the_stats_bucket_period_format() -> None:
     assert "description" in schemas["StatsView"]["properties"]["buckets"]
 
 
-def _story_17_1_description() -> str:
-    """``get_stats``'s description as Story 17.1 quotes it in ``epics.md``."""
-    epic = _epic(17)
-    found = [m for m in _DESCRIPTION.finditer(epic) if _story_at(epic, m.start()) == "17.1"]
-    assert len(found) == 1, [m.group(2)[:40] for m in found]
-    return found[0].group(2)
-
-
-def test_ac4_p1_get_stats_returns_the_routes_finishes_and_story_17_1s_description(
+def test_ac4_p1_get_stats_returns_the_routes_finishes_and_story_20_1s_description(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
     """[P1] AC-4 get_stats answers as the route does, finishes included."""
@@ -343,5 +335,5 @@ def test_ac4_p1_get_stats_returns_the_routes_finishes_and_story_17_1s_descriptio
 
     tool = client.tool("get_stats")
     assert tool["description"] == DESCRIPTIONS["get_stats"]
-    # The description test reads Story 17.1's line, which replaces Story 12.2's.
-    assert DESCRIPTIONS["get_stats"] == _story_17_1_description()
+    # The description test reads Story 20.1's line, which replaces Story 17.1's.
+    assert DESCRIPTIONS["get_stats"] == story_descriptions("20.1")["get_stats"]

@@ -26,6 +26,7 @@ import {
   SPINE_UNREAD_OUTLINE,
   shelfOf,
 } from './bookcase.ts'
+import { fadedRgb } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import {
   DUNE,
@@ -201,7 +202,7 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
     await expect(spine).toHaveAccessibleName('The Left Hand of Darkness by Ursula K. Le Guin, Main book, 64%')
   })
 
-  test('[P2] AC-4 a re-read Main book keeps its full-color spine with the Main-book marker, named "finished, re-reading, 12%"', async ({
+  test('[P2] AC-4 a re-read Main book is faded and re-inked to 12% under the line, with the Main-book marker, named "finished, re-reading, 12%"', async ({
     page,
     seededServer,
   }) => {
@@ -226,10 +227,13 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
       'The Left Hand of Darkness by Ursula K. Le Guin, finished, re-reading, 12%',
     )
 
-    // Full color below the strip (no fill line), plus the marker.
+    // Faded, with its full color from the plank to 12% of the area below the strip, then the 2px reink-line (Story 20.1), plus the marker.
     const column = await spineColumn(page, spine)
     const fill = measureFill(column, MAIN_COLOR.rgb)
-    expect(fill.fillPx).toBeGreaterThanOrEqual(fill.areaPx - 1)
+    expect(Math.abs(fill.fillPx - 0.12 * fill.areaPx)).toBeLessThanOrEqual(2)
+    expect(fill.linePx).toBeGreaterThanOrEqual(2)
+    expect(fill.linePx).toBeLessThanOrEqual(3)
+    expect(near(fill.above, fadedRgb(MAIN_COLOR.hex, 'light'))).toBe(true)
     expect(hasMainMarker(column)).toBe(true)
   })
 

@@ -5,18 +5,21 @@
 // observed: finish-moment.ts and finish-moment.spec.ts.
 
 import type { Page } from '@playwright/test'
+import { fadedFill } from './finished.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import {
   BELOW_THE_FOLD,
   finishedSpine,
   finishFromBookDetail,
   finishFromPageField,
+  fillStart,
   finishLine,
   homeBookcase,
   isFill,
   MAIN_AT_300,
   MAIN_AT_300_AMONG_120,
   meter,
+  motionKind,
   motions,
   noMainHeading,
   onFinishedSpine,
@@ -25,6 +28,7 @@ import {
   recordMotion,
   REREAD_AT_300,
   resetMotion,
+  RING_HOLD_MS,
   ringed,
   SCROLL_FALLBACK_MS,
   scrollAndFillTimes,
@@ -55,7 +59,7 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
     await page.context().addInitScript(recordMotion)
   })
 
-  test('[P3] AC-1 in the dark theme the spine fills and takes the dark accent ring, which then goes, and ends solid', async ({
+  test('[P3] AC-1 in the dark theme the spine fills and takes the dark accent ring, which then goes, and ends faded toward the dark wall', async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' })
@@ -69,7 +73,8 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
       await expect.poll(async () => (await motions(page)).filter(isFill).length).toBeGreaterThan(0)
       await expect.poll(() => ringed(spine, ACCENT_DARK)).toBe(true)
       await expect.poll(() => ringed(spine, ACCENT_DARK), { timeout: 4_000 }).toBe(false)
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      // Story 20.1: the spine fades with the ring, toward the dark theme's wall.
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'dark'))
       await expect(noMainHeading(page)).toBeFocused()
     } finally {
       await stopAndRemove(server)
@@ -138,16 +143,19 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
       const spine = finishedSpine(page)
       await expect.poll(() => ringed(spine)).toBe(true)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
-      // Once: one scroll call and one fill on the finished spine.
+      // Once: one scroll call, one fill and one fade (Story 20.1) on the finished spine.
       expect((await scrolls(page)).filter((scroll) => scroll.spine?.startsWith(`${TITLE} by `))).toHaveLength(1)
       expect((await motions(page)).filter(isFill)).toHaveLength(1)
+      expect(
+        (await motions(page)).filter((motion) => onFinishedSpine(motion) && motionKind(motion) === 'fade'),
+      ).toHaveLength(1)
       await expect(page.getByRole('status')).toHaveText(`Finished ${TITLE}. 1 of 2 finished.`)
     } finally {
       await stopAndRemove(server)
     }
   })
 
-  test('[P2] AC-3 and AC-5 a re-read finished from Book detail’s Mark finished plays only the ring, with the quiet "again" lines', async ({
+  test('[P2] AC-3 and AC-5 a re-read finished from Book detail’s Mark finished fills its re-ink from the book view’s percent, then fades with the ring, with the quiet "again" lines', async ({
     page,
   }) => {
     const server = await serverAtFakeToday(page, 'finish-reread-detail', REREAD_AT_300)
@@ -155,14 +163,17 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
       await finishFromBookDetail(page, server.url)
       await expect(finishLine(page)).toHaveText(`Finished ${TITLE} again.`)
 
+      // Story 20.1: the re-ink fills from the book view's percent (p.300 of 330: 90%) to the top.
+      const { from, body } = await fillStart(page, undefined, 4_000)
+      expect(Math.abs(from - 0.9 * body)).toBeLessThanOrEqual(3)
       const spine = finishedSpine(page)
       await expect.poll(() => ringed(spine)).toBe(true)
-      expect((await motions(page)).filter(isFill)).toEqual([])
+      expect((await motions(page)).filter(isFill)).toHaveLength(1)
       await expect(meter(page)).toHaveAttribute('aria-valuenow', '1')
       await expect(noMainHeading(page)).toBeFocused()
       await expectQuietLines(page, `Finished ${TITLE} again.`, `Finished ${TITLE} again. 1 of 2 finished.`)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
     } finally {
       await stopAndRemove(server)
     }
@@ -188,7 +199,10 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
 // spine's `height` `transitionend`, not on `FILL_FALLBACK_MS` (1000 ms) in
 // `useFinishMoment`. Playwright's clock is paused once the Finish dialog is
 // open and only stepped a frame at a time until the fill starts, so the
-// fallback timer can never fire; the CSS transition runs on real time.
+// fallback timer can never fire; the CSS transition runs on real time. Since
+// Story 20.1 the ring then holds on a timer and the spine fades with it, so
+// the clock is stepped by the hold alone: the ring goes only if the fill had
+// ended on its transitionend. The end state is read once the clock runs again.
 test("[P2] Home's finish moment ends its fill on the spine's height transitionend, with the fallback timer held by a paused clock", async ({
   page,
 }) => {
@@ -224,11 +238,26 @@ test("[P2] Home's finish moment ends its fill on the spine's height transitionen
     const percent = () => spine.evaluate((element) => (element as HTMLElement).style.getPropertyValue('--percent'))
     expect(await percent()).toMatch(/px$/)
 
-    // The fill ends (the spine is solid, no fill `--percent`) on its transitionend alone.
+    // The fill's height transition runs to its end on real time, with the ring on; the clock still stands.
+    await page.waitForFunction(
+      (label) =>
+        document
+          .querySelector(`button[aria-label="${label}"]`)!
+          .getAnimations({ subtree: true })
+          .every((animation) => (animation as CSSTransition).transitionProperty !== 'height'),
+      label,
+    )
+    expect(await ringed(spine)).toBe(true)
+    // The ring's hold, alone, on the clock: it goes, so the fill ended on its transitionend.
+    await page.clock.runFor(RING_HOLD_MS)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    // The premise: the page's clock moved less than the 1000ms fallback since the pause.
+    expect((await page.evaluate(() => Date.now())) - pausedAt).toBeLessThan(1_000)
+
+    // The clock runs again: the spine ends in the finished fade, with no fill `--percent`.
+    await page.clock.resume()
     await expect.poll(percent, { timeout: 4_000 }).toBe('')
-    await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
-    // The premise: the page's clock moved far less than the 1000ms fallback since the pause.
-    expect((await page.evaluate(() => Date.now())) - pausedAt).toBeLessThan(500)
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
   } finally {
     await stopAndRemove(server)
   }

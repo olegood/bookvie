@@ -183,10 +183,18 @@
   appearance: none;
 }
 
+/*
+ * Finished: the read edge round the Book's color, faded toward the wall
+ * (components/finished.module.css's `faded`, the button's own background);
+ * a re-read's re-ink fills the open area below the strip from the plank, as
+ * a Main book's fill does.
+ */
 .read {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: center;
   border: var(--hairline) solid var(--color-spine-edge);
   border-bottom: 0;
-  background: var(--spine-color);
 }
 
 .unread {
@@ -216,6 +224,11 @@
   overflow: hidden;
 }
 
+/*
+ * The fill's place: from the plank up to `--percent` of the body; its paint
+ * is a Main fill's or a re-ink's. Only a Main fill and the finish moment's
+ * fill rise (`rising`); a re-ink is drawn where it stands.
+ */
 .fill {
   position: absolute;
   right: 0;
@@ -223,9 +236,15 @@
   left: 0;
   box-sizing: content-box;
   height: var(--percent);
+}
+
+.rising {
+  transition: height 600ms ease-out;
+}
+
+.mainFill {
   border-top: 2px solid var(--color-spine-edge);
   background: var(--spine-color);
-  transition: height 600ms ease-out;
 }
 
 /* A spine's marker: the strip moves down so the dot sits above it. */
@@ -354,7 +373,9 @@
 
 /*
  * The finish moment (DESIGN.md → Finish fill): the fill rises past the body
- * to the whole spine, under the label strip, clipped by the spine's corners.
+ * to the whole spine, under the label strip, clipped by the spine's corners;
+ * then, with the ring, it fades to the finished fade (its color from
+ * finished.module.css).
  */
 .finishing .body {
   overflow: visible;
@@ -365,9 +386,14 @@
   z-index: 1;
 }
 
+.fading {
+  transition: background-color 600ms ease-out;
+}
+
 /* After the ring rules, so the fade is off too: the fill and the ring are instant. */
 @media (prefers-reduced-motion: reduce) {
-  .fill,
+  .rising,
+  .fading,
   /* Home's slice only (the finish moment's ring); Catalog's add highlight keeps its fade. */
   .sliceShelf .spine:not(.highlight) {
     transition: none;
@@ -436,10 +462,12 @@
   box-shadow: 0 0 0 1.5px var(--color-marker-ring);
 }
 
+/* A finished spine in mini: sage, faded (finished.module.css). */
 .swatchRead {
+  --spine-color: var(--color-spine-sage);
+
   border: var(--hairline) solid var(--color-spine-edge);
   border-bottom: 0;
-  background: var(--color-spine-sage);
 }
 
 .swatchUnread {
@@ -520,11 +548,16 @@
     color: CanvasText;
   }
 
-  /* The fill in CanvasText, its line in Highlight: distinct from the Canvas body. */
-  .fill {
+  /* The Main fill in CanvasText, its line in Highlight: distinct from the Canvas body. */
+  .mainFill {
     forced-color-adjust: none;
     border-top-color: Highlight;
     background: CanvasText;
+  }
+
+  /* The finish moment's fade ends in the read spine's own fill, which forced colors keep. */
+  .fading {
+    forced-color-adjust: none;
   }
 
   .swatchMain {

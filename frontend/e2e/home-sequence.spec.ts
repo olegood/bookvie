@@ -13,10 +13,11 @@
 // `recordFillScrollY` for the finished spine, on the same clock.
 
 import type { Locator, Page } from '@playwright/test'
-import { finished } from './bookcase.ts'
+import { finished, measureFill, SPINE_UNREAD_FILL, spineColumn } from './bookcase.ts'
 import { main, recordStatus } from './catalog-filter.ts'
 import { mainNav } from './dev-mode.ts'
 import { recordFillScrollY, ringed, twoFrames } from './finish-moment.ts'
+import { fadedFill } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, slice, sliceSpine, startDialog, upNextPane } from './home.ts'
 import { UPDATE_PAGE } from './intents.ts'
@@ -26,13 +27,17 @@ import {
   ASYNC_SPINE,
   asyncAt,
   barPalette,
+  FADED_ACROSS,
+  fadedPaintAt,
   fillsOf,
   finishDialog,
   paintOf,
   recordSegmentMotion,
   RUST_COLORS,
+  RUST_HEX,
   rustShelf,
   savePage,
+  segmentKind,
   segmentMotions,
   sequenceBar,
   sequencePane,
@@ -49,6 +54,7 @@ import {
   SERVICES,
   THREE_SEQUENCES,
 } from './sequences.ts'
+import { near, rgbOf as tupleOf } from './tile-marks.ts'
 
 const BEFORE = '2 of 5 Books · 1,052 of 1,900 pages · 55%' // Async Rust at p.372
 const SAVED = '2 of 5 Books · 1,080 of 1,900 pages · 56%' // at p.400, not finished
@@ -172,7 +178,7 @@ test.describe("Story 19.2 Home's Sequence pane (ATDD)", () => {
 })
 
 test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
-  test('[P0] AC-8 the segment waits at the earlier page while the Finish dialog is open, then fills with the spine over 600 ms, and the pane stays', async ({
+  test('[P0] AC-8 the segment waits at the earlier page while the Finish dialog is open, then fills with the spine over 600 ms, fades with it, and the pane stays', async ({
     page,
     seededServer,
   }) => {
@@ -200,8 +206,10 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     const spine = await spineFills(page)
     expect(spine).toHaveLength(1)
     expect(Math.abs(fill.at - spine[0]), 'the segment and the spine start together').toBeLessThan(100)
-    await expect.poll(asyncFill(page)).toBeGreaterThan(0.97)
-    await expect.poll(async () => (await asyncPaint(page)).end).toBe('edge')
+    // Full while the ring holds, read often: from the ring's fade on it is faded (Story 20.1).
+    await expect.poll(asyncFill(page), { intervals: [50] }).toBeGreaterThan(0.97)
+    // Then it fades with the spine's ring and ends faded, with the read edge.
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
 
     await expect(pane).toContainText(ASYNC_FINISHED)
     await expect(numbers(page, DONE)).toBeVisible()
@@ -209,7 +217,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     // Up next is Leadership's, and the pane is still Learn Rust's.
     await expect(mainBookCard(page).getByRole('button', { name: `Resume ${HARD.title}`, exact: true })).toBeFocused()
     await expect(pane.getByRole('link')).toHaveText(['Learn Rust'])
-    expect(await segmentMotions(page)).toHaveLength(1)
+    expect((await segmentMotions(page)).map(segmentKind)).toEqual(['fill', 'fade'])
   })
 
   test("[P0] AC-9 after Cancel, Esc, or a dialog that can't open the segment is full at once in its unread outline; after a failed save it stays; nothing is said as finished", async ({
@@ -251,7 +259,7 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     }
   })
 
-  test('[P1] AC-10 from Mark finished the fill starts at the saved page; from the last page saved earlier only the edge changes', async ({
+  test('[P1] AC-10 from Mark finished the fill starts at the saved page; from the last page saved earlier nothing fills: the edge changes and it fades with the ring', async ({
     page,
     seededServer,
   }) => {
@@ -276,11 +284,12 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     expect(await asyncFill(page)()).toBeGreaterThan(0.97)
     await press(dialog, 'Done')
     await expect(numbers(page, DONE)).toBeVisible()
-    await expect.poll(() => asyncPaint(page)).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
-    expect(await segmentMotions(page)).toEqual([])
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
+    // Already full, so no fill; the full segment fades with the spine's ring (Story 20.1).
+    expect((await segmentMotions(page)).map(segmentKind)).toEqual(['fade'])
   })
 
-  test("[P1] AC-11 under reduced motion the segment is full at once; a finished re-read plays only the spine's ring and the count stays", async ({
+  test("[P1] AC-11 under reduced motion the segment lands faded at once; a finished re-read fills the spine's and the segment's re-inks from 93% with the ring, then fades, and the count stays", async ({
     page,
     seededServer,
   }) => {
@@ -291,8 +300,8 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     await savePage(page, 400)
     await press(finishDialog(page, ASYNC.title), 'Done')
     await expect(sequencePane(page)).toContainText(ASYNC_FINISHED)
-    await expect.poll(asyncFill(page)).toBeGreaterThan(0.97)
-    await expect.poll(async () => (await asyncPaint(page)).end).toBe('edge')
+    // Story 20.1: faded at once, with the read edge, and nothing moved.
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
     expect((await segmentMotions(page)).filter(({ duration }) => duration > 0)).toEqual([])
 
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' })
@@ -302,13 +311,22 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     await expect(numbers(page, DONE)).toBeVisible()
     await savePage(page, 400)
     await press(finishDialog(page, ASYNC.title), 'Done')
-    await expect.poll(() => ringed(sliceSpine(page, ASYNC.title))).toBe(true)
+    const spine = sliceSpine(page, ASYNC.title)
+    await expect.poll(() => ringed(spine)).toBe(true)
     await expect(numbers(page, DONE)).toBeVisible()
     await expect(page.getByRole('status')).toHaveText(
       `Finished ${ASYNC.title} again. 7 of 13 finished. Learn Rust: 3 of 5 Books.`,
     )
-    expect(await segmentMotions(page)).toEqual([])
-    expect(await spineFills(page)).toEqual([])
+    // Story 20.1: the spine's re-ink and the segment's fill from p.372 (93%) together, then fade with the ring.
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, RUST_HEX[ASYNC_AT], 'light'))
+    await twoFrames(page)
+    const motions = await segmentMotions(page)
+    expect(motions.map(segmentKind)).toEqual(['fill', 'fade'])
+    expect(motions[0].from).toBeCloseTo(0.93, 1)
+    const fills = await spineFills(page)
+    expect(fills).toHaveLength(1)
+    expect(Math.abs(motions[0].at - fills[0]), 'the segment and the spine fill together').toBeLessThan(100)
   })
 
   test('[P0] AC-12 after Done focus waits only for the home view; the spine and the segment start together once the sequences view is in, and the spine alone if it failed', async ({
@@ -329,9 +347,11 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     await expect(resume).toBeFocused()
     await expect(spine).toHaveAccessibleName(ASYNC_SPINE)
     await twoFrames(page)
-    // Both wait at p.160: the spine isn't solid yet, and nothing has been said.
+    // Both wait at p.160: the spine is an outline filled to its start (Story 20.1), and nothing has been said.
     expect(await asyncFill(page)()).toBeCloseTo(0.4, 1)
-    await expect(spine).not.toHaveCSS('background-color', RUST_COLORS[ASYNC_AT])
+    const start = measureFill(await spineColumn(page, spine), tupleOf(RUST_COLORS[ASYNC_AT]))
+    expect(Math.abs(start.fillPx - 0.4 * start.areaPx)).toBeLessThanOrEqual(2)
+    expect(near(start.above, tupleOf(SPINE_UNREAD_FILL), 8), `above the fill: ${start.above}`).toBe(true)
     expect([await segmentMotions(page), await spineFills(page)]).toEqual([[], []])
     await expect(page.getByRole('status')).toHaveText('')
 
@@ -350,7 +370,8 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
     await failView(page, SEQUENCES_VIEW)
     await press(other, 'Done')
     await expect.poll(() => spineFills(page)).toHaveLength(1)
-    await expect(spine).toHaveCSS('background-color', RUST_COLORS[ASYNC_AT])
+    // It plays alone, and ends in the finished fade (Story 20.1).
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, RUST_HEX[ASYNC_AT], 'light'))
     await expect(page.getByRole('status')).toHaveText(FINISHED)
     expect(await segmentMotions(page)).toEqual([])
   })
@@ -389,8 +410,10 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
       await expect(pane.getByRole('link'), how).toHaveText(['Leadership'])
       await expect(pane, how).not.toContainText('finished')
       await twoFrames(page)
-      // A reload is a new document with a new record.
-      expect(await segmentMotions(page), how).toHaveLength(how === 'reload' ? 0 : 1)
+      // A reload is a new document with a new record: nothing moves in it, no fill and no fade.
+      // Otherwise the fills only: the fade may or may not have run by then (Story 20.1).
+      if (how === 'reload') expect(await segmentMotions(page), how).toEqual([])
+      else expect(await segmentMotions(page, 'fill'), how).toHaveLength(1)
     }
   })
 
@@ -421,7 +444,8 @@ test.describe('Story 19.2 The finish in the pane (ATDD)', () => {
       await expect(sequencePane(page).getByRole('link')).toHaveText(['Learn Rust'])
       await twoFrames(page)
       expect(await segmentMotions(page)).toEqual([])
-      if (book.id === HOOD.id) expect((await fillsOf(sequenceBar(sequencePane(page))))[3]).toBeGreaterThan(0.97)
+      // Finished, so faded across (Story 20.1).
+      if (book.id === HOOD.id) expect(await fadedPaintAt(page, 3)).toEqual(FADED_ACROSS)
     }
   })
 

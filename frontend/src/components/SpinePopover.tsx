@@ -11,6 +11,7 @@ import {
 import { Link } from 'react-router'
 import { useSetUpNext, type ShelfBook } from '../api/index.ts'
 import { announce } from '../lib/announce.ts'
+import { finishedLook } from '../lib/finishedLook.ts'
 import { popoverOffersSetUpNext, REPLACES_UP_NEXT, SETTING_UP_NEXT, upNextStatus } from '../lib/setUpNext.ts'
 import { placePopover, type Placement } from '../lib/spineColor.ts'
 import { popoverStart } from '../lib/startReading.ts'
@@ -19,6 +20,7 @@ import { useOneClickFlow } from '../lib/useOneClickFlow.ts'
 import Button from './Button.tsx'
 import ChangeColor from './ChangeColor.tsx'
 import FavouriteStar from './FavouriteStar.tsx'
+import fade from './finished.module.css'
 import styles from './SpinePopover.module.css'
 
 type Props = {
@@ -214,7 +216,15 @@ export default function SpinePopover({ book, anchor, shelf, onClose, onStart, ha
         <p className={styles.authors}>{book.authors.join('; ')}</p>
         <p className={styles.meta}>{pagesLine(book.pages, book.year)}</p>
         <p className={styles.status}>
-          <span className={book.finished ? styles.glyphRead : styles.glyphUnread} aria-hidden="true" />
+          {/* Faded sage when finished, never re-inked (UX-DR159). */}
+          <span
+            className={
+              finishedLook(book.finished, book.percent) === null
+                ? styles.glyphUnread
+                : `${styles.glyphRead} ${fade.faded}`
+            }
+            aria-hidden="true"
+          />
           {book.finished ? 'finished' : 'not read yet'}
         </p>
       </div>

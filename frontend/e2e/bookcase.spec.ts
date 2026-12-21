@@ -7,6 +7,7 @@
 // tests read every outcome by role, accessible name and computed style.
 
 import AxeBuilder from '@axe-core/playwright'
+import { fadedFill } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import {
   INK,
@@ -84,7 +85,7 @@ test.describe('Story 1.10 Bookcase view (ATDD)', () => {
     await expect(bookcase(page)).toBeVisible()
   })
 
-  test('[P0] AC-3 spines are 28px wide, grow with the title up to 200px, read in exact color, unread outlined', async ({
+  test('[P0] AC-3 spines are 28px wide, grow with the title up to 200px, read in their color faded toward the wall, unread outlined', async ({
     page,
     seededServer,
   }) => {
@@ -114,10 +115,10 @@ test.describe('Story 1.10 Bookcase view (ATDD)', () => {
     expect((await tufte.boundingBox())?.height).toBe(200)
     expect((await leftHand.boundingBox())?.width).toBe(28)
 
-    // Read: the exact stored color, the edge line on top and sides only, and
-    // the title on the paper strip in spine-label ink.
+    // Read: the stored color faded toward the wall (Story 20.1), the edge line
+    // on top and sides only, and the title on the paper strip in spine-label ink.
     const read = await look(dune, 'Dune')
-    expect(read.fill).toBe(PALE_YELLOW.rgb)
+    expect(read.fill).toBe(await fadedFill(page, PALE_YELLOW.hex, 'light'))
     expect(read.edgeColors).toEqual([SPINE_EDGE, SPINE_EDGE, SPINE_EDGE])
     expect(read.edgeWidths).not.toContain('0px')
     expect(read.bottomWidth).toBe('0px')

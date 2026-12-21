@@ -664,6 +664,7 @@ def test_ac8_p0_a_sequence_counts_a_finished_book_whole_even_while_it_is_re_read
         "finished": True,
         "role": "main",
         "currentPage": 0,
+        "percent": 0,  # the re-read has just started (Story 20.1)
         "sideRead": False,
     }
     assert [row["coverFile"] for row in counted["books"]] == [None, cover, None, None]

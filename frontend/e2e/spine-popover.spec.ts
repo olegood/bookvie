@@ -7,9 +7,10 @@
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { fadedFill } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK, SET_SPINE_COLOR, attachCover, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, rgbOf, routeCouldntSave } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, COULDNT_SAVE_BODY, DUNE_ID, routeCouldntSave } from './library.ts'
 import { libraryBytes } from './home.ts'
 import { centre, expectPopoverPlaced, finished, pointerOf, search, shelfOf, spine, spines } from './bookcase.ts'
 
@@ -269,7 +270,8 @@ test.describe('Story 1.14 Change a book’s color from the shelf (ATDD)', () => 
     await expect(swatch(card, 'Teal')).toHaveAttribute('aria-pressed', 'true')
     await expect(swatch(card, 'Sage')).toHaveAttribute('aria-pressed', 'false')
     await expect(card.getByText('Color: set by you', { exact: true })).toBeVisible()
-    await expect(dune).toHaveCSS('background-color', rgbOf(TEAL))
+    // Dune is finished, so its spine shows Teal faded toward the wall (Story 20.1); the swatch stays full.
+    await expect(dune).toHaveCSS('background-color', await fadedFill(page, TEAL, 'light'))
 
     // Book detail has the same block, with the line naming the source.
     await page.goto(`${server.url}/book/${DUNE_ID}`)
@@ -320,7 +322,8 @@ test.describe('Story 1.14 Change a book’s color from the shelf (ATDD)', () => 
     await expect(swatch(card, 'Sage')).toHaveAttribute('aria-pressed', 'true')
     await expect(swatch(card, 'Teal')).toHaveAttribute('aria-pressed', 'false')
     await expect(card.getByText('Color: Sage', { exact: true })).toBeVisible()
-    await expect(dune).toHaveCSS('background-color', rgbOf(SAGE))
+    // Finished Dune keeps Sage, faded toward the wall (Story 20.1).
+    await expect(dune).toHaveCSS('background-color', await fadedFill(page, SAGE, 'light'))
   })
 })
 

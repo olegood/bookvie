@@ -26,8 +26,6 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-import pytest
-
 from bookvie.domain.model import SCHEMA_VERSION
 from bookvie.http.app import create_app
 from bookvie.store import Store, migrations, serialize
@@ -124,9 +122,6 @@ def _schema_line(declaration: str) -> str:
 # --- AC-1: the facts, in every view that draws a cover or a spine ----------------------
 
 
-@pytest.mark.skip(
-    reason="RED: Story 20.1 not built: no view carries the new finished and percent (AR101)"
-)
 def test_ac1_p0_every_view_that_draws_a_book_carries_finished_and_its_current_percent(
     tmp_path: Path,
 ) -> None:
@@ -201,7 +196,6 @@ def test_ac1_p0_every_view_that_draws_a_book_carries_finished_and_its_current_pe
 # --- AC-2: views only: the client types, and nothing stored ---------------------------
 
 
-@pytest.mark.skip(reason="RED: Story 20.1 not built: schema.d.ts has no new field (AR101)")
 def test_ac2_p1_the_facts_are_in_schema_d_ts_and_nothing_stored_changes(tmp_path: Path) -> None:
     # [P1] AC-2
     assert _schema_line("percent: number | null") in schema_block("HomeUpNext")
@@ -230,9 +224,6 @@ def test_ac2_p1_the_facts_are_in_schema_d_ts_and_nothing_stored_changes(tmp_path
 # --- AC-3: an agent reads the same facts -----------------------------------------------
 
 
-@pytest.mark.skip(
-    reason="RED: Story 20.1 not built: get_stats keeps Story 17.1's description (AR108)"
-)
 def test_ac3_p1_the_read_tools_answer_the_facts_as_the_views_and_get_stats_says_so(
     connect_mcp: Callable[..., McpClient], tmp_path: Path
 ) -> None:
@@ -274,9 +265,6 @@ def test_ac3_p1_the_read_tools_answer_the_facts_as_the_views_and_get_stats_says_
 # --- AC-17: the existing tests the gate names -------------------------------------------
 
 
-@pytest.mark.skip(
-    reason="RED: Story 20.1 not built: the gate's test edits haven't landed (AR101, AR108)"
-)
 def test_ac17_p2_the_existing_tests_the_gate_names_changed_as_it_says() -> None:
     # [P2] AC-17. `npm run check` is the build's to run; this pins the edits the gate names.
     assert "percent" in FINISH_KEYS

@@ -1,8 +1,10 @@
-import type { ReactNode, RefObject } from 'react'
+import type { CSSProperties, ReactNode, RefObject } from 'react'
 import { Link } from 'react-router'
 import type { ShelfBook } from '../api/index.ts'
 import FavouriteStar from '../components/FavouriteStar.tsx'
+import fade from '../components/finished.module.css'
 import { formatDateAdded } from '../lib/catalog.ts'
+import { finishedLook } from '../lib/finishedLook.ts'
 import type { FavouriteFlow } from '../lib/useFavourite.ts'
 import styles from './CatalogList.module.css'
 
@@ -81,10 +83,15 @@ export default function CatalogList({ books, shown, noMatch, highlightId, focusT
               <td className={styles.number}>{pages.format(book.pages)}</td>
               <td>
                 <span className={styles.status}>
+                  {/* A finished Book's glyph is faded only, never re-inked (UX-DR159). */}
                   <span
                     aria-hidden="true"
-                    className={book.finished ? styles.glyphFinished : styles.glyphUnread}
-                    style={book.finished ? { backgroundColor: book.spineColor } : undefined}
+                    className={
+                      finishedLook(book.finished, book.percent) === null
+                        ? styles.glyphUnread
+                        : `${styles.glyphFinished} ${fade.faded}`
+                    }
+                    style={{ '--spine-color': book.spineColor } as CSSProperties}
                   />
                   {book.finished ? 'Finished' : 'Not read yet'}
                 </span>

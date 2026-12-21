@@ -157,9 +157,10 @@ _EPIC_13_DESCRIBED = list(_EPIC_13_STORY_OF)
 # Epic 17's described tools, each with its story: Story 17.1's get_stats line replaces
 # Story 12.2's.
 _EPIC_17_STORY_OF = {"get_stats": "17.1"}
-# Epic 19's stories whose description lines replace an earlier story's, in order (Story
-# 19.1's get_book and preview_restore; Story 19.3's get_book, finish_reading and set_up_next).
-_EPIC_19_STORIES = ("19.1", "19.3")
+# The later stories whose description lines replace an earlier story's, in order (Story
+# 19.1's get_book and preview_restore; Story 19.3's get_book, finish_reading and set_up_next;
+# Story 20.1's get_stats, which replaces Story 17.1's).
+_REPLACING_STORIES = ("19.1", "19.3", "20.1")
 # The Epic 19 story whose lines describe its own new tools, SEQUENCE_TOOL_NAMES.
 _SEQUENCE_TOOLS_STORY = "19.4"
 _STORY_HEADING = re.compile(r"^### Story (\d+\.\d+):", re.M)
@@ -181,8 +182,8 @@ def _parse_descriptions() -> dict[str, str]:
     built yet, so only the lines in the stories that added a listed tool count.
     An Epic 13 line for an Epic 12 tool (Story 13.3's ``export_backup``) replaces it,
     and so does an Epic 17 line (Story 17.1's ``get_stats``): exactly one per tool in
-    its story. The lines of Epic 19's Stories 19.1 and 19.3 replace theirs the same
-    way (:data:`_EPIC_19_STORIES`), and Story 19.4's describe its six new tools.
+    its story. The lines of Stories 19.1, 19.3 and 20.1 replace theirs the same
+    way (:data:`_REPLACING_STORIES`), and Story 19.4's describe its six new tools.
     """
     epic = _epic(12)
     found = list(_DESCRIPTION.finditer(epic))
@@ -240,7 +241,7 @@ def _parse_descriptions() -> dict[str, str]:
     )
     for tool in BOOK_TOOL_NAMES:
         descriptions[tool] = f"{descriptions[tool]} {additions[0]}"
-    for story in _EPIC_19_STORIES:
+    for story in _REPLACING_STORIES:
         replaced = story_descriptions(story)
         assert replaced, f"{EPICS_MD} Story {story} has no Description line"
         assert set(replaced) <= set(descriptions), sorted(set(replaced) - set(descriptions))
@@ -257,7 +258,7 @@ def _parse_descriptions() -> dict[str, str]:
 def story_descriptions(story: str) -> dict[str, str]:
     """The bulleted ``Description:`` lines in one story's section of ``epics.md``, by tool.
 
-    Stories 19.1 and 19.3 replace descriptions and Story 19.4 adds six (AR99);
+    Stories 19.1, 19.3 and 20.1 replace descriptions and Story 19.4 adds six (AR99);
     :data:`DESCRIPTIONS` reads them here too.
     """
     epic = _epic(int(story.split(".")[0]))
@@ -288,9 +289,10 @@ class _Descriptions(Mapping[str, str]):
 
 DESCRIPTIONS: Mapping[str, str] = _Descriptions()
 """Every tool's description, character for character (``epics.md``, "Tool descriptions"
-in Epics 12, 13, 17 and 19), with Story 12.5's sentence ending ``add_book``'s and ``edit_book``'s,
-``export_backup``'s from Story 13.3, which replaces Story 12.6's, ``get_stats``'s from
-Story 17.1, which replaces Story 12.2's, and the four that Stories 19.1 and 19.3 replace."""
+in Epics 12, 13, 17, 19 and 20), with Story 12.5's sentence ending ``add_book``'s and
+``edit_book``'s, ``export_backup``'s from Story 13.3, which replaces Story 12.6's,
+``get_stats``'s from Story 20.1, which replaces Story 17.1's (itself replacing Story 12.2's),
+and the four that Stories 19.1 and 19.3 replace."""
 
 
 class McpClient:

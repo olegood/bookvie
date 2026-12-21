@@ -1,0 +1,44 @@
+/*
+ * The finished fade (DESIGN.md → Colors → Finished fade, components.finished;
+ * AR103): the one place a finished Book's color steps back toward the
+ * theme's shelf-wall. Every class reads the Book's color from `--spine-color`,
+ * which the host sets; `lib/finishedLook` says which class a surface draws.
+ * Only the element's own background changes: never `opacity`, never a filter.
+ * The hosts keep their own geometry and edges, and set no background on an
+ * element that carries one of these classes.
+ */
+
+/* A finished fill: the Book's color faded toward the wall, keeping its hue. */
+.faded {
+  background-color: color-mix(
+    in srgb,
+    var(--spine-color) calc(100% - var(--finished-spine-fade)),
+    var(--finished-fade-target)
+  );
+}
+
+/* A re-read's re-ink on a spine: the full color from the plank up to the level, ending in the line. */
+.reinkUp {
+  border-top: var(--finished-reink-line);
+  background-color: var(--spine-color);
+}
+
+/* A re-read's re-ink on a sequence segment: the full color from the left up to the level, ending in the line. */
+.reinkRight {
+  border-right: var(--finished-reink-line);
+  background-color: var(--spine-color);
+}
+
+/*
+ * Forced colors: a read spine keeps its own fill (faded, re-inked), so its
+ * re-ink line turns CanvasText to show against it. Sequence segments are
+ * CanvasText there whatever they hold (SequenceBar.module.css), so the fade
+ * and the re-ink have no effect on them.
+ */
+@media (forced-colors: active) {
+  .reinkUp,
+  .reinkRight {
+    forced-color-adjust: none;
+    border-color: CanvasText;
+  }
+}

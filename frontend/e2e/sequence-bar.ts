@@ -12,6 +12,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
+import { fadedCss } from './finished.ts'
 import { expect } from './fixtures.ts'
 import { mainBookCard } from './home.ts'
 import { designColor, detailButton, holdRoute, rgbOf } from './library.ts'
@@ -262,6 +263,22 @@ export async function paintShareAt(
   return { share: Math.round((painted.color / columns) * 100) / 100, start: painted.start, end: painted.end }
 }
 
+/**
+ * Whether the pane's segment `at` of Learn Rust is drawn finished, in light
+ * (Story 20.1): its own color faded toward the wall across nine tenths of it
+ * or more, with its first and last columns. A one-shot read, for `expect.poll`.
+ */
+export async function fadedPaintAt(
+  page: Page,
+  at: number,
+): Promise<{ faded: boolean; start: Painted['start']; end: Painted['end'] }> {
+  const { share, start, end } = await paintShareAt(page, at, fadedCss(RUST_HEX[at], 'light'))
+  return { faded: share > 0.9, start, end }
+}
+
+/** `fadedPaintAt` as a finished segment reads, for `toEqual`. */
+export const FADED_ACROSS = { faded: true, start: 'edge', end: 'edge' }
+
 export type BarNumber = {
   text: string
   /** From the segment's bottom edge to the top of the number's line. */
@@ -367,9 +384,13 @@ export function segmentKind(motion: SegmentMotion): 'fill' | 'fade' {
   return motion.property === 'width' ? 'fill' : 'fade'
 }
 
-/** What `recordSegmentMotion` has recorded since the document loaded. */
-export function segmentMotions(page: Page): Promise<SegmentMotion[]> {
-  return page.evaluate(() => (window as unknown as { segmentMotions: SegmentMotion[] }).segmentMotions)
+/**
+ * What `recordSegmentMotion` has recorded since the document loaded; with a
+ * `kind`, only the fills (`width`) or only the fades (Story 20.1).
+ */
+export async function segmentMotions(page: Page, kind?: 'fill' | 'fade'): Promise<SegmentMotion[]> {
+  const all = await page.evaluate(() => (window as unknown as { segmentMotions: SegmentMotion[] }).segmentMotions)
+  return kind === undefined ? all : all.filter((motion) => segmentKind(motion) === kind)
 }
 
 /** When the spine `recordFillScrollY` watches started to fill; `[]` when it never did. */

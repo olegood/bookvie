@@ -32,7 +32,7 @@ const [GROUND, OWNERSHIP, ASYNC, HOOD] = [0, 1, 2, 3]
 const REREAD_SHARE = 0.13
 
 test.describe('Story 20.1 Finished spines step back: sequence segments (ATDD)', () => {
-  test.skip("[P0] AC-11 a finished segment is faded toward shelf-wall with the read edge, a re-read one re-inked from the left to 13% under reink-line, on the card, the open sequence and Home's pane, in light and dark; CanvasText under forced colors", async ({
+  test("[P0] AC-11 a finished segment is faded toward shelf-wall with the read edge, a re-read one re-inked from the left to 13% under reink-line, on the card, the open sequence and Home's pane, in light and dark; CanvasText under forced colors", async ({
     page,
     seededServer,
   }) => {

@@ -1088,6 +1088,12 @@ export interface components {
              *     the calculator's prefill to one decimal. ``None`` when there is none.
              */
             measuredPace: number | null;
+            /**
+             * Percent
+             * @description The current (unfinished) Reading's percent, as ``ShelfBook`` says: always
+             *     ``currentReading.percent`` when that is set; ``None`` without a current Reading.
+             */
+            percent: number | null;
         };
         /**
          * BookEditForm
@@ -1396,6 +1402,12 @@ export interface components {
              * @description How many Card notes the Main book has ("See card notes · N").
              */
             cardNoteCount: number;
+            /**
+             * Finished
+             * @description Whether the Book has a finished Reading, as ``ShelfBook`` says: a finished Book
+             *     re-read as the Main book is faded and re-inked to ``percent``.
+             */
+            finished: boolean;
         };
         /**
          * HomeSideRead
@@ -1440,6 +1452,16 @@ export interface components {
              *     catalog." when a not-paused Up next is displaced.
              */
             sideRead: boolean;
+            /**
+             * Finished
+             * @description Whether the Book has a finished Reading, as ``ShelfBook`` says.
+             */
+            finished: boolean;
+            /**
+             * Percent
+             * @description The current (unfinished) Reading's percent, as ``ShelfBook`` says; ``None`` without one.
+             */
+            percent: number | null;
         };
         /** HomeView */
         HomeView: {
@@ -1614,6 +1636,11 @@ export interface components {
              * @description The current (unfinished) Reading's page; ``None`` without one.
              */
             currentPage: number | null;
+            /**
+             * Percent
+             * @description The current (unfinished) Reading's percent; ``None`` without one.
+             */
+            percent: number | null;
             /** Sideread */
             sideRead: boolean;
         };
@@ -1828,6 +1855,12 @@ export interface components {
              * @description ``None`` when the Reading is unrated.
              */
             rating: number | null;
+            /**
+             * Percent
+             * @description The Book's current (unfinished) Reading's percent, not this finish's: how far a
+             *     re-read has got; ``None`` when the Book isn't being read again (AR101).
+             */
+            percent: number | null;
         };
         /**
          * StatsView

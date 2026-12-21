@@ -127,10 +127,12 @@
   border-bottom: 0;
 }
 
+/* A finished spine in mini: sage, faded (finished.module.css). */
 .glyphRead {
+  --spine-color: var(--color-spine-sage);
+
   border: var(--hairline) solid var(--color-spine-edge);
   border-bottom: 0;
-  background: var(--color-spine-sage);
 }
 
 .glyphUnread {

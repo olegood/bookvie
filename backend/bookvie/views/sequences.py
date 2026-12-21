@@ -12,6 +12,7 @@ from bookvie.domain import (
     current_reading,
     is_finished,
     pages_read,
+    percent,
     sequence_books,
     sequence_progress,
 )
@@ -34,6 +35,7 @@ def _row(library: Library, book: Book) -> SequenceBook:
         finished=is_finished(book),
         role=role_of(library, book),
         current_page=reading.current_page if reading else None,
+        percent=percent(reading.current_page, book.pages) if reading else None,
         side_read=book.id in library.side_read_book_ids,
     )
 

@@ -53,11 +53,20 @@ type HandOff = FinishMoment & { fromPage: number }
 /** The finish moment the hand-off carries, when every field is there and well formed. */
 function finishMoment(state: unknown): HandOff | null {
   if (!wantsFinished(state)) return null
-  const { bookId, title, reread, fromPercent, fromPage } = state as Partial<FinishedState>
+  const { bookId, title, reread, fromPercent, fromReinkPercent, fromPage } = state as Partial<FinishedState>
   if (typeof bookId !== 'string' || typeof title !== 'string' || typeof reread !== 'boolean') return null
   if (typeof fromPercent !== 'number' || !Number.isFinite(fromPercent)) return null
+  if (typeof fromReinkPercent !== 'number' || !Number.isFinite(fromReinkPercent)) return null
   if (typeof fromPage !== 'number' || !Number.isFinite(fromPage)) return null
-  return { id: bookId, title, reread, fromPercent: Math.min(100, Math.max(0, fromPercent)), fromPage }
+  const percent = (value: number) => Math.min(100, Math.max(0, value))
+  return {
+    id: bookId,
+    title,
+    reread,
+    fromPercent: percent(fromPercent),
+    fromReinkPercent: percent(fromReinkPercent),
+    fromPage,
+  }
 }
 
 /**
@@ -84,8 +93,10 @@ type Moment = {
 type Hold = {
   bookId: string
   fromPage: number
-  /** Finished before: its segment is full already, so there is nothing to hold back. */
+  /** Finished before: its segment is faded, and holds its re-ink at `fromReinkPercent` (AR107). */
   reread: boolean
+  /** The home view's `mainBook.percent` when the last-page save was sent: the re-ink a re-read fills from. */
+  fromReinkPercent: number
 }
 
 /**
@@ -239,6 +250,8 @@ export default function HomePage() {
     savedLine: string
     /** The page its segment fills from; `undefined` leaves it to the dialog: the saved page. */
     fromPage: number | undefined
+    /** The re-ink a re-read fills from; `undefined` leaves it to the dialog: the `book` view's `percent`. */
+    fromReinkPercent: number | undefined
     reread: boolean
   } | null>(null)
   // Leaving that entry drops it for good, so Back to it never reopens a finished Book's dialog.
@@ -341,6 +354,7 @@ export default function HomePage() {
         key: location.key,
         savedLine: lastPage.savedLine,
         fromPage: lastPageMain.currentPage,
+        fromReinkPercent: lastPageMain.percent,
         reread: isFinished(lastPage.bookId),
       })
   }
@@ -362,6 +376,7 @@ export default function HomePage() {
         key: location.key,
         savedLine: lastPageSave.savedLine,
         fromPage: hold?.bookId === lastPageSave.bookId ? hold.fromPage : undefined,
+        fromReinkPercent: hold?.bookId === lastPageSave.bookId ? hold.fromReinkPercent : undefined,
         reread: isFinished(lastPageSave.bookId),
       })
     else setHold(null)
@@ -386,12 +401,14 @@ export default function HomePage() {
   const mainFinishedBefore = mainId !== null && isFinished(mainId)
   const holdLastPage = useCallback(
     (bookId: string, fromPage: number) => {
-      const sent = { bookId, fromPage, reread: mainFinishedBefore, key: location.key }
+      // The server's percent before this save: where a re-read's re-ink stands (AR107).
+      const fromReinkPercent = mainPercent ?? 0
+      const sent = { bookId, fromPage, reread: mainFinishedBefore, fromReinkPercent, key: location.key }
       setHold(sent)
       // Only its own: another save may have taken over since.
       return () => setHold((current) => (current === sent ? null : current))
     },
-    [location.key, mainFinishedBefore],
+    [location.key, mainFinishedBefore, mainPercent],
   )
   const cancelFinish = useCallback(() => {
     setFinishing(null)
@@ -500,25 +517,38 @@ export default function HomePage() {
   let held: Hold | null = hold
   const handed = keepsHandOff && moment === null ? finishMoment(location.state) : null
   if (handed !== null && (handed.reread || !isFinished(handed.id)))
-    held = { bookId: handed.id, fromPage: handed.fromPage, reread: handed.reread }
+    held = {
+      bookId: handed.id,
+      fromPage: handed.fromPage,
+      reread: handed.reread,
+      fromReinkPercent: handed.fromReinkPercent,
+    }
   // A last-page start holds nothing, but after its **Done** the views refetch
   // before the new entry is there: the pane doesn't go elsewhere in between.
   else if (held === null && finishing?.fromPage !== undefined && mainBook === null && isFinished(finishing.bookId))
-    held = { bookId: finishing.bookId, fromPage: finishing.fromPage, reread: finishing.reread }
+    held = {
+      bookId: finishing.bookId,
+      fromPage: finishing.fromPage,
+      reread: finishing.reread,
+      fromReinkPercent: finishing.fromReinkPercent ?? 0,
+    }
 
   const visiting = moment?.visiting ?? null
   const sequenceId = visiting ?? (held === null ? null : sequenceOf(held.bookId)) ?? currentSequenceId
   const sequence =
     sequencesView.status === 'ready' ? sequencesView.data.sequences.find(({ id }) => id === sequenceId) : undefined
 
+  // The segment's moment, drawn at the stage the spine is at (`momentLook`): a first finish holds and
+  // fills its outline from the page saved before, a re-read its re-ink from `fromReinkPercent`.
   let segment: SegmentMoment | null = null
   if (held !== null) {
-    if (!held.reread) segment = { bookId: held.bookId, fromPage: held.fromPage, filling: false }
-  } else if (moment !== null && visiting !== null && play !== null && play.fill !== 'done') {
+    const { bookId, fromPage, reread, fromReinkPercent } = held
+    segment = { bookId, stage: 'from', reread, fromPage, fromReinkPercent }
+  } else if (moment !== null && visiting !== null && play !== null && play.stage !== 'settled') {
     // After a failed `sequences` fetch nothing plays here: the segment is as the copy has it.
     const alone = moment.settled !== null && moment.settled.line === null
-    const { id: bookId, fromPage } = moment.finishing
-    if (!alone) segment = { bookId, fromPage, filling: play.fill === 'to' }
+    const { id: bookId, fromPage, reread, fromReinkPercent } = moment.finishing
+    if (!alone) segment = { bookId, stage: play.stage, reread, fromPage, fromReinkPercent }
   }
 
   // Named as finished for the visit, and from the refetch after **Done** until it starts, once the shown
@@ -586,6 +616,7 @@ export default function HomePage() {
           savedLine={finishing.savedLine}
           fromPercent={mainPercent ?? undefined}
           fromPage={finishing.fromPage}
+          fromReinkPercent={finishing.fromReinkPercent}
           onCancel={cancelFinish}
         />
       )}

@@ -33,6 +33,8 @@ import {
   ASYNC_AT,
   ASYNC_SPINE,
   asyncAt,
+  FADED_ACROSS,
+  fadedPaintAt,
   fillAt,
   finishDialog,
   paintAt,
@@ -40,6 +42,7 @@ import {
   refocus,
   rustShelf,
   savePage,
+  segmentKind,
   segmentMotions,
   sequenceBar,
   sequencePane,
@@ -97,10 +100,11 @@ test.describe('Story 19.2 The finish in the pane (automate)', () => {
 
     await page.unrouteAll({ behavior: 'wait' })
     await pressDone(page, ASYNC.title)
-    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
-    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject(FULL)
+    await expect.poll(async () => (await segmentMotions(page, 'fill')).length).toBe(1)
+    // It ends faded, with the spine's ring (Story 20.1).
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
     await expect(numbers(page, DONE)).toBeVisible()
-    const fills = await segmentMotions(page)
+    const fills = await segmentMotions(page, 'fill')
     expect(fills).toHaveLength(1)
     expect(fills[0].from).toBeCloseTo(0.4, 1)
   })
@@ -119,15 +123,16 @@ test.describe('Story 19.2 The finish in the pane (automate)', () => {
     expect(await fillAt(page, ASYNC_AT)()).toBeLessThan(0.02)
 
     await pressDone(page, ASYNC.title)
-    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
-    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject(FULL)
-    const fills = await segmentMotions(page)
+    await expect.poll(async () => (await segmentMotions(page, 'fill')).length).toBe(1)
+    // It ends faded, with the spine's ring (Story 20.1).
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
+    const fills = await segmentMotions(page, 'fill')
     expect(fills).toHaveLength(1)
     expect(fills[0]).toMatchObject({ segment: ASYNC_AT, duration: 600 })
     expect(fills[0].from).toBeLessThan(0.02)
   })
 
-  test('[P2] AC-10 after Cancel, Update and then Done change only the edge: the segment has been full since', async ({
+  test('[P2] AC-10 after Cancel, Update and then Done change only the edge, then fade it: the segment has been full since', async ({
     page,
     seededServer,
   }) => {
@@ -147,9 +152,9 @@ test.describe('Story 19.2 The finish in the pane (automate)', () => {
     await pressDone(page, ASYNC.title)
     await expect(numbers(page, DONE)).toBeVisible()
     await expect(page.getByRole('status')).toHaveText(/ Learn Rust: 3 of 5 Books\.$/)
-    await twoFrames(page)
-    expect(await segmentMotions(page)).toEqual([])
-    await expect.poll(() => paintAt(page, ASYNC_AT)).toMatchObject(FULL)
+    // No fill; the full segment fades with the spine's ring, and ends faded (Story 20.1).
+    await expect.poll(() => fadedPaintAt(page, ASYNC_AT)).toEqual(FADED_ACROSS)
+    expect((await segmentMotions(page)).map(segmentKind)).toEqual(['fade'])
   })
 
   test("[P1] AC-16 a sequences refetch that fails during the visit leaves the last Book's pane as it is, with no message, and a later one replays nothing", async ({
@@ -169,8 +174,9 @@ test.describe('Story 19.2 The finish in the pane (automate)', () => {
     await pressDone(page, SERVICES.title)
     const all = numbers(page, '5 of 5 Books · 1,900 of 1,900 pages · 100%')
     await expect(all).toBeVisible()
-    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
-    await expect.poll(() => paintAt(page, 4)).toMatchObject(FULL)
+    await expect.poll(async () => (await segmentMotions(page, 'fill')).length).toBe(1)
+    // It ends faded, with the spine's ring (Story 20.1).
+    await expect.poll(() => fadedPaintAt(page, 4)).toEqual(FADED_ACROSS)
 
     await failView(page, SEQUENCES_VIEW)
     for (const why of ['failed', 'answered again']) {
@@ -179,11 +185,11 @@ test.describe('Story 19.2 The finish in the pane (automate)', () => {
       await expect(pane.getByRole('link'), why).toHaveText(['Learn Rust'])
       await expect(pane.getByText(`${SERVICES.title} finished`, { exact: true }), why).toBeVisible()
       await expect(all, why).toBeVisible()
-      expect(await paintAt(page, 4), why).toMatchObject(FULL)
+      expect(await fadedPaintAt(page, 4), why).toEqual(FADED_ACROSS)
       await expect(page.getByRole('alert'), why).toHaveText('')
       await page.unrouteAll({ behavior: 'wait' })
     }
-    expect(await segmentMotions(page)).toHaveLength(1)
+    expect((await segmentMotions(page)).map(segmentKind)).toEqual(['fill', 'fade'])
   })
 
   test('[P2] AC-13 during the visit the pane follows what another tab does to its sequence: the Book taken out, emptied, removed', async ({

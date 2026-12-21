@@ -89,6 +89,10 @@ const TIS_SPINE = `${TIS.title} by ${TIS.authors[0]}, finished`
 const REREAD_AT_96 = rustShelf({
   [ASYNC.id]: { ...TIS, readings: [...finished(TIS.pages), { startDate: '2026-10-01', currentPage: 96 }] },
 })
+/** The same Book re-read from p.0 (0%): faded, with no re-ink and no line yet. 7 of 13 finished. */
+const REREAD_AT_0 = rustShelf({
+  [ASYNC.id]: { ...TIS, readings: [...finished(TIS.pages), { startDate: '2026-10-01', currentPage: 0 }] },
+})
 const FINISH_ASYNC = { bookId: ASYNC.id, finishedOn: '2026-10-20', purposeFulfilled: null, rating: null }
 
 /** The spine's motions by kind, read once its ring has gone. */
@@ -116,7 +120,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
-  test.skip('[P0] AC-12 Done at the last page fills the spine in full color with the ring over 600 ms, the ring holds 600 ms, then the spine and its segment fade with the ring to the finished fade and stay; the header, meter and announcement are as before', async ({
+  test('[P0] AC-12 Done at the last page fills the spine in full color with the ring over 600 ms, the ring holds 600 ms, then the spine and its segment fade with the ring to the finished fade and stay; the header, meter and announcement are as before', async ({
     page,
     seededServer,
   }) => {
@@ -172,7 +176,7 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
     expect(await backgroundOf(spine)).toBe(faded)
   })
 
-  test.skip('[P0] AC-13 a finished re-read at 40%, finished by Done on Home and by Mark finished, fills its re-ink from 40% to the top in full color with the ring, then fades with it, its segment too; "Finished Thinking in Systems again." and the meter stays', async ({
+  test('[P0] AC-13 a finished re-read at 40%, finished by Done on Home and by Mark finished, fills its re-ink from 40% to the top in full color with the ring, then fades with it, its segment too; "Finished Thinking in Systems again." and the meter stays', async ({
     page,
     seededServer,
   }) => {
@@ -226,7 +230,7 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-14 under reduced motion a first finish and a re-read land faded at once, spine and segment, and the ring turns on and off without a transition', async ({
+  test('[P1] AC-14 under reduced motion a first finish and a re-read land faded at once, spine and segment, and the ring turns on and off without a transition', async ({
     page,
     seededServer,
   }) => {
@@ -269,7 +273,7 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-15 with the sequences view still loading a re-read waits faded with its re-ink at 40% and a first finish as an outline filled to its start; spine and segment play together once it is in, and the pane keeps the moment until it is settled', async ({
+  test('[P1] AC-15 with the sequences view still loading a re-read waits faded with its re-ink at 40% and a first finish as an outline filled to its start, a re-read from 0% faded with no re-ink and no line; spine and segment play together once it is in, and the pane keeps the moment until it is settled', async ({
     page,
     seededServer,
   }) => {
@@ -344,9 +348,40 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
     await expect.poll(async () => (await paintShareAt(page, ASYNC_AT, FADED_PIXELS)).share).toBeGreaterThan(0.9)
     await expect(page.getByRole('status')).toHaveText(`${ASYNC_FINISHED} Learn Rust: 3 of 5 Books.`)
     await page.unrouteAll({ behavior: 'wait' })
+
+    // A re-read from 0% waits faded with no re-ink: no full color and no line at the plank, on the spine or the segment.
+    const zero = await seededServer(REREAD_AT_0)
+    const fill = await doneOverACachedCopy(page, zero.url, TIS.title)
+    const fromZero = sliceSpine(page, TIS.title)
+    await expect(fromZero).toHaveAccessibleName(TIS_SPINE)
+    await twoFrames(page)
+    const none = measureFill(await spineColumn(page, fromZero), tupleOf(FULL))
+    expect(none.fillPx, 'no full color at the plank').toBeLessThanOrEqual(1)
+    expect(none.linePx, 'no re-ink line at the plank').toBe(0)
+    expect(near(none.above, fadedRgb(HEX, 'light'), 8), `at the plank: ${none.above}`).toBe(true)
+    expect((await paintShareAt(page, ASYNC_AT, FULL)).share).toBeLessThan(0.02)
+    expect((await paintShareAt(page, ASYNC_AT, FADED_PIXELS)).share).toBeGreaterThan(0.9)
+    expect([await spineMotions(page, TIS_SPINE), await segmentMotions(page)]).toEqual([
+      { fills: [], rings: [], fades: [] },
+      [],
+    ])
+
+    fill()
+    await expect.poll(() => ringed(fromZero)).toBe(true)
+    await expect.poll(() => ringed(fromZero), { timeout: 4_000 }).toBe(false)
+    await expect(fromZero).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
+    await twoFrames(page)
+    const spineFromZero = await spineMotions(page, TIS_SPINE)
+    const segmentFromZero = await segmentMotionsOf(page)
+    expect([spineFromZero.fills.length, segmentFromZero.fills.length], 'one fill each').toEqual([1, 1])
+    // From the very start: only the re-ink line's 2px, which comes with the fill, stand at its start.
+    expect(segmentFromZero.fills[0].from).toBeLessThan(0.05)
+    expect([spineFromZero.fades.length, segmentFromZero.fades.length], 'one fade each').toEqual([1, 1])
+    await expect.poll(async () => (await paintShareAt(page, ASYNC_AT, FADED_PIXELS)).share).toBeGreaterThan(0.9)
+    await page.unrouteAll({ behavior: 'wait' })
   })
 
-  test.skip('[P0] AC-16 nothing replays: after a reload, on a return to Home, for a Book finished in another tab and after a failed sequences view, the spine and segment are drawn faded at once with no transition', async ({
+  test('[P0] AC-16 nothing replays: after a reload, on a return to Home, for a Book finished in another tab and after a failed sequences view, the spine and segment are drawn faded at once with no transition', async ({
     page,
     seededServer,
   }) => {

@@ -29,6 +29,7 @@
 // - the finished spine is the slice's `button` named "*X* by …, finished".
 
 import { ACCENT } from './bookcase.ts'
+import { fadedFill } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import {
   BELOW_THE_FOLD,
@@ -107,10 +108,10 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
       expect(fill.duration).toBeGreaterThanOrEqual(500)
       expect(fill.duration).toBeLessThanOrEqual(700)
       expect(fill.easing).toBe('ease-out')
-      // With the highlight ring, which then fades; the spine stays solid in its color.
+      // With the highlight ring, which then fades; the spine fades with it and stays in the finished fade (Story 20.1).
       await expect.poll(() => ringed(spine)).toBe(true)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
       // The meter counts it.
       await expect(meter(page)).toHaveAttribute('aria-valuenow', '1')
       await expect(homeBookcase(page)).toContainText('1 of 121 finished')
@@ -194,7 +195,7 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
     }
   })
 
-  test('[P2] AC-3 a finished re-read plays only the highlight ring, the header reads "Finished X again.", and the meter count does not change', async ({
+  test('[P2] AC-3 a finished re-read fills its re-ink from its percentage with the ring, then fades with it, the header reads "Finished X again.", and the meter count does not change', async ({
     page,
   }) => {
     const server = await serverAtFakeToday(page, 'finish-reread', REREAD_AT_300)
@@ -206,11 +207,15 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
 
       await expect(homeBookcase(page).getByText(`Finished ${TITLE} again.`, { exact: true })).toBeVisible()
 
+      // Story 20.1: the re-ink fills from the re-read's percentage before the finish (p.300 of 330: 90%) to the top.
+      const { from, body } = await fillStart(page, undefined, 4_000)
+      expect(Math.abs(from - 0.9 * body)).toBeLessThanOrEqual(3)
       const spine = finishedSpine(page)
       await expect.poll(() => ringed(spine)).toBe(true)
-      // The spine was already full color: nothing on it but the ring moves.
-      expect((await motions(page)).filter(isFill)).toEqual([])
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+      // One fill, then the spine fades with the ring to the finished fade.
+      expect((await motions(page)).filter(isFill)).toHaveLength(1)
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
       await expect(meter(page)).toHaveAttribute('aria-valuenow', '1')
       await expect(meter(page)).toHaveAttribute('aria-valuemax', '2')
       await expect(noMainHeading(page)).toBeFocused()
@@ -220,7 +225,7 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
     }
   })
 
-  test('[P2] AC-4 under prefers-reduced-motion the scroll uses behavior auto, and the fill and ring are instant', async ({
+  test('[P2] AC-4 under prefers-reduced-motion the scroll uses behavior auto, the spine lands faded at once and the ring is instant', async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -241,7 +246,8 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
       expect((await motions(page)).filter((motion) => onFinishedSpine(motion) && motion.duration > 0)).toEqual([])
       await expect.poll(() => ringed(spine)).toBe(true)
       await expect(spine).toHaveCSS('transition-duration', '0s')
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      // Story 20.1: in the finished fade at once.
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
       await expect(homeBookcase(page).getByText(`Finished ${TITLE}.`, { exact: true })).toBeVisible()
       // The ring goes at once too: no box-shadow fade once it is removed.
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
@@ -391,11 +397,11 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
           { spine: `${TITLE} by Ursula K. Le Guin, finished`, options: { block: 'nearest', behavior: 'smooth' } },
         ])
 
-      // The moment runs to its end: the fill, then the ring fades.
+      // The moment runs to its end: the fill, then the ring fades and the spine with it (Story 20.1).
       const spine = finishedSpine(page)
       await expect.poll(() => ringed(spine)).toBe(true)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
 
       // The fill started where the scroll came to rest, not part-way down.
       const settled = await page.evaluate(() => window.scrollY)
@@ -447,14 +453,14 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
       await expect(sliceSpines(page).nth(0)).toHaveAccessibleName(/^Dune by /)
       await expect(sliceSpines(page).nth(2)).toHaveAccessibleName(/^Noted Today by /)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
       await expect(page.getByRole('status')).toHaveText(`Finished ${TITLE}. 1 of 3 finished.`)
     } finally {
       await stopAndRemove(server)
     }
   })
 
-  test('[P3] AC-1 under forced colors the ring is the dashed Highlight outline for the moment, then goes, and the spine ends solid', async ({
+  test('[P3] AC-1 under forced colors the ring is the dashed Highlight outline for the moment, then goes, and the spine ends in its own fill, faded', async ({
     page,
   }) => {
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: 'active' })
@@ -469,8 +475,8 @@ test.describe('Story 3.7 See the finish on the shelf (automate)', () => {
       const outline = () => spine.evaluate((element) => getComputedStyle(element).outlineStyle)
       await expect.poll(outline).toBe('dashed')
       await expect.poll(outline, { timeout: 4_000 }).toBe('none')
-      // The finished spine keeps its own color (the read spine opts out of forced colors).
-      await expect(spine).toHaveCSS('background-color', SPINE_COLOR.rgb)
+      // The finished spine keeps its own fill, faded (the read spine opts out of forced colors; Story 20.1).
+      await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
       await expect(noMainHeading(page)).toBeFocused()
     } finally {
       await stopAndRemove(server)
@@ -560,7 +566,7 @@ test.describe("Home's finish moment ignores a scrollend that isn't its own scrol
     }
   })
 
-  test('[P3] a finished re-read below the fold turns its ring on only once the scroll has come to rest, not on a scrollend that comes first', async ({
+  test('[P3] a finished re-read below the fold starts its re-ink fill and its ring only once the scroll has come to rest, not on a scrollend that comes first', async ({
     page,
   }) => {
     const label = `${TITLE} by Ursula K. Le Guin, finished`
@@ -589,8 +595,8 @@ test.describe("Home's finish moment ignores a scrollend that isn't its own scrol
       expect(rings).toHaveLength(1)
       expect(Math.abs(rings[0] - settled)).toBeLessThanOrEqual(1)
       await expect(spine).toBeInViewport()
-      // A re-read plays the ring only: no fill.
-      expect((await motions(page)).filter(isFill)).toEqual([])
+      // A re-read fills its re-ink with the ring (Story 20.1): one fill.
+      expect((await motions(page)).filter(isFill)).toHaveLength(1)
       // The premise: the stray scrollend came before the scroll had come to rest.
       const strayScrollY = await page.evaluate(() => (window as unknown as { strayScrollY?: number }).strayScrollY)
       expect(strayScrollY).toBeDefined()

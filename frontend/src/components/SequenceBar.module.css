@@ -42,12 +42,12 @@
   background: var(--color-spine-unread-fill);
 }
 
+/* Finished: the read edge all round its color, faded toward the wall (finished.module.css), even on a surface card. */
 .finished {
   border: var(--hairline) solid var(--color-spine-edge);
-  background: var(--spine-color);
 }
 
-/* The pages read, ending in the line; on the last page the line stays inside. */
+/* How far a fill reaches from the left; on the last page its line stays inside. */
 .fill {
   position: absolute;
   top: 0;
@@ -55,7 +55,14 @@
   left: 0;
   box-sizing: border-box;
   width: min(var(--percent) + 2px, 100%);
+}
+
+/* The pages read in the Book's color, ending in the line (a re-read's re-ink: finished.module.css). */
+.line {
   border-right: 2px solid var(--color-spine-edge);
+}
+
+.inked {
   background: var(--spine-color);
 }
 
@@ -65,9 +72,13 @@
   border-right: 0;
 }
 
-/* DESIGN.md → Finish fill: the only motion the bar has. */
+/* DESIGN.md → Finish fill: the only motions the bar has, the fill, then its fade with the spine's ring. */
 .filling {
   transition: width 600ms ease-out;
+}
+
+.fading {
+  transition: background-color 600ms ease-out;
 }
 
 .numbers {
@@ -93,7 +104,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .filling {
+  .filling,
+  .fading {
     transition: none;
   }
 }
@@ -105,12 +117,13 @@
     background: Canvas;
   }
 
-  .finished,
-  .fill {
+  /* Above the fade and the re-ink: a finished segment is CanvasText whatever it holds. */
+  .segment.finished,
+  .segment .fill {
     background: CanvasText;
   }
 
-  .fill {
+  .segment .fill {
     border-right-color: CanvasText;
   }
 }

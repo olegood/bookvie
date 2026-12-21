@@ -42,6 +42,7 @@ const book = (id: string, more: Partial<SequenceBook> = {}): SequenceBook => ({
   finished: false,
   role: null,
   currentPage: null,
+  percent: null,
   sideRead: false,
   ...more,
 })

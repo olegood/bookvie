@@ -7,6 +7,7 @@
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
+import { fadedFill } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { AXE_TAGS, fillFields, openNewBook, PAGE, sortSelect, SPINE_UNREAD_TEXT_DARK } from './library.ts'
 import {
@@ -148,7 +149,10 @@ test.describe('Story 1.10 Bookcase view details (automate)', () => {
     expect(bands).toEqual([6, 6])
   })
 
-  test('[P2] AC-3 a user-set near-black and pure white are shown exactly', async ({ page, seededServer }) => {
+  test('[P2] AC-3 a user-set near-black and pure white are each faded toward the wall from their exact value', async ({
+    page,
+    seededServer,
+  }) => {
     const server = await seededServer({
       books: [
         { title: 'Dune', authors: ['Frank Herbert'], spineColorUser: '#111111', readings: finished() },
@@ -157,10 +161,14 @@ test.describe('Story 1.10 Bookcase view details (automate)', () => {
     })
     await page.goto(`${server.url}/catalog`)
 
-    await expect(spine(page, 'Dune by Frank Herbert, finished')).toHaveCSS('background-color', 'rgb(17, 17, 17)')
+    // Finished, so faded (Story 20.1): the mix starts from the exact stored value, not a rounded one.
+    await expect(spine(page, 'Dune by Frank Herbert, finished')).toHaveCSS(
+      'background-color',
+      await fadedFill(page, '#111111', 'light'),
+    )
     await expect(spine(page, 'Neuromancer by William Gibson, finished')).toHaveCSS(
       'background-color',
-      'rgb(255, 255, 255)',
+      await fadedFill(page, '#FFFFFF', 'light'),
     )
   })
 

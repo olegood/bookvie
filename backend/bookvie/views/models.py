@@ -100,6 +100,9 @@ class HomeMainBook(_View):
     """The current Reading's ``lastProgressUpdate``, as stored ("Last updated …")."""
     card_note_count: int
     """How many Card notes the Main book has ("See card notes · N")."""
+    finished: bool
+    """Whether the Book has a finished Reading, as ``ShelfBook`` says: a finished Book
+    re-read as the Main book is faded and re-inked to ``percent``."""
 
 
 class HomeUpNext(_View):
@@ -118,6 +121,10 @@ class HomeUpNext(_View):
     side_read: bool
     """Whether the Book is a Side read: "stays on the side." instead of "returns to the
     catalog." when a not-paused Up next is displaced."""
+    finished: bool
+    """Whether the Book has a finished Reading, as ``ShelfBook`` says."""
+    percent: int | None
+    """The current (unfinished) Reading's percent, as ``ShelfBook`` says; ``None`` without one."""
 
 
 class HomeWaiting(_View):
@@ -397,6 +404,9 @@ class BookDetailView(_View):
     measured_pace: float | None
     """The library's Measured pace in pages a day (AD-6), not rounded: the client rounds
     the calculator's prefill to one decimal. ``None`` when there is none."""
+    percent: int | None
+    """The current (unfinished) Reading's percent, as ``ShelfBook`` says: always
+    ``currentReading.percent`` when that is set; ``None`` without a current Reading."""
 
 
 DropboxCause = Literal[
@@ -466,6 +476,9 @@ class StatsFinish(_View):
     """The stored ``finishedPages``; a stored ``None`` is sent as 0 (AD-11)."""
     rating: int | None
     """``None`` when the Reading is unrated."""
+    percent: int | None
+    """The Book's current (unfinished) Reading's percent, not this finish's: how far a
+    re-read has got; ``None`` when the Book isn't being read again (AR101)."""
 
 
 class StatsView(_View):
@@ -509,6 +522,8 @@ class SequenceBook(_View):
     role: Role
     current_page: int | None
     """The current (unfinished) Reading's page; ``None`` without one."""
+    percent: int | None
+    """The current (unfinished) Reading's percent; ``None`` without one."""
     side_read: bool
 
 

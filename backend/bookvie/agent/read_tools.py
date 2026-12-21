@@ -161,7 +161,8 @@ GET_STATS = AgentTool(
         "Books and pages finished, overall or for a period given as from and to dates "
         "(YYYY-MM-DD, both or neither), with every finish behind them, newest first: the "
         "Book's id, title and first author, the finish date, the pages that finish added, "
-        "and its rating."
+        "and its rating. A finish's percent is how far the Book's current re-read has got, "
+        "not that finish's, and null when the Book isn't being read again."
     ),
     model=StatsArguments,
     run=_get_stats,

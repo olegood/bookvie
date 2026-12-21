@@ -16,7 +16,7 @@ from typing import Annotated
 
 from pydantic import BeforeValidator
 
-from bookvie.domain import Book, Library, Reading, title_key
+from bookvie.domain import Book, Library, Reading, current_reading, percent, title_key
 from bookvie.intents.contract import FieldError, invalid_fields
 
 from .models import StatsBucket, StatsFinish, StatsView
@@ -70,6 +70,7 @@ def _periods(start: date, end: date, by_year: bool) -> list[str]:
 
 def _finish(book: Book, reading: Reading, finish_date: date) -> StatsFinish:
     """One row of the finished list, read as stored; a null ``finishedPages`` is 0."""
+    current = current_reading(book)
     return StatsFinish(
         reading_id=reading.id,
         book_id=book.id,
@@ -81,6 +82,7 @@ def _finish(book: Book, reading: Reading, finish_date: date) -> StatsFinish:
         finish_date=finish_date,
         finished_pages=reading.finished_pages or 0,
         rating=reading.rating,
+        percent=percent(current.current_page, book.pages) if current else None,
     )
 
 

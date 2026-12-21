@@ -8,6 +8,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { spine, viewToggle } from './bookcase.ts'
+import { fadedFill } from './finished.ts'
 import { expect, type Server, test } from './fixtures.ts'
 import { EDIT_BOOK, intentOf, requestsTo } from './intents.ts'
 import {
@@ -447,12 +448,12 @@ test.describe('Story 1.11 Book detail and Edit book (ATDD)', () => {
     await expect(clay).toHaveAttribute('aria-pressed', 'true')
     await panel.getByRole('button', { name: 'Cancel', exact: true }).click()
 
-    // The Bookcase view: the spine reads as finished, in Clay, and the meter counts it.
+    // The Bookcase view: the spine reads as finished, in Clay faded toward the wall (Story 20.1), and the meter counts it.
     await page.goto(`${server.url}/catalog`)
     await viewToggle(page).getByRole('button', { name: 'Bookcase', exact: true }).click()
     const dune = spine(page, 'Dune by Frank Herbert, finished')
     await expect(dune).toBeVisible()
-    await expect(dune).toHaveCSS('background-color', CLAY.rgb)
+    await expect(dune).toHaveCSS('background-color', await fadedFill(page, CLAY.hex, 'light'))
     const meter = page.getByRole('main').getByRole('progressbar')
     await expect(meter).toHaveAttribute('aria-valuetext', '1 of 2 finished')
     await expect(meter).toHaveAttribute('aria-valuenow', '1')

@@ -143,7 +143,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test.skip('[P1] AC-5 tokens.css holds every components.finished and components.finished-stamp value as DESIGN.md writes it, and only finished.module.css writes the fade', async ({
+  test('[P1] AC-5 tokens.css holds every components.finished and components.finished-stamp value as DESIGN.md writes it, and only finished.module.css writes the fade', async ({
     page,
     seededServer,
   }) => {
@@ -193,7 +193,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     expect(offenders).toEqual([])
   })
 
-  test.skip("[P0] AC-6 a finished Dune's spine is its color faded 50% toward the theme's shelf-wall on Catalog and Home, its strip, label and edge at full strength, in light and dark", async ({
+  test("[P0] AC-6 a finished Dune's spine is its color faded 50% toward the theme's shelf-wall on Catalog and Home, its strip, label and edge at full strength, in light and dark", async ({
     page,
     seededServer,
   }) => {
@@ -233,7 +233,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-7 a re-read Main book at 12% is re-inked from the plank to 12% under the 2px line and faded above, a paused re-read to 40%; a re-read at p.0 and an Up next one are faded with no re-ink', async ({
+  test('[P0] AC-7 a re-read Main book at 12% is re-inked from the plank to 12% under the 2px line and faded above, a paused re-read to 40%; a re-read at p.0 and an Up next one are faded with no re-ink', async ({
     page,
     seededServer,
   }) => {
@@ -279,7 +279,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     await expect(spine(page, EMMA_NAME).locator('[data-marker]')).toHaveAttribute('data-marker', 'upNext')
   })
 
-  test.skip("[P1] AC-8 the List glyph, the popover's status glyph and the legend's finished swatch are faded only, re-read or not, and the legend has no re-ink item", async ({
+  test("[P1] AC-8 the List glyph, the popover's status glyph and the legend's finished swatch are faded only, re-read or not, and the legend has no re-ink item", async ({
     page,
     seededServer,
   }) => {
@@ -330,7 +330,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     }
   })
 
-  test.skip("[P1] AC-9 with the spine faded, Change color's swatches and the color line's dot show the full color, in the popover and on Book detail", async ({
+  test("[P1] AC-9 with the spine faded, Change color's swatches and the color line's dot show the full color, in the popover and on Book detail", async ({
     page,
     seededServer,
   }) => {
@@ -362,7 +362,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     await expect(dot(block)).toHaveCSS('background-color', rgbOf(TEAL))
   })
 
-  test.skip('[P1] AC-10 under forced colors a read spine keeps its own fill, faded, with a CanvasText edge, and a re-read is re-inked under a CanvasText line', async ({
+  test('[P1] AC-10 under forced colors a read spine keeps its own fill, faded, with a CanvasText edge, and a re-read is re-inked under a CanvasText line', async ({
     page,
     seededServer,
   }) => {

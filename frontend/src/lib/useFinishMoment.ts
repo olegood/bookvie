@@ -1,19 +1,23 @@
-// Home's finish moment on the Bookcase slice (Story 3.7), played once per
-// moment: once the finished spine is in a row and Home has moved focus, it is
-// scrolled into view (`nearest`; `smooth`, or `auto` under reduced motion),
-// then fills from its old percentage to the whole spine with the `.fill`
-// height transition and becomes the solid read spine, while the highlight
-// ring is on. A re-read, or reduced motion, skips the fill: the ring only
-// (instant under reduced motion), on the already solid spine. A refetch or a
-// repack never replays it. The fill must show `from` on the first render, so
-// a new moment sets its phase during render.
+// Home's finish moment on the Bookcase slice (Story 3.7, Story 20.1), played
+// once per moment: once the finished spine is in a row and Home has moved
+// focus, it is scrolled into view (`nearest`; `smooth`, or `auto` under
+// reduced motion), then fills in full color from where it stood to the whole
+// spine with the `.fill` height transition while the highlight ring is on
+// (`filling`). The ring holds (`full`), then fades, and the fill fades with it
+// to the finished fade (`fading`); then the spine is drawn as the view says
+// (`settled`). A first finish fills the unread outline from its old
+// percentage; a re-read fills its re-ink from `fromReinkPercent`, on the faded
+// spine. Under reduced motion the spine is drawn settled (faded) at once and
+// the ring turns on and off with no transition. A refetch or a repack never
+// replays it. The fill must show where it starts on the first render, so a
+// new moment sets its phase during render.
 //
 // The phase lives above the slice (`useFinishPhase`, in Home), because the
-// Book's segment in Home's Sequence pane fills with the spine (Story 19.2):
-// both are drawn from the one phase, so they start in the same commit. For a
-// Book in a sequence the moment may have to wait for the `sequences` view
-// (`waiting`): the spine then stands at its old percentage, under reduced
-// motion too, and nothing starts.
+// Book's segment in Home's Sequence pane fills and fades with the spine
+// (Story 19.2): both are drawn from the one stage through `momentLook`, so
+// they move in the same commit. For a Book in a sequence the moment may have
+// to wait for the `sequences` view (`waiting`): the spine and the segment then
+// stand at their start, under reduced motion too, and nothing starts.
 
 import {
   useCallback,
@@ -31,33 +35,76 @@ import { prefersReducedMotion } from './motion.ts'
 /**
  * Home's finish moment (Story 3.7), from this tab's successful
  * `finish-reading` hand-off: the finished Book, its title, whether it was a
- * re-read, and the Main fill's percentage when the Finish dialog opened.
+ * re-read, the Main fill's percentage when the Finish dialog opened, and the
+ * re-ink's percentage before the finish (AR107: the server's `percent`, taken
+ * when the last-page save was sent, else from the Finish dialog's `book` view).
  */
-export type FinishMoment = { id: string; title: string; reread: boolean; fromPercent: number }
+export type FinishMoment = {
+  id: string
+  title: string
+  reread: boolean
+  fromPercent: number
+  fromReinkPercent: number
+}
 
 /**
- * Where a finish moment stands: `from` (the Main-style fill at its old
- * percentage, one frame), `to` (filling to the whole spine), `done` (the solid
- * read spine); `ring` while the highlight ring is on. The Book's segment
- * follows `fill` from the page the dialog was opened from.
+ * Where a finish moment stands (AR107): `from` (drawn where it starts, until
+ * it may start), `filling` (full color rising to the top, 600 ms), `full` (the
+ * ring holds), `fading` (the ring and the fill fade together, 600 ms) and
+ * `settled` (the static look from the view).
  */
-type MomentPhase = { moment: FinishMoment; fill: 'from' | 'to' | 'done'; ring: boolean }
+export type FinishStage = 'from' | 'filling' | 'full' | 'fading' | 'settled'
+
+/** What the moment draws on its Book's spine or segment at a stage; `null` at `settled`. */
+export type MomentLook = {
+  /**
+   * Under the fill: the unread outline (a first finish, until its fill has
+   * ended), or the read edge and the faded fill (a re-read, whose re-ink
+   * fills, and a first finish from `full` on).
+   */
+  base: 'outline' | 'faded'
+  /** How far the full color reaches: a percentage of the open area (from the plank, or the left), or the top. */
+  level: number | 'top'
+  /** The fill is in the finished fade, not the full color (from `fading` on). */
+  faded: boolean
+  /** The motion into this stage: the fill (`filling`), the fade (`fading`), or none. */
+  motion: 'fill' | 'fade' | null
+}
+
+/**
+ * The one mapping from a stage to what a spine and a segment show (AR107);
+ * the slice and the Sequence pane both call it. `fromLevel` is where the full
+ * color starts: the old fill for a first finish, the re-ink for a re-read.
+ */
+export function momentLook(stage: FinishStage, moment: { reread: boolean; fromLevel: number }): MomentLook | null {
+  if (stage === 'settled') return null
+  return {
+    base: moment.reread || (stage !== 'from' && stage !== 'filling') ? 'faded' : 'outline',
+    level: stage === 'from' ? moment.fromLevel : 'top',
+    faded: stage === 'fading',
+    motion: stage === 'filling' ? 'fill' : stage === 'fading' ? 'fade' : null,
+  }
+}
+
+/** A moment's stage, and whether the highlight ring is on. */
+type MomentPhase = { moment: FinishMoment; stage: FinishStage; ring: boolean }
 
 /** This Home visit's moment and where it stands, shared by the slice and the Sequence pane. */
 export type FinishPlay = {
   moment: FinishMoment
   /** Not to start yet. Once `false` for a moment it stays so. */
   waiting: boolean
-  fill: MomentPhase['fill']
+  stage: FinishStage
   ring: boolean
   setPhase: Dispatch<SetStateAction<MomentPhase | null>>
 }
 
-/** How long the ring holds after the fill (or at once) before it fades. */
+/** How long the ring holds at full before it fades (UX-DR161). */
 const RING_HOLD_MS = 600
 /** Fallbacks when `scrollend` or `transitionend` never comes (a hidden tab, an interrupted scroll). */
 const SCROLL_FALLBACK_MS = 800
 const FILL_FALLBACK_MS = 1000
+const FADE_FALLBACK_MS = 1000
 
 /** Whether `element` is wholly in the window, give or take `slack` px on each side. */
 function fullyInViewport(element: Element, slack = 0): boolean {
@@ -78,36 +125,54 @@ function fullyInViewport(element: Element, slack = 0): boolean {
 export function useFinishPhase(finishing: FinishMoment | null, waiting: boolean): FinishPlay | null {
   const [phase, setPhase] = useState<MomentPhase | null>(null)
   if (finishing !== null && phase?.moment !== finishing) {
-    const instant = finishing.reread || (!waiting && prefersReducedMotion())
-    setPhase({ moment: finishing, fill: instant ? 'done' : 'from', ring: false })
+    // Under reduced motion it is drawn settled at once, unless it waits: then it stands at its start.
+    const instant = !waiting && prefersReducedMotion()
+    setPhase({ moment: finishing, stage: instant ? 'settled' : 'from', ring: false })
   }
 
   // The fill ends on its `transitionend`, or here if that never comes.
-  const fillRunning = phase?.fill === 'to'
+  const stage = phase?.stage
   useEffect(() => {
-    if (!fillRunning) return
-    const timer = setTimeout(() => setPhase(fillDone), FILL_FALLBACK_MS)
+    if (stage !== 'filling') return
+    const timer = setTimeout(() => setPhase(next('filling', 'full')), FILL_FALLBACK_MS)
     return () => clearTimeout(timer)
-  }, [fillRunning])
+  }, [stage])
 
-  // Once the spine is solid, the ring holds, then fades (the `box-shadow` transition).
-  const ringHolding = phase?.fill === 'done' && phase.ring
+  // At full the ring holds, then it fades and the fill fades with it (the
+  // `box-shadow` and `background-color` transitions). Under reduced motion,
+  // settled at once, the ring holds and goes with no transition.
+  const ringHolding = phase?.ring === true && (stage === 'full' || stage === 'settled')
   useEffect(() => {
     if (!ringHolding) return
     const timer = setTimeout(
-      () => setPhase((current) => (current === null ? current : { ...current, ring: false })),
+      () =>
+        setPhase((current) =>
+          current === null
+            ? current
+            : { ...current, stage: current.stage === 'full' ? 'fading' : current.stage, ring: false },
+        ),
       RING_HOLD_MS,
     )
     return () => clearTimeout(timer)
   }, [ringHolding])
 
+  // The fade ends on its `transitionend`, or here if that never comes.
+  useEffect(() => {
+    if (stage !== 'fading') return
+    const timer = setTimeout(() => setPhase(next('fading', 'settled')), FADE_FALLBACK_MS)
+    return () => clearTimeout(timer)
+  }, [stage])
+
   // A moment Home has dropped (another history entry) never starts.
   if (finishing === null || phase?.moment !== finishing) return null
-  return { moment: finishing, waiting, fill: phase.fill, ring: phase.ring, setPhase }
+  return { moment: finishing, waiting, stage: phase.stage, ring: phase.ring, setPhase }
 }
 
-const fillDone = (current: MomentPhase | null): MomentPhase | null =>
-  current?.fill === 'to' ? { ...current, fill: 'done' } : current
+/** Moves a phase from `from` to `to`, and only from there. */
+const next =
+  (from: FinishStage, to: FinishStage) =>
+  (current: MomentPhase | null): MomentPhase | null =>
+    current?.stage === from ? { ...current, stage: to } : current
 
 type Options = {
   /** This Home visit's finish moment and its phase, or `null`. */
@@ -120,15 +185,13 @@ type Options = {
 
 /** How the moment draws one spine. */
 type SpineMoment = {
-  /**
-   * The fill's `--percent` while the moment draws the finished spine as a
-   * filling Main spine (the old percentage, then the spine's whole height);
-   * `null` once it is solid, or for any other spine.
-   */
+  /** What the moment draws on the spine, as `momentLook` says; `null` for any other spine, or once settled. */
+  look: MomentLook | null
+  /** The fill's `--percent` while `look` is set: the start's percentage of the body, or the spine's whole height. */
   fill: string | null
   /** The highlight ring is on. */
   ring: boolean
-  /** The fill-end handler, while the fill runs. */
+  /** The fill's and the fade's end handler, while either runs. */
   onTransitionEnd: ((event: TransitionEvent<HTMLButtonElement>) => void) | undefined
 }
 
@@ -167,11 +230,11 @@ export function useFinishMoment({ play, inSlice, buttons }: Options): FinishMome
       begun = true
       stopListening()
       clearTimeout(fallback)
-      // A moment that waited under reduced motion still stands at its old fill: it is full at once.
-      const next = reduced ? 'done' : 'to'
+      // A moment that waited under reduced motion still stands at its start: it is settled at once.
+      const start: FinishStage = reduced ? 'settled' : 'filling'
       setPhase((current) =>
         current?.moment === moment
-          ? { ...current, fill: current.fill === 'from' ? next : current.fill, ring: true }
+          ? { ...current, stage: current.stage === 'from' ? start : current.stage, ring: true }
           : current,
       )
     }
@@ -199,25 +262,29 @@ export function useFinishMoment({ play, inSlice, buttons }: Options): FinishMome
     }
   }, [moment, ready, buttons, setPhase])
 
-  const fillEnd = useCallback(
+  const transitionEnd = useCallback(
     (event: TransitionEvent<HTMLButtonElement>) => {
-      if (event.propertyName === 'height') setPhase?.(fillDone)
+      if (event.propertyName === 'height') setPhase?.(next('filling', 'full'))
+      else if (event.propertyName === 'background-color') setPhase?.(next('fading', 'settled'))
     },
     [setPhase],
   )
 
   const spineMoment = (book: ShelfBook, height: number): SpineMoment => {
-    // Only the moment still passed: a dropped one draws the solid read spine and never starts.
+    // Only the moment still passed: a dropped one draws the view's look and never starts.
     const own = play !== null && play.moment.id === book.id ? play : null
-    // The finish moment draws the finished spine as a filling Main spine until it is solid.
-    const momentFill = own !== null && own.fill !== 'done' && book.finished
-    // From the old percentage of the body to the whole spine's height (the line goes past its top).
-    const fill = momentFill ? (own.fill === 'from' ? `${own.moment.fromPercent}%` : `${height}px`) : null
-    return {
-      fill,
-      ring: own?.ring === true,
-      onTransitionEnd: momentFill && own.fill === 'to' ? fillEnd : undefined,
-    }
+    // Only once the view shows the Book finished; until then it is drawn as the view says.
+    const look =
+      own !== null && book.finished
+        ? momentLook(own.stage, {
+            reread: own.moment.reread,
+            fromLevel: own.moment.reread ? own.moment.fromReinkPercent : own.moment.fromPercent,
+          })
+        : null
+    // From the start's percentage of the body to the whole spine's height (the line goes past its top).
+    const fill = look === null ? null : look.level === 'top' ? `${height}px` : `${look.level}%`
+    const moving = look !== null && (own?.stage === 'filling' || own?.stage === 'fading')
+    return { look, fill, ring: own?.ring === true, onTransitionEnd: moving ? transitionEnd : undefined }
   }
 
   return { spineMoment }

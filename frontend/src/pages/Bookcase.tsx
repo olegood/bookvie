@@ -12,9 +12,11 @@ import {
 import { Link } from 'react-router'
 import type { LibraryMeter, ShelfBook } from '../api/index.ts'
 import { StarIcon } from '../components/FavouriteStar.tsx'
+import fade from '../components/finished.module.css'
 import SpinePopover from '../components/SpinePopover.tsx'
 import StartDialog from '../components/StartDialog.tsx'
 import { bookcaseName, finishLine, sliceName, spineMarker, spineNames, type SpineMarker } from '../lib/catalog.ts'
+import { finishedLook } from '../lib/finishedLook.ts'
 import { nearestVisible, spineHeight } from '../lib/spine.ts'
 import { useFavourite, type FavouriteFlow } from '../lib/useFavourite.ts'
 import { useFinishMoment, type FinishPlay } from '../lib/useFinishMoment.ts'
@@ -120,7 +122,8 @@ export function MeterBar({ meter }: { meter: LibraryMeter }) {
 
 /**
  * The Bookcase view (DESIGN.md → Bookcase, Spine): every Book as a spine on
- * birch planks, read in its exact color, unread outlined, the Main book
+ * birch planks, read in its color faded toward the wall (re-inked in full
+ * color up to its re-read's percentage), unread outlined, the Main book
  * outlined and filled to its percentage. At most one marker dot per spine,
  * by priority (`spineMarker`): Main, then Up next (sky), then Waiting for you
  * (sand); the legend names all three. One Tab stop with roving tabindex.
@@ -139,7 +142,8 @@ export function MeterBar({ meter }: { meter: LibraryMeter }) {
  * ", favourite"; the legend always shows the "favourite" item.
  *
  * With `finishing` (Home, after this tab's finish), the slice plays the
- * finish moment once (see `useFinishMoment`), and the header shows
+ * finish moment once (see `useFinishMoment`): the fill rises in full color,
+ * then fades with the ring, and the header shows
  * "Finished *X*." ("Finished *X* again." for a re-read) while `finishing` is
  * passed.
  */
@@ -257,24 +261,45 @@ export default function Bookcase(props: Props) {
   }
 
   const spineButton = (book: ShelfBook) => {
-    const main = book.role === 'main'
     const marker = spineMarker(book)
     const height = measured[book.id]?.height ?? spineHeight(0)
     const moment = spineMoment(book, height)
-    // The finish moment draws the finished spine as a filling Main spine until it is solid.
-    const momentFill = moment.fill !== null
-    const filling = (main && !book.finished) || momentFill
-    const classes = [styles.spine, filling ? styles.main : book.finished ? styles.read : styles.unread]
+    // The finish moment draws the spine until it settles; then, as every
+    // other spine, it is drawn from the view's two facts (AR102): never
+    // finished (the unread outline, the Main book filled to its percentage),
+    // or finished, faded, and re-inked to its re-read's percentage.
+    const look = moment.look
+    const settled = finishedLook(book.finished, book.percent)
+    const classes = [styles.spine]
+    let fill: { percent: string; paint: string } | null = null
+    if (look !== null) {
+      classes.push(look.base === 'outline' ? styles.main : `${styles.read} ${fade.faded}`, styles.finishing)
+      // A re-read's re-ink from 0% has no line until it fills.
+      const empty = look.base === 'faded' && look.level === 0
+      const paint = look.faded
+        ? `${styles.fading} ${fade.faded}`
+        : look.base === 'outline'
+          ? styles.mainFill
+          : empty
+            ? ''
+            : fade.reinkUp
+      // It stands at its start, then rises (`filling`) only as the moment says.
+      fill = { percent: moment.fill!, paint: look.motion === 'fill' ? `${paint} ${styles.rising}` : paint }
+    } else if (settled !== null) {
+      classes.push(styles.read, fade.faded)
+      if (settled.reink !== null) fill = { percent: `${settled.reink}%`, paint: fade.reinkUp }
+    } else if (book.role === 'main') {
+      classes.push(styles.main)
+      fill = { percent: `${book.percent ?? 0}%`, paint: `${styles.mainFill} ${styles.rising}` }
+    } else classes.push(styles.unread)
     if (marker !== null) classes.push(styles.marked)
     if (book.favourite) classes.push(styles.starred)
-    if (momentFill) classes.push(styles.finishing)
     if (book.id === highlightId || moment.ring) classes.push(styles.highlight)
     if (book.id === openId) classes.push(styles.open)
-    const percent = moment.fill ?? `${book.percent ?? 0}%`
     const style: CSSProperties & Record<'--spine-color' | '--percent', string | undefined> = {
       height,
-      '--spine-color': book.finished || filling ? book.spineColor : undefined,
-      '--percent': filling ? percent : undefined,
+      '--spine-color': settled !== null || fill !== null ? book.spineColor : undefined,
+      '--percent': fill?.percent,
     }
     return (
       <button
@@ -330,9 +355,9 @@ export default function Bookcase(props: Props) {
             {book.title}
           </span>
         </span>
-        {filling && (
+        {fill !== null && (
           <span aria-hidden="true" className={styles.body}>
-            <span className={styles.fill} />
+            <span className={`${styles.fill} ${fill.paint}`} />
           </span>
         )}
         {book.favourite && (
@@ -408,7 +433,7 @@ export default function Bookcase(props: Props) {
       {startingId !== null && <StartDialog bookId={startingId} onCancel={cancelStart} />}
       <div className={styles.legend}>
         <span className={styles.legendItem}>
-          <span aria-hidden="true" className={styles.swatchRead} />
+          <span aria-hidden="true" className={`${styles.swatchRead} ${fade.faded}`} />
           finished
         </span>
         <span className={styles.legendItem}>

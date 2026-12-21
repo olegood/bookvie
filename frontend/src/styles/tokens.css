@@ -237,6 +237,34 @@
   --favourite-star-spine-mark-star: 12px;
   --favourite-star-spine-mark-radius: 2px;
   --favourite-star-spine-mark-bottom: 6px;
+  /* Finished Books step back (DESIGN.md components.finished): a fade toward the theme's wall. */
+  --finished-spine-fade: 50%;
+  --finished-fade-target: var(--color-shelf-wall);
+  --finished-cover-filter: grayscale(1);
+  --finished-cover-wash: 20%;
+  --finished-cover-wash-color: var(--color-shelf-wall);
+  --finished-reink-line: 2px solid var(--color-spine-edge);
+  /* The FINISHED stamp (DESIGN.md components.finished-stamp): the same in both themes. */
+  --finished-stamp-paper: var(--color-spine-label-strip);
+  --finished-stamp-ink: #2F4A6D;
+  --finished-stamp-rotate: -12deg;
+  --finished-stamp-halo: 1.5px var(--color-spine-label-strip);
+  --finished-stamp-word: FINISHED;
+  --finished-stamp-font-family: system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --finished-stamp-font-weight: 800;
+  --finished-stamp-line-height: 1;
+  --finished-stamp-font-size: 14px;
+  --finished-stamp-letter-spacing: 0.18em;
+  --finished-stamp-paper-padding: 3px;
+  --finished-stamp-outer-rule: 2px;
+  --finished-stamp-inner-rule: 1px;
+  --finished-stamp-word-padding: 5px 11px 4px;
+  --finished-stamp-mini-font-size: 5.5px;
+  --finished-stamp-mini-letter-spacing: 0.06em;
+  --finished-stamp-mini-paper-padding: 1px;
+  --finished-stamp-mini-outer-rule: 1px;
+  --finished-stamp-mini-inner-rule: 1px;
+  --finished-stamp-mini-word-padding: 2px 2px 1px;
 }
 
 :root[data-theme="dark"] {

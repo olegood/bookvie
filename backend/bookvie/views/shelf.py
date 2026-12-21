@@ -156,6 +156,7 @@ def _main_book(library: Library) -> HomeMainBook | None:
         days_left=days_left(pages_left(book), measured_pace(library)),
         last_progress_update=reading.last_progress_update if reading else None,
         card_note_count=len(book.card_notes),
+        finished=is_finished(book),
     )
 
 
@@ -167,14 +168,17 @@ def _up_next(library: Library) -> HomeUpNext | None:
     book = library.book(up_next_id)
     if book is None:
         return None
+    reading = current_reading(book)
     return HomeUpNext(
         id=book.id,
         title=book.title,
         authors=list(book.authors),
         cover_file=book.cover_file,
         has_cover=_has_cover(book),
-        paused=current_reading(book) is not None,
+        paused=reading is not None,
         side_read=book.id in library.side_read_book_ids,
+        finished=is_finished(book),
+        percent=percent(reading.current_page, book.pages) if reading else None,
     )
 
 
@@ -421,6 +425,7 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
     if book is None:
         return None
     latest = book.latest_finished()
+    current = current_reading(book)
     role, reading = _role_reading(library, book)
     side_read = book.id in library.side_read_book_ids
     return BookDetailView(
@@ -468,6 +473,7 @@ def book_detail(library: Library, book_id: str) -> BookDetailView | None:
         card_notes=card_note_views(book),
         pages_left=pages_left(book),
         measured_pace=pace_of(library),
+        percent=percent(current.current_page, book.pages) if current else None,
     )
 
 

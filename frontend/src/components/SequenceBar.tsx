@@ -1,14 +1,24 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { SequenceBook, SequenceView } from '../api/index.ts'
+import { finishedLook } from '../lib/finishedLook.ts'
 import { barValueText, numbersFit, segmentFill } from '../lib/sequences.ts'
+import { momentLook, type FinishStage } from '../lib/useFinishMoment.ts'
+import fade from './finished.module.css'
 import styles from './SequenceBar.module.css'
 
 /**
- * One Book's segment around its finish on Home: drawn unfinished at
- * `fromPage`, whatever the view already says (held), or filling from there to
- * full (`filling`).
+ * One Book's segment around its finish on Home (AR96, AR107): drawn at the
+ * finish moment's stage, whatever the view already says. A first finish fills
+ * its unread outline from `fromPage`; a re-read fills its re-ink from
+ * `fromReinkPercent`. Held before the moment starts, it stands at `from`.
  */
-export type SegmentMoment = { bookId: string; fromPage: number; filling: boolean }
+export type SegmentMoment = {
+  bookId: string
+  stage: FinishStage
+  reread: boolean
+  fromPage: number
+  fromReinkPercent: number
+}
 
 type Props = {
   sequence: SequenceView
@@ -22,15 +32,44 @@ type Vars = CSSProperties & Record<'--books' | '--percent' | '--spine-color', st
 function Segment({ book, moment }: { book: SequenceBook; moment: SegmentMoment | null }) {
   const vars = (percent?: number) =>
     ({ '--spine-color': book.spineColor, '--percent': percent === undefined ? undefined : `${percent}%` }) as Vars
-  if (book.finished && moment === null)
-    return <span className={`${styles.segment} ${styles.finished}`} style={vars()} />
-  const from = moment?.fromPage ?? book.pagesRead
-  const fill = [styles.fill]
-  if (moment?.filling) fill.push(styles.filling)
-  else if (from <= 0) fill.push(styles.none)
+  const look =
+    moment === null
+      ? null
+      : momentLook(moment.stage, {
+          reread: moment.reread,
+          fromLevel: moment.reread ? moment.fromReinkPercent : segmentFill(moment.fromPage, book.pages),
+        })
+  if (look !== null) {
+    // The moment's fill: full color from its start to the end, then faded with the spine's ring.
+    const level = look.level === 'top' ? 100 : look.level
+    const fill = [styles.fill]
+    if (look.faded) fill.push(styles.line, styles.fading, fade.faded)
+    else if (look.base === 'outline') fill.push(styles.line, styles.inked)
+    else if (level > 0) fill.push(fade.reinkRight)
+    if (look.motion === 'fill') fill.push(styles.filling)
+    if (level <= 0 && look.motion === null && look.base === 'outline') fill.push(styles.none)
+    const base = look.base === 'outline' ? styles.unread : `${styles.finished} ${fade.faded}`
+    return (
+      <span className={`${styles.segment} ${base}`} style={look.base === 'faded' ? vars() : undefined}>
+        <span className={fill.join(' ')} style={vars(level)} />
+      </span>
+    )
+  }
+  // Drawn from the view's two facts (AR102): finished is faded, re-inked from the left to its re-read's percentage.
+  const finished = finishedLook(book.finished, book.percent)
+  if (finished !== null)
+    return (
+      <span className={`${styles.segment} ${styles.finished} ${fade.faded}`} style={vars()}>
+        {finished.reink !== null && (
+          <span className={`${styles.fill} ${fade.reinkRight}`} style={vars(finished.reink)} />
+        )}
+      </span>
+    )
+  const fill = [styles.fill, styles.line, styles.inked]
+  if (book.pagesRead <= 0) fill.push(styles.none)
   return (
     <span className={`${styles.segment} ${styles.unread}`}>
-      <span className={fill.join(' ')} style={vars(moment?.filling ? 100 : segmentFill(from, book.pages))} />
+      <span className={fill.join(' ')} style={vars(segmentFill(book.pagesRead, book.pages))} />
     </span>
   )
 }
@@ -38,9 +77,11 @@ function Segment({ book, moment }: { book: SequenceBook; moment: SegmentMoment |
 /**
  * A sequence's bar (DESIGN.md / EXPERIENCE.md → Sequence bar): one segment per
  * Book in order, as wide as its pages, drawn like a spine lying on its side.
- * A finished Book is full with the read edge, also while it is re-read; any
- * other keeps the unread outline and is filled to its page, ending in the 2px
- * line, with nothing at 0 pages. The widths and fills are the client's, every
+ * A finished Book is full with the read edge, its color faded toward the
+ * wall, also while it is re-read, when its full color comes back from the
+ * left to the re-read's percentage, ending in the re-ink line; any other
+ * keeps the unread outline and is filled to its page, ending in the 2px line,
+ * with nothing at 0 pages. The widths and fills are the client's, every
  * number the server's (AD-23).
  *
  * For a screen reader it is one progressbar in pages, named by the sequence;
@@ -49,7 +90,8 @@ function Segment({ book, moment }: { book: SequenceBook; moment: SegmentMoment |
  *
  * With `open`, the numbers match the list below. They are left out when the
  * Books don't all fit at the minimum width. Only `moment`'s fill moves (the
- * finish fill, 600 ms); any other change is instant.
+ * finish fill, 600 ms, then its fade with the spine's ring, 600 ms); any other
+ * change is instant.
  */
 export default function SequenceBar({ sequence, open = false, moment = null }: Props) {
   const bar = useRef<HTMLDivElement>(null)

@@ -7,6 +7,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { main } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
+import { fadedCss } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { fontFamily, serverAtFakeToday, stopAndRemove } from './home.ts'
 import { sendIntent, START_READING } from './intents.ts'
@@ -29,6 +30,7 @@ import {
   numbersUnder,
   paintOf,
   RUST_COLORS,
+  RUST_HEX,
   segmentsOf,
   sequenceBar,
   sequencePane,
@@ -52,13 +54,15 @@ import { focusablesIn } from './stats.ts'
 const LATER = sequenceId(4)
 const ALMOST = sequenceId(5)
 const RUST_PAGES = [300, 380, 400, 220, 600]
+/** Learn Rust's Spine colors faded toward the light wall, as painted (Story 20.1). */
+const FADED = RUST_HEX.map((hex) => fadedCss(hex, 'light'))
 
 test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' })
   })
 
-  test('[P0] AC-1 one segment per Book, as wide as its pages: full, filled to its page with a line, full in its unread outline, or empty', async ({
+  test('[P0] AC-1 one segment per Book, as wide as its pages: finished and faded, re-inked to its re-read, filled to its page with a line, full in its unread outline, or empty', async ({
     page,
     seededServer,
   }) => {
@@ -81,11 +85,16 @@ test.describe("Story 19.2 A sequence's bar (ATDD)", () => {
       }
 
       const [ground, ownership, async, hood, services] = await paintOf(bar, RUST_COLORS, barPalette('light'))
-      // Finished, and finished while it is re-read: full, with the read edge.
-      for (const [n, full] of [ground, ownership].entries()) {
-        expect(full, RUST_TITLES[n]).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
-        expect(full.color).toBeGreaterThanOrEqual(segments[n].width - 4)
-      }
+      const faded = await paintOf(bar, FADED, barPalette('light'))
+      // Finished: its color faded toward the wall (Story 20.1), none of it full, with the read edge.
+      expect(faded[0], RUST_TITLES[0]).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+      expect(faded[0].color).toBeGreaterThanOrEqual(segments[0].width - 4)
+      expect(ground.color, RUST_TITLES[0]).toBe(0)
+      // Finished while it is re-read at p.50 of 380 (13%): full color from the left to 13%, the 2px line, faded beyond.
+      expect(Math.abs(ownership.color - 0.13 * segments[1].width), RUST_TITLES[1]).toBeLessThanOrEqual(3)
+      expect(ownership.line, RUST_TITLES[1]).toBe(2)
+      expect(faded[1], RUST_TITLES[1]).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+      expect(faded[1].color).toBeGreaterThanOrEqual(0.87 * segments[1].width - 6)
       // At p.160 of 400: filled to 40%, then the 2px line, then empty to its outline.
       expect(async).toMatchObject({ start: 'outline', end: 'outline', line: 2 })
       expect(Math.abs(async.color - 0.4 * segments[2].width)).toBeLessThanOrEqual(3)
@@ -340,11 +349,20 @@ test.describe('Story 19.2 How the bar and the pane look (ATDD)', () => {
           paint.map(({ start, end }) => [start, end]),
           where,
         ).toEqual([...Array(2).fill(['edge', 'edge']), ...Array(3).fill(['outline', 'outline'])])
+        // A finished Book shows none of its full color; a re-read shows it to its percentage (Story 20.1).
         expect(
           paint.map(({ color }) => color > 0),
           where,
-        ).toEqual([true, true, true, true, false])
+        ).toEqual([false, true, true, true, false])
         expect(paint[4].empty, where).toBeGreaterThan(0.9 * segments[4].width)
+        // The finished fills are faded toward this theme's wall, even on a surface card.
+        const faded = await paintOf(
+          bar,
+          RUST_HEX.map((hex) => fadedCss(hex, scheme)),
+          barPalette(scheme),
+        )
+        expect(faded[0].color, where).toBeGreaterThanOrEqual(segments[0].width - 4)
+        expect(faded[1].color, where).toBeGreaterThan(0.8 * segments[1].width)
         await axe(`${where}, ${scheme}`)
       }
 
