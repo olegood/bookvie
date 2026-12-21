@@ -870,7 +870,7 @@ Only a server started with `--dev` shows dev amber, and only on two things: the 
 
 ### Stamp navy
 
-Navy inks the FINISHED stamp and nothing else (plan D6). Sage means "your action and progress", and red is never used. The stamp brings its own paper (`spine-label-strip`), so the ink is read against that paper, never against the cover or the theme, and the ink is the same in both themes. Like dev amber, navy is a literal in `{components.finished-stamp}` (`ink`), not a `colors` primitive, so the DESIGN.md/`tokens.css` comparison in `e2e/app-shell.spec.ts` doesn't change. The story that ships the stamp mirrors the stamp's tokens in `tokens.css`, with the fade and wash tokens (plan D14).
+Navy inks the FINISHED stamp and nothing else (plan D6). Sage means "your action and progress", and red is never used. The stamp brings its own paper (`spine-label-strip`), so the ink is read against that paper, never against the cover or the theme, and the ink is the same in both themes. Like dev amber, navy is a literal in `{components.finished-stamp}` (`ink`), not a `colors` primitive, so the DESIGN.md/`tokens.css` comparison in `e2e/app-shell.spec.ts` doesn't change. Every finished token (the stamp's, the fade and the wash) is mirrored in `tokens.css` together, in the first story that draws any part of the finished look (plan D14; architecture AD-24).
 
 | Value | Light | Dark | Use | Not for |
 |---|---|---|---|---|
