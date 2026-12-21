@@ -2,7 +2,7 @@
 title: 'Story 20.1: Finished spines step back'
 type: 'feature'
 created: '2026-12-21'
-status: 'in-review'
+status: 'done'
 baseline_revision: '46046fc63bec486c3f932d34bb1daa8d8ca1eed7'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -103,6 +103,37 @@ Deferred-work intake: none name story 20.1. Entries naming Epic 20 ("before Epic
 **Acceptance Criteria:**
 - Given the changes, when `npm run check` runs, then it passes with all 17 ATDD leaves un-skipped and passing, and only the gate-named existing tests changed.
 - Given any frontend file other than `finished.module.css` and `tokens.css`, when grepped, then it has no `color-mix(`, `grayscale(`, `rotate(-12deg` or `#2F4A6D`, and no surface reads `role`/`currentPage`/`pagesRead` to choose the finished look.
+
+### Review Findings
+
+Code review of 2026-12-21, in a new session, on `46046fc..c43b467`. The reviewers got the diff without `_bmad-output`, so the build's verdicts couldn't sway them. Five layers ran and none failed: Blind Hunter (B1 to B13), Edge Case Hunter (E1, E2), Verification Gap (V1, and one other note, V2), Acceptance Auditor (A1 to A4) and Spine Check (S1, S2). 23 findings: 0 decisions, 2 to patch, 2 deferred, 19 rejected. The product code meets AC-1 to AC-16, with AC-8's Book detail glyph decided by the spec's Never list. Both patches are about AC-17 and the Epic 20 gate's test scope.
+
+- [x] [Review][Patch] Two existing leaves the gate doesn't name were changed (A1, low) [frontend/e2e/home-sequence-follow-ups.spec.ts:459] — `:401` "when the home view fails after Done … both fill once it is back" (now lines 459 to 460, baseline 422 to 423) and `:722` "finished from Book detail, the moment waits for the sequences view" (now lines 801 to 802, baseline 736 to 737) now count `segmentMotions(page, 'fill')`. AC-2 says the gate-named tests change "and no others". `epic-20-test-leaves-2026-12-21.md:130` puts both on the watch list as "Fine, but don't add a later count". Revert the four calls to `segmentMotions(page)`. Applied: both tests are now identical to the baseline's.
+- [x] [Review][Patch] No segment leaf for a re-read at 0% or a finished Book queued in Up next (A3, low) [frontend/e2e/finished-segments.spec.ts:100] — the Epic 20 gate asks for "a leaf per surface for … a re-read at 0% (no line) and a re-read queued in Up next (no re-ink)". `finished-spines.spec.ts` covers both for spines. The segment leaf seeds only `EVERY_STATE` (a re-read at 13%), and the `finished.reink !== null` branch of `SequenceBar.tsx:63` at 0% has no leaf. The review's 0% case in `finish-moment-fade.spec.ts` checks the waiting moment, not the static look. Add a leaf where both segments are faded across, with no full color and no line. Applied: `finished-segments.spec.ts:106` "[P1] AC-11 a finished segment re-read at p.0 and a finished one queued in Up next …". It fails when `SequenceBar.tsx` draws a re-ink at 0% (`fillsOf` gives 0.02, not 0); the mutation was reverted by copying back the saved file.
+- [x] [Review][Defer] Spine drift (AD-21): its Tools bullet still names Epic 17 as the source of `get_stats`'s description (S1, low) [ARCHITECTURE-SPINE.md AD-21] — deferred: the code follows AD-24. It is already in `deferred-work.md` from the build's review (line 2403) and is reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-7, "One carrier"): the spine doesn't name a last-page start's source for `fromReinkPercent` (S2, low) [ARCHITECTURE-SPINE.md:159] — deferred: AD-7 names the home view's `mainBook.percent` for a last-page save, and otherwise the Finish dialog's `book` view. Since the build review's patch, a last-page start passes the home view's `mainBook.percent` to the dialog (`HomePage.tsx:357`). Both are the server's `percent` for the Book's current Reading (AD-24), so the code is right and the spine's wording is out of date. Reconciled before the next epic.
+
+Rejected:
+- B1 `low` A first finish's segment keeps a 2px line at its right end through `full` and `fading`, and it vanishes at `settled`. True, but the line is `spine-edge` beside the segment's own `spine-edge` hairline, so settling only thins the right edge by 2px. The fix changes the moment's fill geometry, which the `segmentsOf` reach leaves measure.
+- B2 `false` `BookDetailView.percent` can be set while `currentReading` is `null`. `_role_reading` (`views/shelf.py:332`) gives every unfinished current Reading a role (`main`, `upNext`, or `waiting` via `reading_status`'s `paused`), so `_current_reading` is `None` exactly when `current_reading(book)` is.
+- B3 `false` The percent expression is repeated five times, and `HomeMainBook.percent`'s "computed only here (AD-6)" is out of date. The spec asks for `ShelfBook`'s pattern by name ("as `ShelfBook` does"). The docstring is older than this story, and "only here" means the server rather than the client (AD-6), which still holds.
+- B4 `low` `momentLook` has no unit test and lives in a hook module. The e2e leaves for each stage pin it (finish-moment, fade and pane leaves), and a new module and test file are more than a direct correction.
+- B5 `false` The two fallbacks for `fromReinkPercent` disagree (`?? 0` against `book.percent`). The `?? 0` branch (`HomePage.tsx:528`) runs only when `finishing.fromPage` is set. Both `setFinishing` calls that set it set `fromReinkPercent` from the same source (`:356` to `:357`, `:378` to `:379`), so the fallback never applies.
+- B6+E2 `low` A `history.state` written by an earlier bundle, which has no `fromReinkPercent`, drops the hand-off. The spec requires the parse to demand the field "like the other fields". It would take an app update between **Done** and Home's render, and a reload never replays the moment anyway.
+- B7 `false` `StatsFinish.percent` is a per-Book value under a per-finish name. AR101 and the binding `get_stats` description fix the name and its meaning, so the fix would edit the spec.
+- B8 `low` No backend leaf pins `mainBook.finished` as `False`, or an Up next paused re-read. `_main_book` and `_up_next` take `is_finished(book)` and the current Reading's percent, as `ShelfBook` does. A new fixture is more than a direct correction.
+- B9 `low` `home-sequence.spec.ts`'s 50 ms `asyncFill` poll could miss the full-color window on a slow machine. The window is the 600 ms hold plus the fill's end, and both full checks passed. Rewriting it on recorded frames is more than a direct correction (the build's review said the same).
+- B10 `low` `recordPaneFrames` matches the faded segment itself, so it can't tell a re-read's re-ink from a full fill. True, but every leaf that uses it (`:182`, `:227`, `:588`, `:720`) finishes a Book for the first time, where the base is an outline until `full`.
+- B11 `false` `finishedLook`'s comment names "queued in Up next" as a reason for no re-ink. It uses the spec's own words (I/O matrix: "Re-read at 0% / queued in Up next → `(true, 0)`"), which mean a finished Book in Up next that hasn't started again.
+- B12 `false` `CatalogList` and `SpinePopover` call `finishedLook(...) === null` rather than reading `book.finished`. AR102 requires every surface to take the look from `finishedLook`, and setting `--spine-color` on an unread glyph is harmless.
+- B13 `low` `.read` repeats `.main`'s flex declarations. This is cosmetic, and the strip-position and pixel leaves pass.
+- E1 `false` A re-read whose spine isn't in the slice stays at `from`. `homeRun` (`lib/slice.ts:30`) puts touched Books after the untouched head, newest first, so the just-finished Book is first among them. First finishes have used the same `inSlice` gate since Story 3.7.
+- V1 `low` No leaf drives a finished Book's last-page start through `doneWithAGap`, so the build review's `fromReinkPercent: lastPageMain.percent` line is unpinned. The gap holds, but it needs a re-read Side read resumed at its last page and the refetch window, which is rare. The leaf needs a new reading of the re-ink share (`recordPaneFrames` can't, see B10). It is a candidate for `bmad-testarch-automate`.
+- V2 `false` `transitionEnd`'s `background-color` branch and `FADE_FALLBACK_MS` aren't told apart. The reviewer named no regression: `fading` and `settled` paint the same, so losing the branch only settles about 400 ms later.
+- A2 `false` AC-8's "Book detail's status-line glyph" isn't faded. Book detail has none (ATDD checklist question 1), and the spec's Never list forbids adding one, so the fix would edit the spec. It is noted for Oleg under Residual risks.
+- A4 `low` `segmentsOf`, `fillsOf` and `tile-marks.ts` `rgbOf` didn't learn the faded form. `segmentsOf` and `fillsOf` take the color list, so a caller passes `fadedCss` as `paintOf`'s callers do. `rgbOf` throws on a `color(srgb …)` string instead of misreading it, and its tiles are Story 20.2's.
+
+Full check after the patches, 2026-12-21: `caffeinate -i npm run check` exit 0 (3,128 pytest, 542 unit with 0 skipped, 1,259 e2e, smoke).
 
 ## Spec Change Log
 

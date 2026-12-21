@@ -456,8 +456,8 @@ test.describe('Story 19.2 The finish in the pane, further', () => {
 
     await page.unrouteAll({ behavior: 'wait' })
     await refocus(page)
-    await expect.poll(async () => (await segmentMotions(page, 'fill')).length).toBe(1)
-    expect((await segmentMotions(page, 'fill'))[0].from).toBeCloseTo(0.4, 1)
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
+    expect((await segmentMotions(page))[0].from).toBeCloseTo(0.4, 1)
     expect(await spineFills(page)).toHaveLength(1)
     await expect(page.getByRole('status')).toHaveText(
       `Finished ${ASYNC.title}. 7 of 13 finished. Learn Rust: 3 of 5 Books.`,
@@ -798,8 +798,8 @@ test.describe('Epic 19 retro item 125 A finish that fills Up next (ATDD)', () =>
     await expect(page.getByRole('status')).toHaveText('')
 
     release()
-    await expect.poll(async () => (await segmentMotions(page, 'fill')).length).toBe(1)
-    const [[fill], [started]] = [await segmentMotions(page, 'fill'), await spineFills(page)]
+    await expect.poll(async () => (await segmentMotions(page)).length).toBe(1)
+    const [[fill], [started]] = [await segmentMotions(page), await spineFills(page)]
     expect(fill.from).toBeCloseTo(0.4, 1)
     expect(Math.abs(fill.at - started), 'the segment and the spine start together').toBeLessThan(100)
     await expect(page.getByRole('status')).toHaveText(

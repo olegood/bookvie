@@ -2402,3 +2402,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md`
   summary: Severity low. Spine drift (AD-21), reconciled before the next epic: the Tools bullet still says `get_stats`'s registered description is Epic 17's text in `epics.md`; it is now Story 20.1's.
   evidence: Story 20.1 replaces `get_stats`'s description with its own line (AR108), and `backend/tests/agent_client.py` `_REPLACING_STORIES` reads Story 20.1's line as replacing Story 17.1's. AD-24 (Agents) records the change, so the code follows the decision; only AD-21's list of which epic each description comes from ("Epic 17 changes only `get_stats`'s …", "Epic 17 for `get_stats`") is out of date. `backend/bookvie/agent/read_tools.py` `GET_STATS`; `ARCHITECTURE-SPINE.md` AD-21.
+
+## Deferred from: code review of spec-20-1-finished-spines-step-back (2026-12-21)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md`
+  summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "One carrier" doesn't name the source of a last-page start's `fromReinkPercent`.
+  evidence: AD-7 says `fromReinkPercent` is captured when the last-page save is sent (the home view's `mainBook.percent`), "or otherwise from the Finish dialog's `book` view". Since the build review's patch, a last-page start (a Side read started at its last page) passes the home view's `mainBook.percent` to the Finish dialog (`frontend/src/pages/HomePage.tsx:357`), so the held segment and the hand-off agree. Both values are the server's `percent` for the Book's current Reading (AD-24), so the code is right; the spine should name the last-page start too. `ARCHITECTURE-SPINE.md:159`.

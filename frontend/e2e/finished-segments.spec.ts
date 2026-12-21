@@ -10,6 +10,7 @@
 // once with the full Spine colors and once with the faded ones (`fadedCss`),
 // on the card, the open sequence and Home's pane, in light and dark.
 
+import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
 import { fadedCss } from './finished.ts'
@@ -18,14 +19,16 @@ import {
   type BarPalette,
   barPalette,
   EVERY_STATE,
+  fillsOf,
   paintOf,
   RUST_COLORS,
   RUST_HEX,
+  rustShelf,
   segmentsOf,
   sequenceBar,
   sequencePane,
 } from './sequence-bar.ts'
-import { LEARN_RUST, RUST_TITLES, sequenceCard, sequenceUrl } from './sequences.ts'
+import { GROUND as GROUND_BOOK, LEARN_RUST, RUST_TITLES, SERVICES, sequenceCard, sequenceUrl } from './sequences.ts'
 
 /** Learn Rust's Books in EVERY_STATE: finished, finished and re-read (paused at p.50 of 380: 13%), Main, last page, never started. */
 const [GROUND, OWNERSHIP, ASYNC, HOOD] = [0, 1, 2, 3]
@@ -95,6 +98,58 @@ test.describe('Story 20.1 Finished spines step back: sequence segments (ATDD)', 
       const paint = await paintOf(bar, Array(5).fill(text), forced)
       for (const n of [GROUND, OWNERSHIP]) {
         expect(paint[n].color, `${surface}: ${RUST_TITLES[n]}`).toBeGreaterThanOrEqual(widths[n] - 5)
+      }
+    }
+  })
+
+  // Code review of 2026-12-21 (Epic 20 gate: "a re-read at 0% (no line) and a re-read queued in Up next (no re-ink)").
+  test("[P1] AC-11 a finished segment re-read at p.0 and a finished one queued in Up next are faded across with no re-ink and no line, on the card, the open sequence and Home's pane, in light and dark", async ({
+    page,
+    seededServer,
+  }) => {
+    test.setTimeout(90_000)
+    const SERVICES_AT = RUST_TITLES.indexOf(SERVICES.title)
+    const server = await seededServer(
+      rustShelf(
+        {
+          [GROUND_BOOK.id]: {
+            readings: [
+              ...finished(GROUND_BOOK.pages),
+              { startDate: '2026-10-20', currentPage: 0, pausedAt: '2026-10-21' },
+            ],
+          },
+          [SERVICES.id]: { readings: finished(SERVICES.pages) },
+        },
+        { upNextBookId: SERVICES.id },
+      ),
+    )
+    await page.setViewportSize({ width: 1280, height: 1000 })
+    const surfaces = [
+      ['the card', `${server.url}/sequences`, sequenceCard(page, 'Learn Rust')],
+      ['the open sequence', sequenceUrl(server, LEARN_RUST), main(page)],
+      ["Home's pane", server.url, sequencePane(page)],
+    ] as const
+
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, forcedColors: 'none' })
+      const faded = RUST_HEX.map((hex) => fadedCss(hex, scheme))
+      for (const [surface, url, scope] of surfaces) {
+        await page.goto(url)
+        const bar = sequenceBar(scope)
+        await expect(bar, `${surface}, ${scheme}`).toBeVisible()
+        const widths = (await segmentsOf(bar)).map(({ width }) => width)
+        const inFaded = await paintOf(bar, faded, barPalette(scheme))
+        const inFull = await paintOf(bar, RUST_COLORS, barPalette(scheme))
+        const reinks = await fillsOf(bar)
+        for (const n of [GROUND, SERVICES_AT]) {
+          const where = `${surface}, ${scheme}: ${RUST_TITLES[n]}`
+          // No re-ink: no fill to carry a reink-line, and none of its full color...
+          expect(reinks[n], where).toBe(0)
+          expect(inFull[n].color, where).toBe(0)
+          // ...faded across its width instead, the read edge at both ends, nothing empty.
+          expect(inFaded[n].color, where).toBeGreaterThanOrEqual(widths[n] - 4)
+          expect(inFaded[n], where).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+        }
       }
     }
   })
