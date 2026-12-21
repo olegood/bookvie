@@ -184,12 +184,6 @@
   --swatch-size: 16px;
   --catalog-tile-cover-min-width: 140px;
   --catalog-tile-reading-bar-slot: 11px;
-  --catalog-tile-ribbon-width: 16px;
-  --catalog-tile-ribbon-height: 24px;
-  /* Mirrors DESIGN.md only: the notch is fixed in the ribbon's SVG geometry (CatalogTiles.tsx), so changing this does nothing. */
-  --catalog-tile-ribbon-notch: 6px;
-  --catalog-tile-ribbon-inset: 10px;
-  --catalog-tile-ribbon-halo: 1.5px;
   --catalog-tile-reading-bar-height: 5px;
   --catalog-tile-reading-bar-gap: 6px;
   --catalog-tile-typeset-plate-inset: 10px;
@@ -220,7 +214,7 @@
   --card-note-box-fade: 0.38;
   --card-note-box-transition: 150ms ease-out;
   --open-box-strip-height: 8px;
-  /* The favourite star's literals; on covers and spines they are the same in both themes, like the ribbon. */
+  /* The favourite star's literals; on covers and spines they are the same in both themes, like the stamp. */
   --favourite-star-stroke-width: 1.8px;
   --favourite-star-button-size: 34px;
   --favourite-star-row-target: 24px;
@@ -245,6 +239,7 @@
   --finished-cover-wash-color: var(--color-shelf-wall);
   --finished-reink-line: 2px solid var(--color-spine-edge);
   /* The FINISHED stamp (DESIGN.md components.finished-stamp): the same in both themes. */
+  /* Mirrors DESIGN.md only: word, line-height, paper-padding, outer-rule, inner-rule and word-padding are fixed in FinishedStamp.tsx's SVG geometry, so changing them does nothing. */
   --finished-stamp-paper: var(--color-spine-label-strip);
   --finished-stamp-ink: #2F4A6D;
   --finished-stamp-rotate: -12deg;

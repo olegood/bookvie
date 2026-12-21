@@ -15,7 +15,6 @@ import {
   OLIVE,
   PURPLE,
   RED,
-  RIBBON,
   type Rect,
   type Rgb,
   solidPng,
@@ -58,7 +57,7 @@ export const TYPESET_SHELF = {
   mainBookId: EMMA_ID,
   upNextBookId: KINDRED_ID,
   books: [
-    // Read, no cover, two authors: the read typeset cover with the first author only, and the ribbon.
+    // Read, no cover, two authors: the read typeset cover with the first author only, faded and stamped.
     {
       id: GOOD_OMENS_ID,
       title: 'Good Omens',
@@ -149,8 +148,10 @@ export type TextLook = {
 /** What the DOM says about a tile's cover box. */
 export type BoxFacts = {
   box: Rect
-  /** Every non-blank text node inside the box, in order. */
+  /** Every non-blank text node inside the box, in order, but the FINISHED stamp's word (an `svg`'s text): the cover's own text. */
   texts: TextLook[]
+  /** The FINISHED stamp's `svg` inside the box (its rectangle, relative to the tile), or null. */
+  stamp: Rect | null
   /** The computed background of every element inside the box (not the box itself) that paints one. */
   backgrounds: string[]
   /** Whether a cover `img` is still on screen in the tile. */
@@ -170,7 +171,7 @@ export function boxFacts(item: Locator): Promise<BoxFacts> {
     const walker = document.createTreeWalker(boxNode, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       const text = (node.textContent ?? '').trim()
-      if (text === '') continue
+      if (text === '' || node.parentElement!.closest('svg') !== null) continue
       // The text's block: an inline element's rectangle would include lines a clamp hides.
       let block = node.parentElement!
       while (block !== boxNode && getComputedStyle(block).display === 'inline') block = block.parentElement!
@@ -188,9 +189,13 @@ export function boxFacts(item: Locator): Promise<BoxFacts> {
     const backgrounds = Array.from(boxNode.querySelectorAll('*'))
       .map((node) => getComputedStyle(node).backgroundColor)
       .filter((color) => color !== 'rgba(0, 0, 0, 0)' && color !== 'transparent')
+    const stampNode = Array.from(boxNode.querySelectorAll('svg')).find(
+      (svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED',
+    )
+    const stamp = stampNode ? relative(stampNode.getBoundingClientRect()) : null
     const img = li.querySelector('img')
     const visibleImg = img !== null && img.getBoundingClientRect().width > 0 && getComputedStyle(img).opacity !== '0'
-    return { box: relative(boxNode.getBoundingClientRect()), texts, backgrounds, visibleImg }
+    return { box: relative(boxNode.getBoundingClientRect()), texts, stamp, backgrounds, visibleImg }
   })
 }
 
@@ -248,22 +253,27 @@ export type TypesetLook = BoxFacts & {
   leftEdge: Rgb[]
   /** Down the left border's outer device pixel, every half pixel, 10px clear of each corner: a dashed line has gaps. */
   leftRun: Rgb[]
-  /** 5px in from the left, at 85% of the box's height: the band of color beside and below the plate. */
+  /** 5px in from the left, at 85% of the box's height: the band of color beside and below the plate (a finished Book's is faded). */
   sideFill: Rgb
-  /** On the ribbon's center line, 29px below the box's top: between the ribbon (24px) and the plate (34px). */
-  belowRibbon: Rgb
-  /** The plate, found by its color (`spine-label-strip`): `fill` above and below it, null when there's none. */
+  /** 10px in from the right, 29px below the box's top: the fill above the plate (34px), clear of the stamp. */
+  abovePlate: Rgb
+  /**
+   * The plate, found by its color (`spine-label-strip`): `fill` above and below it, null when there's none. The
+   * stamp's paper is the same color, so the search skips the stamp's rectangle.
+   */
   plate: Rect | null
 }
 
-/** Reads a tile's cover box. `fill` is the color the box should be filled with (to find where the plate ends). */
+/**
+ * Reads a tile's cover box. `fill` is the color the box should be filled with (to find where the plate ends): a
+ * finished Book's is its faded color (`finished.ts` `fadedRgb`).
+ */
 export async function typesetOf(item: Locator, fill: Rgb): Promise<TypesetLook> {
   const facts = await boxFacts(item)
   const { box } = facts
   const right = box.x + box.width
   const bottom = box.y + box.height
   const middle = box.y + box.height / 2
-  const ribbonCenter = right - RIBBON.inset - RIBBON.width / 2
   const plateColumn = box.x + TYPESET.plateInset + 3
   const columnLength = Math.round(box.height * 2)
   const points: [number, number][] = [
@@ -272,7 +282,7 @@ export async function typesetOf(item: Locator, fill: Rgb): Promise<TypesetLook> 
     [right - 0.25, middle],
     [box.x + box.width / 2, bottom - 0.25],
     [box.x + 5, box.y + box.height * 0.85],
-    [ribbonCenter, box.y + 29],
+    [right - 10, box.y + 29],
     ...Array.from({ length: 11 }, (_, n): [number, number] => [box.x - 1 + n / 2, middle]),
     ...Array.from({ length: Math.round((box.height - 20) * 2) }, (_, n): [number, number] => [
       box.x + 0.25,
@@ -281,14 +291,21 @@ export async function typesetOf(item: Locator, fill: Rgb): Promise<TypesetLook> 
     ...Array.from({ length: columnLength }, (_, n): [number, number] => [plateColumn, box.y + n / 2]),
   ]
   const pixels = await pixelsAt(item, points)
-  const [corner, topEdge, rightEdge, bottomEdge, sideFill, belowRibbon] = pixels as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb]
+  const [corner, topEdge, rightEdge, bottomEdge, sideFill, abovePlate] = pixels as [Rgb, Rgb, Rgb, Rgb, Rgb, Rgb]
   const leftEdge = pixels.slice(6, 17)
   const leftRun = pixels.slice(17, pixels.length - columnLength)
   const column = pixels.slice(pixels.length - columnLength)
 
-  // The plate: the first run of strip color down the column, until the fill shows again.
+  // The plate: the first run of strip color down the column, outside the stamp, until the fill shows again.
   let plate: Rect | null = null
-  const top = column.findIndex((pixel) => near(pixel, SPINE_LABEL_STRIP, 12))
+  const { stamp } = facts
+  const inStamp = (n: number) =>
+    stamp !== null &&
+    plateColumn >= stamp.x &&
+    plateColumn <= stamp.x + stamp.width &&
+    box.y + n / 2 >= stamp.y &&
+    box.y + n / 2 <= stamp.y + stamp.height
+  const top = column.findIndex((pixel, n) => near(pixel, SPINE_LABEL_STRIP, 12) && !inStamp(n))
   if (top !== -1) {
     const after = column.findIndex((pixel, n) => n > top && near(pixel, fill, 24))
     const plateTop = box.y + top / 2
@@ -316,7 +333,7 @@ export async function typesetOf(item: Locator, fill: Rgb): Promise<TypesetLook> 
     leftEdge,
     leftRun,
     sideFill,
-    belowRibbon,
+    abovePlate,
     plate,
   }
 }

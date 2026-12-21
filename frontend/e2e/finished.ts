@@ -199,6 +199,17 @@ export function stampsOver(target: Locator): Promise<Stamp[]> {
   })
 }
 
+/**
+ * Whether a stamp's rectangle is centered on the visible cover's, to 1.5px
+ * (DESIGN.md → Finished covers and the stamp): both relative to one origin.
+ */
+export function centeredOn(stamp: Rect, cover: Rect): boolean {
+  return (
+    Math.abs(stamp.x + stamp.width / 2 - (cover.x + cover.width / 2)) <= 1.5 &&
+    Math.abs(stamp.y + stamp.height / 2 - (cover.y + cover.height / 2)) <= 1.5
+  )
+}
+
 /** The pixels of `rect` (relative to `target`), every CSS pixel across and down: to count the colors a stamp paints. */
 export function pixelsIn(target: Locator, rect: Rect): Promise<Rgb[]> {
   const points: [number, number][] = []

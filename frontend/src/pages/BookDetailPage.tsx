@@ -208,7 +208,7 @@ function BookDetail({
     <div className={styles.page}>
       <div className={styles.card}>
         <div className={styles.side}>
-          <Cover coverFile={book.coverFile} title={book.title} />
+          <Cover coverFile={book.coverFile} title={book.title} finished={book.finished} percent={book.percent} />
           <div className={styles.actions}>
             {primary !== null && (
               <Button ref={startButton} variant="primary" onClick={openStart}>

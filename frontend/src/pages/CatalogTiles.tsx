@@ -2,9 +2,12 @@ import { useCallback, useMemo, useState, type CSSProperties, type ReactNode, typ
 import { Link } from 'react-router'
 import type { ShelfBook } from '../api/index.ts'
 import FavouriteStar from '../components/FavouriteStar.tsx'
+import FinishedCover, { GRAYED_PICTURE } from '../components/FinishedCover.tsx'
+import fade from '../components/finished.module.css'
 import typeset from '../components/typesetCover.module.css'
 import { coverSrc } from '../lib/bookDetail.ts'
 import { spineNames, tilesName } from '../lib/catalog.ts'
+import { finishedLook, type FinishedLook } from '../lib/finishedLook.ts'
 import type { FavouriteFlow } from '../lib/useFavourite.ts'
 import styles from './CatalogTiles.module.css'
 
@@ -25,53 +28,44 @@ type Props = {
 
 type CoverState = 'loading' | 'loaded' | 'failed'
 
-/** The ribbon's outline without its top: where the edge line and the halo run. */
-const RIBBON_SIDES = 'M0 0V24L8 18L16 24V0'
-
-/**
- * The finished ribbon (DESIGN.md → Catalog tile → Finished ribbon): a 16×24
- * bookmark with a 6px V-notch in the Book's exact spine color, a `spine-edge`
- * line on its sides and notch, and a `spine-label-strip` halo outside that
- * line. Drawn as the halo stroke, the fill over its inner half, then the
- * edge. No text, and `aria-hidden`: the status is in the link's name.
- */
-function Ribbon({ color }: { color: string }) {
-  const style: CSSProperties & Record<'--ribbon-color', string> = { '--ribbon-color': color }
-  return (
-    <svg className={styles.ribbon} viewBox="0 0 16 24" aria-hidden="true" focusable="false" style={style}>
-      <path className={styles.ribbonHalo} d={RIBBON_SIDES} />
-      <polygon className={styles.ribbonFill} points="0,0 16,0 16,24 8,18 0,24" />
-      <path className={styles.ribbonEdge} d={RIBBON_SIDES} />
-    </svg>
-  )
+/** The re-ink's level as the custom property `.typesetReink` reads. */
+function reinkLevel(percent: number): CSSProperties & Record<'--reink-level', string> {
+  return { '--reink-level': `${percent}%` }
 }
 
 type TypesetCoverProps = {
   title: string
   /** The first author; an empty one leaves its line out. */
   author: string
-  /** The catalog view's `finished`, as is: read or unread. */
-  finished: boolean
+  /** The Book's finished look (`lib/finishedLook`): read when there is one, else unread. */
+  look: FinishedLook | null
   color: string
 }
 
 /**
  * The typeset cover (DESIGN.md → Catalog tile → Typeset cover), for a Book
- * without a cover or whose cover fails to load. Read: the Book's exact spine
- * color, a `spine-edge` hairline, and a `spine-label-strip` plate holding the
- * title and the first author, so no text sits straight on the color. Unread:
- * an unread spine seen from the front, the same text in `spine-unread-text`
- * with no plate. Inside the tile's `aria-hidden` box, so the link's name
- * doesn't change.
+ * without a cover or whose cover fails to load. Read: the Book's spine color
+ * faded as a finished spine's (`components/finished.module.css`), re-inked in
+ * full color up to a re-read's level, a `spine-edge` hairline, and a
+ * `spine-label-strip` plate at full strength over the fill and the re-ink,
+ * holding the title and the first author, so no text sits straight on the
+ * color. Unread: an unread spine seen from the front, the same text in
+ * `spine-unread-text` with no plate. Inside the tile's `aria-hidden` box, so
+ * the link's name doesn't change.
  */
-function TypesetCover({ title, author, finished, color }: TypesetCoverProps) {
-  const style: CSSProperties & Record<'--typeset-color', string> = { '--typeset-color': color }
+function TypesetCover({ title, author, look, color }: TypesetCoverProps) {
+  const style: CSSProperties & Record<'--spine-color', string> = { '--spine-color': color }
   return (
     <div
-      className={`${typeset.typeset} ${finished ? typeset.read : typeset.unread}`}
-      style={finished ? style : undefined}
+      className={
+        look !== null ? `${typeset.typeset} ${typeset.readFaded} ${fade.faded}` : `${typeset.typeset} ${typeset.unread}`
+      }
+      style={look !== null ? style : undefined}
     >
-      <div className={finished ? `${styles.plate} ${styles.plateRead}` : styles.plate}>
+      {look !== null && look.reink !== null && (
+        <span className={`${styles.typesetReink} ${fade.reinkTypeset}`} style={reinkLevel(look.reink)} />
+      )}
+      <div className={look !== null ? `${styles.plate} ${styles.plateRead}` : styles.plate}>
         <span className={styles.typesetTitle}>{title}</span>
         {author !== '' && <span className={styles.typesetAuthor}>{author}</span>}
       </div>
@@ -83,8 +77,9 @@ type TileCoverProps = {
   coverFile: string | null
   title: string
   firstAuthor: string
-  /** The catalog view's `finished`, as is: draws the ribbon and picks the typeset cover. */
+  /** The catalog view's `finished` and `percent`, as is: what `lib/finishedLook` draws, and the typeset cover's variant. */
   finished: boolean
+  percent: number | null
   spineColor: string
 }
 
@@ -94,40 +89,45 @@ type TileCoverProps = {
  * or the typeset cover without a cover or when the file isn't an image.
  * Keyed by `coverFile`, so a new cover starts loading again.
  *
- * A finished Book's ribbon hangs from the visible cover's top: the frame that
- * hugs the loaded `img`, or the box over the typeset cover. No ribbon while
- * the cover is loading, since there's no visible cover yet.
+ * A finished Book's cover is drawn by `components/FinishedCover` over the
+ * visible cover: the frame that hugs the loaded `img`, grayed, washed and
+ * stamped, or the box over the faded typeset cover, stamped. Nothing while
+ * the cover is loading, since there's no visible cover yet: the gray and the
+ * stamp arrive with it.
  */
-function TileCover({ coverFile, title, firstAuthor, finished, spineColor }: TileCoverProps) {
+function TileCover({ coverFile, title, firstAuthor, finished, percent, spineColor }: TileCoverProps) {
   const [state, setState] = useState<CoverState>('loading')
   // A cached cover can finish before React listens for `load`.
   const imageRef = useCallback((img: HTMLImageElement | null) => {
     if (img && img.complete && img.naturalWidth > 0) setState('loaded')
   }, [])
+  const look = finishedLook(finished, percent)
   if (coverFile === null || state === 'failed') {
     return (
       <div className={styles.box} aria-hidden="true">
-        <TypesetCover title={title} author={firstAuthor} finished={finished} color={spineColor} />
-        {finished && <Ribbon color={spineColor} />}
+        <TypesetCover title={title} author={firstAuthor} look={look} color={spineColor} />
+        {look !== null && <FinishedCover kind="typeset" look={look} />}
       </div>
     )
   }
   const loaded = state === 'loaded'
+  const src = coverSrc(coverFile)
+  const image = loaded ? `${styles.cover} ${styles.coverLoaded}` : styles.cover
   return (
     <div className={loaded ? styles.box : `${styles.box} ${styles.loading}`} aria-hidden="true">
-      {/* Exactly the img's rectangle, so the ribbon can hang from the visible cover. */}
+      {/* Exactly the img's rectangle, so the finished look lies over the visible cover. */}
       <span className={styles.frame}>
         <img
           ref={imageRef}
-          className={loaded ? `${styles.cover} ${styles.coverLoaded}` : styles.cover}
-          src={coverSrc(coverFile)}
+          className={look !== null && loaded ? `${image} ${GRAYED_PICTURE}` : image}
+          src={src}
           alt=""
           loading="lazy"
           decoding="async"
           onLoad={() => setState('loaded')}
           onError={() => setState('failed')}
         />
-        {loaded && finished && <Ribbon color={spineColor} />}
+        {look !== null && <FinishedCover kind="picture" look={look} loaded={loaded} src={src} imageClassName={image} />}
       </span>
     </div>
   )
@@ -150,10 +150,11 @@ function ReadingBar({ percent }: { percent: number }) {
  * The Tiles view (DESIGN.md → Catalog tile, Layout → Tiles): a grid of
  * covers in the Catalog's sort, each tile one link to its Book detail, named
  * like its spine. Tiles of Books that Search titles or the filter chips leave
- * out are `hidden`, and the grid closes up. A finished Book carries a ribbon
- * and a Book with a `percent` a reading bar; both are `aria-hidden`, since
- * the link's name already says the status. A Book without a cover, or whose
- * cover fails to load, gets a typeset cover instead.
+ * out are `hidden`, and the grid closes up. A finished Book's cover is gray
+ * (or faded, typeset) and stamped FINISHED, and a Book with a `percent`
+ * carries a reading bar; both are `aria-hidden`, since the link's name
+ * already says the status. A Book without a cover, or whose cover fails to
+ * load, gets a typeset cover instead.
  *
  * Each tile's favourite star ("Favourite *Title*") is a sibling after its
  * link, placed at the cover box's top left: Tab goes link, star, next tile.
@@ -188,6 +189,7 @@ export default function CatalogTiles({ books, shown, noMatch, highlightId, focus
                 title={book.title}
                 firstAuthor={book.firstAuthor}
                 finished={book.finished}
+                percent={book.percent}
                 spineColor={book.spineColor}
               />
               <div className={styles.slot} aria-hidden="true">

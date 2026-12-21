@@ -2,7 +2,7 @@
  * DESIGN.md → Favourite star, `{components.favourite-star}`: a plain icon
  * button, no border, no fill and no hover background. Starred is filled with
  * gold, unstarred is an `ink-secondary` outline. On a cover tile the colors
- * and the paper halo are fixed in both themes, like the ribbon's. No
+ * and the paper halo are fixed in both themes, like the stamp's. No
  * animation.
  */
 .star {

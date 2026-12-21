@@ -1,25 +1,26 @@
 // Story 8.2 See what I've read and what I'm reading on the tiles: test
 // automation after the story was done, beside the ATDD and spec-matrix leaves
-// in catalog-tile-marks.spec.ts. The ribbon following a cover change, its
-// left leg and the notch's apex, the bar following a page update on Home, the
-// marks for the Up next, re-read-as-Main and Side read states, and the focus
-// and highlight rings around a box with the ribbon on it.
+// in catalog-tile-marks.spec.ts. Since Story 20.2 the finished mark is the
+// FINISHED stamp on a gray cover: the stamp and the gray following a cover
+// change, the stamp's fixed geometry, the bar following a page update on
+// Home, the marks for the Up next, re-read-as-Main and Side read states, and
+// the focus and highlight rings around a box with the stamp on it.
 //
 // Like the ATDD leaves, the marks are read from the tile's pixels at device
 // scale 2 (`lookOf` in tile-marks.ts). axe on Tiles with both marks on screen
 // is already covered by catalog-pace-calculator.spec.ts, whose Flow 5 seed has
 // a finished Book (Fahrenheit 451) and two Books with a percent.
 
-import { finished, SWING_TIME, tabIntoBookcase } from './bookcase.ts'
+import { finished, measureFill, SWING_TIME, tabIntoBookcase } from './bookcase.ts'
+import { centeredOn, coverColumn, fadedRgb, stampsOver, washedGrayRgb } from './finished.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, mainBookCard, stopAndRemove } from './home.ts'
 import { SET_SPINE_COLOR, UPDATE_PAGE } from './intents.ts'
-import { fillFields, openEdit, openNewBook } from './library.ts'
+import { designComponentValue, fillFields, openEdit, openNewBook } from './library.ts'
 import {
   barPercent,
   BLUE,
   bookId,
-  inOrder,
   LIGHT,
   lookOf,
   marksOf,
@@ -27,10 +28,8 @@ import {
   OLIVE,
   PURPLE,
   RED,
-  RIBBON,
   type Rgb,
   solidPng,
-  SPINE_LABEL_STRIP,
   tileItem,
 } from './tile-marks.ts'
 import { navigateToCatalog, openTiles, WIDE_COVER } from './tiles.ts'
@@ -53,6 +52,11 @@ const BLEAK_HOUSE_BOOK = {
   readings: finished(330),
 }
 const BLEAK_HOUSE = 'Bleak House by Charles Dickens, finished'
+
+/** A `components.finished-stamp` length in px: `3px` is 3. */
+function stampPx(key: string): number {
+  return Number.parseFloat(designComponentValue('finished-stamp', key))
+}
 
 /**
  * A re-read as Main and a paused Up next, each 330 pages: Persuasion is
@@ -130,7 +134,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     await page.setViewportSize({ width: 1280, height: 900 })
   })
 
-  test("[P2] AC-1 after a finished Book's cover is changed to a different shape, the ribbon hangs from the new cover", async ({
+  test("[P2] AC-1 after a finished Book's cover is changed to a different shape, the stamp and the gray follow the new cover", async ({
     page,
   }, testInfo) => {
     const wide = await solidPng(page, 120, 80, COVER_RGB)
@@ -146,8 +150,9 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     try {
       await openTiles(page, server.url, { covers: true })
       const bleakHouse = tileItem(page, BLEAK_HOUSE)
-      await expect.poll(async () => near((await lookOf(bleakHouse)).ribbonMiddle, RED.rgb, 24)).toBe(true)
-      const before = await lookOf(bleakHouse, RED.rgb)
+      await expect.poll(async () => marksOf(await lookOf(bleakHouse), LIGHT).stamp).toBe(true)
+      const before = await lookOf(bleakHouse)
+      expect(centeredOn(before.stamp!, before.cover)).toBe(true)
       // The img's rectangle includes its 1px hairline on each side.
       expect(Math.round(before.cover.width), 'the wide cover, as seeded').toBe(120 + 2)
 
@@ -170,28 +175,30 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
       expect(after.cover.y).toBeLessThan(before.cover.y - 30)
       expect(after.cover.x + after.cover.width).toBeLessThan(before.cover.x + before.cover.width - 20)
 
-      // The ribbon hangs from the new cover's top, 10px in from its right, as on any cover.
-      expect(near(after.ribbonMiddle, RED.rgb, 24)).toBe(true)
-      expect(near(after.aboveRibbon, RED.rgb, 60)).toBe(false)
-      expect(near(after.ribbonTop, RED.rgb, 24)).toBe(true)
-      expect(near(after.notch, COVER_RGB, 60)).toBe(true)
-      expect(inOrder(after.scanRight, [RED.rgb, LIGHT.spineEdge, SPINE_LABEL_STRIP, COVER_RGB])).toBe(true)
-      // One ribbon's worth of spine red, as before the change: none left behind on the old cover's top.
-      const redBefore = before.found
-      const redAfter = (await lookOf(bleakHouse, RED.rgb)).found
-      expect(Math.abs(redAfter - redBefore)).toBeLessThanOrEqual(redBefore * 0.1)
+      // The stamp is centered on the new cover, as on any cover, and the new cover is gray and washed.
+      expect(marksOf(after, LIGHT).stamp).toBe(true)
+      expect(centeredOn(after.stamp!, after.cover)).toBe(true)
+      for (const pixel of [after.coverCorners[0]!, after.coverCorners[3]!]) {
+        expect(near(pixel, washedGrayRgb(COVER_RGB, 'light'), 4), `new cover: ${pixel}`).toBe(true)
+      }
+      // One stamp, at its one size: none left behind on the old cover.
+      expect(await stampsOver(bleakHouse)).toHaveLength(1)
+      expect([Math.round(after.stamp!.width), Math.round(after.stamp!.height)]).toEqual([
+        Math.round(before.stamp!.width),
+        Math.round(before.stamp!.height),
+      ])
     } finally {
       await stopAndRemove(server)
     }
   })
 
-  test("[P3] AC-1 the ribbon is 16px wide with a left leg like its right one, and the notch's apex is 18px below the cover's top", async ({
+  test("[P3] AC-1 the stamp's geometry is fixed: a viewBox the size of DESIGN.md's paper around the word, turned −12deg about the visible cover's center", async ({
     page,
   }, testInfo) => {
     const wide = await solidPng(page, 120, 80, COVER_RGB)
     const server = await startSeededServer(
       testInfo,
-      'tile-marks-notch',
+      'tile-marks-stamp-geometry',
       { books: [BLEAK_HOUSE_BOOK] },
       {
         [WIDE_COVER]: wide,
@@ -200,26 +207,40 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     try {
       await openTiles(page, server.url, { covers: true })
       const bleakHouse = tileItem(page, BLEAK_HOUSE)
-      await expect.poll(async () => near((await lookOf(bleakHouse)).ribbonMiddle, RED.rgb, 24)).toBe(true)
+      await expect.poll(async () => marksOf(await lookOf(bleakHouse), LIGHT).stamp).toBe(true)
       const look = await lookOf(bleakHouse)
+      const [stamp] = (await stampsOver(bleakHouse)) as [Awaited<ReturnType<typeof stampsOver>>[number]]
 
-      // Leftward from the center line: the fill, the spine-edge line, the light halo, then the cover.
-      expect(inOrder(look.scanLeft, [RED.rgb, LIGHT.spineEdge, SPINE_LABEL_STRIP, COVER_RGB])).toBe(true)
-      // Both legs are about as far from the center: the fill ends within a pixel of 8px on each side.
-      const fillRun = (scan: Rgb[]) => scan.findIndex((pixel) => !near(pixel, RED.rgb, 40)) / 2
-      expect(Math.abs(fillRun(look.scanLeft) - fillRun(look.scanRight))).toBeLessThanOrEqual(1)
-      // 16px across, less the inner half of the 1px edge line on each side.
-      const fillWidth = look.coverRow.filter((pixel) => near(pixel, RED.rgb, 40)).length / 2
-      expect(fillWidth).toBeGreaterThanOrEqual(RIBBON.width - 2)
-      expect(fillWidth).toBeLessThanOrEqual(RIBBON.width)
+      // The viewBox is numeric and the svg is drawn at exactly its size, so its lengths are CSS pixels.
+      const match = /^0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)$/.exec(stamp.viewBox ?? '')
+      expect(match, `viewBox ${stamp.viewBox}`).not.toBeNull()
+      const [width, height] = [Number(match![1]), Number(match![2])]
+      const attributes = await bleakHouse
+        .locator('svg', { hasText: 'FINISHED' })
+        .evaluate((svg) => [Number(svg.getAttribute('width')), Number(svg.getAttribute('height'))])
+      expect(attributes).toEqual([width, height])
 
-      // Down the center line from 12px: the fill stops at the apex, 18px down (±1), then edge, halo and cover.
-      const apex = 12 + look.scanDown.findIndex((pixel) => !near(pixel, RED.rgb, 40)) / 2
-      expect(Math.abs(apex - (RIBBON.height - RIBBON.notch))).toBeLessThanOrEqual(1)
-      expect(inOrder(look.scanDown, [RED.rgb, LIGHT.spineEdge, SPINE_LABEL_STRIP, COVER_RGB])).toBe(true)
-      // Just below the apex's edge and halo, the cover shows through (the notch's upper part, above `notch`).
-      const belowApex = look.scanDown[(RIBBON.height - RIBBON.notch + 3 - 12) * 2]!
-      expect(near(belowApex, COVER_RGB, 60)).toBe(true)
+      // Outside in: paper padding, the inner rule, the word's padding, then one line of the word.
+      // `word-padding` is top, sides, bottom (`5px 11px 4px`).
+      const [top, sides, bottom] = designComponentValue('finished-stamp', 'word-padding')
+        .split(' ')
+        .map((value) => Number.parseFloat(value)) as [number, number, number]
+      const around = 2 * stampPx('paper-padding') + 2 * stampPx('inner-rule')
+      const line = stampPx('font-size') * Number(designComponentValue('finished-stamp', 'line-height'))
+      expect(height).toBe(around + top + bottom + line)
+      expect(width - Number(stamp.textLength)).toBe(around + 2 * sides)
+
+      // Turned −12deg, centered on the visible cover: its bounding box is the turned paper's.
+      const turn = Number.parseFloat(designComponentValue('finished-stamp', 'rotate'))
+      expect(Math.abs(stamp.rotation - turn)).toBeLessThanOrEqual(0.5)
+      expect(centeredOn(look.stamp!, look.cover)).toBe(true)
+      const radians = (Math.abs(turn) * Math.PI) / 180
+      expect(
+        Math.abs(look.stamp!.width - (width * Math.cos(radians) + height * Math.sin(radians))),
+      ).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs(look.stamp!.height - (width * Math.sin(radians) + height * Math.cos(radians))),
+      ).toBeLessThanOrEqual(1)
     } finally {
       await stopAndRemove(server)
     }
@@ -250,37 +271,45 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     }
   })
 
-  test('[P1] XUI-E2E-002 intents from another context reach the tiles once Catalog regains focus: the bar follows the new page and the ribbon the new spine color', async ({
+  test('[P1] XUI-E2E-002 intents from another context reach the tiles once Catalog regains focus: the bar follows the new page and a finished typeset cover the new spine color, faded', async ({
     page,
     browser,
   }, testInfo) => {
     // Epic 8 trace (retro action 62): no other test brings a real intent from elsewhere to an open
     // Tiles view. The marks must come from the refetched catalog view, not from what was first drawn.
-    const wide = await solidPng(page, 120, 80, COVER_RGB)
+    // Good Omens is finished with no cover: its faded typeset fill is drawn from its spine color.
+    const goodOmensId = bookId(61)
+    const goodOmensBook = {
+      id: goodOmensId,
+      title: 'Good Omens',
+      authors: ['Terry Pratchett'],
+      pages: 330,
+      spineColorUser: OLIVE.hex,
+      readings: finished(330),
+    }
     const server = await startSeededServer(
       testInfo,
       'tile-marks-two-contexts',
-      mainAt(150, { others: [BLEAK_HOUSE_BOOK] }),
-      {
-        [WIDE_COVER]: wide,
-      },
+      mainAt(150, { others: [goodOmensBook] }),
     )
     try {
-      await openTiles(page, server.url, { covers: true })
-      const bleakHouse = tileItem(page, BLEAK_HOUSE)
-      await expect.poll(async () => near((await lookOf(bleakHouse)).ribbonMiddle, RED.rgb, 24)).toBe(true)
+      await openTiles(page, server.url)
+      const goodOmens = tileItem(page, 'Good Omens by Terry Pratchett, finished')
+      // Top right of the box: above the plate, clear of the stamp and of the star at the top left.
+      const fill = async () => (await lookOf(goodOmens)).coverCorners[1]!
+      await expect.poll(async () => near(await fill(), fadedRgb(OLIVE.hex, 'light'), 4)).toBe(true)
       const leftHand = tileItem(page, 'The Left Hand of Darkness by Ursula K. Le Guin, Main book, 45%')
       await expect.poll(async () => Math.round(barPercent(await lookOf(leftHand), LIGHT) ?? -1)).toBe(45)
 
       const otherContext = await browser.newContext()
       try {
-        // Another context (the agent, or a second tab) saves p.212 and turns Bleak House blue.
+        // Another context (the agent, or a second tab) saves p.212 and turns Good Omens blue.
         const updated = await otherContext.request.post(`${server.url}${UPDATE_PAGE}`, {
           multipart: { intent: JSON.stringify({ bookId: LEFT_HAND_ID, page: 212 }) },
         })
         expect(updated.status()).toBe(200)
         const recolored = await otherContext.request.post(`${server.url}${SET_SPINE_COLOR}`, {
-          multipart: { intent: JSON.stringify({ bookId: BLEAK_HOUSE_ID, spineColor: BLUE.hex }) },
+          multipart: { intent: JSON.stringify({ bookId: goodOmensId, spineColor: BLUE.hex }) },
         })
         expect(recolored.status()).toBe(200)
       } finally {
@@ -293,24 +322,23 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
       // p.212 of 330 is 64%, in the bar and in the name.
       const after = tileItem(page, 'The Left Hand of Darkness by Ursula K. Le Guin, Main book, 64%')
       await expect.poll(async () => Math.round(barPercent(await lookOf(after), LIGHT) ?? -1)).toBe(64)
-      // The ribbon is redrawn in the new color on the same, already loaded cover, and no red is left.
-      await expect.poll(async () => near((await lookOf(bleakHouse)).ribbonMiddle, BLUE.rgb, 24)).toBe(true)
-      expect((await lookOf(bleakHouse, RED.rgb)).found).toBe(0)
+      // Good Omens' typeset cover is redrawn in the new color, faded, still stamped; no olive is left.
+      await expect.poll(async () => near(await fill(), fadedRgb(BLUE.hex, 'light'), 4)).toBe(true)
+      expect(near(await fill(), fadedRgb(OLIVE.hex, 'light'), 12)).toBe(false)
+      expect(marksOf(await lookOf(goodOmens), LIGHT).stamp).toBe(true)
       await expect(page.getByRole('alert')).toHaveText('')
     } finally {
       await stopAndRemove(server)
     }
   })
 
-  test('[P2] AC-2 an Up next Book paused at a page shows its bar, and no ribbon', async ({ page }, testInfo) => {
+  test('[P2] AC-2 an Up next Book paused at a page shows its bar, and no stamp', async ({ page }, testInfo) => {
     const server = await startSeededServer(testInfo, 'tile-marks-up-next', ROLES_SHELF)
     try {
       await openTiles(page, server.url)
       const nostromo = tileItem(page, NOSTROMO)
 
-      await expect
-        .poll(async () => marksOf(await lookOf(nostromo), BLUE.rgb, LIGHT))
-        .toEqual({ ribbon: false, bar: true })
+      await expect.poll(async () => marksOf(await lookOf(nostromo), LIGHT)).toEqual({ stamp: false, bar: true })
       // p.99 of 330 is 30%.
       expect(Math.abs(barPercent(await lookOf(nostromo), LIGHT)! - 30)).toBeLessThanOrEqual(1.5)
     } finally {
@@ -318,7 +346,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     }
   })
 
-  test('[P2] AC-3 a finished Book being re-read as the Main book shows both the ribbon and the bar', async ({
+  test('[P2] AC-3 a finished Book being re-read as the Main book shows the stamp, the re-ink at its percent and the bar', async ({
     page,
   }, testInfo) => {
     const server = await startSeededServer(testInfo, 'tile-marks-reread-main', ROLES_SHELF)
@@ -326,15 +354,18 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
       await openTiles(page, server.url)
       const persuasion = tileItem(page, PERSUASION)
 
-      await expect
-        .poll(async () => marksOf(await lookOf(persuasion), RED.rgb, LIGHT))
-        .toEqual({ ribbon: true, bar: true })
+      await expect.poll(async () => marksOf(await lookOf(persuasion), LIGHT)).toEqual({ stamp: true, bar: true })
       const look = await lookOf(persuasion)
       // The re-read's percent: p.40 of 330 is 12%.
       expect(Math.abs(barPercent(look, LIGHT)! - 12)).toBeLessThanOrEqual(1.5)
-      // No cover: the ribbon hangs from the typeset cover's top.
+      // No cover: the stamp is centered on the typeset cover, full red from its bottom up to 12% under the line, faded above.
       expect(look.cover).toEqual(look.box)
-      expect(near(look.ribbonTop, RED.rgb, 24)).toBe(true)
+      expect(centeredOn(look.stamp!, look.box)).toBe(true)
+      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      const fill = measureFill(await coverColumn(persuasion, look.box, 3 / look.box.width), RED.rgb)
+      expect(Math.abs(fill.fillPx / ratio + 1.5 - 0.12 * look.box.height)).toBeLessThanOrEqual(3)
+      expect(fill.linePx / ratio).toBeGreaterThanOrEqual(1.5)
+      expect(near(look.coverCorners[0]!, fadedRgb(RED.hex, 'light'), 4)).toBe(true)
     } finally {
       await stopAndRemove(server)
     }
@@ -346,27 +377,20 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     const server = await startSeededServer(testInfo, 'tile-marks-no-mark', NO_MARK_SHELF)
     try {
       await openTiles(page, server.url)
-      const spineColor: Record<string, Rgb> = {
-        [KINDRED]: PURPLE.rgb,
-        [EMMA]: OLIVE.rgb,
-        [MIDDLEMARCH]: RED.rgb,
-        [AUSTERLITZ]: BLUE.rgb,
-      }
-
       // One probe for every tile, so "no mark" is told apart by the same check that sees the others' marks.
       await expect
         .poll(async () => {
-          const marks: Record<string, { ribbon: boolean; bar: boolean }> = {}
-          for (const [name, color] of Object.entries(spineColor)) {
-            marks[name] = marksOf(await lookOf(tileItem(page, name)), color, LIGHT)
+          const marks: Record<string, { stamp: boolean; bar: boolean }> = {}
+          for (const name of [KINDRED, EMMA, MIDDLEMARCH, AUSTERLITZ]) {
+            marks[name] = marksOf(await lookOf(tileItem(page, name)), LIGHT)
           }
           return marks
         })
         .toEqual({
-          [KINDRED]: { ribbon: false, bar: false },
-          [EMMA]: { ribbon: false, bar: false },
-          [MIDDLEMARCH]: { ribbon: true, bar: false },
-          [AUSTERLITZ]: { ribbon: false, bar: true },
+          [KINDRED]: { stamp: false, bar: false },
+          [EMMA]: { stamp: false, bar: false },
+          [MIDDLEMARCH]: { stamp: true, bar: false },
+          [AUSTERLITZ]: { stamp: false, bar: true },
         })
 
       // Their slots are empty: only the page below the box.
@@ -382,7 +406,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     }
   })
 
-  test('[P3] AC-1 the focus ring and the post-add highlight ring run around the box with the ribbon on it, without clipping it', async ({
+  test('[P3] AC-1 the focus ring and the post-add highlight ring run around the box with the stamp on it, without clipping it', async ({
     page,
   }, testInfo) => {
     // Agnes Grey (Bronte) sorts first under Author, so Tab from the calculator's link lands on it.
@@ -402,34 +426,41 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
     try {
       await openTiles(page, server.url)
 
-      /** The column through the ribbon's center at the box's top: ring, gap, then the ribbon's fill. */
-      const ringColumn = async (name: string, spine: Rgb) => {
+      /** The box's center column at its top (ring, gap, then the faded fill) and the whole stamp inside the box. */
+      const ringColumn = async (name: string, spineHex: string) => {
         const look = await lookOf(tileItem(page, name))
+        const { box, stamp } = look
         return {
           ring: near(look.ringAbove, LIGHT.accent),
-          gap: near(look.aboveRibbon, look.page),
-          ribbonTop: near(look.ribbonTop, spine, 24),
-          ribbon: near(look.ribbonMiddle, spine, 24),
-          sides: inOrder(look.scanRight, [spine, LIGHT.spineEdge, SPINE_LABEL_STRIP]),
+          gap: near(look.aboveCover, look.page),
+          // Top right: the top left holds the focused tile's star.
+          fill: near(look.coverCorners[1]!, fadedRgb(spineHex, 'light'), 4),
+          stamp: marksOf(look, LIGHT).stamp,
+          inside:
+            stamp !== null &&
+            stamp.x >= box.x &&
+            stamp.y >= box.y &&
+            stamp.x + stamp.width <= box.x + box.width &&
+            stamp.y + stamp.height <= box.y + box.height,
           placeholder: look.cover.y === look.box.y,
         }
       }
-      const ringed = { ring: true, gap: true, ribbonTop: true, ribbon: true, sides: true, placeholder: true }
+      const ringed = { ring: true, gap: true, fill: true, stamp: true, inside: true, placeholder: true }
 
-      // The keyboard focus ring on Agnes Grey, the first tile: around the box, outside the ribbon's top.
+      // The keyboard focus ring on Agnes Grey, the first tile: around the box, outside the stamp, which it doesn't clip.
       await tabIntoBookcase(page)
       const agnesGrey = 'Agnes Grey by Anne Bronte, finished'
       await expect(tileItem(page, agnesGrey).getByRole('link')).toBeFocused()
-      await expect.poll(() => ringColumn(agnesGrey, RED.rgb)).toEqual(ringed)
+      await expect.poll(() => ringColumn(agnesGrey, RED.hex)).toEqual(ringed)
 
-      // The highlight ring on a finished Book just added (no cover: the ribbon is at the box's top).
+      // The highlight ring on a finished Book just added (no cover: the stamp is on the faded typeset cover).
       const panel = await openNewBook(page)
       await fillFields(panel, { ...SWING_TIME, 'Finished on': '2026-03-20', 'Spine color': BLUE.hex })
       await panel.getByRole('button', { name: 'Add book', exact: true }).click()
       await expect(panel).toBeHidden()
       const swingTime = 'Swing Time by Zadie Smith, finished'
       await expect(tileItem(page, swingTime).getByRole('link')).toBeFocused()
-      await expect.poll(() => ringColumn(swingTime, BLUE.rgb)).toEqual(ringed)
+      await expect.poll(() => ringColumn(swingTime, BLUE.hex)).toEqual(ringed)
     } finally {
       await stopAndRemove(server)
     }

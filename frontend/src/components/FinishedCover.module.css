@@ -1,0 +1,46 @@
+/*
+ * The finished layer's geometry (components/FinishedCover): exactly the
+ * host's frame, which hugs the visible cover. Its colors are in
+ * finished.module.css (the wash, the line) and FinishedStamp.module.css.
+ * No transition or animation: everything lands at once.
+ */
+
+/* A finished picture's gray (DESIGN.md → Finished covers and the stamp): the host puts it on its own img. */
+.grayed {
+  filter: var(--finished-cover-filter);
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: var(--radius-cover);
+  pointer-events: none;
+}
+
+/* The wash, over the whole visible cover, with the cover's corners. */
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+/* The re-ink's full-color copy, over the grayed picture, shown from the bottom up to the level. */
+.reinkCopy {
+  position: absolute;
+  top: 0;
+  left: 0;
+  clip-path: inset(calc(100% - var(--reink-level)) 0 0 0);
+}
+
+/*
+ * The reink-line at the level, across the visible cover's width, with the
+ * full color below it; at the top it stays inside the cover (2px is the
+ * line's width in `--finished-reink-line`).
+ */
+.level {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: min(var(--reink-level), 100% - 2px);
+  height: 0;
+}

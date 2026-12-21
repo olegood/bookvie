@@ -1,7 +1,9 @@
 // Shared by the Story 8.2 specs (catalog-tile-marks.spec.ts and its
-// automate leaves): DESIGN.md's colors for the finished ribbon and the
-// reading bar, the Tiles locators, and `lookOf`, which samples a tile's
-// pixels where the marks belong from a screenshot at device scale 2.
+// automate leaves): DESIGN.md's colors for the reading bar, the Tiles
+// locators, and `lookOf`, which samples a tile's pixels where the marks
+// belong from a screenshot at device scale 2. A finished Book's mark is the
+// FINISHED stamp on a gray cover (Story 20.2): `lookOf` finds the stamp by
+// its word and counts its navy, and samples the visible cover clear of it.
 
 import type { Locator, Page } from '@playwright/test'
 import {
@@ -9,6 +11,8 @@ import {
   ACCENT_DARK,
   ACCENT_SOFT,
   ACCENT_SOFT_DARK,
+  designComponentValue,
+  rgbOf as hexToCss,
   SPINE_LABEL_STRIP as SPINE_LABEL_STRIP_CSS,
   SURFACE_INSET,
 } from './library.ts'
@@ -47,7 +51,6 @@ export const OLIVE = { hex: '#6B8E23', rgb: [107, 142, 35] as Rgb }
 export const PURPLE = { hex: '#7A4E8C', rgb: [122, 78, 140] as Rgb }
 
 // DESIGN.md → Catalog tile.
-export const RIBBON = { width: 16, height: 24, notch: 6, inset: 10 }
 export const BAR = { gap: 6, height: 5 }
 
 /** A `width`×`height` PNG of one flat color, drawn in the browser. */
@@ -73,25 +76,16 @@ export type TileLook = {
   box: Rect
   /** The visible cover: the loaded `img`'s rectangle, else the box (typeset cover). */
   cover: Rect
-  /** At the ribbon's middle, 9px below the visible cover's top. */
-  ribbonMiddle: Rgb
-  /** Same x, 9px below the box's top: differs from ribbonMiddle only when the cover is shorter than the box. */
-  boxTopMiddle: Rgb
-  /** On the ribbon's center line, 1px above and 1px below the visible cover's top: where the ribbon starts. */
-  aboveRibbon: Rgb
-  ribbonTop: Rgb
-  /** On the center line, 3px above the visible cover's top: where a focus or highlight ring runs over a typeset cover. */
+  /** The FINISHED stamp whose center lies over the tile (an `svg` whose text is the word), or null. */
+  stamp: Rect | null
+  /** How many device pixels inside the stamp's rectangle are its navy ink (0 without a stamp). */
+  stampInk: number
+  /** Near the visible cover's four corners, 12% in and 10% or 90% down: clear of a stamp centered on it. */
+  coverCorners: Rgb[]
+  /** On the visible cover's center line, 3px above its top: where a focus or highlight ring runs over a typeset cover. */
   ringAbove: Rgb
-  /** On the center line, 2px above the notch's apex (18px down): still the fill if the ribbon is 24px tall. */
-  aboveApex: Rgb
-  /** Inside the V-notch, 1px above the ribbon's lower end, on its center line. */
-  notch: Rgb
-  /** From the ribbon's center line rightward, every half pixel for 16px, at the ribbon's middle. */
-  scanRight: Rgb[]
-  /** From the ribbon's center line leftward, every half pixel for 16px, at the ribbon's middle. */
-  scanLeft: Rgb[]
-  /** Down the ribbon's center line, every half pixel from 12px to 24px below the visible cover's top. */
-  scanDown: Rgb[]
+  /** On the visible cover's center line, 1px above its top: the page between a ring and the cover. */
+  aboveCover: Rgb
   /** The bar's middle row, every half pixel from 3px left of the box to 3px right of it. */
   barRow: Rgb[]
   /** The bar's top-left and top-right device pixels inside the box's width. */
@@ -101,8 +95,6 @@ export type TileLook = {
   belowSlot: Rgb
   /** The page's background color. */
   page: Rgb
-  /** At the ribbon's middle, every half pixel from 6px left of the visible cover to 6px right of it. */
-  coverRow: Rgb[]
   /** How many device pixels of the tile are within 24 of `find` (lookOf's second argument), else 0. */
   found: number
 }
@@ -113,7 +105,10 @@ export type TileLook = {
  */
 export const MARGIN = 8
 
-/** Screenshots the tile (plus MARGIN around it) and samples its pixels where DESIGN.md puts the ribbon and the bar. */
+/** The stamp's navy (DESIGN.md `components.finished-stamp.ink`) as a pixel. */
+const STAMP_INK = rgbOf(hexToCss(designComponentValue('finished-stamp', 'ink')))
+
+/** Screenshots the tile (plus MARGIN around it) and samples its pixels where DESIGN.md puts the stamp, the gray and the bar. */
 export async function lookOf(item: Locator, find: Rgb | null = null): Promise<TileLook> {
   await item.scrollIntoViewIfNeeded()
   const bounds = (await item.boundingBox())!
@@ -128,7 +123,7 @@ export async function lookOf(item: Locator, find: Rgb | null = null): Promise<Ti
   }
   const png = (await item.page().screenshot({ clip, animations: 'disabled' })).toString('base64')
   return item.evaluate(
-    async (li, { png, ribbon, bar, clip, find }) => {
+    async (li, { png, bar, clip, find, ink }) => {
       const origin = li.getBoundingClientRect()
       const relative = (r: DOMRect) => ({ x: r.x - origin.x, y: r.y - origin.y, width: r.width, height: r.height })
       const boxNode = Array.from(li.querySelectorAll('*')).find((node) => {
@@ -140,6 +135,10 @@ export async function lookOf(item: Locator, find: Rgb | null = null): Promise<Ti
       const img = li.querySelector('img')
       const shown = img && img.complete && img.naturalWidth > 0 && getComputedStyle(img).visibility !== 'hidden'
       const cover = shown ? relative(img.getBoundingClientRect()) : box
+      const stampNode = Array.from(li.querySelectorAll('svg')).find(
+        (svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED',
+      )
+      const stamp = stampNode ? relative(stampNode.getBoundingClientRect()) : null
 
       const image = new Image()
       image.src = `data:image/png;base64,${png}`
@@ -160,60 +159,59 @@ export async function lookOf(item: Locator, find: Rgb | null = null): Promise<Ti
         const [r, g, b] = context.getImageData(px, py, 1, 1).data
         return [r!, g!, b!]
       }
+      /** Device pixels within `tolerance` of `color` in the tile-relative rectangle `r`. */
+      const countIn = (
+        r: { x: number; y: number; width: number; height: number },
+        color: number[],
+        tolerance: number,
+      ) => {
+        // Clamped to the screenshot on every side, keeping the rectangle's real right and bottom edges.
+        const left = Math.max(0, Math.floor((r.x + dx) * scale))
+        const top = Math.max(0, Math.floor((r.y + dy) * scale))
+        const width = Math.min(image.width, Math.round((r.x + r.width + dx) * scale)) - left
+        const height = Math.min(image.height, Math.round((r.y + r.height + dy) * scale)) - top
+        if (width <= 0 || height <= 0) return 0
+        const { data } = context.getImageData(left, top, width, height)
+        let found = 0
+        for (let n = 0; n < data.length; n += 4) {
+          if (Math.hypot(data[n]! - color[0]!, data[n + 1]! - color[1]!, data[n + 2]! - color[2]!) <= tolerance)
+            found += 1
+        }
+        return found
+      }
 
-      const right = cover.x + cover.width - ribbon.inset
-      const center = right - ribbon.width / 2
-      const middle = cover.y + 9
-      const scanRight = Array.from({ length: 33 }, (_, n) => at(center + n / 2, middle))
-      const scanLeft = Array.from({ length: 33 }, (_, n) => at(center - n / 2, middle))
-      const scanDown = Array.from({ length: 25 }, (_, n) => at(center, cover.y + 12 + n / 2))
+      const center = cover.x + cover.width / 2
+      const coverCorners = [
+        at(cover.x + cover.width * 0.12, cover.y + cover.height * 0.1),
+        at(cover.x + cover.width * 0.88, cover.y + cover.height * 0.1),
+        at(cover.x + cover.width * 0.12, cover.y + cover.height * 0.9),
+        at(cover.x + cover.width * 0.88, cover.y + cover.height * 0.9),
+      ]
       const barTop = box.y + box.height + bar.gap
       const barMiddle = barTop + bar.height / 2
       const barRow = Array.from({ length: Math.round((box.width + 6) * 2) + 1 }, (_, n) =>
         at(box.x - 3 + n / 2, barMiddle),
       )
       const device = 1 / scale
-      const coverRow = Array.from({ length: Math.round((cover.width + 12) * 2) + 1 }, (_, n) =>
-        at(cover.x - 6 + n / 2, middle),
-      )
-      let found = 0
-      if (find) {
-        const left = Math.floor(dx * scale)
-        const top = Math.floor(dy * scale)
-        const { data } = context.getImageData(
-          left,
-          top,
-          Math.round(origin.width * scale),
-          Math.round(origin.height * scale),
-        )
-        for (let n = 0; n < data.length; n += 4) {
-          if (Math.hypot(data[n]! - find[0], data[n + 1]! - find[1], data[n + 2]! - find[2]) <= 24) found += 1
-        }
-      }
+      const found = find ? countIn({ x: 0, y: 0, width: origin.width, height: origin.height }, find, 24) : 0
       const pageColor = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number)
       return {
         box,
         cover,
-        ribbonMiddle: at(center, middle),
-        boxTopMiddle: at(center, box.y + 9),
-        aboveRibbon: at(center, cover.y - 1),
-        ribbonTop: at(center, cover.y + 1),
+        stamp,
+        stampInk: stamp ? countIn(stamp, ink, 12) : 0,
+        coverCorners,
         ringAbove: at(center, cover.y - 3),
-        aboveApex: at(center, cover.y + ribbon.height - ribbon.notch - 2),
-        notch: at(center, cover.y + ribbon.height - 1),
-        scanRight,
-        scanLeft,
-        scanDown,
+        aboveCover: at(center, cover.y - 1),
         barRow,
         barCorners: [at(box.x + device / 2, barTop + device / 2), at(box.x + box.width - device, barTop + device / 2)],
         aboveBar: at(box.x + box.width / 2, box.y + box.height + 3),
         belowSlot: at(box.x + box.width / 2, barTop + bar.height + 2),
         page: [pageColor[0]!, pageColor[1]!, pageColor[2]!],
-        coverRow,
         found,
       } as TileLook
     },
-    { png, ribbon: RIBBON, bar: BAR, clip, find },
+    { png, bar: BAR, clip, find, ink: STAMP_INK },
   )
 }
 
@@ -225,17 +223,6 @@ export function near(a: Rgb, b: Rgb, tolerance = 20): boolean {
   return distance(a, b) <= tolerance
 }
 
-/** Whether `colors` appear in `scan` in this order (each after the previous one's first match). */
-export function inOrder(scan: Rgb[], colors: Rgb[], tolerance = 40): boolean {
-  let from = 0
-  for (const color of colors) {
-    const found = scan.findIndex((pixel, n) => n >= from && near(pixel, color, tolerance))
-    if (found === -1) return false
-    from = found + 1
-  }
-  return true
-}
-
 /** The bar's fill as a percentage of the box's width (accent pixels on the bar's middle row), or null without a bar. */
 export function barPercent(look: TileLook, palette: { accent: Rgb; accentSoft: Rgb }): number | null {
   const fill = look.barRow.filter((pixel) => near(pixel, palette.accent)).length / 2
@@ -244,7 +231,11 @@ export function barPercent(look: TileLook, palette: { accent: Rgb; accentSoft: R
   return (fill / look.box.width) * 100
 }
 
-/** Whether the tile shows the ribbon (its spine color at the ribbon's middle) and the bar. */
-export function marksOf(look: TileLook, spineColor: Rgb, palette: { accent: Rgb; accentSoft: Rgb }) {
-  return { ribbon: near(look.ribbonMiddle, spineColor, 24), bar: barPercent(look, palette) !== null }
+/**
+ * Whether the tile shows the FINISHED stamp (its `svg`, with its navy drawn)
+ * and the bar. The stamp's colors are the same on every Book, so no spine
+ * color is needed.
+ */
+export function marksOf(look: TileLook, palette: { accent: Rgb; accentSoft: Rgb }) {
+  return { stamp: look.stamp !== null && look.stampInk > 50, bar: barPercent(look, palette) !== null }
 }

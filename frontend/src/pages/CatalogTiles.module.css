@@ -21,8 +21,9 @@
 
 /*
  * DESIGN.md → Favourite star → Catalog tile: the 22px star 8px in from the
- * cover box's top and left edges, at the centre of its 32px target. An
- * unstarred star is drawn only on tile hover or focus within, at once.
+ * cover box's top and left edges, at the centre of its 32px target, above
+ * a finished cover's stamp and wash. An unstarred star is drawn only on tile
+ * hover or focus within, at once.
  */
 .star {
   position: absolute;
@@ -118,42 +119,10 @@
 }
 
 /*
- * DESIGN.md → Catalog tile → Finished ribbon: hangs from the visible cover's
- * top, 10px in from its right, kept inside a narrow cover's left edge where
- * it can be. The 6px notch is in the SVG's geometry.
- */
-.ribbon {
-  position: absolute;
-  top: 0;
-  right: clamp(0px, var(--catalog-tile-ribbon-inset), 100% - var(--catalog-tile-ribbon-width));
-  display: block;
-  width: var(--catalog-tile-ribbon-width);
-  height: var(--catalog-tile-ribbon-height);
-  overflow: visible;
-}
-
-/* Straddles the outline; the fill hides its inner half, leaving the halo outside the edge line. */
-.ribbonHalo {
-  fill: none;
-  stroke: var(--color-spine-label-strip);
-  stroke-width: calc(var(--hairline) + 2 * var(--catalog-tile-ribbon-halo));
-  stroke-linejoin: round;
-}
-
-.ribbonFill {
-  fill: var(--ribbon-color);
-}
-
-.ribbonEdge {
-  fill: none;
-  stroke: var(--color-spine-edge);
-  stroke-width: var(--hairline);
-}
-
-/*
  * The plate: 10px in from the box's sides and 34px down from its top,
  * measured from the box's outer edge, so the border (typesetCover.module.css)
- * comes off (absolute children sit inside it). Clear of the ribbon. Unread uses the same layout
+ * comes off (absolute children sit inside it). It comes after a re-read's
+ * re-ink, so it stays over it at full strength. Unread uses the same layout
  * with no plate painted.
  */
 .plate {
@@ -167,6 +136,19 @@
 
 .plateRead {
   background: var(--color-spine-label-strip);
+}
+
+/*
+ * A re-read's re-ink (finished.module.css), from the typeset cover's bottom
+ * up to its level, under the plate; at 100% its line stays inside the box,
+ * which clips (2px is the line's width in `--finished-reink-line`).
+ */
+.typesetReink {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(var(--reink-level), 100% - 2px);
 }
 
 .typesetTitle {
@@ -265,22 +247,6 @@
 
   .plateRead {
     background: Canvas;
-  }
-
-  .ribbon {
-    forced-color-adjust: none;
-  }
-
-  .ribbonHalo {
-    stroke: Canvas;
-  }
-
-  .ribbonFill {
-    fill: CanvasText;
-  }
-
-  .ribbonEdge {
-    stroke: CanvasText;
   }
 
   .bar {

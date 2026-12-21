@@ -40,7 +40,7 @@ import { coverBox, storeTiles, tileItemStarting, tileLinks, tileNames, tiles } f
 
 /** Unread. The default Author sort (the author string, collated) puts it before Emma. */
 const DUNE = { id: DUNE_ID, title: 'Dune', subtitle: 'Book One', authors: ['Frank Herbert'], pages: 412, year: 1965 }
-/** Finished, so its tile has the ribbon and its spine is filled. */
+/** Finished, so its tile carries the FINISHED stamp and its spine is filled. */
 const EMMA = { id: bookId(2), title: 'Emma', authors: ['Jane Austen'], pages: 400, readings: finished(400) }
 
 /** DESIGN.md `components.favourite-star` sizes, in px, read where DESIGN.md writes them. */
@@ -229,7 +229,7 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
     await chip(page, 'Status', 'Unread').click()
   })
 
-  test('[P0] AC-9 Tiles: a starred tile shows its gold star at the cover box’s top left, clear of the ribbon; an unstarred one draws its outline only on hover or focus; each star follows its link in Tab order', async ({
+  test('[P0] AC-9 Tiles: a starred tile shows its gold star at the cover box’s top left, drawn above the stamp and clear of it; an unstarred one draws its outline only on hover or focus; each star follows its link in Tab order', async ({
     page,
     seededServer,
   }) => {
@@ -257,17 +257,27 @@ test.describe('Story 16.1 Star a Book (ATDD)', () => {
         return Boolean(link.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING)
       }),
     ).toBe(true)
-    // tile-size star, tile-inset in from the 2:3 box's top and left; the ribbon is right of the whole button.
-    const ribbon = emmaLink.locator('svg').first()
-    await expect(ribbon).toBeVisible()
+    // tile-size star, tile-inset in from the 2:3 box's top and left (Story 20.2: above the stamp and the wash).
+    const stamp = emmaLink.locator('svg', { hasText: 'FINISHED' })
+    await expect(stamp).toBeVisible()
     const { box } = await coverBox(emmaLink)
     const starBox = (await emmaStar.locator('svg').first().boundingBox())!
     expect(Math.abs(starBox.x - box.x - starSize('tile-inset'))).toBeLessThanOrEqual(2)
     expect(Math.abs(starBox.y - box.y - starSize('tile-inset'))).toBeLessThanOrEqual(2)
     expect(Math.abs(starBox.width - starSize('tile-size'))).toBeLessThanOrEqual(2)
+    // The stamp sits in the middle of the cover, clear of the whole button, which is on top at its own center.
     const buttonBox = (await emmaStar.boundingBox())!
-    const ribbonBox = (await ribbon.boundingBox())!
-    expect(buttonBox.x + buttonBox.width).toBeLessThanOrEqual(ribbonBox.x)
+    const stampBox = (await stamp.boundingBox())!
+    expect(
+      buttonBox.y + buttonBox.height <= stampBox.y || buttonBox.x + buttonBox.width <= stampBox.x,
+      'the star is clear of the stamp',
+    ).toBe(true)
+    expect(
+      await emmaStar.evaluate((button) => {
+        const r = button.querySelector('svg')!.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      }),
+    ).toBe(true)
 
     // Unstarred: in the page, not drawn, until the pointer is over the tile or focus is inside it.
     await expect(duneStar).toHaveAttribute('aria-pressed', 'false')

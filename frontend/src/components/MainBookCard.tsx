@@ -148,7 +148,7 @@ export default function MainBookCard({
     <>
       <section className={`${styles.card} ${styles.main}`} aria-labelledby={eyebrowId}>
         <div className={styles.side}>
-          <Cover coverFile={book.coverFile} title={book.title} />
+          <Cover coverFile={book.coverFile} title={book.title} finished={book.finished} percent={book.percent} />
           <div className={styles.actions}>
             <Button ref={cardNoteButton} onClick={openCardNote}>
               Add card note

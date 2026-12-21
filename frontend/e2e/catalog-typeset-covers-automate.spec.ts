@@ -5,6 +5,8 @@
 // reading bar or the caption), a cover request that fails at the network, and
 // the tile following a Book detail change: Remove cover, Change color, Mark
 // finished. Then a pale spine color, whose spine-edge hairline still shows.
+// Every read Book here is finished, so since Story 20.2 its typeset cover is
+// its color faded as a finished spine's (`finished.ts` `fadedRgb`), stamped.
 //
 // Like the ATDD leaves, the cover's look is read from the tile's pixels at
 // device scale 2 (`typesetOf` in typeset-covers.ts) and its text from computed
@@ -13,10 +15,11 @@
 
 import type { Locator } from '@playwright/test'
 import { finished } from './bookcase.ts'
+import { centeredOn, fadedRgb } from './finished.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { stopAndRemove } from './home.ts'
 import { openEdit } from './library.ts'
-import { BAR, barPercent, bookId, LIGHT, lookOf, near, OLIVE, PURPLE, RED, type Rgb, tileItem } from './tile-marks.ts'
+import { BAR, barPercent, bookId, LIGHT, lookOf, near, OLIVE, PURPLE, RED, tileItem } from './tile-marks.ts'
 import { navigateToCatalog, openTiles } from './tiles.ts'
 import {
   BLEAK_HOUSE,
@@ -51,16 +54,20 @@ const LARGE_TEXT = '[role="list"][aria-label^="Tiles"] a > [aria-hidden="true"] 
 /** Bleak House: read, with a real cover (TYPESET_SHELF's seventh Book). */
 const BLEAK_HOUSE_ID = bookId(7)
 
-/** DESIGN.md's Teal swatch, #4B7C7B. */
-const TEAL: Rgb = [75, 124, 123]
+/** DESIGN.md's Teal swatch. */
+const TEAL = '#4B7C7B'
 
-/** A pale spine color the user can set (#F2D35B), close to the page and the plate. */
-const PALE = { hex: '#F2D35B', rgb: [242, 211, 91] as Rgb }
+/** A pale spine color the user can set, close to the page and the plate. */
+const PALE = '#F2D35B'
 
-/** Whether a read tile shows the typeset cover in `fill`: the fill beside the plate, and a plate. */
-async function readTypeset(item: Locator, fill: Rgb): Promise<boolean> {
+/**
+ * Whether a read (finished) tile shows the typeset cover in `hex`, faded as a finished spine's in the light
+ * theme: the faded fill beside the plate, a plate, no image, and the FINISHED stamp.
+ */
+async function readTypeset(item: Locator, hex: string): Promise<boolean> {
+  const fill = fadedRgb(hex, 'light')
   const look = await typesetOf(item, fill)
-  return near(look.sideFill, fill, 24) && look.plate !== null && !look.visibleImg
+  return near(look.sideFill, fill, 4) && look.plate !== null && !look.visibleImg && look.stamp !== null
 }
 
 /**
@@ -111,7 +118,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
     try {
       await openTiles(page, server.url)
       const goodOmens = tileItem(page, GOOD_OMENS)
-      await expect.poll(() => readTypeset(goodOmens, OLIVE.rgb)).toBe(true)
+      await expect.poll(() => readTypeset(goodOmens, OLIVE.hex)).toBe(true)
       const before = await boxFacts(tileItem(page, JEKYLL))
 
       await page.addStyleTag({ content: TEXT_SPACING })
@@ -121,11 +128,11 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
         .toBeGreaterThan(before.texts[0]!.rect.height + 4)
 
       // Read: the plate ends inside the box (the fill shows below it), and holds every run of text.
-      for (const [name, fill] of [
-        [GOOD_OMENS, OLIVE.rgb],
-        [JEKYLL, RED.rgb],
+      for (const [name, hex] of [
+        [GOOD_OMENS, OLIVE.hex],
+        [JEKYLL, RED.hex],
       ] as const) {
-        const look = await typesetOf(tileItem(page, name), fill)
+        const look = await typesetOf(tileItem(page, name), fadedRgb(hex, 'light'))
         expect(look.plate, name).not.toBeNull()
         const plate = look.plate!
         expect(Math.abs(plate.y - look.box.y - TYPESET.plateTop), name).toBeLessThanOrEqual(1)
@@ -154,7 +161,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
       await openTiles(page, server.url)
       const goodOmens = tileItem(page, GOOD_OMENS)
       const emma = tileItem(page, EMMA)
-      await expect.poll(() => readTypeset(goodOmens, OLIVE.rgb)).toBe(true)
+      await expect.poll(() => readTypeset(goodOmens, OLIVE.hex)).toBe(true)
       const barBefore = barPercent(await lookOf(emma), LIGHT)
       expect(barBefore, "Emma's reading bar, as seeded").not.toBeNull()
 
@@ -199,9 +206,9 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
       await openTiles(page, server.url)
       const bleakHouse = tileItem(page, BLEAK_HOUSE)
 
-      // Read: Bleak House's purple spine color with the plate, no image on screen.
-      await expect.poll(() => readTypeset(bleakHouse, PURPLE.rgb)).toBe(true)
-      const look = await typesetOf(bleakHouse, PURPLE.rgb)
+      // Read: Bleak House's purple spine color, faded, with the plate and the stamp, no image on screen.
+      await expect.poll(() => readTypeset(bleakHouse, PURPLE.hex)).toBe(true)
+      const look = await typesetOf(bleakHouse, fadedRgb(PURPLE.hex, 'light'))
       expect(look.visibleImg).toBe(false)
       expect(Math.abs(look.plate!.y - look.box.y - TYPESET.plateTop)).toBeLessThanOrEqual(1)
       expect(look.texts.map((text) => [text.text, text.color])).toEqual([
@@ -214,16 +221,17 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
     }
   })
 
-  test('[P2] AC-3 after Remove cover on Book detail, a read Book’s tile is the typeset cover in its spine color with the plate', async ({
+  test('[P2] AC-3 after Remove cover on Book detail, a read Book’s tile is the typeset cover in its spine color, faded, with the plate and the stamp', async ({
     page,
   }, testInfo) => {
     const server = await typesetServer(page, testInfo)
     try {
       await openTiles(page, server.url)
       const bleakHouse = tileItem(page, BLEAK_HOUSE)
-      // Before: the real cover, with no typeset text over it.
+      // Before: the real cover, with no typeset text over it, stamped.
       await expect.poll(async () => (await boxFacts(bleakHouse)).visibleImg).toBe(true)
       expect((await boxFacts(bleakHouse)).texts).toEqual([])
+      expect((await boxFacts(bleakHouse)).stamp).not.toBeNull()
 
       // Remove cover on Book detail, through the Edit book panel.
       await page.goto(`${server.url}/book/${BLEAK_HOUSE_ID}`)
@@ -233,8 +241,8 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
       await expect(panel).toBeHidden()
 
       await navigateToCatalog(page)
-      await expect.poll(() => readTypeset(bleakHouse, PURPLE.rgb)).toBe(true)
-      const look = await typesetOf(bleakHouse, PURPLE.rgb)
+      await expect.poll(() => readTypeset(bleakHouse, PURPLE.hex)).toBe(true)
+      const look = await typesetOf(bleakHouse, fadedRgb(PURPLE.hex, 'light'))
       expect(look.visibleImg).toBe(false)
       expect(Math.abs(look.plate!.y - look.box.y - TYPESET.plateTop)).toBeLessThanOrEqual(1)
       expect(look.texts.map((text) => [text.text, text.color])).toEqual([
@@ -246,14 +254,14 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
     }
   })
 
-  test('[P2] AC-1 after Change color on Book detail, a read Book’s typeset cover is filled with the new color', async ({
+  test('[P2] AC-1 after Change color on Book detail, a read Book’s typeset cover is filled with the new color, faded', async ({
     page,
   }, testInfo) => {
     const server = await typesetServer(page, testInfo)
     try {
       await openTiles(page, server.url)
       const goodOmens = tileItem(page, GOOD_OMENS)
-      await expect.poll(() => readTypeset(goodOmens, OLIVE.rgb)).toBe(true)
+      await expect.poll(() => readTypeset(goodOmens, OLIVE.hex)).toBe(true)
 
       // Book detail's Change color block: pick Teal.
       await page.goto(`${server.url}/book/${GOOD_OMENS_ID}`)
@@ -263,9 +271,9 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
 
       await navigateToCatalog(page)
       await expect.poll(() => readTypeset(goodOmens, TEAL)).toBe(true)
-      const look = await typesetOf(goodOmens, TEAL)
-      // The new color, not the old one, and still the plate with the title and the first author.
-      expect(near(look.sideFill, OLIVE.rgb, 24)).toBe(false)
+      const look = await typesetOf(goodOmens, fadedRgb(TEAL, 'light'))
+      // The new color faded, not the old one faded, and still the plate with the title and the first author.
+      expect(near(look.sideFill, fadedRgb(OLIVE.hex, 'light'), 4)).toBe(false)
       expect(look.texts.map((text) => [text.text, text.color])).toEqual([
         ['Good Omens', SPINE_LABEL],
         ['Terry Pratchett', SPINE_LABEL],
@@ -276,7 +284,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
     }
   })
 
-  test('[P2] AC-1 AC-2 after Mark finished on Book detail, the never-read Up next’s unread typeset cover becomes the read one with the plate and the ribbon', async ({
+  test('[P2] AC-1 AC-2 after Mark finished on Book detail, the never-read Up next’s unread typeset cover becomes the read one, faded, with the plate and the stamp', async ({
     page,
   }, testInfo) => {
     const server = await typesetServer(page, testInfo)
@@ -302,18 +310,18 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
       await expect(page.getByRole('status')).toHaveText('Finished Kindred.')
 
       await navigateToCatalog(page)
-      // Kindred is finished now (and no longer Up next): its purple spine color with the plate.
+      // Kindred is finished now (and no longer Up next): its purple spine color, faded, with the plate.
       const kindred = tileItem(page, 'Kindred by Octavia E. Butler, finished')
-      await expect.poll(() => readTypeset(kindred, PURPLE.rgb)).toBe(true)
-      const look = await typesetOf(kindred, PURPLE.rgb)
+      await expect.poll(() => readTypeset(kindred, PURPLE.hex)).toBe(true)
+      const look = await typesetOf(kindred, fadedRgb(PURPLE.hex, 'light'))
       expect(Math.abs(look.plate!.y - look.box.y - TYPESET.plateTop)).toBeLessThanOrEqual(1)
       expect(look.texts.map((text) => [text.text, text.color])).toEqual([
         ['Kindred', SPINE_LABEL],
         ['Octavia E. Butler', SPINE_LABEL],
       ])
-      // The ribbon hangs on the box, clear of the plate.
-      expect(near((await lookOf(kindred)).ribbonMiddle, PURPLE.rgb, 24)).toBe(true)
-      expect(near(look.belowRibbon, PURPLE.rgb, 24)).toBe(true)
+      // The stamp is centered on the box, and the fill above the plate is faded too.
+      expect(centeredOn(look.stamp!, look.box)).toBe(true)
+      expect(near(look.abovePlate, fadedRgb(PURPLE.hex, 'light'), 4)).toBe(true)
     } finally {
       await stopAndRemove(server)
     }
@@ -329,7 +337,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
           title: 'Villette',
           authors: ['Charlotte Brontë'],
           pages: 330,
-          spineColorUser: PALE.hex,
+          spineColorUser: PALE,
           readings: finished(330),
         },
       ],
@@ -337,15 +345,16 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate, f
     try {
       await openTiles(page, server.url)
       const villette = tileItem(page, 'Villette by Charlotte Brontë, finished')
-      await expect.poll(async () => near((await typesetOf(villette, PALE.rgb)).sideFill, PALE.rgb, 24)).toBe(true)
-      const look = await typesetOf(villette, PALE.rgb)
+      const pale = fadedRgb(PALE, 'light')
+      await expect.poll(async () => near((await typesetOf(villette, pale)).sideFill, pale, 4)).toBe(true)
+      const look = await typesetOf(villette, pale)
 
-      // The hairline: spine-edge on every side, set apart from the page outside it and the pale fill inside it.
+      // The hairline: spine-edge on every side, set apart from the page outside it and the faded pale fill inside it.
       expect(count(look.leftEdge, LIGHT.spineEdge)).toBeGreaterThanOrEqual(1)
       for (const pixel of [look.topEdge, look.rightEdge, look.bottomEdge]) {
         expect(near(pixel, LIGHT.spineEdge, 40)).toBe(true)
         expect(near(pixel, look.page, 60)).toBe(false)
-        expect(near(pixel, PALE.rgb, 60)).toBe(false)
+        expect(near(pixel, pale, 60)).toBe(false)
       }
 
       // The plate, and the title and the author in spine-label on it.

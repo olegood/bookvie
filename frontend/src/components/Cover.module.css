@@ -1,3 +1,15 @@
+/*
+ * The frame around the img: exactly its rectangle, so a finished cover's
+ * layer (components/FinishedCover) lies over the visible cover. Nothing in it
+ * transitions.
+ */
+.frame {
+  position: relative;
+  display: block;
+  width: fit-content;
+  height: fit-content;
+}
+
 /* DESIGN.md → Book detail / Main book card: cover 200×300 with the cover shadow. */
 .cover {
   display: block;
@@ -8,8 +20,9 @@
   box-shadow: var(--shadow-cover);
 }
 
-/* DESIGN.md → No-cover placeholder: surface-inset fill, 1.5px dashed outline, two title bars. */
+/* DESIGN.md → No-cover placeholder: surface-inset fill, 1.5px dashed outline, two title bars. Positioned for the stamp. */
 .noCover {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -39,6 +52,10 @@
   flex: none;
   width: 44px;
   height: 64px;
+}
+
+.frameThumb {
+  flex: none;
 }
 
 .noCoverThumb {

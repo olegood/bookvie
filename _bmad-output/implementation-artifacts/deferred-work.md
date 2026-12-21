@@ -2408,3 +2408,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md`
   summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "One carrier" doesn't name the source of a last-page start's `fromReinkPercent`.
   evidence: AD-7 says `fromReinkPercent` is captured when the last-page save is sent (the home view's `mainBook.percent`), "or otherwise from the Finish dialog's `book` view". Since the build review's patch, a last-page start (a Side read started at its last page) passes the home view's `mainBook.percent` to the Finish dialog (`frontend/src/pages/HomePage.tsx:357`), so the held segment and the hand-off agree. Both values are the server's `percent` for the Book's current Reading (AD-24), so the code is right; the spine should name the last-page start too. `ARCHITECTURE-SPINE.md:159`.
+
+## Deferred from: build-auto review of spec-20-2-finished-covers-go-gray-and-stamped (2026-12-21)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
+  summary: Severity low. Spine drift (AD-24, AD-6), reconciled before the next epic: the Capability → Architecture Map's FR-25 row still says "the ribbon until FR-33 retires it", and the line before the table still calls FR-33's row planned.
+  evidence: Story 20.2 retires the ribbon from code, CSS, tokens and comments (no file under `frontend/src` names it) and draws the finished covers on the Tiles, Book detail and the Main book card, as AD-24's release order requires of the story that first draws the stamp. AD-6's Tiles bullet already matches. Only the map's wording is out of date. `ARCHITECTURE-SPINE.md` Capability → Architecture Map (FR-25, FR-33).

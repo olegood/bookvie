@@ -1,9 +1,10 @@
 // Story 8.3 Give books without a cover a typeset cover: on Catalog's Tiles, a
 // Book without a cover (or whose cover fails to load) gets a typeset cover in
 // place of the no-cover placeholder (FR-25, UX-DR57). The read one is the
-// Book's exact spine color with a paper plate holding the title and the first
-// author, clear of Story 8.2's ribbon; the unread one is an unread spine seen
-// from the front. Dark theme, forced colors, and the places that keep the old
+// Book's spine color, faded as a finished spine's since Story 20.2, with a
+// paper plate at full strength holding the title and the first author, and
+// the FINISHED stamp over it; the unread one is an unread spine seen from the
+// front. Dark theme, forced colors, and the places that keep the old
 // placeholder (Main book card, Up next, Book detail).
 //
 // "Read" is the catalog view's `finished`, as on the bookcase: a Main book
@@ -14,23 +15,10 @@
 // are already in the catalog view (Story 8.1), so there is no API leaf.
 
 import type { Page } from '@playwright/test'
+import { centeredOn, fadedRgb } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
-import {
-  DARK,
-  inOrder,
-  LIGHT,
-  lookOf,
-  near,
-  OLIVE,
-  PURPLE,
-  RED,
-  RIBBON,
-  type Rgb,
-  SPINE_LABEL_STRIP,
-  storeTiles,
-  tileItem,
-} from './tile-marks.ts'
+import { DARK, LIGHT, lookOf, marksOf, near, OLIVE, PURPLE, RED, type Rgb, storeTiles, tileItem } from './tile-marks.ts'
 import {
   BLEAK_HOUSE,
   boxFacts,
@@ -78,7 +66,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
     await page.setViewportSize({ width: 1280, height: 900 })
   })
 
-  test('[P0] AC-1 a read Book without a cover gets its spine color with a paper plate holding the title and the first author, clear of the ribbon', async ({
+  test('[P0] AC-1 a read Book without a cover gets its spine color, faded, with a paper plate at full strength holding the title and the first author, and the stamp', async ({
     page,
   }, testInfo) => {
     const server = await typesetServer(page, testInfo)
@@ -87,10 +75,11 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
       await page.goto(`${server.url}/catalog`)
       const goodOmens = tileItem(page, GOOD_OMENS)
 
-      // The box is filled with Good Omens' exact spine color (beside and below the plate).
-      await expect.poll(async () => near((await typesetOf(goodOmens, OLIVE.rgb)).sideFill, OLIVE.rgb, 24)).toBe(true)
+      // The box is filled with Good Omens' spine color faded as a finished spine's (beside and below the plate).
+      const faded = fadedRgb(OLIVE.hex, 'light')
+      await expect.poll(async () => near((await typesetOf(goodOmens, faded)).sideFill, faded, 4)).toBe(true)
 
-      const look = await typesetOf(goodOmens, OLIVE.rgb)
+      const look = await typesetOf(goodOmens, faded)
       // A 1px spine-edge border all round, with 4px corners (the corner pixel is the page).
       const edge = count(look.leftEdge, LIGHT.spineEdge)
       expect(edge).toBeGreaterThanOrEqual(1)
@@ -119,14 +108,14 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
       // No text straight on the Book's color: every run of text is on the plate.
       for (const text of look.texts) expect(inside(text.rect, plate), text.text).toBe(true)
 
-      // The ribbon (finished) still shows on the colored box, and hangs clear of the plate.
+      // The stamp (finished) shows centered on the faded box, and the fill above the plate is faded too.
       const marks = await lookOf(goodOmens)
-      expect(inOrder(marks.scanRight, [OLIVE.rgb, LIGHT.spineEdge, SPINE_LABEL_STRIP, OLIVE.rgb])).toBe(true)
-      expect(near(look.belowRibbon, OLIVE.rgb, 24)).toBe(true)
-      expect(plate.y - look.box.y).toBeGreaterThan(RIBBON.height + 1.5)
+      expect(marksOf(marks, LIGHT).stamp).toBe(true)
+      expect(centeredOn(look.stamp!, look.box)).toBe(true)
+      expect(near(look.abovePlate, faded, 4)).toBe(true)
 
       // A title too long for four lines stops at four; an author too long for one line stays on one.
-      const jekyll = await typesetOf(tileItem(page, JEKYLL), RED.rgb)
+      const jekyll = await typesetOf(tileItem(page, JEKYLL), fadedRgb(RED.hex, 'light'))
       expect(jekyll.plate).not.toBeNull()
       const [longTitle, longAuthor] = jekyll.texts as [TextLook, TextLook]
       expect(longTitle.text).toBe(JEKYLL_TITLE)
@@ -190,11 +179,13 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
       await page.goto(`${server.url}/catalog`)
       const middlemarch = tileItem(page, MIDDLEMARCH)
 
-      // Middlemarch is read and its cover file isn't an image: its box is filled with its spine color.
-      await expect.poll(async () => near((await typesetOf(middlemarch, RED.rgb)).sideFill, RED.rgb, 24)).toBe(true)
+      // Middlemarch is read and its cover file isn't an image: its box is filled with its spine color, faded, and stamped.
+      const faded = fadedRgb(RED.hex, 'light')
+      await expect.poll(async () => near((await typesetOf(middlemarch, faded)).sideFill, faded, 4)).toBe(true)
 
-      const look = await typesetOf(middlemarch, RED.rgb)
+      const look = await typesetOf(middlemarch, faded)
       expect(look.visibleImg).toBe(false)
+      expect(look.stamp).not.toBeNull()
       expect(look.plate).not.toBeNull()
       expect(Math.abs(look.plate!.y - look.box.y - TYPESET.plateTop)).toBeLessThanOrEqual(1)
       expect(look.texts.map((text) => [text.text, text.color])).toEqual([
@@ -211,16 +202,17 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
         ['Joseph Conrad', UNREAD.light.text],
       ])
 
-      // A cover that loads stays a cover: no typeset text over Bleak House's.
+      // A cover that loads stays a cover: no typeset text over Bleak House's, only the stamp.
       const bleakHouse = await boxFacts(tileItem(page, BLEAK_HOUSE))
       expect(bleakHouse.visibleImg).toBe(true)
       expect(bleakHouse.texts).toEqual([])
+      expect(bleakHouse.stamp).not.toBeNull()
     } finally {
       await stopAndRemove(server)
     }
   })
 
-  test('[P2] AC-4 in the dark theme the read fill and plate stay while spine-edge and the unread colors take their dark twins; under forced colors the typeset cover is Canvas and CanvasText', async ({
+  test('[P2] AC-4 in the dark theme the read fill fades toward the dark wall and the plate stays while spine-edge and the unread colors take their dark twins; under forced colors the typeset cover is Canvas and CanvasText', async ({
     page,
   }, testInfo) => {
     const server = await typesetServer(page, testInfo)
@@ -230,10 +222,11 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
       await page.goto(`${server.url}/catalog`)
       const goodOmens = tileItem(page, GOOD_OMENS)
 
-      // The read fill is the same spine color in the dark theme.
-      await expect.poll(async () => near((await typesetOf(goodOmens, OLIVE.rgb)).sideFill, OLIVE.rgb, 24)).toBe(true)
+      // The read fill is the same spine color, faded toward the dark theme's wall.
+      const faded = fadedRgb(OLIVE.hex, 'dark')
+      await expect.poll(async () => near((await typesetOf(goodOmens, faded)).sideFill, faded, 4)).toBe(true)
 
-      const read = await typesetOf(goodOmens, OLIVE.rgb)
+      const read = await typesetOf(goodOmens, faded)
       // The plate stays light, its text spine-label; only the edge takes its dark twin.
       expect(read.plate).not.toBeNull()
       expect(Math.abs(read.plate!.y - read.box.y - TYPESET.plateTop)).toBeLessThanOrEqual(1)
@@ -279,6 +272,13 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
       const upNext = await sizeOf(upNextPane(page).getByRole('img', { name: 'No cover', exact: true }))
       await page.goto(`${server.url}/book/${GOOD_OMENS_ID}`)
       const detail = await sizeOf(page.getByRole('main').getByRole('img', { name: 'No cover', exact: true }))
+      // Good Omens is finished: its Book detail placeholder carries the stamp (Story 20.2).
+      await expect(
+        page
+          .getByRole('main')
+          .getByRole('img', { name: 'No cover', exact: true })
+          .locator('svg', { hasText: 'FINISHED' }),
+      ).toHaveCount(1)
 
       // One probe across all four places, so the tiles' change is told apart from the places that keep the placeholder.
       await page.goto(`${server.url}/catalog`)
@@ -287,7 +287,11 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (ATDD)', () 
           mainCard,
           upNext,
           detail,
-          tile: near((await typesetOf(tileItem(page, GOOD_OMENS), OLIVE.rgb)).sideFill, OLIVE.rgb, 24)
+          tile: near(
+            (await typesetOf(tileItem(page, GOOD_OMENS), fadedRgb(OLIVE.hex, 'light'))).sideFill,
+            fadedRgb(OLIVE.hex, 'light'),
+            4,
+          )
             ? 'typeset'
             : 'placeholder',
         }))
@@ -336,11 +340,14 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate)',
       const [side] = await pixelsAt(bleakHouse, [[loading.box.x + 5, loading.box.y + loading.box.height * 0.85]])
       expect(near(side!, LIGHT.surfaceInset, 1)).toBe(true)
 
-      // Loaded: the cover shows, still with no typeset text, in the same box.
+      expect(loading.stamp).toBeNull()
+
+      // Loaded: the cover shows, still with no typeset text, in the same box, and with it Bleak House's stamp.
       release()
       await expect.poll(async () => (await boxFacts(bleakHouse)).visibleImg).toBe(true)
       const loaded = await boxFacts(bleakHouse)
       expect(loaded.texts).toEqual([])
+      expect(loaded.stamp).not.toBeNull()
       expect(loaded.box).toEqual(loading.box)
     } finally {
       release()
@@ -363,7 +370,7 @@ test.describe('Story 8.3 Give books without a cover a typeset cover (automate)',
       const goodOmens = page.getByRole('listitem').filter({ hasText: 'Good Omens' })
 
       await expect.poll(async () => (await boxFacts(goodOmens)).texts.map((text) => text.text)).toEqual(['Good Omens'])
-      const look = await typesetOf(goodOmens, OLIVE.rgb)
+      const look = await typesetOf(goodOmens, fadedRgb(OLIVE.hex, 'light'))
       expect(look.plate).not.toBeNull()
       for (const text of look.texts) expect(inside(text.rect, look.plate!), text.text).toBe(true)
       // No empty author line: the plate holds the title's lines and its padding only.
