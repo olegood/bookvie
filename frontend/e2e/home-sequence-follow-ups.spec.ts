@@ -41,6 +41,7 @@ import {
   ASYNC_SPINE,
   asyncAt,
   doneOverACachedCopy,
+  doneWithAGap,
   FADED_ACROSS,
   fadedPaintAt,
   fillAt,
@@ -142,19 +143,6 @@ function recordPaneFrames({ color, faded }: { color: string; faded: string }): v
 const paneColors = (at: number) => ({ color: RUST_COLORS[at], faded: fadedMix(RUST_HEX[at], 'light') })
 
 const paneFrames = (page: Page) => page.evaluate(() => (window as unknown as { paneFrames: PaneFrame[] }).paneFrames)
-
-/**
- * Presses **Done** with the `sequences` view held until the home view has
- * shown the Book gone: the old history entry renders in between, for frames.
- */
-async function doneWithAGap(page: Page, title: string): Promise<void> {
-  const release = await holdRoute(page, SEQUENCES_VIEW)
-  await finishDialog(page, title).getByRole('button', { name: 'Done', exact: true }).click()
-  await expect(mainBookCard(page).getByText('No Main book.', { exact: true })).toBeVisible()
-  await twoFrames(page)
-  await expect(finishDialog(page, title)).toBeVisible()
-  release()
-}
 
 /**
  * Home, so the `sequences` view is cached, then **Done** from Async Rust's own

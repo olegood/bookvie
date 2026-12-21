@@ -139,11 +139,11 @@ The build edits the leaves the Epic 20 gate names for Story 20.1, as `epic-20-te
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-4: a source guard that no surface reads `role`, `currentPage`, `pagesRead` or Readings for the look, and that each one calls `finishedLook` (a `copy.test.mjs`-style scan, or a review check).
-- [ ] AC-9: the From cover dot on a finished Book with a cover shows `spineColorFromCover` at full strength (`cover.spec.ts:441`'s setup with a finish).
-- [ ] AC-6: Home's slice in dark for a re-read spine, re-inked toward the dark wall.
-- [ ] AC-11: a re-read segment at 0% (no re-ink, no line) and one in Up next not started.
-- [ ] AC-16: `app-shell.spec.ts:242` re-run once the fade ships ("nothing animates on load"); `useFinishPhase`'s stages and the one mapping function, for the review.
+- ~~AC-4: a source guard that no surface reads `role`, `currentPage`, `pagesRead` or Readings for the look, and that each one calls `finishedLook` (a `copy.test.mjs`-style scan, or a review check).~~ **Retired:** settled by the review check this line allows, run twice. The build review's triage (spec `## Review Triage Log`, "`role`/`pagesRead` are still read — only for an unfinished Main fill and an unfinished segment") and the code review's Spine Check (AD-24, spec `### Review Findings`) both found every surface takes the look from `finishedLook`. A text scan can't tell the unfinished Main fill's legitimate `role` read from a look read, so it would pin nothing a reader can't see.
+- [x] AC-9: the From cover dot on a finished Book with a cover shows `spineColorFromCover` at full strength (`cover.spec.ts:441`'s setup with a finish). (done: frontend/e2e/finished-automate.spec.ts:120)
+- [x] AC-6: Home's slice in dark for a re-read spine, re-inked toward the dark wall. (done: frontend/e2e/finished-automate.spec.ts:94)
+- [x] AC-11: a re-read segment at 0% (no re-ink, no line) and one in Up next not started. (done: frontend/e2e/finished-segments.spec.ts:106, added by the code review)
+- [x] AC-16: `app-shell.spec.ts:242` re-run once the fade ships ("nothing animates on load"); `useFinishPhase`'s stages and the one mapping function, for the review. (done: frontend/e2e/app-shell.spec.ts:242 re-run green in automate; `momentLook` pinned by frontend/src/lib/useFinishMoment.test.ts)
 
 ## Earlier leaves
 
@@ -213,14 +213,14 @@ The build edits the leaves the Epic 20 gate names for Story 20.1, as `epic-20-te
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] The facts: `HomeMainBook.finished`, `HomeUpNext.finished` and `percent` (no `spineColor`), `SequenceBook.percent`, the `book` view's `percent`, and `StatsFinish.percent` (the current Reading's), with no defaults. Then `api:gen`, and `get_stats`'s clause in `read_tools.py`. (AC-1 to AC-3)
-- [ ] The gate's backend and unit edits, including `_parse_descriptions`. (AC-17)
-- [ ] `lib/finishedLook`; the leaf's import becomes static and typed. (AC-4)
-- [ ] Every `--finished-*` and `--finished-stamp-*` token in `tokens.css`; `components/finished.module.css`. (AC-5)
-- [ ] The fade and re-ink on Bookcase spines (Catalog and Home), the List glyph, the popover glyph and the legend swatch; forced colors. (AC-6 to AC-10)
-- [ ] The fade and re-ink on sequence segments. (AC-11)
-- [ ] `useFinishPhase`'s five stages and one mapping function; `fromReinkPercent` in `Hold` and `FinishedState`; the re-read fill; the waits; reduced motion; no replay. (AC-12 to AC-16)
-- [ ] The gate's e2e edits (Existing tests above). Un-skip each leaf as its part lands, seeing it red first; then `npm run check`. (AC-17)
+- [x] The facts: `HomeMainBook.finished`, `HomeUpNext.finished` and `percent` (no `spineColor`), `SequenceBook.percent`, the `book` view's `percent`, and `StatsFinish.percent` (the current Reading's), with no defaults. Then `api:gen`, and `get_stats`'s clause in `read_tools.py`. (AC-1 to AC-3) (done: backend/tests/test_finished_facts.py:125, :199, :227; backend/tests/test_finished_facts_automate.py:19, :46)
+- [x] The gate's backend and unit edits, including `_parse_descriptions`. (AC-17) (done: backend/tests/test_finished_facts.py:268; the full `npm run check`)
+- [x] `lib/finishedLook`; the leaf's import becomes static and typed. (AC-4) (done: frontend/src/lib/finishedLook.test.ts)
+- [x] Every `--finished-*` and `--finished-stamp-*` token in `tokens.css`; `components/finished.module.css`. (AC-5) (done: frontend/e2e/finished-spines.spec.ts:146)
+- [x] The fade and re-ink on Bookcase spines (Catalog and Home), the List glyph, the popover glyph and the legend swatch; forced colors. (AC-6 to AC-10) (done: frontend/e2e/finished-spines.spec.ts:196 to :365; frontend/e2e/finished-automate.spec.ts:94, :120)
+- [x] The fade and re-ink on sequence segments. (AC-11) (done: frontend/e2e/finished-segments.spec.ts:38, :106)
+- [x] `useFinishPhase`'s five stages and one mapping function; `fromReinkPercent` in `Hold` and `FinishedState`; the re-read fill; the waits; reduced motion; no replay. (AC-12 to AC-16) (done: frontend/e2e/finish-moment-fade.spec.ts:123 to :384; frontend/e2e/finished-automate.spec.ts:53; frontend/src/lib/useFinishMoment.test.ts)
+- [x] The gate's e2e edits (Existing tests above). Un-skip each leaf as its part lands, seeing it red first; then `npm run check`. (AC-17) (done: the full `npm run check` of the code review and of automate)
 
 **Run:**
 - `cd backend && TZ=Europe/Madrid uv run pytest tests/test_finished_facts.py`

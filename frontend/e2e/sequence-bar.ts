@@ -12,6 +12,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
+import { twoFrames } from './finish-moment.ts'
 import { fadedCss } from './finished.ts'
 import { expect } from './fixtures.ts'
 import { mainBookCard } from './home.ts'
@@ -111,6 +112,22 @@ export async function doneOverACachedCopy(page: Page, url: string, title: string
 }
 
 /** On Home the window regains focus, which refetches the views on screen; resolves once both have answered. */
+/**
+ * Presses **Done** with the `sequences` view held until the home view has
+ * shown the Book gone: the old history entry renders in between, for frames.
+ * `during` runs in that gap, with the view still held and the Finish dialog
+ * still shown (Story 20.1 automate).
+ */
+export async function doneWithAGap(page: Page, title: string, during?: () => Promise<void>): Promise<void> {
+  const release = await holdRoute(page, SEQUENCES_VIEW)
+  await finishDialog(page, title).getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(mainBookCard(page).getByText('No Main book.', { exact: true })).toBeVisible()
+  await twoFrames(page)
+  await expect(finishDialog(page, title)).toBeVisible()
+  await during?.()
+  release()
+}
+
 export async function refocus(page: Page): Promise<void> {
   const answered = [HOME_VIEW, SEQUENCES_VIEW].map((view) => page.waitForResponse(view))
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))

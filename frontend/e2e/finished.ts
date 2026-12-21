@@ -15,6 +15,7 @@
 // `library.ts`'s colors doesn't need it.
 
 import type { Page } from '@playwright/test'
+import { LEFT_HAND } from './home.ts'
 import { designColor, designComponentValue, rgbOf } from './library.ts'
 import { type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 
@@ -73,3 +74,17 @@ export function fadedCss(hex: string, scheme: Scheme): string {
   const [r, g, b] = fadedRgb(hex, scheme)
   return `rgb(${r}, ${g}, ${b})`
 }
+
+/** A Spine color far from the wall and the edge: the re-read Main book's. */
+export const MAIN_HEX = '#4F7096'
+
+/** *The Left Hand of Darkness*, finished in spring and re-read as the Main book at p.40 of 330: 12%. */
+export const LEFT_HAND_REREAD = {
+  ...LEFT_HAND,
+  spineColorUser: MAIN_HEX,
+  readings: [
+    { startDate: '2026-03-01', finishDate: '2026-04-01', finishedPages: 330, currentPage: 330 },
+    { startDate: '2026-10-11', currentPage: 40 },
+  ],
+}
+export const LEFT_HAND_NAME = `${LEFT_HAND.title} by ${LEFT_HAND.authors[0]}, finished, re-reading, 12%`

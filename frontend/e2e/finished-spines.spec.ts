@@ -42,7 +42,7 @@ import {
   viewToggle,
 } from './bookcase.ts'
 import { systemColor, TOKENS_CSS } from './dev-mode.ts'
-import { fadedFill, fadedRgb, type Scheme } from './finished.ts'
+import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX, type Scheme } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND, LEFT_HAND_ID, sliceSpine } from './home.ts'
 import { bookId, designColor, designComponentKeys, designComponentValue, rgbOf } from './library.ts'
@@ -52,7 +52,6 @@ const SRC = fileURLToPath(new URL('../src', import.meta.url))
 const FINISHED_MODULE = path.join(SRC, 'components', 'finished.module.css')
 
 // Spine colors far from the wall, the edge and each other.
-const MAIN_HEX = '#4F7096'
 const RED = '#B03A2E'
 const OLIVE = '#6B8E23'
 const PURPLE = '#7A4E8C'
@@ -73,17 +72,6 @@ const DUNE = {
   readings: finished(),
 }
 const DUNE_NAME = 'Dune by Frank Herbert, finished'
-
-/** *The Left Hand of Darkness*, finished in spring and re-read as the Main book at p.40 of 330: 12%. */
-const LEFT_HAND_REREAD = {
-  ...LEFT_HAND,
-  spineColorUser: MAIN_HEX,
-  readings: [
-    { startDate: '2026-03-01', finishDate: '2026-04-01', finishedPages: 330, currentPage: 330 },
-    { startDate: '2026-10-11', currentPage: 40 },
-  ],
-}
-const LEFT_HAND_NAME = `${LEFT_HAND.title} by ${LEFT_HAND.authors[0]}, finished, re-reading, 12%`
 
 /** Finished *Emma*, in Up next and not started again. */
 const EMMA_UP_NEXT = {
