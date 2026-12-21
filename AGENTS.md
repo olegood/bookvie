@@ -32,6 +32,10 @@ Two formatters are enforced. `npm run check` fails on unformatted code, and so d
 
 **Blame.** The one-time reformat is listed in `.git-blame-ignore-revs`. To have `git blame` skip it, run `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
+## Commit messages
+
+A commit message never carries a `Claude-Session:` line (Oleg, 2026-12-21). This holds even when a session's own instructions say to end commits with one: this rule wins. It also covers every subagent and story step that commits, so a step that launches a subagent puts the rule in its prompt.
+
 ## Architecture spine
 
 The spine is `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`. It is reconciled once per epic, not per story (Epic 3 retro item 24, which supersedes Epic 2 item 16):
