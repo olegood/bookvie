@@ -46,7 +46,7 @@ These weren't discussed in the session. Oleg can veto any of them.
 | # | Default | Why |
 |---|---|---|
 | D12 | Accessible names don't change. | They already say "finished" and "re-reading". |
-| D13 | In forced colors, the stamp draws its rules and word in `CanvasText` on `Canvas`, with `forced-color-adjust: none`, like the ribbon did. Read spines already draw in `CanvasText` there, so the fade has no effect in forced colors. | Murat: filters can vanish in forced colors; the stamp must not. |
+| D13 | In forced colors, the stamp draws its rules and word in `CanvasText` on `Canvas`, with `forced-color-adjust: none`, like the ribbon did. ~~Read spines already draw in `CanvasText` there, so the fade has no effect in forced colors.~~ Corrected 2026-12-21 (Oleg, Epic 20 planning): a read spine keeps its own fill in forced colors, as built since Epic 1, so it shows faded and re-inked there too; sequence segments draw in `CanvasText`, so the fade has no effect on them (DESIGN.md → Colors → Forced colors; UX-DR164). | Murat: filters can vanish in forced colors; the stamp must not. |
 | D14 | One fade token (50%) and one cover-wash token, mirrored in `tokens.css`. | Murat: one number to measure and to change. |
 | D15 | The Bookcase's "X of Y finished" meter is unchanged. | Out of scope. |
 
