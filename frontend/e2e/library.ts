@@ -80,6 +80,15 @@ export function paceOutput(page: Page): Locator {
 }
 
 /** Book detail's own buttons, in `main`, by exact name. */
+/**
+ * A Book's named cover `img` ("Cover of *Title*", Book detail, the Main book
+ * card, the Up next row) inside `scope`; a page is searched in its `main`.
+ */
+export function coverImage(scope: Page | Locator, title: string): Locator {
+  const within = 'getByRole' in scope && 'goto' in scope ? scope.getByRole('main') : scope
+  return within.getByRole('img', { name: `Cover of ${title}`, exact: true })
+}
+
 export function detailButton(page: Page, name: string): Locator {
   return page.getByRole('main').getByRole('button', { name, exact: true })
 }

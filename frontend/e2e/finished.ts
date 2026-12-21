@@ -14,19 +14,26 @@
 // Nothing here is an `rgb()` constant, so `library-colors.spec.ts`'s map of
 // `library.ts`'s colors doesn't need it.
 
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import type { Column } from './bookcase.ts'
 import { LEFT_HAND } from './home.ts'
 import { designColor, designComponentValue, rgbOf } from './library.ts'
-import { type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
+import { type Rect, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
+import { pixelsAt } from './typeset-covers.ts'
 
 export type Scheme = 'light' | 'dark'
 
+/** A `components.finished` percentage as a share: `50%` is 0.5. */
+function finishedShare(key: string): number {
+  const value = designComponentValue('finished', key)
+  const match = /^(\d+(?:\.\d+)?)%$/.exec(value)
+  if (!match) throw new Error(`components.finished.${key} is not a percentage: ${value}`)
+  return Number(match[1]) / 100
+}
+
 /** DESIGN.md's `components.finished.spine-fade`, the wall's share of a faded fill: `50%` is 0.5. */
 export function wallShare(): number {
-  const value = designComponentValue('finished', 'spine-fade')
-  const match = /^(\d+(?:\.\d+)?)%$/.exec(value)
-  if (!match) throw new Error(`components.finished.spine-fade is not a percentage: ${value}`)
-  return Number(match[1]) / 100
+  return finishedShare('spine-fade')
 }
 
 /** The theme's `shelf-wall`, the fade's target, as DESIGN.md writes it. */
@@ -88,3 +95,132 @@ export const LEFT_HAND_REREAD = {
   ],
 }
 export const LEFT_HAND_NAME = `${LEFT_HAND.title} by ${LEFT_HAND.authors[0]}, finished, re-reading, 12%`
+
+// Story 20.2: finished big covers. A picture is grayed and washed toward the
+// wall, and the FINISHED stamp, an inline SVG whose text is the word, sits
+// over the visible cover. Both are read here without assuming how the build
+// layers them: the look from pixels, the stamp by its word and its rectangle.
+
+/** DESIGN.md's `components.finished.cover-wash`, the wall's share over a finished picture: `20%` is 0.2. */
+export function washShare(): number {
+  return finishedShare('cover-wash')
+}
+
+/**
+ * The pixel a finished picture shows where the picture itself is `rgb`:
+ * `cover-filter` (`grayscale(1)`, which weights the channels 0.2126, 0.7152
+ * and 0.0722), then the `cover-wash` share of the theme's `shelf-wall` over
+ * it, rounded to whole channels.
+ */
+export function washedGrayRgb([r, g, b]: Rgb, scheme: Scheme): Rgb {
+  const share = washShare()
+  const gray = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  const wall = tupleOf(rgbOf(shelfWall(scheme)))
+  return wall.map((channel) => Math.round(gray * (1 - share) + channel * share)) as Rgb
+}
+
+/** The stamp's navy (`components.finished-stamp.ink`), the same in both themes, as a pixel. */
+export function stampInk(): Rgb {
+  return tupleOf(rgbOf(designComponentValue('finished-stamp', 'ink')))
+}
+
+/** What the DOM says about one FINISHED stamp. Rectangles are CSS pixels relative to the target it was found over. */
+export type Stamp = {
+  /** The `svg`'s rectangle (its bounding box, so a turned stamp's is larger than the stamp). */
+  rect: Rect
+  /** The turn in degrees: every CSS `rotate` and `transform` from the `svg` up to `body`, plus its first child's `transform`. */
+  rotation: number
+  /** Inside an `aria-hidden="true"` subtree (the `svg` itself or an ancestor). */
+  hidden: boolean
+  viewBox: string | null
+  /** The `textLength` of the element holding the word. */
+  textLength: string | null
+  /** The `svg`'s markup, to compare two stamps. */
+  markup: string
+  /** The word's computed style. */
+  word: { fill: string; fontFamily: string; fontWeight: string }
+  /** The `svg`'s computed `forced-color-adjust`. */
+  forcedColorAdjust: string
+  /** The rectangle of every ancestor of the `svg` up to `body`, nearest first: where a frame hugging the cover shows. */
+  ancestors: Rect[]
+}
+
+/**
+ * Every FINISHED stamp whose center lies over `target` (a tile's list item,
+ * a cover `img`, the "No cover" placeholder): each inline `svg` in the page
+ * whose text is the word. One read, no wait: call it after a web-first wait
+ * on what the target shows.
+ */
+export function stampsOver(target: Locator): Promise<Stamp[]> {
+  return target.evaluate((element) => {
+    const origin = element.getBoundingClientRect()
+    const relative = (r: DOMRect) => ({ x: r.x - origin.x, y: r.y - origin.y, width: r.width, height: r.height })
+    const turnOf = (transform: string): number => {
+      const match = /^matrix\(([^,]+), ([^,]+),/.exec(transform)
+      return match ? (Math.atan2(Number(match[2]), Number(match[1])) * 180) / Math.PI : 0
+    }
+    return Array.from(document.querySelectorAll('svg'))
+      .filter((svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED')
+      .filter((svg) => {
+        const r = svg.getBoundingClientRect()
+        const x = r.x + r.width / 2
+        const y = r.y + r.height / 2
+        return x >= origin.left && x <= origin.right && y >= origin.top && y <= origin.bottom
+      })
+      .map((svg) => {
+        let rotation = 0
+        const ancestors = []
+        for (let node: Element | null = svg; node && node !== document.body; node = node.parentElement) {
+          const style = getComputedStyle(node)
+          rotation += turnOf(style.transform)
+          const rotate = /^(-?\d+(?:\.\d+)?)deg$/.exec(style.rotate)
+          if (rotate) rotation += Number(rotate[1])
+          if (node !== svg) ancestors.push(relative(node.getBoundingClientRect()))
+        }
+        const first = svg.firstElementChild
+        if (first instanceof SVGGraphicsElement) {
+          const matrix = first.transform.baseVal.consolidate()?.matrix
+          if (matrix) rotation += (Math.atan2(matrix.b, matrix.a) * 180) / Math.PI
+        }
+        const word = svg.querySelector('text, tspan') ?? svg
+        const wordStyle = getComputedStyle(word)
+        return {
+          rect: relative(svg.getBoundingClientRect()),
+          rotation,
+          hidden: svg.closest('[aria-hidden="true"]') !== null,
+          viewBox: svg.getAttribute('viewBox'),
+          textLength: svg.querySelector('[textLength]')?.getAttribute('textLength') ?? null,
+          markup: svg.outerHTML,
+          word: { fill: wordStyle.fill, fontFamily: wordStyle.fontFamily, fontWeight: wordStyle.fontWeight },
+          forcedColorAdjust: getComputedStyle(svg).forcedColorAdjust,
+          ancestors,
+        }
+      })
+  })
+}
+
+/** The pixels of `rect` (relative to `target`), every CSS pixel across and down: to count the colors a stamp paints. */
+export function pixelsIn(target: Locator, rect: Rect): Promise<Rgb[]> {
+  const points: [number, number][] = []
+  for (let y = Math.ceil(rect.y); y < rect.y + rect.height; y++) {
+    for (let x = Math.ceil(rect.x); x < rect.x + rect.width; x++) points.push([x + 0.25, y + 0.25])
+  }
+  return pixelsAt(target, points)
+}
+
+/**
+ * A column of device pixels down `rect` (relative to `target`), at
+ * `xShare` of its width, from `inset` CSS pixels below its top to `inset`
+ * above its bottom, so a hairline or a border isn't read. Shaped as
+ * `bookcase.ts`'s `Column` with nothing above the open area, so
+ * `measureFill` counts a re-ink from the cover's bottom edge, in device
+ * pixels: divide by `devicePixelRatio` for CSS pixels.
+ */
+export async function coverColumn(target: Locator, rect: Rect, xShare: number, inset = 1.5): Promise<Column> {
+  const ratio = await target.page().evaluate(() => window.devicePixelRatio)
+  const x = rect.x + rect.width * xShare
+  const top = rect.y + inset
+  const length = Math.floor((rect.height - 2 * inset) * ratio)
+  const points = Array.from({ length }, (_, n): [number, number] => [x, top + (n + 0.5) / ratio])
+  return { pixels: await pixelsAt(target, points), stripBottom: 0, stripTop: 0 }
+}

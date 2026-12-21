@@ -11,7 +11,7 @@ import path from 'node:path'
 import type { Locator, Page } from '@playwright/test'
 import { expect, type Server, test } from './fixtures.ts'
 import { ADD_BOOK, COVER_PNG, DELETE_BOOK, EDIT_BOOK, attachCover, bodyOf, intentOf, requestsTo } from './intents.ts'
-import { AXE_TAGS, DUNE_ID, newBookPanel, openEdit, rgbOf } from './library.ts'
+import { AXE_TAGS, coverImage, DUNE_ID, newBookPanel, openEdit, rgbOf } from './library.ts'
 
 const MIB = 1024 * 1024
 
@@ -59,10 +59,6 @@ function coverInput(panel: Locator): Locator {
 
 function noCover(page: Page): Locator {
   return page.getByRole('main').getByRole('img', { name: 'No cover', exact: true })
-}
-
-function coverImage(page: Page, title: string): Locator {
-  return page.getByRole('main').getByRole('img', { name: `Cover of ${title}`, exact: true })
 }
 
 type StoredLibrary = { books: { id: string; coverFile: string | null }[] }

@@ -39,6 +39,13 @@ export function tileItem(page: Page, name: string): Locator {
     .filter({ has: page.getByRole('link', { name, exact: true }) })
 }
 
+/** The tile's list item whose link name starts with `prefix` ("Emma by Jane Austen, "), whatever its status. */
+export function tileItemStarting(page: Page, prefix: string): Locator {
+  return tiles(page)
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('link', { name: new RegExp(`^${prefix}`) }) })
+}
+
 /** The visible tiles' accessible names, in DOM order (`aria-label`, else `aria-labelledby`, else text). */
 export function tileNames(page: Page): Promise<string[]> {
   return tileLinks(page).evaluateAll((links) =>

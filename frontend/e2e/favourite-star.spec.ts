@@ -36,7 +36,7 @@ import {
   rowHeightWithout,
   SPINE_LABEL_STRIP,
 } from './library.ts'
-import { coverBox, storeTiles, tileLinks, tileNames, tiles } from './tiles.ts'
+import { coverBox, storeTiles, tileItemStarting, tileLinks, tileNames, tiles } from './tiles.ts'
 
 /** Unread. The default Author sort (the author string, collated) puts it before Emma. */
 const DUNE = { id: DUNE_ID, title: 'Dune', subtitle: 'Book One', authors: ['Frank Herbert'], pages: 412, year: 1965 }
@@ -46,13 +46,6 @@ const EMMA = { id: bookId(2), title: 'Emma', authors: ['Jane Austen'], pages: 40
 /** DESIGN.md `components.favourite-star` sizes, in px, read where DESIGN.md writes them. */
 function starSize(key: string): number {
   return Number.parseFloat(designComponentValue('favourite-star', key))
-}
-
-/** The tile's list item whose link name starts with `prefix` ("Emma by Jane Austen, "), starred or not. */
-function tileItemStarting(page: Page, prefix: string): Locator {
-  return tiles(page)
-    .getByRole('listitem')
-    .filter({ has: page.getByRole('link', { name: new RegExp(`^${prefix}`) }) })
 }
 
 /** The bookcase legend: the parent of its "Main book, filled to its %" item. */
