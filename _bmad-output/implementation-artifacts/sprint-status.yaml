@@ -1809,7 +1809,7 @@ action_items:
       `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md`,
       `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 21."
     owner: "Sally (UX)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-143-build-oleg-s-remove_from_sequence-senten"
     epic: 20

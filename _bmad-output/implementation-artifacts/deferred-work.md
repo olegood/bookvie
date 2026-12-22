@@ -2445,6 +2445,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. DESIGN.md names the Stats bar buttons' exception to `label-content-name-mismatch` (UX-DR109) but not Story 20.3's: the `aria-hidden` mini FINISHED stamp word inside a Stats row link, which axe reads as the link's visible text.
   evidence: Oleg chose to keep the stamp inside the link (2026-12-22, "keep it in"); `frontend/e2e/stats.ts` `statsAxeViolations` blanks only the stamp word for the name rule. The decision is recorded in the spec's Spec Change Log and the helper's doc comment only. The product's names don't change, so this is for the retro to decide whether DESIGN.md's Stats finished list section should name it next to UX-DR109.
+  resolved: 2026-12-22, Epic 20 retro item 142. DESIGN.md → Stats finished list has a new **The stamp inside the link** bullet. It records the stamp's word as the second accepted exception on Stats, next to the bar buttons' (UX-DR109), and says each row's name is still checked.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity medium (unverified). `statsAxeViolations` blanks a snapshot of the stamp text nodes, so a stamp mounted between the blanking and the name-rule run (a picture thumbnail that finishes loading then, or a React remount) would keep its word and fail `label-content-name-mismatch`.
@@ -2459,6 +2460,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. EXPERIENCE.md's Accessibility → Names paragraph doesn't record that the Stats row link's `aria-hidden` mini stamp word is set aside from `label-content-name-mismatch`. Its sentence "The only other control that skips the rule is a Catalog tile link" reads as if the bar buttons and tile links were the whole list.
   evidence: `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:703`. This is the same documentation gap as the build review's DESIGN.md entry above (Oleg, 2026-12-22, "keep it in"; `frontend/e2e/stats.ts` `statsAxeViolations`). The rows aren't skipped (their names are still checked), but the stamp word is, so the retro should fix DESIGN.md and EXPERIENCE.md together.
+  resolved: 2026-12-22, Epic 20 retro item 142, together with the DESIGN.md entry above. EXPERIENCE.md → Accessibility → Names now says, after the Catalog tile sentence, that a Stats finished row's link doesn't skip the rule, but its `aria-hidden` stamp's word is set aside.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. Not caused by this story: `restore-automate.spec.ts:133` (BKP-E2E-001) is flaky, because its `mainText` reads Book detail before the "Replaces the current Up next." hint has settled.
