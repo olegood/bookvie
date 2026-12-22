@@ -6,8 +6,9 @@
 // catalog as the API returns it, the New book and Edit book panels, computed colors, DESIGN.md's
 // frontmatter, the `app-info` view a test answers in place of the server, and
 // `openPaused` (a page opened under Playwright's clock, paused once it shows),
-// and three measures: an element's first line box, a row's height without one
-// of its parts, and a press made inside a poll.
+// and four measures: an element's first line box, a row's height without one
+// of its parts, a press made inside a poll, and the opacity and filters an
+// element is drawn through.
 
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -528,4 +529,26 @@ export function pressOnceThen<T>(control: Locator, read: () => Promise<T>): () =
  */
 export function isFocused(element: Locator): Promise<boolean> {
   return element.evaluate((node) => node === document.activeElement)
+}
+
+/**
+ * What `element` is drawn through besides its own colors: its effective
+ * opacity (the product over it and every ancestor, to two decimals) and each
+ * `filter` that isn't `none` on it or an ancestor, as `tag.class: filter`. A
+ * computed `background-color` shows neither (Epic 20 retro item 136, AR103: a
+ * faded fill never uses `opacity` or a `filter`). A one-shot reader, for
+ * `expect.poll` where a fade-in may still be running.
+ */
+export function drawnThrough(element: Locator): Promise<{ opacity: number; filters: string[] }> {
+  return element.evaluate((node) => {
+    let opacity = 1
+    const filters: string[] = []
+    for (let el: Element | null = node; el; el = el.parentElement) {
+      const style = getComputedStyle(el)
+      opacity *= Number.parseFloat(style.opacity)
+      if (style.filter !== 'none')
+        filters.push(`${el.tagName.toLowerCase()}.${el.getAttribute('class') ?? ''}: ${style.filter}`)
+    }
+    return { opacity: Math.round(opacity * 100) / 100, filters }
+  })
 }

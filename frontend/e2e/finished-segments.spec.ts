@@ -13,7 +13,8 @@
 import { finished } from './bookcase.ts'
 import { main } from './catalog-filter.ts'
 import { systemColor } from './dev-mode.ts'
-import { fadedCss } from './finished.ts'
+import { coverColumn, fadedCss, fadedRgb, stampsOver } from './finished.ts'
+import { thumbRect } from './finished-thumbnails.ts'
 import { expect, test } from './fixtures.ts'
 import {
   type BarPalette,
@@ -28,7 +29,16 @@ import {
   sequenceBar,
   sequencePane,
 } from './sequence-bar.ts'
-import { GROUND as GROUND_BOOK, LEARN_RUST, RUST_TITLES, SERVICES, sequenceCard, sequenceUrl } from './sequences.ts'
+import {
+  bookRow,
+  GROUND as GROUND_BOOK,
+  LEARN_RUST,
+  RUST_TITLES,
+  SERVICES,
+  sequenceCard,
+  sequenceUrl,
+} from './sequences.ts'
+import { near } from './tile-marks.ts'
 
 /** Learn Rust's Books in EVERY_STATE: finished, finished and re-read (paused at p.50 of 380: 13%), Main, last page, never started. */
 const [GROUND, OWNERSHIP, ASYNC, HOOD] = [0, 1, 2, 3]
@@ -149,6 +159,29 @@ test.describe('Story 20.1 Finished spines step back: sequence segments (ATDD)', 
           // ...faded across its width instead, the read edge at both ends, nothing empty.
           expect(inFaded[n].color, where).toBeGreaterThanOrEqual(widths[n] - 4)
           expect(inFaded[n], where).toMatchObject({ start: 'edge', end: 'edge', empty: 0 })
+        }
+        // Epic 20 retro item 136 (E20-V1): the same re-read at p.0 on a typeset thumbnail. Coverless GROUND's row
+        // thumbnail is faded down its whole height with no re-ink and no reink-line at its bottom, read in a column
+        // left of its plate, apart from the rows its mini stamp crosses. AR102: the level comes from
+        // `lib/finishedLook`, never from `percent`, which would draw the line at 0%.
+        if (surface === 'the open sequence') {
+          const row = bookRow(page, GROUND_BOOK.title)
+          const thumb = await thumbRect(row)
+          const [stamp] = await stampsOver(row)
+          const ratio = await page.evaluate(() => window.devicePixelRatio)
+          const inset = 2
+          const column = await coverColumn(row, thumb, 0.06, inset)
+          const clear = column.pixels.filter((_, n) => {
+            const y = thumb.y + inset + (n + 0.5) / ratio
+            return y < stamp!.rect.y - 1 || y > stamp!.rect.y + stamp!.rect.height + 1
+          })
+          const fadedGround = fadedRgb(RUST_HEX[GROUND]!, scheme)
+          const where = `${scheme}: ${GROUND_BOOK.title}'s thumbnail`
+          expect(clear.length, where).toBeGreaterThan(30)
+          expect(
+            clear.filter((pixel) => !near(pixel, fadedGround, 4)),
+            where,
+          ).toEqual([])
         }
       }
     }

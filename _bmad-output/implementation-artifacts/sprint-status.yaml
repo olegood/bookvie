@@ -1737,7 +1737,7 @@ action_items:
       percent; opacity 0.6 on .glyphFinished): each must fail a leaf. Changes: `frontend/e2e/finished-segments.spec.ts`,
       `frontend/e2e/finished-spines.spec.ts`. Due: before Epic 21's first story."
     owner: "Murat (TEA)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-137-reconcile-the-spine-with-epic-20-close-t"
     epic: 20

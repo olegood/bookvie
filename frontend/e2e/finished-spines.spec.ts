@@ -45,7 +45,7 @@ import { systemColor, TOKENS_CSS } from './dev-mode.ts'
 import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX, type Scheme } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND, LEFT_HAND_ID, sliceSpine } from './home.ts'
-import { bookId, designColor, designComponentKeys, designComponentValue, rgbOf } from './library.ts'
+import { bookId, designColor, designComponentKeys, designComponentValue, drawnThrough, rgbOf } from './library.ts'
 import { near, rgbOf as tupleOf } from './tile-marks.ts'
 
 const SRC = fileURLToPath(new URL('../src', import.meta.url))
@@ -288,6 +288,13 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
     await expect(reread).toHaveCSS('background-image', 'none')
     await expect(reread.locator('*')).toHaveCount(0)
 
+    // AR103 (Epic 20 retro item 136, E20-V2): the fade is the fill's own color, never an opacity or a filter,
+    // which a computed background-color can't show. Each glyph is drawn at full opacity through no filter.
+    const drawnPlain = { opacity: 1, filters: [] }
+    for (const title of ['Dune', LEFT_HAND.title]) {
+      await expect.poll(() => drawnThrough(glyphOf(title)), `${title}'s List glyph`).toEqual(drawnPlain)
+    }
+
     // Back on the Bookcase: the legend's "finished" swatch is a faded sage spine, and the items are the six as before.
     await viewToggle(page).getByRole('button', { name: 'Bookcase', exact: true }).click()
     const fadedSage = await fadedFill(page, designColor('spine-sage'), 'light')
@@ -303,6 +310,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
       .locator(':scope > span', { hasText: /^finished$/ })
       .locator('[aria-hidden="true"]')
     await expect(swatch).toHaveCSS('background-color', fadedSage)
+    await expect.poll(() => drawnThrough(swatch), "the legend's finished swatch").toEqual(drawnPlain)
 
     // The Spine popover's status glyph, for Dune and for the re-read Book: faded sage, never re-inked.
     for (const [name, title] of [
@@ -313,6 +321,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
       const glyph = popover(page, title).getByText('finished', { exact: true }).locator('[aria-hidden="true"]')
       await expect(glyph, title).toHaveCSS('background-color', fadedSage)
       await expect(glyph, title).toHaveCSS('background-image', 'none')
+      await expect.poll(() => drawnThrough(glyph), `${title}'s popover glyph`).toEqual(drawnPlain)
       await page.keyboard.press('Escape')
       await expect(popover(page, title)).toHaveCount(0)
     }
