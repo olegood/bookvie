@@ -15,6 +15,7 @@
 import type { Page } from '@playwright/test'
 import { finished, measureFill } from './bookcase.ts'
 import { centeredOn, coverColumn, fadedRgb, pixelsIn, stampInk, washedGrayRgb } from './finished.ts'
+import { centerOf, ratioOf } from './finished-covers.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { stopAndRemove } from './home.ts'
 import { COVER_PNG } from './intents.ts'
@@ -51,11 +52,6 @@ const WIDE_COVER_RGB: Rgb = [30, 90, 120]
 const EMMA_ID = bookId(3)
 
 const PAUSED_AT_40 = { startDate: '2026-09-20', currentPage: 40, pausedAt: '2026-10-05' }
-
-/** The center of `rect`. */
-function centerOf(rect: Rect): [number, number] {
-  return [rect.x + rect.width / 2, rect.y + rect.height / 2]
-}
 
 /**
  * Six Books, one row at 1280px under the default Author sort: Bleak House,
@@ -252,7 +248,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (A
       expect(Math.abs(barPercent(look, LIGHT)! - 12)).toBeLessThanOrEqual(1.5)
       // Dune's own (small) cover is re-inked to 12% from its bottom edge, under the reink-line, gray above.
       // Read at 88% of its width, where the stamp, turned up to the right, leaves the line clear.
-      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      const ratio = await ratioOf(page)
       const column = await coverColumn(dune, look.cover, 0.88)
       const fill = measureFill(column, [200, 60, 40])
       expect(Math.abs(fill.fillPx / ratio + 1.5 - 0.12 * look.cover.height)).toBeLessThanOrEqual(3)

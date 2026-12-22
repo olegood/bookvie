@@ -29,12 +29,23 @@ import type { Locator } from '@playwright/test'
 import { measureFill } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { favouriteStar } from './favourite.ts'
+import { twoFrames } from './finish-moment.ts'
 import { coverColumn, fadedRgb, pixelsIn, type Scheme, stampInk, stampsOver, washedGrayRgb } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, stopAndRemove, upNextPane } from './home.ts'
 import { COVER_PNG, starBook } from './intents.ts'
 import { AXE_TAGS, coverImage, designComponentValue, FAVOURITE, openEdit, rgbOf, SURFACE_INSET } from './library.ts'
-import { barPercent, LIGHT, lookOf, near, OLIVE, PURPLE, rgbOf as tupleOf, SPINE_LABEL_STRIP } from './tile-marks.ts'
+import {
+  barPercent,
+  LIGHT,
+  lookOf,
+  near,
+  OLIVE,
+  PURPLE,
+  rgbOf as tupleOf,
+  solidPng,
+  SPINE_LABEL_STRIP,
+} from './tile-marks.ts'
 import {
   coverBox,
   navigateToCatalog,
@@ -363,6 +374,31 @@ test.describe('Story 20.2 Finished covers go gray and stamped (ATDD)', () => {
         expect(near(pixel, washedGrayRgb(PORTRAIT_RGB, 'light'), 4), `Dune: ${pixel}`).toBe(true)
       }
       await expectStampedOnce(dune, 'Book detail Dune')
+
+      // A new file for Dune through Edit book, held: the old picture never shows ungrayed and unstamped while the
+      // new one loads (Cover starts each file with a fresh img), and the new one arrives gray, washed and stamped once.
+      const releaseNew = await holdCover(page, `covers/${DUNE_ID}-*`)
+      const editPanel = await openEdit(page)
+      await editPanel.getByLabel('Cover', { exact: true }).setInputFiles({
+        name: 'dune.png',
+        mimeType: 'image/png',
+        buffer: await solidPng(page, 120, 180, KINDRED_RGB),
+      })
+      await editPanel.getByRole('button', { name: 'Save changes', exact: true }).click()
+      await expect(editPanel).toBeHidden()
+      const swapped = coverImage(page.getByRole('main'), 'Dune')
+      await expect(swapped).toHaveAttribute('src', new RegExp(`/media/covers/${DUNE_ID}-`))
+      await twoFrames(page)
+      for (const pixel of await pixelsAt(swapped, cornersOf(duneRect))) {
+        expect(near(pixel, PORTRAIT_RGB, 30), `Dune's old cover while the new one loads: ${pixel}`).toBe(false)
+      }
+      expect(await stampsOver(swapped)).toHaveLength(0)
+      releaseNew()
+      await coverLoaded(page, swapped)
+      for (const pixel of await pixelsAt(swapped, cornersOf(await ownRect(swapped)))) {
+        expect(near(pixel, washedGrayRgb(KINDRED_RGB, 'light'), 4), `Dune's new cover: ${pixel}`).toBe(true)
+      }
+      await expectStampedOnce(swapped, 'Book detail Dune, new cover')
 
       // Good Omens has no cover: the placeholder as before, with the stamp.
       await page.goto(`${server.url}/book/${GOOD_OMENS_ID}`)

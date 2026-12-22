@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
 import { twoFrames } from './finish-moment.ts'
-import { pixelsIn, stampInk, stampsOver } from './finished.ts'
+import { centeredOn, pixelsIn, stampInk, stampsOver } from './finished.ts'
 import { expect, startSeededServer } from './fixtures.ts'
 import { bookId, designComponentValue, holdRoute, SURFACE_INSET } from './library.ts'
 import { BLUE, near, OLIVE, PURPLE, RED, type Rect, type Rgb, solidPng } from './tile-marks.ts'
@@ -213,10 +213,7 @@ export async function expectStampedOnce(cover: Locator, label: string): Promise<
   const [stamp] = stamps as [(typeof stamps)[number]]
   expect(stamp.hidden, label).toBe(true)
   expect(Math.abs(stamp.rotation - stampTurn()), `${label}: turn ${stamp.rotation}`).toBeLessThanOrEqual(0.5)
-  const [cx, cy] = centerOf(await ownRect(cover))
-  const [sx, sy] = centerOf(stamp.rect)
-  expect(Math.abs(sx - cx), `${label}: x`).toBeLessThanOrEqual(1.5)
-  expect(Math.abs(sy - cy), `${label}: y`).toBeLessThanOrEqual(1.5)
+  expect(centeredOn(stamp.rect, await ownRect(cover)), `${label}: centered`).toBe(true)
   expect(count(await pixelsIn(cover, stamp.rect), stampInk(), 12), `${label}: navy`).toBeGreaterThan(50)
 }
 

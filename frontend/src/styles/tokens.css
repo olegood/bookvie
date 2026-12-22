@@ -239,7 +239,7 @@
   --finished-cover-wash-color: var(--color-shelf-wall);
   --finished-reink-line: 2px solid var(--color-spine-edge);
   /* The FINISHED stamp (DESIGN.md components.finished-stamp): the same in both themes. */
-  /* Mirrors DESIGN.md only: word, line-height, paper-padding, outer-rule, inner-rule and word-padding are fixed in FinishedStamp.tsx's SVG geometry, so changing them does nothing. */
+  /* Mirrors DESIGN.md only: word, line-height, paper-padding, outer-rule, inner-rule and word-padding are fixed in FinishedStamp.tsx's SVG geometry, so changing them does nothing. Its textLength also fixes the word's width: letter-spacing can't change it, and font-size and font-family only reshape the glyphs inside that width and the fixed rules. */
   --finished-stamp-paper: var(--color-spine-label-strip);
   --finished-stamp-ink: #2F4A6D;
   --finished-stamp-rotate: -12deg;

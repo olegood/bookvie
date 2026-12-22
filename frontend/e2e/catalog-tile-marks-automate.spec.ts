@@ -13,6 +13,7 @@
 
 import { finished, measureFill, SWING_TIME, tabIntoBookcase } from './bookcase.ts'
 import { centeredOn, coverColumn, fadedRgb, stampsOver, washedGrayRgb } from './finished.ts'
+import { ratioOf, stampTurn } from './finished-covers.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, mainBookCard, stopAndRemove } from './home.ts'
 import { SET_SPINE_COLOR, UPDATE_PAGE } from './intents.ts'
@@ -231,7 +232,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
       expect(width - Number(stamp.textLength)).toBe(around + 2 * sides)
 
       // Turned −12deg, centered on the visible cover: its bounding box is the turned paper's.
-      const turn = Number.parseFloat(designComponentValue('finished-stamp', 'rotate'))
+      const turn = stampTurn()
       expect(Math.abs(stamp.rotation - turn)).toBeLessThanOrEqual(0.5)
       expect(centeredOn(look.stamp!, look.cover)).toBe(true)
       const radians = (Math.abs(turn) * Math.PI) / 180
@@ -361,7 +362,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
       // No cover: the stamp is centered on the typeset cover, full red from its bottom up to 12% under the line, faded above.
       expect(look.cover).toEqual(look.box)
       expect(centeredOn(look.stamp!, look.box)).toBe(true)
-      const ratio = await page.evaluate(() => window.devicePixelRatio)
+      const ratio = await ratioOf(page)
       const fill = measureFill(await coverColumn(persuasion, look.box, 3 / look.box.width), RED.rgb)
       expect(Math.abs(fill.fillPx / ratio + 1.5 - 0.12 * look.box.height)).toBeLessThanOrEqual(3)
       expect(fill.linePx / ratio).toBeGreaterThanOrEqual(1.5)
