@@ -174,9 +174,9 @@ export function thumbRect(scope: Locator): Promise<Rect> {
  * the `mini-*` size with no halo, its navy drawn. Unlike 20.2's
  * `expectStampedOnce`, it centers on a rectangle inside a larger scope, checks
  * the mini size and halo, and asks for fewer navy pixels, since the mini
- * stamp is about 39.5×12.5. `navy` is the fewest navy pixels: `MINI_NAVY` at
- * device scale 2, as the leaves run, or `MINI_NAVY_AT_SCALE_1` in a spec
- * that runs at scale 1.
+ * stamp is about 39.5×12.5. It must show more than `navy` navy pixels:
+ * `MINI_NAVY` at device scale 2, as the leaves run, or `MINI_NAVY_AT_SCALE_1`
+ * in a spec that runs at scale 1.
  */
 export async function expectMiniStamped(
   scope: Locator,
@@ -197,14 +197,15 @@ export async function expectMiniStamped(
   expect(count(await pixelsIn(scope, stamp.rect), stampInk(), 12), `${label}: navy`).toBeGreaterThan(navy)
 }
 
-/** The fewest navy pixels (one per CSS pixel) a drawn mini stamp shows at device scale 2: a 37.3×12.5 probe stamp showed 125, the shipped 39.5×12.5 one 133. */
+/** A drawn mini stamp shows more than this many navy pixels (one per CSS pixel) at device scale 2: a 37.3×12.5 probe stamp showed 125, the shipped 39.5×12.5 one 133. */
 export const MINI_NAVY = 40
 
 /**
  * The same at device scale 1, where the turned 1px rules and the 5.5px word
  * are mostly antialiased: the shipped stamp showed 21 (Story 20.3's build,
- * on a Stats row). The Story 17.1 and 19.1 leaves that the gate gives a mini
- * stamp check run at device scale 1, so they check against this floor.
+ * on a Stats row), so it must show more than 12. The Story 17.1 and 19.1
+ * leaves that the gate gives a mini stamp check run at device scale 1, so
+ * they check against this floor.
  */
 export const MINI_NAVY_AT_SCALE_1 = 12
 

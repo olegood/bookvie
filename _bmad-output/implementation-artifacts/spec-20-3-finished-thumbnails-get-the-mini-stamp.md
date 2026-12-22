@@ -2,10 +2,10 @@
 title: 'Story 20.3: Finished thumbnails get the mini stamp'
 type: 'feature'
 created: '2026-12-22'
-status: 'in-review'
+status: 'done'
 baseline_revision: '5639052a606accf856fe966d26e90c046776577d'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-20-context.md'
   - '{project-root}/_bmad-output/test-artifacts/atdd-checklist-20-3-finished-thumbnails-get-the-mini-stamp.md'
@@ -125,6 +125,46 @@ Deferred-work intake:
 - Given the changes, when `npm run check` runs, then it passes with the 8 ATDD leaves un-skipped and passing, and only the gate-named tests plus `finished-covers.spec.ts:640` changed.
 - Given a finished `CoverThumb` with a re-read typeset cover, when it renders, then the full `spineColor` fills from the bottom to the level under the line, the fill above is faded, and the plate is the box's first child, drawn on top.
 - Given `frontend/src`, when grepped, then only `finished.module.css` and `tokens.css` contain `color-mix(`, `grayscale(`, `rotate(-12deg` or `#2F4A6D`, and `CoverThumb.tsx` imports `FinishedCover` but not `FinishedStamp`.
+
+### Review Findings
+
+Code review of 2026-12-22, in a new session, on `5639052..991f857`, with `_bmad-output/` left out of the diff. Five layers ran and none failed: Blind Hunter (B1 to B10), Edge Case Hunter (E1 to E3), Verification Gap (V1, V2), Acceptance Auditor (A1 to A3) and Spine Check (S1 to S3). That makes 21 findings: 0 decisions, 3 to patch, 6 deferred (4 of them already in `deferred-work.md`) and 10 rejected entries. The full check added one more deferred item, an unrelated flaky test.
+
+The product code meets AC-1 to AC-8 and the Always and Never lists. The patches are test-side: a re-ink check on the empty card's suggestion, the gate's mini stamp on Piranesi, and the navy floor's doc wording. A re-run of `finished-thumbnails.spec.ts` in this session gave 10 of 10 passing. The Acceptance Auditor's interpretation note (a re-read row's second `img` is the `alt=""` re-ink copy inside the hidden layer) matches the epic context and AR110, so it is not a finding.
+
+Follow-up risk: `CoverThumb`'s visible-picture frame, the plate's paint order over the typeset re-ink, and no gray on a never-finished picture. It is covered by `frontend/e2e/finished-thumbnails.spec.ts:635` (frame, gray) and `:570` (plate). These are existing leaves, and each failed with its guard removed, re-run in this session and reverted by hand each time:
+- with the frame placed over the whole 42×62 content box instead of `load.picture`, `:635` failed at "Bleak House: centered";
+- with `z-index: 1` removed from `.plate`, `:570` failed at "on the plate: 107,142,35";
+- with `GRAYED_PICTURE` put on every loaded thumbnail, `:635` failed at "Kindred" (`toHaveCSS`).
+
+- [x] [Review][Patch] The empty Main book card's suggestion never checks a re-ink, so dropping `percent={upNext.percent}` there would pass (V1, medium) [frontend/e2e/finished-thumbnails.spec.ts:194] — `MainBookCard.tsx:120` passes `percent` to `Cover size="thumb"`, where `percent` is optional (`Cover.tsx:20`). AC-1's suggestion block checks only not-started Dune (fill 0) and Middlemarch's placeholder. The 40% re-ink check runs only through `UpNextPane`. Without the prop it still compiles, and a re-read suggestion would show no re-ink with the suite green. In AC-1's `noMain` block, make Bleak House (in `NO_MAIN_SHELF`, paused at 40%) Up next and reuse the pane's 40% fill, line and gray-above checks on the card's image. Applied: AC-1's `noMain` block now makes Bleak House Up next and checks its suggestion thumbnail: the 40% fill at 92% across within 2px, a 1.5–3px line, the washed gray above, and one mini stamp. Mutation: with `percent={upNext.percent}` removed from `MainBookCard.tsx`, AC-1 failed at "suggestion fill 0". The line was put back by hand, and `MainBookCard.tsx` has no diff.
+- [x] [Review][Patch] Piranesi's gate edit has no mini-stamp check (A2, low) [frontend/e2e/stats-finished.spec.ts:170] — the gate row for `stats-finished.spec.ts:136` (`epic-20-test-leaves-2026-12-21.md:228`) covers Dune and Piranesi: "Faded toward the wall, plate full, mini stamp." Only Dune got `expectMiniStamped`. Add the same call for Piranesi's row (the broken-file typeset path), with `MINI_NAVY_AT_SCALE_1`. Applied: Piranesi's row now gets `expectMiniStamped(piranesiRow, await thumbRect(piranesiRow), 'Piranesi', MINI_NAVY_AT_SCALE_1)`, and the leaf passes.
+- [x] [Review][Patch] The navy floors' docs say "the fewest navy pixels", but the check is `toBeGreaterThan(navy)` (B9, low) [frontend/e2e/finished-thumbnails.ts:181] — each value is an exclusive bound, so a stamp showing exactly 12 at scale 1 fails. Reword the three doc comments (`navy`, `MINI_NAVY`, `MINI_NAVY_AT_SCALE_1`) to "more than N", with no change to the assertion. Applied: all three comments now say "more than".
+- [x] [Review][Defer] Spine drift (AD-24): `CoverThumb`'s typeset cover draws its own fade and re-ink, and the layer only the stamp (S1, low) [frontend/src/components/CoverThumb.tsx] — deferred: already in `deferred-work.md` from the build's review (spec-20-3, AD-24), next to 20.2's entry for the tiles. Reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-24, AD-6): the Capability → Architecture Map still calls FR-33 planned, though 20.3 draws its last surface (S2, low) [ARCHITECTURE-SPINE.md:668] — deferred: already in `deferred-work.md` from 20.2's build review. Reconciled before the next epic.
+- [x] [Review][Defer] Spine drift (AD-6): the typeset-cover sentence gives every read typeset cover "a plate at full strength holding the title and first author", but the thumbnail's plate has no text (S3, low) [ARCHITECTURE-SPINE.md:125] — deferred: AD-6's Stats bullet (line 136) already says "a plate with no text", and so does the code (`CoverThumb.tsx`, `sequences-follow-ups.spec.ts` GROUND `text: ''`). The code is right; the line-125 sentence should limit the plate text to Tiles. Reconciled before the next epic.
+- [x] [Review][Defer] No leaf pins `CoverThumb`'s typeset re-ink clamp at 100% (V2, low) [frontend/src/components/CoverThumb.module.css:86] — deferred: already in `deferred-work.md` from the build's review, for `bmad-testarch-automate`.
+- [x] [Review][Defer] `statsAxeViolations` blanks a snapshot of the stamp words, so a stamp mounted after it would keep its word (B3, maybe-false, medium if true) [frontend/e2e/stats.ts:33] — deferred: already in `deferred-work.md` from the build's review, with what would settle it. B3 suggests the fix: wait inside the same `evaluateHandle` until every list `img` is complete, then collect the text nodes.
+- [x] [Review][Defer] `restore-automate.spec.ts:133` (BKP-E2E-001) is flaky: its `mainText` reads Book detail before the "Replaces the current Up next." hint has settled (full check, low) [frontend/e2e/restore-automate.spec.ts:118] — deferred: this wasn't a reviewer finding but the first full check's one failure, and neither this story nor the review touched that test or the hint's code (`useDetailSetUpNext.ts`). Run alone, it failed 1 of 5 (`--repeat-each=5`). Recorded in `deferred-work.md` with a fix.
+- [x] [Review][Defer] EXPERIENCE.md's Names paragraph says "The only other control that skips the rule is a Catalog tile link" and doesn't mention the stamp word set aside on Stats rows (B7, low) [_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:703] — deferred: the same documentation gap as the DESIGN.md entry from the build's review; the retro should fix both documents together.
+
+Follow-up risk: `CoverThumb`'s visible-picture frame, the plate's paint order over the typeset re-ink, and no gray on a never-finished picture; covered by `frontend/e2e/finished-thumbnails.spec.ts:635` and `:570`; existing, failed with the frame on the whole content box, with `.plate`'s `z-index` removed, and with `GRAYED_PICTURE` on every loaded thumbnail, each removed and reverted by hand in this session.
+
+Full check after the patches, 2026-12-22, `caffeinate -i npm run check`:
+- run 1: exit 1. 3,130 pytest and 545 unit passed; e2e 1,290 passed and 1 failed (`restore-automate.spec.ts:133`, the flake deferred above, unrelated to the story); no sleep in `pmset -g log`.
+- run 2: exit 0. 3,130 pytest, 545 unit with 0 skipped, 1,291 e2e and the smoke test passed.
+
+Rejected:
+- E1 `false` `visiblePicture` freezes a 0×0 frame when the `img` has no layout. No host renders `CoverThumb` under `display: none` (`SequenceList`, `StatsFinishedList`, `StatsPage` have no hidden container), and the `img` is a fixed 44×64 box with a 1px border, laid out while `visibility: hidden`.
+- E2 `false` On a very short, wide picture the centered mini stamp overhangs the 44×64 box. This is by design: DESIGN.md and the epic context let the stamp overhang a short, wide cover, and `FinishedStamp.tsx`'s doc says so.
+- E3+B1 `low` The frame's corners: the layer and wash use `--radius-cover` (4px), and the re-ink copy rounds all four corners at 3px, while a contained picture's top (or side) corners are square. The slivers are a few px² on a 44×64 thumbnail, and the fix needs per-corner logic, not a direct correction.
+- A1 `false` The mini word's baseline `y: 8` sits about 0.7px high. Probed in this session in the test Chromium at device scale 1 and 2: a line-height-1 box with the stamp's font puts the baseline 12px down at 14px (the full stamp's `y` 21 = 9 + 12) and 4px down at 5.5px (so 4 + 4 = 8, as shipped). Chromium rounds the font metrics, so the auditor's linear 0.857em extrapolation doesn't hold.
+- A3+B10 `low` `MINI_NAVY_AT_SCALE_1 = 12` rests on one reading (21), and at scale 1 the count can't separate the rules from the word. The word's presence is pinned by `stampsOver`'s text match, and its painting by AC-4 at scale 2. A word-box ink measurement is new geometry, not a direct correction.
+- B2 `false` The axe exception blanks any `FINISHED` svg in the list, with no `aria-hidden` filter. Every `CoverThumb` is inside an `aria-hidden` span, and `expectMiniStamped` asserts `stamp.hidden` (`finished-thumbnails.ts:190`), so a stamp that lost `aria-hidden` fails those leaves first.
+- B4 `low` The `finally` restore can mask the first error if the page is gone. That only happens on a test that has already failed, and the fix adds nested try blocks.
+- B5 `low` The `--reink-level` style builder appears in `CoverThumb.tsx`, `CatalogTiles.tsx` and `FinishedCover.tsx`. The spec named `CatalogTiles.tsx:32` as the pattern, and the property's name also lives in three CSS files, so one TS export wouldn't make it a single source. It adds a shared export.
+- B6 `false` `visiblePicture` forces a layout per load. It reads four client metrics in a `load` event, after layout, on a fixed box. That is no measurable cost, and the frozen-frame half is E1.
+- B8 `false` The wide-picture leaf computes the frame with the code's own formula. Its pixel checks anchor the rectangle independently: the gray read 2px under the computed top, and the row background across the box above it. A rectangle placed wrongly by both would sample picture pixels as empty, or the background as gray, and fail.
 
 ## Spec Change Log
 

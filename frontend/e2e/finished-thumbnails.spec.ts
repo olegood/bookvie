@@ -204,6 +204,25 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
       await expect(card.getByText('Middlemarch', { exact: true })).toBeVisible()
       await expectMiniPlaceholder(card, 'suggestion Middlemarch')
       await expect(coverImage(card, 'Middlemarch')).toHaveCount(0)
+
+      // Bleak House, finished and paused at 40%, suggested: full color up to 40% under the line, gray above, stamped.
+      await sendIntent(page.request, noMain, SET_UP_NEXT, { bookId: BLEAK_HOUSE_ID })
+      await page.reload()
+      const bleak = coverImage(card, 'Bleak House')
+      await coverLoaded(page, bleak)
+      const bleakRect = await ownRect(bleak)
+      const ratio = await ratioOf(page)
+      // Read 92% across, where the turned mini stamp ends above the 40% line.
+      const reink = measureFill(await coverColumn(bleak, bleakRect, 0.92), WIDE_RGB)
+      expect(
+        Math.abs(reink.fillPx / ratio + 1.5 - 0.4 * bleakRect.height),
+        `suggestion fill ${reink.fillPx / ratio}`,
+      ).toBeLessThanOrEqual(2)
+      expect(reink.linePx / ratio).toBeGreaterThanOrEqual(1.5)
+      expect(reink.linePx / ratio).toBeLessThanOrEqual(3)
+      const [top] = await pixelsAt(bleak, cornersOf(bleakRect).slice(1, 2))
+      expect(near(top!, washedGrayRgb(WIDE_RGB, 'light'), 4), `suggestion above the line: ${top}`).toBe(true)
+      await expectMiniStamped(bleak, bleakRect, 'suggestion Bleak House')
     } finally {
       await stopAndRemove(noMain)
     }

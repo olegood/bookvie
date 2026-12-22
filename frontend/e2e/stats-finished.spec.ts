@@ -179,6 +179,9 @@ test.describe('Story 17.1 See the Books finished in a range (ATDD)', () => {
       await expect
         .poll(async () => (await thumbnailLook(finishedLink(page, 'Piranesi'))).background)
         .toBe(piranesiFaded)
+      // And, like Dune's, it carries the mini FINISHED stamp (Story 20.3).
+      const piranesiRow = finishedLink(page, 'Piranesi')
+      await expectMiniStamped(piranesiRow, await thumbRect(piranesiRow), 'Piranesi', MINI_NAVY_AT_SCALE_1)
       // DDIA's cover shows as an image in the same 44 × 64 box.
       const ddiaThumb = await thumbnailLook(finishedLink(page, DDIA))
       expect([ddiaThumb.width, ddiaThumb.height, ddiaThumb.image]).toEqual([44, 64, true])
