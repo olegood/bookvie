@@ -19,11 +19,13 @@
 
 import type { components } from '../src/api/generated/schema.d.ts'
 import { finished, hasMainMarker, measureFill, spine, spineColumn } from './bookcase.ts'
-import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX } from './finished.ts'
+import { BLEAK_HOUSE_ID, coverLoaded, coverServer, GOOD_OMENS_ID, REREAD_SHELF } from './finished-covers.ts'
+import { BLEAK_HOUSE_AT_40 } from './finished-thumbnails.ts'
+import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX, stampsOver } from './finished.ts'
 import { expect, test } from './fixtures.ts'
-import { LEFT_HAND, LEFT_HAND_ID, sliceSpine, startDialog } from './home.ts'
+import { LEFT_HAND, LEFT_HAND_ID, mainBookCard, sliceSpine, startDialog, stopAndRemove, upNextPane } from './home.ts'
 import { attachCover } from './intents.ts'
-import { designColor, DUNE_ID, openEdit, rgbOf } from './library.ts'
+import { coverImage, designColor, DUNE_ID, openEdit, rgbOf } from './library.ts'
 import {
   doneWithAGap,
   FADED_ACROSS,
@@ -33,7 +35,7 @@ import {
   rustShelf,
   sequencePane,
 } from './sequence-bar.ts'
-import { ASYNC, HOOD, RUST_TITLES } from './sequences.ts'
+import { ASYNC, HOOD, LEARN_RUST, RUST_TITLES, sequence } from './sequences.ts'
 import { near, rgbOf as tupleOf } from './tile-marks.ts'
 
 type BookDetailView = components['schemas']['BookDetailView']
@@ -145,5 +147,81 @@ test.describe('Story 20.1 Finished spines step back (automate)', () => {
     await expect(dot).toHaveCount(1)
     await expect(dot).toHaveCSS('background-color', rgbOf(fromCover))
     await expect(dot).not.toHaveCSS('background-color', await fadedFill(page, fromCover, 'light'))
+  })
+
+  // Added by the Epic 20 trace (retro item 138; the retro's E20-V3): app-shell.spec.ts:242 loads one finished
+  // Book with no re-read and no picture, so no re-ink, grayed picture or stamped thumbnail was ever loaded
+  // with motion allowed. This leaf loads every surface that draws them, the way that leaf does.
+  test('[P0] AC-16 nothing animates on load where a finished Book is re-inked, grayed or stamped: spines, segments, big covers and thumbnails, on every page that draws them', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000)
+    // Every CSS transition or animation that starts, from the first script on.
+    await page.addInitScript(() => {
+      const started: string[] = []
+      ;(window as unknown as { motionStarted: string[] }).motionStarted = started
+      const note = (event: Event) => {
+        const target = event.target as Element
+        const what = event instanceof TransitionEvent ? event.propertyName : (event as AnimationEvent).animationName
+        started.push(`${event.type} ${target.tagName.toLowerCase()}.${target.getAttribute('class') ?? ''} ${what}`)
+      }
+      for (const type of ['transitionrun', 'animationstart']) document.addEventListener(type, note, true)
+    })
+    // Dune (a picture) re-read as the Main book at 12%, Good Omens (no cover) paused at 40%, Middlemarch (a
+    // picture) paused at p.0, and Bleak House (a picture) paused at 40% in Up next; all four in one sequence.
+    const books = [...REREAD_SHELF.books, BLEAK_HOUSE_AT_40]
+    const server = await coverServer(page, testInfo, {
+      mainBookId: REREAD_SHELF.mainBookId,
+      upNextBookId: BLEAK_HOUSE_ID,
+      books,
+      sequences: [sequence(LEARN_RUST, 'Learn Rust', books)],
+    })
+    try {
+      const pages: [string, string | null][] = [
+        ['/', null],
+        ['/catalog', 'bookcase'],
+        ['/catalog', 'list'],
+        ['/catalog', 'tiles'],
+        [`/book/${REREAD_SHELF.mainBookId}`, null],
+        [`/book/${GOOD_OMENS_ID}`, null],
+        ['/stats?range=allTime', null],
+        ['/sequences', null],
+        [`/sequences/${LEARN_RUST}`, null],
+      ]
+      for (const [route, catalogView] of pages) {
+        const name = catalogView === null ? route : `${route} (${catalogView})`
+        await page.goto(`${server.url}/backup`)
+        if (catalogView !== null) {
+          await page.evaluate((view) => window.localStorage.setItem('bookvie.catalogView', view), catalogView)
+        }
+        // A fresh load, its h1 shown, its views and pictures in, then two frames for anything that starts late.
+        await page.goto(`${server.url}${route}`)
+        await expect(page.getByRole('heading', { level: 1 }), name).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        await page.waitForFunction(() => Array.from(document.images).every((image) => image.complete))
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(null)))),
+        )
+        const running = await page.evaluate(() =>
+          document.getAnimations().map((animation) => {
+            const target = (animation.effect as KeyframeEffect | null)?.target
+            const property =
+              (animation as CSSTransition).transitionProperty ?? (animation as CSSAnimation).animationName
+            return `${target?.tagName.toLowerCase()}.${target?.getAttribute('class') ?? ''} ${property}`
+          }),
+        )
+        expect(running, name).toEqual([])
+        const started = await page.evaluate(() => (window as unknown as { motionStarted: string[] }).motionStarted)
+        expect(started, name).toEqual([])
+      }
+      // The seed drew what this leaf is for: Home's Main book card and Up next thumbnail are stamped pictures.
+      await page.goto(`${server.url}/`)
+      for (const cover of [coverImage(mainBookCard(page), 'Dune'), coverImage(upNextPane(page), 'Bleak House')]) {
+        await coverLoaded(page, cover)
+        expect(await stampsOver(cover)).toHaveLength(1)
+      }
+    } finally {
+      await stopAndRemove(server)
+    }
   })
 })

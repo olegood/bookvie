@@ -151,6 +151,9 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
     // Shipped: the ring's fade starts 1,204 ms after the fill (600 ms fill, 600 ms hold).
     expect(rings[0].at - fills[0].at).toBeGreaterThan(1_100)
     expect(rings[0].at - fills[0].at).toBeLessThan(1_500)
+    // The ring itself fades over about 600 ms (added by the Epic 20 trace, retro item 138).
+    expect(rings[0].duration, "the ring's fade").toBeGreaterThanOrEqual(500)
+    expect(rings[0].duration, "the ring's fade").toBeLessThanOrEqual(700)
     expect(fades).toHaveLength(1)
     expect(Math.abs(fades[0].at - rings[0].at), 'the spine fades with the ring').toBeLessThan(100)
     expect(fades[0].duration).toBeGreaterThanOrEqual(500)

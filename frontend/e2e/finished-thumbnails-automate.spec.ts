@@ -16,11 +16,24 @@ import AxeBuilder from '@axe-core/playwright'
 import { finished } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
-import { coverLoaded, coverServer, holdCover, ownRect, PORTRAIT } from './finished-covers.ts'
 import {
+  coverLoaded,
+  coverServer,
+  DUNE_ID,
+  expectAsIs,
+  GOOD_OMENS_ID,
+  holdCover,
+  KINDRED_ID,
+  KINDRED_RGB,
+  ownRect,
+  PORTRAIT,
+} from './finished-covers.ts'
+import {
+  expectMiniPlaceholder,
   expectMiniStamped,
   GOOD_OMENS,
   HOME_SHELF,
+  NO_MAIN_SHELF,
   RUST_PICTURE,
   RUST_REREAD,
   RUST_ROWS,
@@ -31,7 +44,8 @@ import {
 } from './finished-thumbnails.ts'
 import { spineEdge, stampInk, stampsOver, wordInk } from './finished.ts'
 import { expect, test } from './fixtures.ts'
-import { sizeOf, stopAndRemove, upNextPane } from './home.ts'
+import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
+import { SET_UP_NEXT, sendIntent } from './intents.ts'
 import { AXE_TAGS, coverImage, designComponentValue } from './library.ts'
 import { bookList, bookRow, LEARN_RUST, listTitles, sequenceUrl } from './sequences.ts'
 import { finishedLink, finishedLinks } from './stats.ts'
@@ -199,6 +213,56 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (automate)', ()
       await expect.poll(async () => (await stampsOver(row)).map((stamp) => stamp.word.fill)).toEqual([canvasText])
       await twoFrames(page)
       expect(await wordInk(row, tupleOf(canvasText), 6), 'the CanvasText word').toBeGreaterThan(MINI_WORD_INK)
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  // Added by the Epic 20 trace (retro item 138): AC-1 and AC-7 named the empty card's suggestion, which the
+  // ATDD leaves read only for a picture, a broken file and a re-read, with axe run on the Up next pane alone.
+  test("[P0] AC-1 the empty card's suggestion of a finished Book with no cover is the No cover placeholder, mini-stamped, a never-finished suggestion is as before, and axe finds nothing on Home with a stamped suggestion, in light and dark", async ({
+    page,
+  }, testInfo) => {
+    const server = await coverServer(page, testInfo, NO_MAIN_SHELF)
+    try {
+      await page.goto(`${server.url}/`)
+      const card = mainBookCard(page)
+      await expect(card.getByRole('heading', { name: 'No Main book.', exact: true })).toBeVisible()
+      const dune = coverImage(card, 'Dune')
+      await coverLoaded(page, dune)
+      expect(await stampsOver(dune)).toHaveLength(1)
+
+      // Good Omens, finished with no cover, suggested: the criterion is the placeholder as before, mini-stamped.
+      await sendIntent(page.request, server, SET_UP_NEXT, { bookId: GOOD_OMENS_ID })
+      await page.reload()
+      await expect(card.getByText('Good Omens', { exact: true })).toBeVisible()
+      await expectMiniPlaceholder(card, 'suggestion Good Omens')
+      await expect(coverImage(card, 'Good Omens')).toHaveCount(0)
+
+      // Axe on Home with the stamped placeholder suggested, then with stamped Dune, in both themes.
+      for (const [id, title] of [
+        [GOOD_OMENS_ID, 'Good Omens'],
+        [DUNE_ID, 'Dune'],
+      ] as const) {
+        await sendIntent(page.request, server, SET_UP_NEXT, { bookId: id })
+        await page.reload()
+        await expect(card.getByText(title, { exact: true })).toBeVisible()
+        for (const colorScheme of ['light', 'dark'] as const) {
+          await page.emulateMedia({ colorScheme })
+          const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+          expect(violations.map(({ id, nodes }) => `${title} ${colorScheme}: ${id} (${nodes.length})`)).toEqual([])
+        }
+        await page.emulateMedia({ colorScheme: 'light' })
+      }
+      // The stamp adds no name: the suggested Dune is still the card's one "Cover of Dune".
+      await expect(card.getByRole('img', { name: 'Cover of Dune', exact: true })).toHaveCount(1)
+
+      // Kindred, never read, suggested: drawn as before.
+      await sendIntent(page.request, server, SET_UP_NEXT, { bookId: KINDRED_ID })
+      await page.reload()
+      const kindred = coverImage(card, 'Kindred')
+      await coverLoaded(page, kindred)
+      await expectAsIs(kindred, KINDRED_RGB, 'suggestion Kindred')
     } finally {
       await stopAndRemove(server)
     }

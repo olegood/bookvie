@@ -19,6 +19,7 @@ import { twoFrames } from './finish-moment.ts'
 import {
   coverColumn,
   fadedRgb,
+  pixelsIn,
   spineEdge,
   type Stamp,
   stampInk,
@@ -31,11 +32,12 @@ import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
 import { coverImage, SURFACE_INSET } from './library.ts'
 import { lookOf, near, OLIVE, PURPLE, rgbOf as tupleOf, SPINE_LABEL_STRIP } from './tile-marks.ts'
 import { BROKEN_COVER, openTiles, tileItemStarting, tileLinks } from './tiles.ts'
-import { boxFacts, pixelsAt } from './typeset-covers.ts'
+import { boxFacts, count, pixelsAt } from './typeset-covers.ts'
 import {
   centerOf,
   COVER_SHELF,
   coverLoaded,
+  cornersOf,
   coverServer,
   DUNE,
   DUNE_ID,
@@ -360,6 +362,78 @@ test.describe('Story 20.2 Finished covers go gray and stamped (automate)', () =>
       } finally {
         await stopAndRemove(server)
       }
+    }
+  })
+
+  // Added by the Epic 20 trace (retro item 138): AC-1 keeps a finished picture's hairline, which coverColumn
+  // steps over and no leaf read, and AC-9 names Book detail, whose re-ink line no leaf read under forced colors.
+  test("[P0] AC-1 a finished tile's picture keeps its 1px line hairline, grayed and washed with the cover, in light and dark", async ({
+    page,
+  }, testInfo) => {
+    const server = await coverServer(page, testInfo, COVER_SHELF)
+    try {
+      for (const scheme of ['light', 'dark'] as const) {
+        await page.emulateMedia({ colorScheme: scheme })
+        await openTiles(page, server.url, { covers: true })
+        await expect(tileLinks(page)).toHaveCount(6)
+        const dune = tileItemStarting(page, 'Dune by ')
+        const kindred = tileItemStarting(page, 'Kindred by ')
+        const borderOf = (item: typeof dune) =>
+          item.locator('img').evaluate((img) => {
+            const style = getComputedStyle(img)
+            return [style.borderTopStyle, style.borderTopWidth, style.borderTopColor]
+          })
+        // The same hairline as a never-finished tile's.
+        const border = await borderOf(dune)
+        expect(border, scheme).toEqual(await borderOf(kindred))
+        expect(border.slice(0, 2), scheme).toEqual(['solid', '1px'])
+
+        // The criterion: it is drawn, under the gray and the wash, set apart from the picture inside it.
+        const cover = (await lookOf(dune)).cover
+        const [edge, inside] = await pixelsAt(dune, [
+          [cover.x + 0.5, cover.y + cover.height * 0.85],
+          [cover.x + 3, cover.y + cover.height * 0.85],
+        ])
+        const line = washedGrayRgb(tupleOf(border[2]!), scheme)
+        expect(near(edge!, line, 6), `${scheme} hairline: ${edge} is not ${line}`).toBe(true)
+        expect(near(inside!, washedGrayRgb(PORTRAIT_RGB, scheme), 4), `${scheme} inside: ${inside}`).toBe(true)
+      }
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  test("[P1] AC-9 under forced colors Book detail's re-ink line is CanvasText above the full picture at 12%, gray and washed above it, and the stamp paints its Canvas paper and CanvasText word", async ({
+    page,
+  }, testInfo) => {
+    const server = await coverServer(page, testInfo, REREAD_SHELF)
+    try {
+      await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' })
+      await page.goto(`${server.url}/book/${DUNE_ID}`)
+      const canvas = tupleOf(await systemColor(page, 'Canvas'))
+      const canvasText = tupleOf(await systemColor(page, 'CanvasText'))
+      const cover = coverImage(page.getByRole('main'), 'Dune')
+      await coverLoaded(page, cover)
+      const ratio = await ratioOf(page)
+      const rect = await ownRect(cover)
+      const fill = measureFill(await coverColumn(cover, rect, 0.12), PORTRAIT_RGB, canvasText)
+
+      // The criterion: the full picture reaches 12% of Book detail's cover, then a CanvasText line.
+      expect(Math.abs(fill.fillPx / ratio + 1.5 - 0.12 * rect.height)).toBeLessThanOrEqual(3)
+      expect(fill.linePx / ratio).toBeGreaterThanOrEqual(1.5)
+      expect(fill.linePx / ratio).toBeLessThanOrEqual(3)
+
+      // Above it the gray and the wash stay as drawn.
+      const [corner] = await pixelsAt(cover, cornersOf(rect).slice(0, 1))
+      expect(near(corner!, washedGrayRgb(PORTRAIT_RGB, 'light'), 4), `forced gray: ${corner}`).toBe(true)
+
+      // The stamp paints there too: Canvas paper and the CanvasText word.
+      const [stamp] = (await stampsOver(cover)) as [Stamp]
+      const painted = await pixelsIn(cover, stamp.rect)
+      expect(count(painted, canvas, 6), 'Canvas paper').toBeGreaterThan(50)
+      expect(count(painted, canvasText, 6), 'CanvasText word').toBeGreaterThan(50)
+    } finally {
+      await stopAndRemove(server)
     }
   })
 
