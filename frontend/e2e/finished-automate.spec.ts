@@ -17,13 +17,24 @@
 // The pure stage mapping, `momentLook`, is pinned in
 // `src/lib/useFinishMoment.test.ts` (T1).
 
+import type { Locator, Page } from '@playwright/test'
 import type { components } from '../src/api/generated/schema.d.ts'
-import { finished, hasMainMarker, measureFill, spine, spineColumn } from './bookcase.ts'
+import { bookcase, finished, hasMainMarker, measureFill, spine, SPINE_EDGE, spineColumn } from './bookcase.ts'
+import { systemColor } from './dev-mode.ts'
 import { BLEAK_HOUSE_ID, coverLoaded, coverServer, GOOD_OMENS_ID, REREAD_SHELF } from './finished-covers.ts'
 import { BLEAK_HOUSE_AT_40 } from './finished-thumbnails.ts'
 import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX, stampsOver } from './finished.ts'
 import { expect, test } from './fixtures.ts'
-import { LEFT_HAND, LEFT_HAND_ID, mainBookCard, sliceSpine, startDialog, stopAndRemove, upNextPane } from './home.ts'
+import {
+  LEFT_HAND,
+  LEFT_HAND_ID,
+  mainAt,
+  mainBookCard,
+  sliceSpine,
+  startDialog,
+  stopAndRemove,
+  upNextPane,
+} from './home.ts'
 import { attachCover } from './intents.ts'
 import { coverImage, designColor, DUNE_ID, openEdit, rgbOf } from './library.ts'
 import {
@@ -36,7 +47,7 @@ import {
   sequencePane,
 } from './sequence-bar.ts'
 import { ASYNC, HOOD, LEARN_RUST, RUST_TITLES, sequence } from './sequences.ts'
-import { near, rgbOf as tupleOf } from './tile-marks.ts'
+import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 
 type BookDetailView = components['schemas']['BookDetailView']
 
@@ -223,5 +234,106 @@ test.describe('Story 20.1 Finished spines step back (automate)', () => {
     } finally {
       await stopAndRemove(server)
     }
+  })
+})
+
+// Epic 20 retro item 134 (E20-R1; spec-epic-20-retro-item-134-…): a spine's fill is a
+// content-box `.fill` whose 2px line is a border on top of it, inside a body that clips.
+// At 100% the line lies above the body and is clipped, so a re-read (or a never-finished
+// Main book) at its last page loses its line. The fix keeps the line inside the body,
+// right under the label strip, with the color below it. Red phase: skipped until the fix.
+
+/** The Left Hand of Darkness, finished, re-read as the Main book and at its last page (the Finish dialog cancelled). */
+const LEFT_HAND_AT_LAST = {
+  ...LEFT_HAND_REREAD,
+  readings: [LEFT_HAND_REREAD.readings[0], { startDate: '2026-10-11', currentPage: 330 }],
+}
+/** Dune, finished, re-read and paused at its last page, in its own color far from the edge and the wall. */
+const PAUSED_HEX = '#B03A2E'
+const DUNE_PAUSED_AT_LAST = {
+  ...FINISHED_DUNE,
+  spineColorUser: PAUSED_HEX,
+  readings: [...finished(412), { startDate: '2026-10-01', currentPage: 412, pausedAt: '2026-10-05' }],
+}
+
+/** A spine on Catalog's Bookcase by its title, whatever its status. */
+function shelfSpine(page: Page, title: string): Locator {
+  return bookcase(page)
+    .getByRole('listitem')
+    .getByRole('button', { name: new RegExp(`^${title} by `) })
+}
+
+/**
+ * The spine's color from the plank, then its 2px line in `edge`, the line's top right
+ * under the label strip: the color and the line together fill the open area below it.
+ */
+async function expectLineUnderStrip(page: Page, target: Locator, color: Rgb, edge: Rgb, label: string) {
+  const fill = measureFill(await spineColumn(page, target), color, edge)
+  // The criterion: the line is drawn.
+  expect(fill.linePx, `${label}: line`).toBeGreaterThanOrEqual(2)
+  expect(fill.linePx, `${label}: line`).toBeLessThanOrEqual(3)
+  // Its top is the strip's lower end: nothing else between the line and the strip, nothing faded below it.
+  expect(Math.abs(fill.fillPx + fill.linePx - fill.areaPx), `${label}: ${JSON.stringify(fill)}`).toBeLessThanOrEqual(1)
+}
+
+test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100% (ATDD)', () => {
+  test.skip("[P1] AC-1 a re-read Main book and a paused re-read at their last page show the full color up to the reink-line, right under the label strip, on Catalog's Bookcase and Home's slice, in light and dark", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ mainBookId: LEFT_HAND_ID, books: [LEFT_HAND_AT_LAST, DUNE_PAUSED_AT_LAST] })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      const edge = tupleOf(rgbOf(designColor(scheme === 'light' ? 'spine-edge' : 'spine-edge-dark')))
+
+      await page.goto(`${server.url}/catalog`)
+      const main = shelfSpine(page, LEFT_HAND.title)
+      await expect(main).toHaveAccessibleName(`${LEFT_HAND.title} by Ursula K. Le Guin, finished, re-reading, 100%`)
+      await expectLineUnderStrip(page, main, tupleOf(rgbOf(MAIN_HEX)), edge, `${scheme} Catalog main`)
+      expect(
+        hasMainMarker(
+          await spineColumn(page, main),
+          tupleOf(rgbOf(designColor(scheme === 'light' ? 'spine-unread-text' : 'spine-unread-text-dark'))),
+        ),
+      ).toBe(true)
+      const paused = shelfSpine(page, 'Dune')
+      await expect(paused).toBeVisible()
+      await expectLineUnderStrip(page, paused, tupleOf(rgbOf(PAUSED_HEX)), edge, `${scheme} Catalog paused`)
+
+      await page.goto(server.url)
+      const sliced = sliceSpine(page, LEFT_HAND.title)
+      await expect(sliced).toHaveAccessibleName(`${LEFT_HAND.title} by Ursula K. Le Guin, finished, re-reading, 100%`)
+      await expectLineUnderStrip(page, sliced, tupleOf(rgbOf(MAIN_HEX)), edge, `${scheme} Home main`)
+    }
+  })
+
+  test.skip("[P1] AC-2 a never-finished Main book at its last page shows its main-fill-line right under the label strip, its color below it, on Home's slice and Catalog's Bookcase", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(330, { book: { spineColorUser: MAIN_HEX } }))
+    const name = `${LEFT_HAND.title} by Ursula K. Le Guin, Main book, 100%`
+    await page.goto(server.url)
+    const sliced = sliceSpine(page, LEFT_HAND.title)
+    await expect(sliced).toHaveAccessibleName(name)
+    await expectLineUnderStrip(page, sliced, tupleOf(rgbOf(MAIN_HEX)), tupleOf(SPINE_EDGE), 'Home')
+    await page.goto(`${server.url}/catalog`)
+    const shelved = shelfSpine(page, LEFT_HAND.title)
+    await expect(shelved).toHaveAccessibleName(name)
+    await expectLineUnderStrip(page, shelved, tupleOf(rgbOf(MAIN_HEX)), tupleOf(SPINE_EDGE), 'Catalog')
+  })
+
+  test.skip('[P2] AC-3 under forced colors a re-read at its last page keeps its own color up to a CanvasText line, right under the label strip', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ mainBookId: LEFT_HAND_ID, books: [LEFT_HAND_AT_LAST, DUNE_PAUSED_AT_LAST] })
+    await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' })
+    await page.goto(`${server.url}/catalog`)
+    const main = shelfSpine(page, LEFT_HAND.title)
+    await expect(main).toBeVisible()
+    const canvasText = tupleOf(await systemColor(page, 'CanvasText'))
+    await expectLineUnderStrip(page, main, tupleOf(rgbOf(MAIN_HEX)), canvasText, 'forced main')
+    await expectLineUnderStrip(page, shelfSpine(page, 'Dune'), tupleOf(rgbOf(PAUSED_HEX)), canvasText, 'forced paused')
   })
 })
