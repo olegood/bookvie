@@ -228,6 +228,11 @@
  * The fill's place: from the plank up to `--percent` of the body; its paint
  * is a Main fill's or a re-ink's. Only a Main fill and the finish moment's
  * fill rise (`rising`); a re-ink is drawn where it stands.
+ * Its 2px line is a border on top of the box, so near 100% it would lie above
+ * the body and be clipped: `max-height` keeps it inside, right under the
+ * label strip (DESIGN.md: the line is always visible; Epic 20 retro item
+ * 134). A level that leaves room for the line is drawn as before, and a Main
+ * fill's `height` still rises under it.
  */
 .fill {
   position: absolute;
@@ -236,6 +241,7 @@
   left: 0;
   box-sizing: content-box;
   height: var(--percent);
+  max-height: calc(100% - 2px);
 }
 
 .rising {
@@ -379,6 +385,15 @@
  */
 .finishing .body {
   overflow: visible;
+}
+
+/*
+ * The moment's fill at its start keeps the settled clamp, so its line stays
+ * under the strip; from `filling` on (`look.level` is `top`) it isn't
+ * clamped: at full it reaches the whole spine, with no line.
+ */
+.fill.whole {
+  max-height: none;
 }
 
 .finishing .strip {

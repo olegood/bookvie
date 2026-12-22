@@ -197,19 +197,21 @@ export type Column = { pixels: Rgb[]; stripBottom: number; stripTop: number }
  * spine's top.
  */
 export async function spineColumn(page: Page, spine: Locator): Promise<Column> {
-  const strip = await spine.evaluate((element, transparent) => {
+  const strip = await spine.evaluate((element) => {
     const top = element.getBoundingClientRect().top
+    // Any color with alpha 0 is unpainted: under forced colors a label computes to `rgba(255, 255, 255, 0)`.
+    const painted = (color: string) => !/^rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent'
     const nodes = [element, ...Array.from(element.querySelectorAll('*'))]
     const title = (element.getAttribute('aria-label') ?? '').split(' by ')[0]
     const label = nodes.filter((node) => node.textContent === title).at(-1) ?? element
     for (let node: Element | null = label; node && node !== element; node = node.parentElement) {
-      if (getComputedStyle(node).backgroundColor !== transparent) {
+      if (painted(getComputedStyle(node).backgroundColor)) {
         const box = node.getBoundingClientRect()
         return { stripTop: box.top - top, stripBottom: box.bottom - top }
       }
     }
     return null
-  }, TRANSPARENT)
+  })
   if (strip === null) throw new Error('the spine has no painted label strip')
   const png = (await spine.screenshot({ animations: 'disabled' })).toString('base64')
   const pixels = await page.evaluate(async (data) => {

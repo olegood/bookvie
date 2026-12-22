@@ -24,8 +24,19 @@ import { systemColor } from './dev-mode.ts'
 import { BLEAK_HOUSE_ID, coverLoaded, coverServer, GOOD_OMENS_ID, REREAD_SHELF } from './finished-covers.ts'
 import { BLEAK_HOUSE_AT_40 } from './finished-thumbnails.ts'
 import { fadedFill, fadedRgb, LEFT_HAND_NAME, LEFT_HAND_REREAD, MAIN_HEX, stampsOver } from './finished.ts'
-import { expect, test } from './fixtures.ts'
+import { expect, startSeededServer, test } from './fixtures.ts'
 import {
+  finishedSpine,
+  MAIN_AT_300,
+  recordFillScrollY,
+  REREAD_AT_300,
+  ringed,
+  SPINE_COLOR,
+  TITLE,
+} from './finish-moment.ts'
+import {
+  FAKE_NOW,
+  FAKE_TODAY,
   LEFT_HAND,
   LEFT_HAND_ID,
   mainAt,
@@ -47,6 +58,7 @@ import {
   sequencePane,
 } from './sequence-bar.ts'
 import { ASYNC, HOOD, LEARN_RUST, RUST_TITLES, sequence } from './sequences.ts'
+import { systemColor as rawSystemColor } from './sort-direction.ts'
 import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 
 type BookDetailView = components['schemas']['BookDetailView']
@@ -241,7 +253,7 @@ test.describe('Story 20.1 Finished spines step back (automate)', () => {
 // content-box `.fill` whose 2px line is a border on top of it, inside a body that clips.
 // At 100% the line lies above the body and is clipped, so a re-read (or a never-finished
 // Main book) at its last page loses its line. The fix keeps the line inside the body,
-// right under the label strip, with the color below it. Red phase: skipped until the fix.
+// right under the label strip, with the color below it.
 
 /** The Left Hand of Darkness, finished, re-read as the Main book and at its last page (the Finish dialog cancelled). */
 const LEFT_HAND_AT_LAST = {
@@ -277,7 +289,7 @@ async function expectLineUnderStrip(page: Page, target: Locator, color: Rgb, edg
 }
 
 test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100% (ATDD)', () => {
-  test.skip("[P1] AC-1 a re-read Main book and a paused re-read at their last page show the full color up to the reink-line, right under the label strip, on Catalog's Bookcase and Home's slice, in light and dark", async ({
+  test("[P1] AC-1 a re-read Main book and a paused re-read at their last page show the full color up to the reink-line, right under the label strip, on Catalog's Bookcase and Home's slice, in light and dark", async ({
     page,
     seededServer,
   }) => {
@@ -307,7 +319,7 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
     }
   })
 
-  test.skip("[P1] AC-2 a never-finished Main book at its last page shows its main-fill-line right under the label strip, its color below it, on Home's slice and Catalog's Bookcase", async ({
+  test("[P1] AC-2 a never-finished Main book at its last page shows its main-fill-line right under the label strip, its color below it, on Home's slice and Catalog's Bookcase", async ({
     page,
     seededServer,
   }) => {
@@ -323,7 +335,7 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
     await expectLineUnderStrip(page, shelved, tupleOf(rgbOf(MAIN_HEX)), tupleOf(SPINE_EDGE), 'Catalog')
   })
 
-  test.skip('[P2] AC-3 under forced colors a re-read at its last page keeps its own color up to a CanvasText line, right under the label strip', async ({
+  test('[P2] AC-3 under forced colors a re-read at its last page keeps its own color up to a CanvasText line, right under the label strip', async ({
     page,
     seededServer,
   }) => {
@@ -336,4 +348,129 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
     await expectLineUnderStrip(page, main, tupleOf(rgbOf(MAIN_HEX)), canvasText, 'forced main')
     await expectLineUnderStrip(page, shelfSpine(page, 'Dune'), tupleOf(rgbOf(PAUSED_HEX)), canvasText, 'forced paused')
   })
+
+  // The I/O matrix's forced-colors row covers every spine at 100%: a never-finished Main book's
+  // forced fill is CanvasText with a Highlight line (Story 3.5), and that line stays inside too.
+  test("[P2] under forced colors a never-finished Main book at its last page keeps its Highlight line inside the body, right under the label strip, on Home's slice", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(330, { book: { spineColorUser: MAIN_HEX } }))
+    await page.emulateMedia({ colorScheme: 'light', forcedColors: 'active' })
+    await page.goto(server.url)
+    const sliced = sliceSpine(page, LEFT_HAND.title)
+    await expect(sliced).toHaveAccessibleName(`${LEFT_HAND.title} by Ursula K. Le Guin, Main book, 100%`)
+    const canvasText = tupleOf(await systemColor(page, 'CanvasText'))
+    // The raw keyword (the probe opts out of forced colors), as the fill's own `forced-color-adjust: none`
+    // paints it. Chromium's Highlight is translucent, and the line is a border over the fill's own
+    // CanvasText background (border-box), so the painted line is Highlight composited over CanvasText.
+    const [r, g, b, a = 1] = (await rawSystemColor(page, 'Highlight')).match(/[\d.]+/g)!.map(Number)
+    const line = [r, g, b].map((channel, i) => Math.round(a * channel + (1 - a) * canvasText[i])) as Rgb
+    await expectLineUnderStrip(page, sliced, canvasText, line, 'forced Main')
+  })
+
+  // The open area below the strip is about 51px, so a 2px line on top of the fill is clipped
+  // from about 96% up, not only at 100% (the ATDD checklist): p.325 of 330 is 98.5%.
+  test("[P2] just under 100% a never-finished Main book's main-fill-line stays inside the body, right under the label strip", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(325, { book: { spineColorUser: MAIN_HEX } }))
+    await page.goto(server.url)
+    const sliced = sliceSpine(page, LEFT_HAND.title)
+    await expect(sliced).toHaveAccessibleName(`${LEFT_HAND.title} by Ursula K. Le Guin, Main book, 98%`)
+    await expectLineUnderStrip(page, sliced, tupleOf(rgbOf(MAIN_HEX)), tupleOf(SPINE_EDGE), 'Home at 98%')
+  })
+
+  // The finish moment is unchanged (the spec's Boundaries): only the settled fill is kept
+  // under the strip. At `full` the moment's fill reaches the whole spine in full color, with
+  // no line under the strip. `full` lasts only the ring's 600 ms hold, so it is held with a
+  // paused clock, as finish-moment-follow-ups.spec.ts holds it: stepped a frame at a time
+  // until the fill's height transition starts, which then runs to its end on real time.
+  // Before that, the moment's start (`from`) keeps the settled clamp: a first finish starts
+  // from the saved page, 100%, and keeps its line right under the strip when Done is pressed.
+  // A re-read starts from `fromReinkPercent`, the view's percentage when the dialog opened
+  // (p.300, 91%; retro item 135 holds the spine there), so only its line is read, inside the body.
+  for (const { kind, seed, fromTop } of [
+    { kind: 'a first finish', seed: MAIN_AT_300, fromTop: true },
+    { kind: 'a re-read', seed: REREAD_AT_300, fromTop: false },
+  ]) {
+    test(`[P1] AC-4 at the finish moment's full stage, ${kind} from Home's page field fills the whole spine in full color with no line under the label strip`, async ({
+      page,
+    }) => {
+      const label = `${TITLE} by Ursula K. Le Guin, finished`
+      const color = tupleOf(SPINE_COLOR.rgb)
+      await page.context().addInitScript(recordFillScrollY, label)
+      const server = await startSeededServer(test.info(), 'finish-full-no-line', seed, {}, { fakeToday: FAKE_TODAY })
+      try {
+        await page.clock.install({ time: FAKE_NOW })
+        await page.goto(server.url)
+        const card = mainBookCard(page)
+        await card.getByRole('spinbutton', { name: 'Page', exact: true }).fill('330')
+        await card.getByRole('button', { name: 'Update', exact: true }).click()
+        const dialog = page.getByRole('dialog', { name: `Finished ${TITLE}`, exact: true })
+        await expect(dialog).toBeVisible()
+        await page.waitForFunction(() => document.getAnimations().length === 0)
+        // A minute on: ahead of the running clock, still the same day.
+        await page.clock.pauseAt(FAKE_NOW.getTime() + 60_000)
+        await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+
+        // `from`: the moment stands at its start, on the paused clock. Its line stays right under the strip, as settled.
+        const spine = finishedSpine(page)
+        await expect(spine).toBeVisible()
+        if (fromTop) await expectLineUnderStrip(page, spine, color, tupleOf(SPINE_EDGE), `${kind} from`)
+        else {
+          const start = measureFill(await spineColumn(page, spine), color)
+          expect(start.linePx, `${kind} from: line`).toBeGreaterThanOrEqual(2)
+          expect(start.linePx, `${kind} from: line`).toBeLessThanOrEqual(3)
+          expect(start.fillPx + start.linePx, `${kind} from: ${JSON.stringify(start)}`).toBeLessThanOrEqual(
+            start.areaPx,
+          )
+        }
+
+        await expect
+          .poll(
+            async () => {
+              await page.clock.runFor(16)
+              return page.evaluate(() => (window as unknown as { filledAt: number[] }).filledAt.length)
+            },
+            { intervals: [50], timeout: 15_000 },
+          )
+          .toBeGreaterThan(0)
+        await page.waitForFunction(
+          (label) =>
+            document
+              .querySelector(`button[aria-label="${label}"]`)!
+              .getAnimations({ subtree: true })
+              .every((animation) => (animation as CSSTransition).transitionProperty !== 'height'),
+          label,
+        )
+        // `full`: the fill has ended and no longer rises (its motion is over), and the ring holds, on the paused clock.
+        await expect
+          .poll(() =>
+            spine.evaluate((element) =>
+              Array.from(element.querySelectorAll('*')).some((node) =>
+                getComputedStyle(node).transitionProperty.includes('height'),
+              ),
+            ),
+          )
+          .toBe(false)
+        expect(await ringed(spine)).toBe(true)
+
+        // The criterion: the full color from the plank to the strip, with no line under it, and above the strip too.
+        const column = await spineColumn(page, spine)
+        const fill = measureFill(column, color)
+        expect(fill.linePx, `no line under the strip: ${JSON.stringify(fill)}`).toBe(0)
+        expect(fill.fillPx, 'the color reaches the strip').toBeGreaterThanOrEqual(fill.areaPx - 1)
+        expect(near(column.pixels[Math.floor(column.stripTop / 2)], color, 4), 'the color above the strip').toBe(true)
+
+        // The clock runs again: the ring goes and the spine ends in the finished fade.
+        await page.clock.resume()
+        await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+        await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
+      } finally {
+        await stopAndRemove(server)
+      }
+    })
+  }
 })

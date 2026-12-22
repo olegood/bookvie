@@ -378,7 +378,9 @@ test.describe('Story 3.5 See my reading on Home’s shelf (ATDD)', () => {
 
     const column = await spineColumn(page, spine)
     const fill = measureFill(column, MAIN_COLOR.rgb)
-    expect(fill.fillPx).toBeGreaterThanOrEqual(fill.areaPx - 1)
+    // The color and its 2px line together reach the strip: the line stays inside, under it (Epic 20 retro item 134).
+    expect(fill.linePx).toBeGreaterThanOrEqual(2)
+    expect(fill.fillPx + fill.linePx).toBeGreaterThanOrEqual(fill.areaPx - 1)
     expect(hasMainMarker(column)).toBe(true)
   })
 

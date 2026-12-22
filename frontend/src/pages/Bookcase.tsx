@@ -284,7 +284,9 @@ export default function Bookcase(props: Props) {
             ? ''
             : fade.reinkUp
       // It stands at its start, then rises (`filling`) only as the moment says.
-      fill = { percent: moment.fill!, paint: look.motion === 'fill' ? `${paint} ${styles.rising}` : paint }
+      // At its start it keeps the settled fill's clamp; from `filling` on it reaches the whole spine.
+      const whole = look.level === 'top' ? `${paint} ${styles.whole}` : paint
+      fill = { percent: moment.fill!, paint: look.motion === 'fill' ? `${whole} ${styles.rising}` : whole }
     } else if (settled !== null) {
       classes.push(styles.read, fade.faded)
       if (settled.reink !== null) fill = { percent: `${settled.reink}%`, paint: fade.reinkUp }
