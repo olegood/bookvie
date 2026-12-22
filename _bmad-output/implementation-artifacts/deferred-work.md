@@ -2440,6 +2440,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. No leaf pins `CoverThumb`'s typeset re-ink clamp at 100% (`.reink` `height: min(var(--reink-level), 100% - 2px)`), so a re-read coverless thumbnail at 100% could lose its reink-line unnoticed.
   evidence: The `CoverThumb` typeset re-ink leaves run at 30% and 70% (`finished-thumbnails.spec.ts`, "a re-read typeset thumbnail …"). The 100% clamp is pinned only for Catalog tiles (`finished-covers-automate.spec.ts:91`). For `bmad-testarch-automate`, as 20.2 left the tiles' 100% edge to its automate step.
+  resolved: 2026-12-22, automate of spec-20-3: `frontend/e2e/finished-thumbnails-automate.spec.ts` "[P2] AC-2 a coverless thumbnail re-read at 100% keeps its reink-line inside the typeset box …" (Good Omens re-read at 330 of 330 on Stats: the rows just inside the top border are the `spine-edge` line, and the column 3px in is full olive below it). With `.reink`'s height set to `var(--reink-level)`, it failed at "Good Omens' top rows: 107,142,35".
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. DESIGN.md names the Stats bar buttons' exception to `label-content-name-mismatch` (UX-DR109) but not Story 20.3's: the `aria-hidden` mini FINISHED stamp word inside a Stats row link, which axe reads as the link's visible text.

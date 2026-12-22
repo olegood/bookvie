@@ -184,14 +184,14 @@ The build edits the leaves the Epic 20 gate names for Story 20.3 (`epic-20-test-
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-1: the empty card's suggestion of a paused re-read at 40% (re-inked), and the Up next thumbnails in dark.
-- [ ] AC-2: a typeset re-read thumbnail: full `spineColor` below the level under the line, faded above, the plate on top and first.
-- [ ] AC-3: a sequence in dark, and a sequence row whose cover file fails (the faded typeset cover, stamped).
-- [ ] AC-4: the mini stamp's markup is the same in `Cover` at `thumb` and in `CoverThumb`.
-- [ ] AC-5: a held Up next (`Cover` at `thumb`) finished picture: nothing over it while loading, and its `img` named and 44×64. A held sequence row.
-- [ ] AC-6: Home's Up next re-ink line in `CanvasText`, and a sequence's rows under forced colors.
-- [ ] AC-7: `app-shell.spec.ts:242` and `stats-finished.spec.ts:512` re-run; axe on a sequence page with stamped rows.
-- [ ] AC-8: `npm run check`.
+- [x] AC-1: the empty card's suggestion of a paused re-read at 40% (re-inked), and the Up next thumbnails in dark. (done: frontend/e2e/finished-thumbnails.spec.ts:125, AC-1's `noMain` block, Bleak House at 40%, added by the code review; the dark half is **Retired:** `Cover` at `thumb` draws the same `FinishedCover` wash, already pinned in dark at `CoverThumb` by AC-2 and at `Cover` `main` by `finished-covers-automate.spec.ts` (20.2), see `automation-summary.md` Step 2)
+- [x] AC-2: a typeset re-read thumbnail: full `spineColor` below the level under the line, faded above, the plate on top and first. (done: frontend/e2e/finished-thumbnails.spec.ts:570, at 30% and 70%; its 100% edge in frontend/e2e/finished-thumbnails-automate.spec.ts:57)
+- ~~AC-3: a sequence in dark, and a sequence row whose cover file fails (the faded typeset cover, stamped).~~ **Retired:** a sequence row is `CoverThumb` with the props AC-3 pins; its dark and failed-file paths are pinned on Stats by AC-2 (Piranesi, Middlemarch), see `automation-summary.md` Step 2.
+- [x] AC-4: the mini stamp's markup is the same in `Cover` at `thumb` and in `CoverThumb`. (done: frontend/e2e/finished-thumbnails-automate.spec.ts:138; and the word paints apart from its rules, frontend/e2e/finished-thumbnails-automate.spec.ts:182)
+- [x] AC-5: a held Up next (`Cover` at `thumb`) finished picture: nothing over it while loading, and its `img` named and 44×64. A held sequence row. (done: frontend/e2e/finished-thumbnails-automate.spec.ts:207 for Up next; the held sequence row is **Retired:** `CoverThumb`'s held load is pinned by AC-5 on Stats)
+- ~~AC-6: Home's Up next re-ink line in `CanvasText`, and a sequence's rows under forced colors.~~ **Retired:** the line is `FinishedCover`'s `.reinkLine`, pinned `CanvasText` by AC-6 (Thinking in Systems) and by `finished-covers-automate.spec.ts` AC-9 (the Main book card); `CoverThumb` under forced colors is pinned by AC-6, see `automation-summary.md` Step 2.
+- [x] AC-7: `app-shell.spec.ts:242` and `stats-finished.spec.ts:512` re-run; axe on a sequence page with stamped rows. (done: both re-ran green in the code review's full check and this run's; the sequence page in frontend/e2e/finished-thumbnails-automate.spec.ts:105)
+- [x] AC-8: `npm run check`. (done: this run's full check, see `automation-summary.md` Step 4)
 
 ## Helper probes
 
@@ -278,18 +278,18 @@ There are 8 skipped leaves, all in `frontend/e2e/finished-thumbnails.spec.ts`.
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `components/FinishedStamp` at `mini`: the same inline `aria-hidden` SVG, built from the `--finished-stamp-mini-*` tokens, with its `textLength` measured in Chromium at 5.5px, weight 800 and 0.06em. No halo (`box-shadow: none`). `forced-color-adjust: none` with the forced `Canvas` and `CanvasText` rules. (AC-4, AC-6)
-- [ ] `components/FinishedCover`: draws the mini stamp on a thumbnail. The picture, typeset and placeholder treatments are unchanged. (AC-1 to AC-3)
-- [ ] `components/Cover` at `thumb`: the finished look from `finishedLook(finished, percent)`, as at `main`, with the mini stamp. `UpNextPane` and `MainBookCard`'s suggestion pass `upNext.finished` and `upNext.percent`. (AC-1)
-- [ ] `components/CoverThumb`: takes `finished` and `percent` from its host: Stats' `finish.percent` with `finished` true, and a sequence row's `book.finished` and `book.percent`.
+- [x] `components/FinishedStamp` at `mini`: the same inline `aria-hidden` SVG, built from the `--finished-stamp-mini-*` tokens, with its `textLength` measured in Chromium at 5.5px, weight 800 and 0.06em. No halo (`box-shadow: none`). `forced-color-adjust: none` with the forced `Canvas` and `CanvasText` rules. (AC-4, AC-6) (done: `frontend/src/components/FinishedStamp.tsx` and `.module.css`, 39.5×12.5; pinned by frontend/e2e/finished-thumbnails.spec.ts AC-4 and AC-6)
+- [x] `components/FinishedCover`: draws the mini stamp on a thumbnail. The picture, typeset and placeholder treatments are unchanged. (AC-1 to AC-3) (done: `FinishedCover.tsx` `stamp` prop; pinned by frontend/e2e/finished-thumbnails.spec.ts AC-1 to AC-3)
+- [x] `components/Cover` at `thumb`: the finished look from `finishedLook(finished, percent)`, as at `main`, with the mini stamp. `UpNextPane` and `MainBookCard`'s suggestion pass `upNext.finished` and `upNext.percent`. (AC-1) (done: `Cover.tsx`, `UpNextPane.tsx`, `MainBookCard.tsx`; pinned by frontend/e2e/finished-thumbnails.spec.ts AC-1)
+- [x] `components/CoverThumb`: takes `finished` and `percent` from its host: Stats' `finish.percent` with `finished` true, and a sequence row's `book.finished` and `book.percent`. (done: `CoverThumb.tsx`, `StatsFinishedList.tsx`, `SequenceList.tsx`; pinned by frontend/e2e/finished-thumbnails.spec.ts AC-2, AC-3, AC-5 and :570, :635)
   - A picture gets the layer: gray, wash, re-ink copy and line, stamp.
   - A typeset cover draws the `finished.module.css` `.faded` fill and `.reinkTypeset` below the level, keeps the plate its first child, and gets the stamp.
   - A failed file is the faded typeset cover, stamped.
   - Nothing is drawn over a picture until it has loaded.
 
   (AC-2, AC-3, AC-5)
-- [ ] Forced colors, axe and names. (AC-6, AC-7)
-- [ ] The gate's e2e edits (Existing tests above). Un-skip each leaf as its part lands, seeing it red first; then run `npm run check`. (AC-8)
+- [x] Forced colors, axe and names. (AC-6, AC-7) (done: pinned by frontend/e2e/finished-thumbnails.spec.ts AC-6 and AC-7, and frontend/e2e/finished-thumbnails-automate.spec.ts:105)
+- [x] The gate's e2e edits (Existing tests above). Un-skip each leaf as its part lands, seeing it red first; then run `npm run check`. (AC-8) (done: the build's commit `991f857`; AC-8's leaf, frontend/e2e/finished-thumbnails.spec.ts:556)
 
 **Run:** `cd frontend && TZ=Europe/Madrid npx playwright test e2e/finished-thumbnails.spec.ts`
 

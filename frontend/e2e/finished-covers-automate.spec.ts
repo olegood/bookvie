@@ -13,24 +13,23 @@
 // the stamp is found by its word (`stampsOver`); the seeds and shared checks
 // are finished-covers.ts's.
 
-import type { Locator } from '@playwright/test'
 import { finished, measureFill } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
 import {
   coverColumn,
   fadedRgb,
-  pixelsIn,
   spineEdge,
   type Stamp,
   stampInk,
   stampsOver,
   washedGrayRgb,
+  wordInk,
 } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
 import { coverImage, SURFACE_INSET } from './library.ts'
-import { lookOf, near, OLIVE, PURPLE, type Rgb, rgbOf as tupleOf, SPINE_LABEL_STRIP } from './tile-marks.ts'
+import { lookOf, near, OLIVE, PURPLE, rgbOf as tupleOf, SPINE_LABEL_STRIP } from './tile-marks.ts'
 import { BROKEN_COVER, openTiles, tileItemStarting, tileLinks } from './tiles.ts'
 import { boxFacts, pixelsAt } from './typeset-covers.ts'
 import {
@@ -57,25 +56,6 @@ import {
   SYSTEMS_SHELF,
   TIS_RGB,
 } from './finished-covers.ts'
-
-/**
- * How many CSS pixels of the stamp over `item` are within `tolerance` of `ink`
- * while its word shows and no longer once the word alone is hidden: the
- * word's own ink, apart from the rules, which stay. Shows the word again
- * before it returns.
- */
-async function wordInk(item: Locator, ink: Rgb, tolerance: number): Promise<number> {
-  const page = item.page()
-  const [stamp] = (await stampsOver(item)) as [Stamp]
-  const word = item.locator('svg', { hasText: 'FINISHED' }).locator('text')
-  const shown = await pixelsIn(item, stamp.rect)
-  await word.evaluate((text) => ((text as SVGTextElement).style.visibility = 'hidden'))
-  await twoFrames(page)
-  const hidden = await pixelsIn(item, stamp.rect)
-  await word.evaluate((text) => ((text as SVGTextElement).style.visibility = ''))
-  await twoFrames(page)
-  return shown.filter((pixel, n) => near(pixel, ink, tolerance) && !near(hidden[n]!, ink, tolerance)).length
-}
 
 /** Home with Emma as the Main book and Kindred, with a picture, Up next. */
 const UP_NEXT_SHELF = { mainBookId: EMMA_ID, upNextBookId: KINDRED_ID, books: [KINDRED, EMMA] }

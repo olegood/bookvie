@@ -16,9 +16,10 @@
 
 import type { Locator, Page } from '@playwright/test'
 import type { Column } from './bookcase.ts'
+import { twoFrames } from './finish-moment.ts'
 import { LEFT_HAND } from './home.ts'
 import { designColor, designComponentValue, rgbOf } from './library.ts'
-import { type Rect, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
+import { near, type Rect, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 import { pixelsAt } from './typeset-covers.ts'
 
 export type Scheme = 'light' | 'dark'
@@ -283,4 +284,23 @@ export async function coverColumn(target: Locator, rect: Rect, xShare: number, i
   const length = Math.floor((rect.height - 2 * inset) * ratio)
   const points = Array.from({ length }, (_, n): [number, number] => [x, top + (n + 0.5) / ratio])
   return { pixels: await pixelsAt(target, points), stripBottom: 0, stripTop: 0 }
+}
+
+/**
+ * How many CSS pixels of the stamp over `item` are within `tolerance` of `ink`
+ * while its word shows and no longer once the word alone is hidden: the
+ * word's own ink, apart from the rules, which stay. Shows the word again
+ * before it returns.
+ */
+export async function wordInk(item: Locator, ink: Rgb, tolerance: number): Promise<number> {
+  const page = item.page()
+  const [stamp] = (await stampsOver(item)) as [Stamp]
+  const word = item.locator('svg', { hasText: 'FINISHED' }).locator('text')
+  const shown = await pixelsIn(item, stamp.rect)
+  await word.evaluate((text) => ((text as SVGTextElement).style.visibility = 'hidden'))
+  await twoFrames(page)
+  const hidden = await pixelsIn(item, stamp.rect)
+  await word.evaluate((text) => ((text as SVGTextElement).style.visibility = ''))
+  await twoFrames(page)
+  return shown.filter((pixel, n) => near(pixel, ink, tolerance) && !near(hidden[n]!, ink, tolerance)).length
 }
