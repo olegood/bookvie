@@ -2402,24 +2402,28 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md`
   summary: Severity low. Spine drift (AD-21), reconciled before the next epic: the Tools bullet still says `get_stats`'s registered description is Epic 17's text in `epics.md`; it is now Story 20.1's.
   evidence: Story 20.1 replaces `get_stats`'s description with its own line (AR108), and `backend/tests/agent_client.py` `_REPLACING_STORIES` reads Story 20.1's line as replacing Story 17.1's. AD-24 (Agents) records the change, so the code follows the decision; only AD-21's list of which epic each description comes from ("Epic 17 changes only `get_stats`'s …", "Epic 17 for `get_stats`") is out of date. `backend/bookvie/agent/read_tools.py` `GET_STATS`; `ARCHITECTURE-SPINE.md` AD-21.
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). AD-21's Tools bullet says Story 20.1 changes `get_stats`'s description again and that its text is now Story 20.1's in `epics.md`, which replaces Story 17.1's; the list of where each description comes from names Story 20.1 for `get_stats` (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: code review of spec-20-1-finished-spines-step-back (2026-12-21)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md`
   summary: Severity low. Spine drift (AD-7), reconciled before the next epic: "One carrier" doesn't name the source of a last-page start's `fromReinkPercent`.
   evidence: AD-7 says `fromReinkPercent` is captured when the last-page save is sent (the home view's `mainBook.percent`), "or otherwise from the Finish dialog's `book` view". Since the build review's patch, a last-page start (a Side read started at its last page) passes the home view's `mainBook.percent` to the Finish dialog (`frontend/src/pages/HomePage.tsx:357`), so the held segment and the hand-off agree. Both values are the server's `percent` for the Book's current Reading (AD-24), so the code is right; the spine should name the last-page start too. `ARCHITECTURE-SPINE.md:159`.
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). AD-7's One carrier names both sources from the home view's `mainBook.percent`: the last-page save when it is sent, and a last-page start when Home's view first shows that Book as Main at its last page; otherwise the Finish dialog's `book` view (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: build-auto review of spec-20-2-finished-covers-go-gray-and-stamped (2026-12-21)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. Spine drift (AD-24, AD-6), reconciled before the next epic: the Capability → Architecture Map's FR-25 row still says "the ribbon until FR-33 retires it", and the line before the table still calls FR-33's row planned.
   evidence: Story 20.2 retires the ribbon from code, CSS, tokens and comments (no file under `frontend/src` names it) and draws the finished covers on the Tiles, Book detail and the Main book card, as AD-24's release order requires of the story that first draws the stamp. AD-6's Tiles bullet already matches. Only the map's wording is out of date. `ARCHITECTURE-SPINE.md` Capability → Architecture Map (FR-25, FR-33).
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). The line before the map says FR-33 is built in Epic 20, and the FR-25 row names the finished look through `components/FinishedCover`, which replaced the ribbon in Story 20.2 (`ARCHITECTURE-SPINE.md`).
 
 ## Deferred from: code review of spec-20-2-finished-covers-go-gray-and-stamped (2026-12-22)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. Spine drift (AD-24), reconciled before the next epic: a typeset cover's fade and re-ink are drawn by its host, not by the one finished-cover layer.
   evidence: AD-24 lists "typeset: the fade on its fill, with its plate at full strength; its re-ink is the full `spineColor` below the level" as one of `components/FinishedCover`'s treatments. In the code, `CatalogTiles.tsx` `TypesetCover` puts `finished.module.css` `.faded` on its own fill and draws its own re-ink (`.typesetReink`, with its geometry in `CatalogTiles.module.css` and its color in `finished.module.css` `.reinkTypeset`). `FinishedCover`'s typeset kind draws only the stamp. The spec requires this: the fill is the typeset element's own background, and the plate stays above the re-ink, which a layer drawn on top can't do. So the code is right, and AD-24 should say that a typeset host draws its own faded fill and re-ink with `finished.module.css`'s classes while the layer adds the stamp. Story 20.3's `CoverThumb` typeset cover will follow the same split. `ARCHITECTURE-SPINE.md:527`.
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). AD-24's typeset treatment says the host draws the fade and the re-ink with `finished.module.css`'s classes (`pages/CatalogTiles` `TypesetCover`, `components/CoverThumb`), and `FinishedCover kind="typeset"` adds only the stamp, reconciled together with the 20.3 entry below (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. The ATDD checklist's line references into `frontend/e2e/finished-covers.spec.ts` are stale since the build split that spec into the spec (760 lines) and `frontend/e2e/finished-covers.ts` (279 lines).
@@ -2436,6 +2440,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. Spine drift (AD-24), reconciled before the next epic: `CoverThumb`'s finished typeset cover draws its own fade and re-ink, and `FinishedCover kind="typeset"` adds only the mini stamp.
   evidence: AD-24 lists the typeset fade and re-ink as treatments of `components/FinishedCover`. `CoverThumb.tsx`'s typeset branch puts `typeset.readFaded` and `finished.module.css` `.faded` on its own box, and a `.reink` span with `.reinkTypeset` under a `z-index` plate (`CoverThumb.module.css`). This is the split the 20.2 entry above records for the tiles, which says 20.3 would follow it. The code is right; the spine is out of date. `ARCHITECTURE-SPINE.md:527`.
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). Reconciled together with the 20.2 entry above: AD-24's typeset treatment names `components/CoverThumb` as a host that draws its own fade and re-ink, with the layer adding only the mini stamp (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. No leaf pins `CoverThumb`'s typeset re-ink clamp at 100% (`.reink` `height: min(var(--reink-level), 100% - 2px)`), so a re-read coverless thumbnail at 100% could lose its reink-line unnoticed.
@@ -2456,6 +2461,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. Spine drift (AD-6), reconciled before the next epic: AD-6's typeset-cover sentence gives every read typeset cover "a plate at full strength holding the title and first author", but the 44×64 thumbnail's plate has no text.
   evidence: `ARCHITECTURE-SPINE.md:125` names Tiles, an open sequence's rows and the Stats finished list together, then says the read cover's plate holds the title and first author. AD-6's Stats bullet (`:136`) already says "a plate with no text, stamped". So do `CoverThumb.tsx` (an empty `.plate` span) and `sequences-follow-ups.spec.ts` (GROUND's plate `text: ''`). The code is right; the line-125 sentence should limit the plate's text to Tiles.
+  resolved: 2026-12-22, spine reconciliation with Epic 20 (Epic 20 retro item 137). AD-6's Tiles bullet now says the plate holds the title and first author on Tiles only, and that the 44×64 `CoverThumb` plate of an open sequence's rows and the Stats finished list holds no text (`ARCHITECTURE-SPINE.md`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity low. EXPERIENCE.md's Accessibility → Names paragraph doesn't record that the Stats row link's `aria-hidden` mini stamp word is set aside from `label-content-name-mismatch`. Its sentence "The only other control that skips the rule is a Catalog tile link" reads as if the bar buttons and tile links were the whole list.

@@ -1746,7 +1746,7 @@ action_items:
       and add a resolved: line to each. Changes: `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`,
       `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 21."
     owner: "Winston (Architect)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-138-trace-and-gate-epic-20-run-bmad-testarch"
     epic: 20
