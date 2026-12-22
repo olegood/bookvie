@@ -43,6 +43,7 @@ import {
   statsRequest,
   STATS_API,
   THIS_YEAR_ROWS,
+  typesetLook,
 } from './stats.ts'
 
 const DDIA = 'Designing Data-Intensive Applications'
@@ -84,31 +85,6 @@ function underlines(link: Locator, texts: string[]): Promise<boolean[]> {
         .evaluate((node) => getComputedStyle(node).textDecorationLine.includes('underline')),
     ),
   )
-}
-
-/**
- * A row's typeset cover found by its solid edge (`thumbnailLook` picks the box by
- * its fill, and under forced colors a transparent fill reads as Canvas with alpha 0):
- * its fill, its edge and its plate's fill.
- */
-function typesetLook(link: Locator): Promise<{ background: string; border: string; plate: string | null }> {
-  return link.evaluate((element) => {
-    const box = Array.from(element.querySelectorAll('*')).find((node) => {
-      const r = node.getBoundingClientRect()
-      return (
-        Math.abs(r.width - 44) <= 0.5 &&
-        Math.abs(r.height - 64) <= 0.5 &&
-        getComputedStyle(node).borderTopStyle === 'solid'
-      )
-    })
-    if (!box) throw new Error('no 44 × 64 box with a solid edge in the row')
-    const plate = box.firstElementChild
-    return {
-      background: getComputedStyle(box).backgroundColor,
-      border: getComputedStyle(box).borderTopColor,
-      plate: plate ? getComputedStyle(plate).backgroundColor : null,
-    }
-  })
 }
 
 test.describe('Story 17.1 See the Books finished in a range (automate)', () => {

@@ -119,6 +119,11 @@ export function washedGrayRgb([r, g, b]: Rgb, scheme: Scheme): Rgb {
   return wall.map((channel) => Math.round(gray * (1 - share) + channel * share)) as Rgb
 }
 
+/** A theme's `spine-edge`, the reink-line's color, as DESIGN.md writes it. */
+export function spineEdge(name: 'spine-edge' | 'spine-edge-dark'): Rgb {
+  return tupleOf(rgbOf(designColor(name)))
+}
+
 /** The stamp's navy (`components.finished-stamp.ink`), the same in both themes, as a pixel. */
 export function stampInk(): Rgb {
   return tupleOf(rgbOf(designComponentValue('finished-stamp', 'ink')))
@@ -139,6 +144,14 @@ export type Stamp = {
   markup: string
   /** The word's computed style. */
   word: { fill: string; fontFamily: string; fontWeight: string }
+  /** The word's computed size and spacing (Story 20.3: the mini stamp's `mini-*` tokens). */
+  wordSize: { fontSize: string; letterSpacing: string }
+  /** Whether the word's own box (`getBBox`, in the `svg`'s user units) lies inside the `viewBox`: nothing enlarged it past the paper. */
+  wordInside: boolean
+  /** The `svg`'s own size before its turn, from its computed `width` and `height`. */
+  size: { width: number; height: number }
+  /** The `svg`'s computed `box-shadow`: the paper halo, or `none`. */
+  halo: string
   /** The `svg`'s computed `forced-color-adjust`. */
   forcedColorAdjust: string
   /** The rectangle of every ancestor of the `svg` up to `body`, nearest first: where a frame hugging the cover shows. */
@@ -184,6 +197,17 @@ export function stampsOver(target: Locator): Promise<Stamp[]> {
         }
         const word = svg.querySelector('text, tspan') ?? svg
         const wordStyle = getComputedStyle(word)
+        const svgStyle = getComputedStyle(svg)
+        const view = (svg.getAttribute('viewBox') ?? '').split(/[\s,]+/).map(Number)
+        const text = svg.querySelector('text')
+        const box = text?.getBBox()
+        const wordInside =
+          box !== undefined &&
+          view.length === 4 &&
+          box.x >= view[0]! - 0.01 &&
+          box.y >= view[1]! - 0.01 &&
+          box.x + box.width <= view[0]! + view[2]! + 0.01 &&
+          box.y + box.height <= view[1]! + view[3]! + 0.01
         return {
           rect: relative(svg.getBoundingClientRect()),
           rotation,
@@ -192,11 +216,36 @@ export function stampsOver(target: Locator): Promise<Stamp[]> {
           textLength: svg.querySelector('[textLength]')?.getAttribute('textLength') ?? null,
           markup: svg.outerHTML,
           word: { fill: wordStyle.fill, fontFamily: wordStyle.fontFamily, fontWeight: wordStyle.fontWeight },
-          forcedColorAdjust: getComputedStyle(svg).forcedColorAdjust,
+          wordSize: { fontSize: wordStyle.fontSize, letterSpacing: wordStyle.letterSpacing },
+          wordInside,
+          size: { width: Number.parseFloat(svgStyle.width), height: Number.parseFloat(svgStyle.height) },
+          halo: svgStyle.boxShadow,
+          forcedColorAdjust: svgStyle.forcedColorAdjust,
           ancestors,
         }
       })
   })
+}
+
+/**
+ * A stamp's paper size before its turn, built from the outside in as
+ * DESIGN.md → Finished covers and the stamp gives it: the paper padding (the
+ * outer rule is drawn over it), the inner rule, the word padding, and the word
+ * (`textLength` wide, `font-size` × `line-height` tall). The full stamp's
+ * tokens give 118×31 for a `textLength` of 88; `mini` reads the `mini-*` ones.
+ */
+export function stampPaper(size: 'full' | 'mini', textLength: number): { width: number; height: number } {
+  const token = (key: string) => designComponentValue('finished-stamp', size === 'mini' ? `mini-${key}` : key)
+  const px = (value: string) => Number.parseFloat(value)
+  // The CSS shorthand: one value for all sides, two for top/bottom and left/right, three for top, sides, bottom.
+  const pad = token('word-padding').split(/\s+/).map(px)
+  const top = pad[0]!
+  const right = pad[1] ?? top
+  const bottom = pad[2] ?? top
+  const left = pad[3] ?? right
+  const frame = 2 * (px(token('paper-padding')) + px(token('inner-rule')))
+  const line = px(token('font-size')) * Number(designComponentValue('finished-stamp', 'line-height'))
+  return { width: textLength + left + right + frame, height: line + top + bottom + frame }
 }
 
 /**

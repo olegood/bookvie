@@ -17,10 +17,19 @@ import type { Locator } from '@playwright/test'
 import { finished, measureFill } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
-import { coverColumn, fadedRgb, pixelsIn, type Stamp, stampInk, stampsOver, washedGrayRgb } from './finished.ts'
+import {
+  coverColumn,
+  fadedRgb,
+  pixelsIn,
+  spineEdge,
+  type Stamp,
+  stampInk,
+  stampsOver,
+  washedGrayRgb,
+} from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
-import { coverImage, designColor, rgbOf, SURFACE_INSET } from './library.ts'
+import { coverImage, SURFACE_INSET } from './library.ts'
 import { lookOf, near, OLIVE, PURPLE, type Rgb, rgbOf as tupleOf, SPINE_LABEL_STRIP } from './tile-marks.ts'
 import { BROKEN_COVER, openTiles, tileItemStarting, tileLinks } from './tiles.ts'
 import { boxFacts, pixelsAt } from './typeset-covers.ts'
@@ -48,11 +57,6 @@ import {
   SYSTEMS_SHELF,
   TIS_RGB,
 } from './finished-covers.ts'
-
-/** A theme's `spine-edge`, the reink-line's color, as DESIGN.md writes it. */
-function spineEdge(name: 'spine-edge' | 'spine-edge-dark'): Rgb {
-  return tupleOf(rgbOf(designColor(name)))
-}
 
 /**
  * How many CSS pixels of the stamp over `item` are within `tolerance` of `ink`

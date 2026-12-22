@@ -239,9 +239,10 @@ export async function expectAsIs(cover: Locator, rgb: Rgb, label: string): Promi
 export type TileFrame = { shown: boolean; stamp: number[] | null; animations: number }
 
 /**
- * Records, every animation frame, whether the tile whose name starts with
- * `prefix` shows its loaded cover (complete, opacity 1), where its FINISHED
- * stamp is (or null), and how many animations run in it.
+ * Records, every animation frame, whether the tile (or the Stats row) whose
+ * link's name starts with `prefix` shows its loaded cover (complete, opacity
+ * 1, visible: a 44×64 thumbnail hides its `img` until it has loaded), where
+ * its FINISHED stamp is (or null), and how many animations run in it.
  */
 export async function recordTileFrames(page: Page, prefix: string): Promise<void> {
   await page.evaluate((prefix) => {
@@ -254,7 +255,13 @@ export async function recordTileFrames(page: Page, prefix: string): Promise<void
       const item = link?.closest('li')
       if (item) {
         const img = item.querySelector('img')
-        const shown = img !== null && img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1'
+        const style = img === null ? null : getComputedStyle(img)
+        const shown =
+          img !== null &&
+          img.complete &&
+          img.naturalWidth > 0 &&
+          style!.opacity === '1' &&
+          style!.visibility === 'visible'
         const svg = Array.from(item.querySelectorAll('svg')).find(
           (node) => (node.textContent ?? '').replace(/\s+/g, '') === 'FINISHED',
         )

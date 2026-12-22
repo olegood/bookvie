@@ -405,6 +405,31 @@ export function thumbnailLook(link: Locator): Promise<ThumbnailLook> {
   })
 }
 
+/**
+ * A row's typeset cover found by its solid edge (`thumbnailLook` picks the box by
+ * its fill, and under forced colors a transparent fill reads as Canvas with alpha 0):
+ * its fill, its edge and its plate's fill.
+ */
+export function typesetLook(link: Locator): Promise<{ background: string; border: string; plate: string | null }> {
+  return link.evaluate((element) => {
+    const box = Array.from(element.querySelectorAll('*')).find((node) => {
+      const r = node.getBoundingClientRect()
+      return (
+        Math.abs(r.width - 44) <= 0.5 &&
+        Math.abs(r.height - 64) <= 0.5 &&
+        getComputedStyle(node).borderTopStyle === 'solid'
+      )
+    })
+    if (!box) throw new Error('no 44 × 64 box with a solid edge in the row')
+    const plate = box.firstElementChild
+    return {
+      background: getComputedStyle(box).backgroundColor,
+      border: getComputedStyle(box).borderTopColor,
+      plate: plate ? getComputedStyle(plate).backgroundColor : null,
+    }
+  })
+}
+
 // --- Story 17.2 Choose a month or year by its bar (stats-bars-select.spec.ts) -----
 
 /**
