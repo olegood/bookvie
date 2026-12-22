@@ -20,6 +20,7 @@ import { expect, freePort, type Server, startSeededServer, startServer, test } f
 import { runDir } from './guard.ts'
 import { stopAndRemove } from './home.ts'
 import { COVER_PNG } from './intents.ts'
+import { REPLACES_UP_NEXT } from '../src/lib/setUpNext.ts'
 import { catalogTitles, DUNE_ID } from './library.ts'
 import {
   RESTORE_INTENT,
@@ -117,11 +118,13 @@ const LAST_EXPORT_LINE = /^(Last export: .*|No export yet)$/
 
 /**
  * What `main` says on `route` of `server`, without the last-export line, once
- * it shows `ready` (text from the page's view, so the data has loaded).
+ * it shows every text in `ready` (text from the page's views, so the data has
+ * loaded). A page that reads two views needs a text from each: Book detail
+ * shows its Set as Up next hint only once the home view has answered too.
  */
-async function mainText(page: Page, server: Server, route: string, ready: string): Promise<string> {
+async function mainText(page: Page, server: Server, route: string, ready: readonly string[]): Promise<string> {
   await page.goto(`${server.url}${route}`)
-  await expect(page.getByRole('main')).toContainText(ready)
+  for (const text of ready) await expect(page.getByRole('main')).toContainText(text)
   const text = await page.getByRole('main').innerText()
   return text
     .split('\n')
@@ -158,12 +161,14 @@ test.describe('Stories 2.2 and 2.3 restore in a real browser (automate, deferred
       expect(filesIn(target, 'covers')).toEqual(filesIn(source, 'covers'))
       expect(Object.keys(filesIn(target, 'covers'))).toEqual(['dune.png'])
       expect(await catalogTitles(page, target)).toEqual(await catalogTitles(page, source))
+      // Piranesi's Set as Up next carries the hint while Neuromancer is Up next, from the home view
+      // (`useDetailSetUpNext`), which can answer after the book view: wait for it, or the two reads can differ.
       for (const [route, ready] of [
-        ['/', 'Neuromancer'],
-        ['/catalog', 'Cien años de soledad'],
-        [`/book/${DUNE_ID}`, 'Frank Herbert'],
-        [`/book/${PIRANESI_ID}`, 'Susanna Clarke'],
-      ]) {
+        ['/', ['Neuromancer']],
+        ['/catalog', ['Cien años de soledad']],
+        [`/book/${DUNE_ID}`, ['Frank Herbert']],
+        [`/book/${PIRANESI_ID}`, ['Susanna Clarke', REPLACES_UP_NEXT]],
+      ] as const) {
         expect(await mainText(page, target, route, ready), route).toBe(await mainText(page, source, route, ready))
       }
       // The source's export was recorded there; the fresh folder has none of its own.

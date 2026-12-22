@@ -95,7 +95,11 @@ export type TileLook = {
   belowSlot: Rgb
   /** The page's background color. */
   page: Rgb
-  /** How many device pixels of the tile are within 24 of `find` (lookOf's second argument), else 0. */
+  /**
+   * How many device pixels of the cover box are within 24 of `find` (lookOf's second argument), else 0.
+   * Only the box, where a stamp is drawn: on Linux, Chromium antialiases text with color fringes, and
+   * those on the title and author below the box come within 24 of the stamp's navy (CI run 50999531431).
+   */
   found: number
 }
 
@@ -193,7 +197,7 @@ export async function lookOf(item: Locator, find: Rgb | null = null): Promise<Ti
         at(box.x - 3 + n / 2, barMiddle),
       )
       const device = 1 / scale
-      const found = find ? countIn({ x: 0, y: 0, width: origin.width, height: origin.height }, find, 24) : 0
+      const found = find ? countIn(box, find, 24) : 0
       const pageColor = getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.map(Number)
       return {
         box,

@@ -537,7 +537,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (s
       const bleakHouse = tileItem(page, BLEAK_HOUSE)
       await expect(bleakHouse.locator('img')).toHaveCount(1)
 
-      // Loading: no stamp and no navy anywhere in the tile, and the box is the flat loading fill.
+      // Loading: no stamp and no navy anywhere in the cover box, and the box is the flat loading fill.
       const loading = await lookOf(bleakHouse, stampInk())
       expect(loading.found).toBe(0)
       expect(loading.stamp).toBeNull()
