@@ -1795,7 +1795,7 @@ action_items:
       `_bmad/custom/bmad-build-auto.toml`, `_bmad/custom/bmad-code-review.toml`. Due:
       before Epic 21's first story."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-142-reconcile-the-planning-docs-with-epic-20"
     epic: 20
