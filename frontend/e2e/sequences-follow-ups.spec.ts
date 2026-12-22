@@ -10,6 +10,8 @@ import type { Page } from '@playwright/test'
 import { search, SPINE_EDGE, SPINE_UNREAD_FILL, SPINE_UNREAD_OUTLINE } from './bookcase.ts'
 import { main, recordStatus } from './catalog-filter.ts'
 import { mainNav, systemColor } from './dev-mode.ts'
+import { fadedFill } from './finished.ts'
+import { expectMiniStamped, MINI_NAVY_AT_SCALE_1, thumbRect } from './finished-thumbnails.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { startDialog, stopAndRemove } from './home.ts'
 import {
@@ -33,7 +35,6 @@ import {
   failView,
   holdRoute,
   recordNotFound,
-  rgbOf,
   routeCouldntSave,
   SPINE_LABEL_STRIP,
   topOf,
@@ -564,14 +565,17 @@ test.describe('Story 19.1 The open sequence, further', () => {
       await page.goto(sequenceUrl(server, LEARN_RUST))
       await expect(bookRow(page, OWNERSHIP.title).locator('img')).toHaveCSS('visibility', 'visible')
       const look = (title: string) => thumbnailLook(bookRow(page, title))
+      // GROUND is finished: its typeset cover faded as a finished spine's, plate unchanged, mini-stamped (Story 20.3).
       expect(await look(GROUND.title)).toMatchObject({
         width: 44,
         height: 64,
-        background: rgbOf('#749076'),
+        background: await fadedFill(page, '#749076', 'light'),
         borderColor: SPINE_EDGE,
         image: false,
         plate: { left: 5, right: 5, top: 19, height: 18, background: SPINE_LABEL_STRIP, text: '' },
       })
+      const ground = bookRow(page, GROUND.title)
+      await expectMiniStamped(ground, await thumbRect(ground), 'GROUND', MINI_NAVY_AT_SCALE_1)
       expect(await look(HOOD.title)).toMatchObject({
         width: 44,
         height: 64,

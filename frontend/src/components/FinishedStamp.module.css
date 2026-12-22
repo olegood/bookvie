@@ -1,23 +1,28 @@
 /*
  * DESIGN.md → Finished covers and the stamp, components.finished-stamp: the
- * full stamp, centered on its positioned parent (the frame that hugs the
- * visible cover) and turned by the token, with its paper halo outside the
- * paper. The same in both themes, never animated. Its geometry is in
- * FinishedStamp.tsx.
+ * stamp, centered on its positioned parent (the frame that hugs the visible
+ * cover) and turned by the token. The full stamp has its paper halo outside
+ * the paper; the mini stamp, on a 44×64 thumbnail, has none and reads the
+ * `mini-*` font tokens. The same in both themes, never animated. Its geometry
+ * is in FinishedStamp.tsx.
  */
-.full {
+.full,
+.mini {
   position: absolute;
   left: 50%;
   top: 50%;
   display: block;
   translate: -50% -50%;
   rotate: var(--finished-stamp-rotate);
-  box-shadow: 0 0 0 var(--finished-stamp-halo);
   /* Nothing paints past the paper, even a word a user style enlarges. */
   overflow: hidden;
   pointer-events: none;
   /* It sets its own colors under forced colors, so it never vanishes (below). */
   forced-color-adjust: none;
+}
+
+.full {
+  box-shadow: 0 0 0 var(--finished-stamp-halo);
 }
 
 .paper {
@@ -35,6 +40,11 @@
   font-size: var(--finished-stamp-font-size);
   font-weight: var(--finished-stamp-font-weight);
   letter-spacing: var(--finished-stamp-letter-spacing);
+}
+
+.mini .word {
+  font-size: var(--finished-stamp-mini-font-size);
+  letter-spacing: var(--finished-stamp-mini-letter-spacing);
 }
 
 /* DESIGN.md → Forced colors: Canvas paper, CanvasText rules and word. The paper itself carries the stamp, so no halo. */

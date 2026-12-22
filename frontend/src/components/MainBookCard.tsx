@@ -112,7 +112,13 @@ export default function MainBookCard({
           </h2>
           {upNext !== null ? (
             <div className={styles.suggestion}>
-              <Cover coverFile={upNext.coverFile} title={upNext.title} size="thumb" />
+              <Cover
+                coverFile={upNext.coverFile}
+                title={upNext.title}
+                size="thumb"
+                finished={upNext.finished}
+                percent={upNext.percent}
+              />
               <div className={styles.suggestionInfo}>
                 <p className={styles.suggestionTitle}>{upNext.title}</p>
                 <p className={styles.suggestionAuthors}>{upNext.authors.join('; ')}</p>

@@ -106,7 +106,7 @@ function TileCover({ coverFile, title, firstAuthor, finished, percent, spineColo
     return (
       <div className={styles.box} aria-hidden="true">
         <TypesetCover title={title} author={firstAuthor} look={look} color={spineColor} />
-        {look !== null && <FinishedCover kind="typeset" look={look} />}
+        {look !== null && <FinishedCover kind="typeset" look={look} stamp="full" />}
       </div>
     )
   }
@@ -127,7 +127,9 @@ function TileCover({ coverFile, title, firstAuthor, finished, percent, spineColo
           onLoad={() => setState('loaded')}
           onError={() => setState('failed')}
         />
-        {look !== null && <FinishedCover kind="picture" look={look} loaded={loaded} src={src} imageClassName={image} />}
+        {look !== null && (
+          <FinishedCover kind="picture" look={look} loaded={loaded} src={src} imageClassName={image} stamp="full" />
+        )}
       </span>
     </div>
   )

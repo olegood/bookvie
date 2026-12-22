@@ -10,7 +10,7 @@ import FinishedStamp from './FinishedStamp.tsx'
  */
 export const GRAYED_PICTURE = styles.grayed
 
-type Props =
+type Props = (
   | {
       /** A picture cover: the host grays its `img` (`--finished-cover-filter`); this layer washes it. */
       kind: 'picture'
@@ -19,7 +19,7 @@ type Props =
       loaded: boolean
       /** The picture's address, for the re-ink's full-color copy. */
       src: string
-      /** The host's class for its loaded `img`, so the copy lies exactly over it. */
+      /** The host's class for the copy (its loaded `img`'s, or one that fills the frame), so it lies exactly over the visible picture. */
       imageClassName: string
     }
   | {
@@ -27,15 +27,21 @@ type Props =
       kind: 'typeset' | 'placeholder'
       look: FinishedLook
     }
+) & {
+  /** The stamp's size (`components/FinishedStamp`): `full` on a big cover, `mini` on a 44×64 thumbnail. */
+  stamp: 'full' | 'mini'
+}
 
 /**
- * A finished big cover's layer (DESIGN.md → Finished covers and the stamp,
- * AR104): drawn by `components/Cover` and the Catalog's tiles from
- * `lib/finishedLook`, inside the host's frame that hugs the visible cover,
- * and `aria-hidden`, so each cover keeps its one named image. A picture gets
- * the wall's wash over it and, on a re-read, a full-color copy of itself
- * below the re-ink level (0% at the visible cover's bottom edge) under the
- * `reink-line`. Every kind gets the full FINISHED stamp, centered on top.
+ * A finished cover's layer (DESIGN.md → Finished covers and the stamp,
+ * AR104): drawn by `components/Cover` (at `main` and `thumb`),
+ * `components/CoverThumb` and the Catalog's tiles from `lib/finishedLook`,
+ * inside the host's frame that hugs the visible cover, and `aria-hidden`, so
+ * each cover keeps its one named image. A picture gets the wall's wash over
+ * it and, on a re-read, a full-color copy of itself below the re-ink level
+ * (0% at the visible cover's bottom edge) under the `reink-line`. Every kind
+ * gets the FINISHED stamp, centered on top: full on a big cover, mini on a
+ * 44×64 thumbnail.
  * Drawn at once, with no motion, and only once a picture has loaded, so the
  * stamp and the gray arrive with it and never move.
  */
@@ -57,7 +63,7 @@ export default function FinishedCover(props: Props) {
           )}
         </>
       )}
-      <FinishedStamp size="full" />
+      <FinishedStamp size={props.stamp} />
     </span>
   )
 }

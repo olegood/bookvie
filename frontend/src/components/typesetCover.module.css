@@ -1,13 +1,12 @@
 /*
  * DESIGN.md → Catalog tile → Typeset cover, shared by the Catalog's tiles and
  * the 44×64 thumbnail (CoverThumb): fills its box exactly. Read has a 1px
- * `spine-edge` hairline over a fill: the Book's spine color on a thumbnail,
- * faded as a finished spine's on a tile (`.readFaded`); unread is an
- * unread spine from the front, with DESIGN.md's 1.5px `typeset-unread-outline`
- * (not `--text-field-border`, which means a field). Chromium floors border
- * widths to whole CSS pixels, so that 1.5px is the 1px border plus a 0.5px
- * inset shadow of the same color; under forced colors the shadow drops and
- * the 1px border stays.
+ * `spine-edge` hairline over a fill: the Book's spine color faded as a
+ * finished spine's (`.readFaded`); unread is an unread spine from the front,
+ * with DESIGN.md's 1.5px `typeset-unread-outline` (not `--text-field-border`,
+ * which means a field). Chromium floors border widths to whole CSS pixels, so
+ * that 1.5px is the 1px border plus a 0.5px inset shadow of the same color;
+ * under forced colors the shadow drops and the 1px border stays.
  */
 .typeset {
   --typeset-border: var(--hairline);
@@ -21,18 +20,12 @@
 }
 
 /*
- * Read: `.read` fills with the exact color (the 44×64 thumbnail); a tile's
- * `.readFaded` takes its faded fill from components/finished.module.css
+ * Read: `.readFaded` takes its faded fill from components/finished.module.css
  * `.faded` and sets no background, so the fade never loses to this module.
  */
-.read,
 .readFaded {
   border-color: var(--color-spine-edge);
   color: var(--color-spine-label);
-}
-
-.read {
-  background: var(--typeset-color);
 }
 
 .unread {

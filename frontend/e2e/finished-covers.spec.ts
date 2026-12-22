@@ -637,7 +637,11 @@ test.describe('Story 20.2 Finished covers go gray and stamped (ATDD)', () => {
           .filter((file) => /^Finished(Cover|Stamp)\.tsx$/.test(file))
           .sort(),
       ).toEqual(['FinishedCover.tsx', 'FinishedStamp.tsx'])
-      expect(importing('FinishedCover')).toEqual(['components/Cover.tsx', 'pages/CatalogTiles.tsx'])
+      expect(importing('FinishedCover')).toEqual([
+        'components/Cover.tsx',
+        'components/CoverThumb.tsx',
+        'pages/CatalogTiles.tsx',
+      ])
       expect(importing('FinishedStamp')).toEqual(['components/FinishedCover.tsx'])
     } finally {
       await stopAndRemove(server)

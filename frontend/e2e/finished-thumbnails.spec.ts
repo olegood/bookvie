@@ -25,7 +25,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator } from '@playwright/test'
-import { measureFill, SPINE_UNREAD_FILL, SPINE_UNREAD_OUTLINE } from './bookcase.ts'
+import { finished, measureFill, SPINE_UNREAD_FILL, SPINE_UNREAD_OUTLINE } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import {
   BLEAK_HOUSE_ID,
@@ -49,9 +49,12 @@ import {
   WIDE_RGB,
 } from './finished-covers.ts'
 import {
+  BLEAK_HOUSE,
   expectMiniPlaceholder,
   expectMiniStamped,
+  GOOD_OMENS,
   HOME_SHELF,
+  KINDRED,
   MINI_NAVY,
   miniPaper,
   NO_MAIN_SHELF,
@@ -70,6 +73,7 @@ import {
 import {
   coverColumn,
   fadedFill,
+  fadedRgb,
   pixelsIn,
   type Scheme,
   spineEdge,
@@ -81,7 +85,7 @@ import { expect, test } from './fixtures.ts'
 import { mainBookCard, stopAndRemove, upNextPane } from './home.ts'
 import { SET_UP_NEXT, sendIntent } from './intents.ts'
 import { AXE_TAGS, coverImage, designComponentValue, rgbOf, SPINE_LABEL_STRIP } from './library.ts'
-import { bookRow, LEARN_RUST, listTitles, sequenceUrl } from './sequences.ts'
+import { bookRow, LEARN_RUST, listTitles, sequence, sequenceUrl } from './sequences.ts'
 import {
   finishedLink,
   finishedLinks,
@@ -118,7 +122,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     await page.setViewportSize({ width: 1280, height: 900 })
   })
 
-  test.skip("[P0] AC-1 a finished Up next Book's thumbnail, in the pane and in the empty card's suggestion, is gray, washed and mini-stamped with no re-ink; with no cover or a broken file it is the placeholder, stamped; paused at 40% it is re-inked to 40%; a never-finished one is as before", async ({
+  test("[P0] AC-1 a finished Up next Book's thumbnail, in the pane and in the empty card's suggestion, is gray, washed and mini-stamped with no re-ink; with no cover or a broken file it is the placeholder, stamped; paused at 40% it is re-inked to 40%; a never-finished one is as before", async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, HOME_SHELF)
@@ -205,7 +209,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip('[P0] AC-2 every Stats finished thumbnail carries the mini stamp: the picture gray and washed, a missing or failed cover the faded typeset cover with its plate full, and both rows of a re-read Book re-inked to its current 12%, in light and dark, with names unchanged', async ({
+  test('[P0] AC-2 every Stats finished thumbnail carries the mini stamp: the picture gray and washed, a missing or failed cover the faded typeset cover with its plate full, and both rows of a re-read Book re-inked to its current 12%, in light and dark, with names unchanged', async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, STATS_SHELF)
@@ -275,7 +279,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip("[P0] AC-3 Learn Rust's rows: a finished picture gray, washed and mini-stamped, a finished coverless Book the faded typeset cover stamped, a re-read one stamped and re-inked to 13%, and a never-finished one as before", async ({
+  test("[P0] AC-3 Learn Rust's rows: a finished picture gray, washed and mini-stamped, a finished coverless Book the faded typeset cover stamped, a re-read one stamped and re-inked to 13%, and a never-finished one as before", async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, RUST_SHELF)
@@ -337,7 +341,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip('[P1] AC-4 the mini stamp is drawn at the mini-* tokens: a 5.5px word with 0.06em spacing, its paper sized from the mini padding and rules, no halo, turned −12deg and centered, the same in both themes, its word kept inside the SVG', async ({
+  test('[P1] AC-4 the mini stamp is drawn at the mini-* tokens: a 5.5px word with 0.06em spacing, its paper sized from the mini padding and rules, no halo, turned −12deg and centered, the same in both themes, its word kept inside the SVG', async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, STATS_SHELF)
@@ -384,7 +388,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip("[P1] AC-5 while a finished thumbnail's cover loads nothing is drawn over it, the gray and the mini stamp come with the cover in the same frame, and the img or the typeset box stays the outermost 44×64 filled element with the plate its first filled child", async ({
+  test("[P1] AC-5 while a finished thumbnail's cover loads nothing is drawn over it, the gray and the mini stamp come with the cover in the same frame, and the img or the typeset box stays the outermost 44×64 filled element with the plate its first filled child", async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, STATS_SHELF)
@@ -440,7 +444,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip('[P1] AC-6 under forced colors the mini stamp keeps its Canvas paper and CanvasText word, a picture keeps its gray and wash with a CanvasText re-ink line and its hairline, and a typeset thumbnail is Canvas with a CanvasText border and a Canvas plate', async ({
+  test('[P1] AC-6 under forced colors the mini stamp keeps its Canvas paper and CanvasText word, a picture keeps its gray and wash with a CanvasText re-ink line and its hairline, and a typeset thumbnail is Canvas with a CanvasText border and a Canvas plate', async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, STATS_SHELF)
@@ -500,7 +504,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip('[P1] AC-7 with stamped thumbnails on the Stats finished list and Home, axe finds nothing in either theme, the stamp adds no name or role, and nothing animates once loaded', async ({
+  test('[P1] AC-7 with stamped thumbnails on the Stats finished list and Home, axe finds nothing in either theme, the stamp adds no name or role, and nothing animates once loaded', async ({
     page,
   }, testInfo) => {
     const server = await coverServer(page, testInfo, STATS_SHELF)
@@ -549,7 +553,7 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     }
   })
 
-  test.skip('[P2] AC-8 the existing leaves the Epic 20 gate names for Story 20.3 pin the faded typeset thumbnails, not the exact spine colors', async () => {
+  test('[P2] AC-8 the existing leaves the Epic 20 gate names for Story 20.3 pin the faded typeset thumbnails, not the exact spine colors', async () => {
     const stats = readFileSync(path.join(E2E, 'stats-finished.spec.ts'), 'utf8')
     const sequences = readFileSync(path.join(E2E, 'sequences-follow-ups.spec.ts'), 'utf8')
 
@@ -561,5 +565,146 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (ATDD)', () => 
     expect(stats).not.toContain('in its exact spine color')
     // sequences-follow-ups.spec.ts:551 no longer pins GROUND's in its exact #749076.
     expect(sequences).not.toContain("background: rgbOf('#749076')")
+  })
+
+  test('[P1] a re-read typeset thumbnail is its full color from the bottom to its level under the line, faded above, with its plate first and full strength, and one mini stamp', async ({
+    page,
+  }, testInfo) => {
+    // Good Omens (no cover), finished, then re-read and paused at p.99 of 330: 30%. And
+    // Ownership by Example (no cover), re-read at p.266 of 380: 70%, so its re-ink passes under the plate.
+    const reread = {
+      ...GOOD_OMENS,
+      readings: [...finished(330), { startDate: '2026-10-01', currentPage: 99, pausedAt: '2026-10-10' }],
+    }
+    const high = {
+      ...RUST_TYPESET,
+      readings: [...finished(380), { startDate: '2026-10-01', currentPage: 266, pausedAt: '2026-10-10' }],
+    }
+    const server = await coverServer(page, testInfo, { books: [reread, high] })
+    try {
+      await page.goto(`${server.url}${STATS_ALL_TIME}`)
+      await expect(finishedLinks(page)).toHaveCount(2)
+      const row = finishedLink(page, 'Good Omens')
+      const rect = await thumbRect(row)
+      const ratio = await ratioOf(page)
+
+      // The criterion: from the bottom up to 30%, the full olive under the spine-edge line (read clear of the plate and stamp).
+      const column = await coverColumn(row, rect, 0.06)
+      const fill = measureFill(column, OLIVE.rgb, spineEdge('spine-edge'))
+      expect(
+        Math.abs(fill.fillPx / ratio + 1.5 - 0.3 * rect.height),
+        `fill ${fill.fillPx / ratio}`,
+      ).toBeLessThanOrEqual(2)
+      expect(fill.linePx / ratio).toBeGreaterThanOrEqual(1.5)
+      expect(fill.linePx / ratio).toBeLessThanOrEqual(3)
+
+      // Above the line, the fill is faded toward the wall.
+      const above = column.pixels[column.pixels.length - 1 - fill.fillPx - fill.linePx - Math.round(4 * ratio)]!
+      expect(near(above, fadedRgb(OLIVE.hex, 'light'), 4), `above: ${above}`).toBe(true)
+
+      // The typeset box is still the faded 44×64 box, its plate the first child at full strength, and it is stamped once.
+      expect(await thumbnailLook(row)).toMatchObject({
+        width: 44,
+        height: 64,
+        background: await fadedFill(page, OLIVE.hex, 'light'),
+        image: false,
+        plate: PLATE,
+      })
+      expect((await typesetLook(row)).plate).toBe(SPINE_LABEL_STRIP)
+      await expectMiniStamped(row, rect, 'Stats re-read Good Omens')
+
+      // At 70% the re-ink reaches above the plate (19px to 37px down), and the plate is drawn over it: full
+      // olive beside the plate, the plate's own color on it (both read left of center, clear of the stamp).
+      const highRow = finishedLink(page, RUST_TYPESET.title)
+      const highRect = await thumbRect(highRow)
+      const [beside, ...onPlate] = await pixelsAt(highRow, [
+        [highRect.x + 3, highRect.y + 25],
+        [highRect.x + 7, highRect.y + 21],
+        [highRect.x + 8, highRect.y + 24],
+        [highRect.x + 9, highRect.y + 27],
+      ])
+      expect(near(beside!, OLIVE.rgb, 4), `beside the plate: ${beside}`).toBe(true)
+      for (const pixel of onPlate) {
+        expect(near(pixel, tupleOf(SPINE_LABEL_STRIP), 4), `on the plate: ${pixel}`).toBe(true)
+      }
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  test("[P1] a finished re-read short, wide picture's thumbnail is grayed, washed, re-inked and stamped over the visible picture only, and a never-finished picture's thumbnail is as before", async ({
+    page,
+  }, testInfo) => {
+    // Bleak House (120×80, WIDE_COVER), finished, then re-read and paused at p.66 of 330: 20%. At 40% the
+    // line would lie under the mini stamp, centered on the 28px-tall picture; at 20% it is read below it.
+    // Kindred (120×180), never read.
+    const wide = {
+      ...BLEAK_HOUSE,
+      readings: [...finished(330), { startDate: '2026-09-20', currentPage: 66, pausedAt: '2026-10-05' }],
+    }
+    const books = [wide, KINDRED]
+    const server = await coverServer(page, testInfo, { books, sequences: [sequence(LEARN_RUST, 'Learn Rust', books)] })
+    try {
+      await page.goto(sequenceUrl(server, LEARN_RUST))
+      await expect(listTitles(page)).toHaveText(books.map((book) => book.title))
+      const img = bookRow(page, BLEAK_HOUSE.title).locator('img').first()
+      await coverLoaded(page, img)
+      const ratio = await ratioOf(page)
+
+      // The visible picture: 120×80 contained at the bottom center of the img's content box, relative to the img.
+      const box = await img.evaluate((node) => ({
+        left: node.clientLeft,
+        top: node.clientTop,
+        width: node.clientWidth,
+        height: node.clientHeight,
+      }))
+      const scale = Math.min(box.width / 120, box.height / 80)
+      const visible = {
+        x: box.left + (box.width - 120 * scale) / 2,
+        y: box.top + box.height - 80 * scale,
+        width: 120 * scale,
+        height: 80 * scale,
+      }
+
+      // The criterion: the stamp is centered on the visible picture, not on the 44×64 box.
+      await expectMiniStamped(img, visible, 'Bleak House')
+
+      // The re-ink: full color from the visible picture's bottom up to 20% of its height, under the line
+      // (read right of center, below the stamp), and the picture grayed and washed above (left, above the stamp).
+      const fill = measureFill(await coverColumn(img, visible, 0.88), WIDE_RGB)
+      expect(
+        Math.abs(fill.fillPx / ratio + 1.5 - 0.2 * visible.height),
+        `fill ${fill.fillPx / ratio}`,
+      ).toBeLessThanOrEqual(2)
+      expect(fill.linePx / ratio).toBeGreaterThanOrEqual(1.5)
+      expect(fill.linePx / ratio).toBeLessThanOrEqual(3)
+      const [above] = await pixelsAt(img, [[visible.x + visible.width * 0.12, visible.y + 2]])
+      expect(near(above!, washedGrayRgb(WIDE_RGB, 'light'), 4), `above: ${above}`).toBe(true)
+
+      // The empty part of the box above the picture is neither washed nor stamped: the row's own background.
+      const background = tupleOf(
+        await img.evaluate((node) => {
+          for (let el = node.parentElement; el; el = el.parentElement) {
+            const color = getComputedStyle(el).backgroundColor
+            if (color !== 'rgba(0, 0, 0, 0)') return color
+          }
+          return getComputedStyle(document.body).backgroundColor
+        }),
+      )
+      const empty = await pixelsIn(img, { x: 4, y: 4, width: 36, height: visible.y - 6 })
+      expect(empty.length).toBeGreaterThan(0)
+      for (const pixel of empty) {
+        expect(near(pixel, background, 2), `empty part: ${pixel} is not ${background}`).toBe(true)
+      }
+
+      // Kindred, never finished: its picture as before, and nothing stamped on its row.
+      const kindredRow = bookRow(page, KINDRED.title)
+      const kindred = kindredRow.locator('img').first()
+      await coverLoaded(page, kindred)
+      await expectAsIs(kindred, KINDRED_RGB, 'Kindred')
+      expect(await stampsOver(kindredRow)).toHaveLength(0)
+    } finally {
+      await stopAndRemove(server)
+    }
   })
 })

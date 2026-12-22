@@ -15,16 +15,52 @@ export const PRESETS = ['This month', 'This year', 'Last year', 'All time', 'Cus
 const BAR_BUTTONS = '[role="group"][aria-label^="Finished by "] button'
 
 /**
- * axe's violations on Stats with `AXE_TAGS`. A bar's name spells out its short
- * labels ("March 2026, 3 books, 1,335 pages" over "1,335" and "Mar"), the
- * accepted exception (DESIGN.md → Monthly bars, Name and labels; Oleg, Story
- * 17.2): every other rule runs on the whole page, and `label-content-name-mismatch`
- * on everything but the bar buttons.
+ * axe's violations on Stats with `AXE_TAGS`. Every other rule runs on the
+ * whole page; `label-content-name-mismatch` has two accepted exceptions:
+ * - A bar's name spells out its short labels ("March 2026, 3 books, 1,335
+ *   pages" over "1,335" and "Mar") (DESIGN.md → Monthly bars, Name and
+ *   labels; Oleg, Story 17.2), so the rule skips the bar buttons.
+ * - A finished row's thumbnail carries the `aria-hidden` mini FINISHED stamp
+ *   inside the row link (Story 20.3; Oleg, 2026-12-22, "keep it in"), and axe
+ *   reads its word as the link's visible text. For that rule's run only, the
+ *   word of each stamp `svg` in the finished list (found as `finished.ts`
+ *   `stampsOver` finds it, by the word) is blanked, then put back. Every row's
+ *   name is still checked against its title, author and date.
  */
 export async function statsAxeViolations(page: Page) {
   const all = await new AxeBuilder({ page }).withTags(AXE_TAGS).disableRules(['label-content-name-mismatch']).analyze()
-  const names = await new AxeBuilder({ page }).withRules(['label-content-name-mismatch']).exclude(BAR_BUTTONS).analyze()
-  return [...all.violations, ...names.violations]
+  const lists = await finishedList(page).elementHandles()
+  const words = await page.evaluateHandle(
+    (lists) =>
+      lists
+        .flatMap((list) => (list instanceof Element ? Array.from(list.querySelectorAll('svg')) : []))
+        .filter((svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED')
+        .flatMap((svg) => {
+          const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT)
+          const nodes: Text[] = []
+          while (walker.nextNode()) nodes.push(walker.currentNode as Text)
+          return nodes
+        })
+        .map((node) => {
+          const data = node.data
+          node.data = ''
+          return { node, data }
+        }),
+    lists,
+  )
+  try {
+    const names = await new AxeBuilder({ page })
+      .withRules(['label-content-name-mismatch'])
+      .exclude(BAR_BUTTONS)
+      .analyze()
+    return [...all.violations, ...names.violations]
+  } finally {
+    await words.evaluate((entries) => {
+      for (const { node, data } of entries) node.data = data
+    })
+    await words.dispose()
+    await Promise.all(lists.map((list) => list.dispose()))
+  }
 }
 
 /**

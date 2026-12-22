@@ -162,6 +162,7 @@ export default function SequenceList({ sequence, onReorder, onRemove, removeRef,
                     coverFile={book.coverFile}
                     spineColor={book.spineColor}
                     finished={book.finished}
+                    percent={book.percent}
                   />
                 </span>
                 <div className={styles.text}>

@@ -13,8 +13,10 @@
 import { expect, test } from './fixtures.ts'
 import { SPINE_EDGE } from './bookcase.ts'
 import { serverAtFakeToday, stopAndRemove } from './home.ts'
-import { bookId, INK, INK_SECONDARY, isFocused, pressOnceThen, rgbOf, SPINE_LABEL_STRIP } from './library.ts'
+import { bookId, INK, INK_SECONDARY, isFocused, pressOnceThen, SPINE_LABEL_STRIP } from './library.ts'
 import { scrollToY } from './back-to-top.ts'
+import { fadedFill } from './finished.ts'
+import { expectMiniStamped, MINI_NAVY_AT_SCALE_1, thumbRect } from './finished-thumbnails.ts'
 import {
   address,
   afterAnnounceDelay,
@@ -149,8 +151,10 @@ test.describe('Story 17.1 See the Books finished in a range (ATDD)', () => {
       await page.goto(`${server.url}/stats`)
       await expect(figure(page, '2,489')).toBeVisible()
 
-      // The criterion: Dune has no cover, so its row shows the read typeset cover in
-      // its exact spine color, with a plate 5px in, 19px down, 18px tall and no text.
+      // The criterion: Dune has no cover, so its row shows the read typeset cover, its
+      // spine color faded as a finished spine's (Story 20.3), with a plate 5px in, 19px
+      // down, 18px tall and no text.
+      const duneFaded = await fadedFill(page, DUNE_SPINE, 'light')
       await expect
         .poll(async () => {
           const dune = finishedLink(page, 'Dune')
@@ -159,18 +163,22 @@ test.describe('Story 17.1 See the Books finished in a range (ATDD)', () => {
         .toMatchObject({
           width: 44,
           height: 64,
-          background: rgbOf(DUNE_SPINE),
+          background: duneFaded,
           borderWidth: '1px',
           borderStyle: 'solid',
           borderColor: SPINE_EDGE,
           image: false,
           plate: { left: 5, right: 5, top: 19, height: 18, background: SPINE_LABEL_STRIP, text: '' },
         })
+      // And it carries the mini FINISHED stamp, centered on the thumbnail (Story 20.3).
+      const duneRow = finishedLink(page, 'Dune')
+      await expectMiniStamped(duneRow, await thumbRect(duneRow), 'Dune', MINI_NAVY_AT_SCALE_1)
 
-      // Piranesi's cover file isn't an image: the same typeset cover, in its color.
+      // Piranesi's cover file isn't an image: the same typeset cover, in its color faded.
+      const piranesiFaded = await fadedFill(page, PIRANESI_SPINE, 'light')
       await expect
         .poll(async () => (await thumbnailLook(finishedLink(page, 'Piranesi'))).background)
-        .toBe(rgbOf(PIRANESI_SPINE))
+        .toBe(piranesiFaded)
       // DDIA's cover shows as an image in the same 44 × 64 box.
       const ddiaThumb = await thumbnailLook(finishedLink(page, DDIA))
       expect([ddiaThumb.width, ddiaThumb.height, ddiaThumb.image]).toEqual([44, 64, true])

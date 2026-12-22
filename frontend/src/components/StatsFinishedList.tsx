@@ -90,7 +90,13 @@ function FinishRow({ finish }: { finish: StatsFinish }) {
   return (
     <Link to={`/book/${finish.bookId}`} className={styles.row} aria-label={finishRowName(finish)}>
       {/* Keyed by the cover, so a new cover starts loading again. */}
-      <CoverThumb key={finish.coverFile ?? ''} coverFile={finish.coverFile} spineColor={finish.spineColor} finished />
+      <CoverThumb
+        key={finish.coverFile ?? ''}
+        coverFile={finish.coverFile}
+        spineColor={finish.spineColor}
+        finished
+        percent={finish.percent}
+      />
       {/* The spaces keep the words apart in the row's text; the flex row doesn't render them. */}{' '}
       <span className={styles.text}>
         <span className={styles.title}>{finish.title}</span>

@@ -31,19 +31,65 @@
 }
 
 /*
- * The typeset cover (typesetCover.module.css) with no text. Read only: a
- * `spine-label-strip` plate 5px in from the sides, 19px from the top and 18px
- * tall, measured from the box's outer edge, so the border comes off (absolute
- * children sit inside it).
+ * A finished picture's frame: the visible picture (its contain rectangle at
+ * the bottom of the img's content box), placed by inline px on load, so the
+ * finished layer (components/FinishedCover) lies over the picture, not the
+ * empty part of the box. It comes after the img and has no fill of its own.
+ */
+.frame {
+  position: absolute;
+  display: block;
+}
+
+/*
+ * The re-ink's full-color copy fills the frame, which has the picture's own
+ * shape, with the corners of the img's content box (its radius inside the
+ * 1px hairline).
+ */
+.reinkPicture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(var(--radius-cover) - 1px);
+}
+
+/*
+ * The typeset cover (typesetCover.module.css) with no text, read (finished):
+ * its own stacking context, so the plate is drawn over the re-ink and under
+ * the stamp that follows the box.
+ */
+.typesetRead {
+  isolation: isolate;
+}
+
+/*
+ * Read only: a `spine-label-strip` plate 5px in from the sides, 19px from the
+ * top and 18px tall, measured from the box's outer edge, so the border comes
+ * off (absolute children sit inside it). The box's first child, at full
+ * strength, above the re-ink.
  */
 .plate {
   position: absolute;
+  z-index: 1;
   top: calc(19px - 1px);
   left: calc(5px - 1px);
   right: calc(5px - 1px);
   height: 18px;
   border-radius: var(--catalog-tile-typeset-plate-radius);
   background: var(--color-spine-label-strip);
+}
+
+/*
+ * A re-read's re-ink (finished.module.css), from the typeset cover's bottom
+ * up to its level, under the plate; at 100% its line stays inside the box,
+ * which clips (2px is the line's width in `--finished-reink-line`).
+ */
+.reink {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: min(var(--reink-level), 100% - 2px);
 }
 
 @media (forced-colors: active) {

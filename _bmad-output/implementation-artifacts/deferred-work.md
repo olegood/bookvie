@@ -2430,3 +2430,21 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. No defect: a test gap automate could not close. That a re-read cover's full-color copy appears in the same frame as the gray and the stamp (code review B3, the build review's `decoding="sync"` patch) has no leaf.
   evidence: A frame recorder (`recordTileFrames` extended with whether the tile's second `img` is complete) passed against three mutations of `frontend/src/components/FinishedCover.tsx`: a separate request for the copy (`src + '?copy'`), `loading="lazy"`, and mounting the copy from an effect after the first commit. The copy's URL is already in the memory cache, and React flushes the effect before the next animation frame, so a frame callback never sees a frame without the copy. A decode can't be seen from script at all. The leaf was dropped rather than kept as one that can't fail. Pinning it would take per-frame pixels (a CDP screencast of a held, then released, re-read tile). `frontend/e2e/finished-covers-automate.spec.ts` (header).
+
+## Deferred from: build-auto review of spec-20-3-finished-thumbnails-get-the-mini-stamp (2026-12-22)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
+  summary: Severity low. Spine drift (AD-24), reconciled before the next epic: `CoverThumb`'s finished typeset cover draws its own fade and re-ink, and `FinishedCover kind="typeset"` adds only the mini stamp.
+  evidence: AD-24 lists the typeset fade and re-ink as treatments of `components/FinishedCover`. `CoverThumb.tsx`'s typeset branch puts `typeset.readFaded` and `finished.module.css` `.faded` on its own box, and a `.reink` span with `.reinkTypeset` under a `z-index` plate (`CoverThumb.module.css`). This is the split the 20.2 entry above records for the tiles, which says 20.3 would follow it. The code is right; the spine is out of date. `ARCHITECTURE-SPINE.md:527`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
+  summary: Severity low. No leaf pins `CoverThumb`'s typeset re-ink clamp at 100% (`.reink` `height: min(var(--reink-level), 100% - 2px)`), so a re-read coverless thumbnail at 100% could lose its reink-line unnoticed.
+  evidence: The `CoverThumb` typeset re-ink leaves run at 30% and 70% (`finished-thumbnails.spec.ts`, "a re-read typeset thumbnail …"). The 100% clamp is pinned only for Catalog tiles (`finished-covers-automate.spec.ts:91`). For `bmad-testarch-automate`, as 20.2 left the tiles' 100% edge to its automate step.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
+  summary: Severity low. DESIGN.md names the Stats bar buttons' exception to `label-content-name-mismatch` (UX-DR109) but not Story 20.3's: the `aria-hidden` mini FINISHED stamp word inside a Stats row link, which axe reads as the link's visible text.
+  evidence: Oleg chose to keep the stamp inside the link (2026-12-22, "keep it in"); `frontend/e2e/stats.ts` `statsAxeViolations` blanks only the stamp word for the name rule. The decision is recorded in the spec's Spec Change Log and the helper's doc comment only. The product's names don't change, so this is for the retro to decide whether DESIGN.md's Stats finished list section should name it next to UX-DR109.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
+  summary: Severity medium (unverified). `statsAxeViolations` blanks a snapshot of the stamp text nodes, so a stamp mounted between the blanking and the name-rule run (a picture thumbnail that finishes loading then, or a React remount) would keep its word and fail `label-content-name-mismatch`.
+  evidence: `frontend/e2e/stats.ts` `statsAxeViolations`. Every current caller waits for its covers, and two full checks passed (1,290 and 1,291 e2e). What would settle it: a flaky run of `finished-thumbnails.spec.ts` AC-7 or `stats-finished.spec.ts` 17.1 AC-16 naming that rule, or a caller whose list still has an unloaded picture when it calls the helper. The fix would blank only after every list `img` is complete.

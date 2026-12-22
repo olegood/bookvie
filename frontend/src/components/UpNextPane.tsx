@@ -43,7 +43,13 @@ export default function UpNextPane({
         </>
       ) : (
         <div className={styles.row}>
-          <Cover coverFile={upNext.coverFile} title={upNext.title} size="thumb" />
+          <Cover
+            coverFile={upNext.coverFile}
+            title={upNext.title}
+            size="thumb"
+            finished={upNext.finished}
+            percent={upNext.percent}
+          />
           <div className={styles.body}>
             <Link to={`/book/${upNext.id}`} className={styles.title}>
               {upNext.title}

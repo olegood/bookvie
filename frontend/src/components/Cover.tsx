@@ -15,7 +15,7 @@ type CoverProps = {
   coverFile: string | null
   title: string
   size?: keyof typeof SIZES
-  /** The view's `finished`, as is: with `percent`, what `lib/finishedLook` draws at `main` (not yet at `thumb`). */
+  /** The view's `finished`, as is: with `percent`, what `lib/finishedLook` draws, at both sizes. */
   finished?: boolean
   /** The view's `percent`: a finished Book's re-ink level. */
   percent?: number | null
@@ -29,11 +29,11 @@ type CoverProps = {
  * card's suggestion.
  *
  * The `img` sits in a frame exactly its rectangle and keeps its name and size
- * while it loads; a file that fails to load becomes the placeholder. At
- * `main`, a finished Book's cover is drawn by `components/FinishedCover`
- * (DESIGN.md → Finished covers and the stamp): a picture grayed, washed and
- * stamped once it has loaded, re-inked on a re-read; the placeholder
- * stamped.
+ * while it loads; a file that fails to load becomes the placeholder. A
+ * finished Book's cover is drawn by `components/FinishedCover` (DESIGN.md →
+ * Finished covers and the stamp): a picture grayed, washed and stamped once
+ * it has loaded, re-inked on a re-read; the placeholder stamped. The stamp is
+ * the full one at `main` and the mini one at `thumb`.
  */
 export default function Cover({ coverFile, title, size = 'main', finished = false, percent = null }: CoverProps) {
   const thumb = size === 'thumb'
@@ -47,7 +47,8 @@ export default function Cover({ coverFile, title, size = 'main', finished = fals
     },
     [coverFile],
   )
-  const look = thumb ? null : finishedLook(finished, percent)
+  const look = finishedLook(finished, percent)
+  const stamp = thumb ? 'mini' : 'full'
   if (coverFile !== null && state !== 'failed') {
     const { width, height } = SIZES[size]
     const loaded = state === 'loaded'
@@ -66,7 +67,9 @@ export default function Cover({ coverFile, title, size = 'main', finished = fals
           onLoad={() => setLoad({ file: coverFile, state: 'loaded' })}
           onError={() => setLoad({ file: coverFile, state: 'failed' })}
         />
-        {look !== null && <FinishedCover kind="picture" look={look} loaded={loaded} src={src} imageClassName={image} />}
+        {look !== null && (
+          <FinishedCover kind="picture" look={look} loaded={loaded} src={src} imageClassName={image} stamp={stamp} />
+        )}
       </span>
     )
   }
@@ -78,7 +81,7 @@ export default function Cover({ coverFile, title, size = 'main', finished = fals
     >
       <span className={styles.titleBar} />
       <span className={`${styles.titleBar} ${styles.titleBarShort}`} />
-      {look !== null && <FinishedCover kind="placeholder" look={look} />}
+      {look !== null && <FinishedCover kind="placeholder" look={look} stamp={stamp} />}
     </div>
   )
 }
