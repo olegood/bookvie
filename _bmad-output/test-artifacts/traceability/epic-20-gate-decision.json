@@ -1,0 +1,24 @@
+{
+  "schema_version": "0.1.0",
+  "evaluated_at": "2026-12-22T20:02:06+01:00",
+  "repo": "bookvie",
+  "target": {
+    "type": "epic",
+    "id": "20",
+    "label": "Epic 20: Let finished Books step back"
+  },
+  "collection_status": "COLLECTED",
+  "gate_basis": "priority_thresholds",
+  "gate_status": "PASS",
+  "rationale": "Second pass, at 96bae45 (Stories 20.1 to 20.3, the retro, and retro items 136, 137, 139, 140, 141 and 142) plus tests added by this trace, with no change to app code. The first pass at 96bae45 was a FAIL on P0 11/15 and P1 16/18, and Oleg chose to add the tests and gate again. This pass's full npm run check exited 0 (545 unit; 3130 pytest with the coverage gate: domain 100.00%, intents+store 97.76%; 1300 e2e, none failed, flaky or skipped; smoke). P0 coverage is 100% (15/15), P1 100% (18/18; TR7 requires 95%), P2 3/3, overall 100% (36/36) of the Story 20.1 to 20.3 ACs. Workflow rule 4 gives PASS. Added: finished-automate.spec.ts:155 (20.1 AC-16, P0: nothing animates on load where a finished Book is re-inked, grayed or stamped), finished-covers-automate.spec.ts:370 (20.2 AC-1, P0: a finished picture's hairline) and :406 (20.2 AC-9, P1: Book detail's re-ink line under forced colors), finished-thumbnails-automate.spec.ts:223 (20.3 AC-1, P0, and AC-7, P1: the empty card's suggestion with no cover, never finished, and under axe), and the ring's own fade duration in finish-moment-fade.spec.ts:123 (20.1 AC-12, P0). Each passed 10 of 10 runs on unchanged app code, and each failed under a mutation of its behavior; app-shell.spec.ts:242 passed under the load mutation, so that gap was real. Every Epic 20 gate clause is green: one derivation through lib/finishedLook, a leaf per surface for finished, re-read at its percentage, at 0% and queued in Up next, the fade toward the wall in both themes, full-color surfaces kept, names unchanged, nothing animating on load. E20-V1 and E20-V2 are closed by item 136; E20-V3, deferred by the retro, is closed by finished-automate.spec.ts:155. Epic 20 adds no error code. All app edits were reversed. Open before Epic 21, outside this gate: item 139 (CI on HEAD, not pushed), items 134 and 135; item 143 is due before the next release.",
+  "p0_status": "MET",
+  "p1_status": "MET",
+  "overall_status": "MET",
+  "critical_open": 0,
+  "links": {
+    "trace_report_path": "_bmad-output/test-artifacts/traceability/epic-20-traceability-matrix.md",
+    "trace_report_url": "",
+    "artifact_url": "",
+    "journey_evidence_url": ""
+  }
+}

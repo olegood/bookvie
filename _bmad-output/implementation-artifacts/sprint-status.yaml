@@ -1758,7 +1758,7 @@ action_items:
       `_bmad-output/test-artifacts/traceability/epic-20-gate-decision.json`. Due:
       before Epic 21, after item 136."
     owner: "Murat (TEA)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-139-get-ci-green-on-master-e20-c1-c2-catalog"
     epic: 20
