@@ -2424,3 +2424,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. The ATDD checklist's line references into `frontend/e2e/finished-covers.spec.ts` are stale since the build split that spec into the spec (760 lines) and `frontend/e2e/finished-covers.ts` (279 lines).
   evidence: The build listed this only under Residual risks. The spec's Always list numbers AC-1 to AC-11 by the checklist, so a reader following a line reference lands on the wrong code. Look the leaves up by their `[P0] AC-n` titles, or refresh the numbers when `bmad-testarch-automate` next edits the checklist. `_bmad-output/test-artifacts/atdd-checklist-20-2-finished-covers-go-gray-and-stamped.md`.
+
+## Deferred from: automate of spec-20-2-finished-covers-go-gray-and-stamped (2026-12-22)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
+  summary: Severity low. No defect: a test gap automate could not close. That a re-read cover's full-color copy appears in the same frame as the gray and the stamp (code review B3, the build review's `decoding="sync"` patch) has no leaf.
+  evidence: A frame recorder (`recordTileFrames` extended with whether the tile's second `img` is complete) passed against three mutations of `frontend/src/components/FinishedCover.tsx`: a separate request for the copy (`src + '?copy'`), `loading="lazy"`, and mounting the copy from an effect after the first commit. The copy's URL is already in the memory cache, and React flushes the effect before the next animation frame, so a frame callback never sees a frame without the copy. A decode can't be seen from script at all. The leaf was dropped rather than kept as one that can't fail. Pinning it would take per-frame pixels (a CDP screencast of a held, then released, re-read tile). `frontend/e2e/finished-covers-automate.spec.ts` (header).

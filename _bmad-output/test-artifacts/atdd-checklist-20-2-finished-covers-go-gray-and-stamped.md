@@ -117,12 +117,12 @@ The build edits the leaves the Epic 20 gate names for Story 20.2, as `epic-20-te
 
 ## Green-phase follow-ups (secondary branches, not red leaves)
 
-- [ ] AC-2: the re-ink in dark: the picture's gray toward the dark wall above a dark `spine-edge` line, and the typeset re-ink's faded part toward the dark wall.
-- [ ] AC-5: the load state at `Cover`'s `thumb` size: an Up next thumbnail held in flight keeps its `img`, its name and its 44×64, with nothing over it (unfinished in 20.2).
-- [ ] AC-6: a re-read Main book with no cover and with a broken file: the placeholder, stamped, with no re-ink.
-- [ ] AC-9: the bar and the hairline under forced colors stay as `catalog-tile-marks.spec.ts:382`'s halves pin them; Home's re-ink line in `CanvasText`.
-- [ ] AC-10: `app-shell.spec.ts:242` ("nothing animates on load"), `book-detail.spec.ts:535` and `catalog-pace-calculator.spec.ts:265` re-run once the stamp ships.
-- [ ] AC-11: `npm run check`.
+- [x] AC-2: the re-ink in dark: the picture's gray toward the dark wall above a dark `spine-edge` line, and the typeset re-ink's faded part toward the dark wall. (done: frontend/e2e/finished-covers-automate.spec.ts:265 "[P2] AC-2 in dark …")
+- [x] AC-5: the load state at `Cover`'s `thumb` size: an Up next thumbnail held in flight keeps its `img`, its name and its 44×64, with nothing over it (unfinished in 20.2). (done: frontend/e2e/finished-covers-automate.spec.ts:307 "[P2] AC-5 an Up next thumbnail …", which also covers a broken file at 44×64)
+- [x] AC-6: a re-read Main book with no cover and with a broken file: the placeholder, stamped, with no re-ink. (done: frontend/e2e/finished-covers-automate.spec.ts:348 "[P2] AC-6 a re-read Main book at 40% …")
+- [x] AC-9: the bar and the hairline under forced colors stay as `catalog-tile-marks.spec.ts:382`'s halves pin them; Home's re-ink line in `CanvasText`. (done: frontend/e2e/catalog-tile-marks.spec.ts:404 "[P2] AC-7 under forced colors …" for the bar and hairline, run green in this run's full check; frontend/e2e/finished-covers-automate.spec.ts:382 "[P2] AC-9 under forced colors the Main book card's re-ink line …" for Home's line)
+- [x] AC-10: `app-shell.spec.ts:242` ("nothing animates on load"), `book-detail.spec.ts:535` and `catalog-pace-calculator.spec.ts:265` re-run once the stamp ships. (done: app-shell.spec.ts:242, book-detail.spec.ts:536 and catalog-pace-calculator.spec.ts:265 green in `npm run check` exit 0 on 2026-12-22 (3,130 pytest, 545 unit, 1,281 e2e, smoke))
+- [x] AC-11: `npm run check`. (done: `npm run check` exit 0 on 2026-12-22 (3,130 pytest, 545 unit, 1,281 e2e, smoke))
 
 ## Earlier leaves
 
@@ -179,12 +179,12 @@ The build edits the leaves the Epic 20 gate names for Story 20.2, as `epic-20-te
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] `components/FinishedStamp` (`full` here; `mini` is 20.3's): an inline `aria-hidden` SVG, its geometry fixed and its colors and font from the `--finished-stamp-*` tokens, with `forced-color-adjust: none` on the `svg`. (AC-1, AC-8, AC-9)
-- [ ] `components/FinishedCover`: picture (the gray and the wash, the re-ink copy clipped below the level with `reink-line`), typeset (the fade, the full color below the level, the plate full) and placeholder (the stamp only), drawn inside a frame that hugs the visible cover, from the host's load state. (AC-1, AC-2, AC-8)
-- [ ] `pages/CatalogTiles`: draws `FinishedCover` from `finishedLook(book.finished, book.percent)`; the old mark's code, rules, tokens and comments are gone; the star stays on top. (AC-1 to AC-4, AC-7)
-- [ ] `components/Cover`: the load state at both sizes, the fallback to the placeholder, and the finished look at `main` only, fed by the `book` view's and the home view's `finished` and `percent`. (AC-5, AC-6, AC-7)
-- [ ] Forced colors, axe and names. (AC-9, AC-10)
-- [ ] The gate's e2e edits (Existing tests above), with `catalog-typeset-covers-automate.spec.ts:268`'s neutralization and its probe (Earlier leaves). Un-skip each leaf as its part lands, seeing it red first; then `npm run check`. (AC-11)
+- [x] `components/FinishedStamp` (`full` here; `mini` is 20.3's): an inline `aria-hidden` SVG, its geometry fixed and its colors and font from the `--finished-stamp-*` tokens, with `forced-color-adjust: none` on the `svg`. (AC-1, AC-8, AC-9) (done: frontend/src/components/FinishedStamp.tsx; frontend/e2e/finished-covers.spec.ts:109 AC-1, :579 AC-8, :647 AC-9, and frontend/e2e/finished-covers-automate.spec.ts:148, :171, :223)
+- [x] `components/FinishedCover`: picture (the gray and the wash, the re-ink copy clipped below the level with `reink-line`), typeset (the fade, the full color below the level, the plate full) and placeholder (the stamp only), drawn inside a frame that hugs the visible cover, from the host's load state. (AC-1, AC-2, AC-8) (done: frontend/src/components/FinishedCover.tsx; the typeset fade and re-ink are drawn by the tile host, deferred as AD-24 spine drift in deferred-work.md; frontend/e2e/finished-covers.spec.ts:109 AC-1, :188 AC-2, :579 AC-8)
+- [x] `pages/CatalogTiles`: draws `FinishedCover` from `finishedLook(book.finished, book.percent)`; the old mark's code, rules, tokens and comments are gone; the star stays on top. (AC-1 to AC-4, AC-7) (done: frontend/src/pages/CatalogTiles.tsx; frontend/e2e/finished-covers.spec.ts:109 AC-1 to :286 AC-4, :532 AC-7)
+- [x] `components/Cover`: the load state at both sizes, the fallback to the placeholder, and the finished look at `main` only, fed by the `book` view's and the home view's `finished` and `percent`. (AC-5, AC-6, AC-7) (done: frontend/src/components/Cover.tsx; frontend/e2e/finished-covers.spec.ts:358 AC-5, :475 AC-6, :532 AC-7, and frontend/e2e/finished-covers-automate.spec.ts:307)
+- [x] Forced colors, axe and names. (AC-9, AC-10) (done: frontend/e2e/finished-covers.spec.ts:647 AC-9, :703 AC-10)
+- [x] The gate's e2e edits (Existing tests above), with `catalog-typeset-covers-automate.spec.ts:268`'s neutralization and its probe (Earlier leaves). Un-skip each leaf as its part lands, seeing it red first; then `npm run check`. (AC-11) (done: build commit 2683d59 and review commit 4743e30; the 11 leaves un-skipped and green in `npm run check` exit 0 on 2026-12-22 (3,130 pytest, 545 unit, 1,281 e2e, smoke))
 
 **Run:** `cd frontend && TZ=Europe/Madrid npx playwright test e2e/finished-covers.spec.ts`
 
