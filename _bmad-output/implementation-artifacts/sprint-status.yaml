@@ -29,7 +29,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 10-29-2026 17:21
-last_updated: 12-22-2026 13:56
+last_updated: 12-22-2026 15:08
 project: bookvie
 project_key: NOKEY
 tracking_system: file-system
@@ -177,11 +177,11 @@ development_status:
   19-4-build-a-sequence-with-an-agent: done
   epic-19-retrospective: done
 
-  epic-20: in-progress
+  epic-20: done
   20-1-finished-spines-step-back: done
   20-2-finished-covers-go-gray-and-stamped: done
   20-3-finished-thumbnails-get-the-mini-stamp: done
-  epic-20-retrospective: optional
+  epic-20-retrospective: done
 action_items:
   - id: "epic-1-retro-item-1-run-an-epic-1-trace-and-gate-against-tr7"
     epic: 1
@@ -1697,3 +1697,129 @@ action_items:
     owner: "Amelia (Dev)"
     status: done
     ref: "_bmad-output/implementation-artifacts/epic-19-retro-2026-12-19.md"
+  - id: "epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine"
+    epic: 20
+    action: "Keep the re-ink line visible on a spine at 100% (E20-R1). A re-read spine's
+      2px reink-line sits above the body and is clipped at 100% (Bookcase.module.css
+      .fill is content-box inside .body overflow hidden); covers, thumbnails and segments
+      clamp it inside. Clamp the spine the same way, and the never-finished Main fill's
+      spine-edge line too if the fix covers it, and add a leaf for a re-read spine
+      at 100% on Catalog and Home. Run it as a standalone spec through the story pipeline.
+      Changes: `frontend/src/pages/Bookcase.module.css`, `frontend/e2e/finished-automate.spec.ts`.
+      Due: before Epic 21's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink"
+    epic: 20
+    action: "Hold a re-read's spine at its old re-ink while the Finish dialog is open
+      on Home (E20-R2; Oleg, 2026-12-22). After the last-page save the spine shows
+      100% behind the dialog, then on Done drops to fromReinkPercent and fills again.
+      Hold the slice spine at fromReinkPercent, as the segment already is, so Done
+      fills from there with no drop; a first finish is unchanged. Add a leaf that
+      records the spine's level from the save to the settled fade. Update AD-7's hold
+      in the spine. If the change moves the hold, take it out of HomePage.tsx into
+      a hook (E19-A2, E20-A2). Run it as a standalone spec through the story pipeline.
+      Changes: `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/Bookcase.tsx`,
+      `frontend/e2e/finish-moment-fade.spec.ts`, `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`.
+      Due: before Epic 21's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-136-close-epic-20-s-two-test-gaps-e20-v1-v2"
+    epic: 20
+    action: "Close Epic 20's two test gaps (E20-V1, V2). Add a typeset re-read at
+      0% on a thumbnail: read coverless GROUND's row thumbnail in finished-segments.spec.ts's
+      p.0 leaf (faded across, no line). Pin AR103 for the List glyph, the popover
+      glyph and the legend swatch: a pixel read, or extend the source scan to opacity
+      and filter on any selector used with fade.faded, allowing FinishedCover.module.css's
+      cover filter. Re-run this retro's two mutations (CoverThumb.tsx drawing from
+      percent; opacity 0.6 on .glyphFinished): each must fail a leaf. Changes: `frontend/e2e/finished-segments.spec.ts`,
+      `frontend/e2e/finished-spines.spec.ts`. Due: before Epic 21's first story."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-137-reconcile-the-spine-with-epic-20-close-t"
+    epic: 20
+    action: "Reconcile the spine with Epic 20: close the six drift entries (deferred-work.md:2402,
+      :2408, :2414, :2420, :2436, :2455; AD-6, AD-7, AD-21, AD-24, Capability Map)
+      and add a resolved: line to each. Changes: `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`,
+      `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 21."
+    owner: "Winston (Architect)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-138-trace-and-gate-epic-20-run-bmad-testarch"
+    epic: 20
+    action: "Trace and gate Epic 20: run bmad-testarch-trace against TR7 and the Epic
+      20 gate (one derivation through lib/finishedLook, a leaf per surface for finished,
+      re-read at its percent, at 0% and queued in Up next, the fade toward the wall
+      in both themes, full-color surfaces kept, names unchanged, nothing animates
+      on load), weighing E20-V1 and V2. Changes: `_bmad-output/test-artifacts/traceability/epic-20-traceability-matrix.md`,
+      `_bmad-output/test-artifacts/traceability/epic-20-gate-decision.json`. Due:
+      before Epic 21, after item 136."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-139-get-ci-green-on-master-e20-c1-c2-catalog"
+    epic: 20
+    action: "Get CI green on master (E20-C1, C2). catalog-tile-marks.spec.ts:527 failed
+      all three attempts on Linux in run 50999531431 (44 pixels near the stamp's navy
+      in the loading tile; the trace shows no stamp drawn): find which pixels match,
+      and narrow the scan or the tolerance so it fails only on a drawn stamp, with
+      the mutation that draws the stamp while loading still failing it. Fix restore-automate.spec.ts:133's
+      flake (wait for the Up next hint before reading mainText; deferred-work.md:2463).
+      Then push and watch the run on HEAD. Changes: `frontend/e2e/catalog-tile-marks.spec.ts`,
+      `frontend/e2e/tile-marks.ts`, `frontend/e2e/restore-automate.spec.ts`. Due:
+      before Epic 21's first story."
+    owner: "Murat (TEA)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-140-have-bmad-code-review-read-ci-e19-c1-e20"
+    epic: 20
+    action: "Have bmad-code-review read CI (E19-C1, E20-C1: two CI-only failures no
+      story step saw). Add a persistent fact: before marking a story done, run gh
+      run list --branch master --limit 3; if the latest completed run failed, name
+      the failing tests in the review summary and tell Oleg whether this story caused
+      them. Changes: `_bmad/custom/bmad-code-review.toml`. Due: before Epic 21's first
+      story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-141-extend-item-132-s-check-rule-beyond-the"
+    epic: 20
+    action: "Extend item 132's check rule beyond the build and the review (E20-P1).
+      Add the same persistent fact (npm run check or a full e2e run under caffeinate
+      -i, its own exit code, no trailing echo or pipe) to bmad-testarch-atdd and bmad-testarch-automate,
+      and have bmad-build-auto and bmad-code-review put it in every subagent prompt
+      that runs a check. Changes: `_bmad/custom/bmad-testarch-atdd.toml`, `_bmad/custom/bmad-testarch-automate.toml`,
+      `_bmad/custom/bmad-build-auto.toml`, `_bmad/custom/bmad-code-review.toml`. Due:
+      before Epic 21's first story."
+    owner: "Amelia (Dev)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-142-reconcile-the-planning-docs-with-epic-20"
+    epic: 20
+    action: "Reconcile the planning docs with Epic 20 (E20-A4). Drop Book detail's
+      status-line glyph, which doesn't exist, from UX-DR159, Story 20.1 AC-8 and the
+      gate's new leaves in epics.md. Record in DESIGN.md (Stats finished list, beside
+      UX-DR109) and EXPERIENCE.md (Accessibility, Names) that the aria-hidden mini
+      stamp word inside a Stats row link is set aside from label-content-name-mismatch
+      (Oleg, 2026-12-22), and resolve deferred-work.md:2445 and :2459. Changes: `_bmad-output/planning-artifacts/epics.md`,
+      `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/DESIGN.md`,
+      `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md`,
+      `_bmad-output/implementation-artifacts/deferred-work.md`. Due: before Epic 21."
+    owner: "Sally (UX)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
+  - id: "epic-20-retro-item-143-build-oleg-s-remove_from_sequence-senten"
+    epic: 20
+    action: "Build Oleg's remove_from_sequence sentence (decided 2026-12-20, deferred-work.md:2359,
+      still to build): \"If a finish put the Book in Up next, finishing the Main book
+      can still replace it: if the user wants it kept, call set_up_next with its id.\"\
+      \ Update epics.md, the code and the test together, and resolve the entry. Changes:
+      `_bmad-output/planning-artifacts/epics.md`, `backend/bookvie/agent/write_tools.py`,
+      `backend/tests/test_agent_sequence_notes.py`, `_bmad-output/implementation-artifacts/deferred-work.md`.
+      Due: before the next release."
+    owner: "John (PM)"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
