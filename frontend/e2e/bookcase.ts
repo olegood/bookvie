@@ -231,7 +231,7 @@ export async function spineColumn(page: Page, spine: Locator): Promise<Column> {
 export type Fill = {
   /** Rows of the spine's color counted up from the plank. */
   fillPx: number
-  /** Rows of `edge` (`spine-edge` unless given) directly above the fill. */
+  /** Rows of `edge` (`spine-edge` unless given) directly above the fill, with one seam row under them (see `measureFill`). */
   linePx: number
   /** The open area below the label strip: 0% at the plank, 100% at the strip's lower end. */
   areaPx: number
@@ -245,6 +245,10 @@ export function measureFill({ pixels, stripBottom }: Column, color: Rgb, edge: R
   while (y >= 0 && near(pixels[y], color, 4)) y--
   const fillPx = pixels.length - 1 - y
   const lineStart = y
+  // On Linux, Chromium rounds the fill and the line, two boxes, to device pixels apart: where the fill's top
+  // falls on a fraction of one, a seam row of neither color can lie between them, the line's color right above
+  // it (Epic 20 retro item 139: a re-read thumbnail's fill at 20% of 28px). It counts as the line's lower edge.
+  if (y > 0 && !near(pixels[y], edge, 24) && near(pixels[y - 1], edge, 24)) y--
   while (y >= 0 && near(pixels[y], edge, 24)) y--
   return { fillPx, linePx: lineStart - y, areaPx: pixels.length - stripBottom, above: pixels[Math.max(0, y)] }
 }

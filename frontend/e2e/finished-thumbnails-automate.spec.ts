@@ -56,9 +56,11 @@ import { pixelsAt } from './typeset-covers.ts'
  * The mini stamp's word paints more than this many CSS pixels of its own ink
  * (navy in light, CanvasText under forced colors) at device scale 2, on a
  * Stats row, apart from its rules. Measured in Story 20.3's automate run: 29
- * in both, against 0 for a word that doesn't paint.
+ * in both on macOS, against 0 for a word that doesn't paint. Linux Chromium
+ * antialiases the tiny word into fewer pixels that near: 13 navy and 9 to 11
+ * CanvasText (Epic 20 retro item 139), so the floor sits well clear of 0.
  */
-const MINI_WORD_INK = 12
+const MINI_WORD_INK = 4
 
 test.describe('Story 20.3 Finished thumbnails get the mini stamp (automate)', () => {
   test.use({ deviceScaleFactor: 2 })
