@@ -5,7 +5,7 @@ lastSaved: '2026-12-23'
 storyId: 'remove-from-sequence-says-a-finish-can-still-replace-up-next'
 storyFile: '_bmad-output/implementation-artifacts/spec-remove-from-sequence-says-a-finish-can-still-replace-up-next.md'
 generatedTestFiles:
-  - 'backend/tests/test_agent_sequence_notes.py (one skipped leaf and the STILL_REPLACED literal; no existing leaf changed)'
+  - 'backend/tests/test_agent_sequence_notes.py (one leaf, skipped until the build, and the STILL_REPLACED literal; the build added it to SAYS, which an existing leaf compares)'
 inputDocuments:
   - '_bmad-output/implementation-artifacts/spec-remove-from-sequence-says-a-finish-can-still-replace-up-next.md'
   - '_bmad-output/implementation-artifacts/deferred-work.md (the item 131 build-auto review entry and its decision line)'
@@ -26,13 +26,13 @@ inputDocuments:
 
 | AC | Level | Priority | Test | First assertion that can fail for the criterion |
 |---|---|---|---|---|
-| AC-1 | API (MCP) | P1 | `test_agent_sequence_notes.py` `test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next`, new, skipped | `remove_from_sequence`'s description equals item 131's text, a space, then Oleg's sentence |
+| AC-1 | API (MCP) | P1 | `test_agent_sequence_notes.py` `test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next`, new (skipped until the build) | `remove_from_sequence`'s description ends with item 131's last words, a space, then Oleg's sentence. The whole text is `SAYS`'s, in item 131's AC-1 leaf. |
 | AC-2 | API (MCP) | P1 | `test_agent_sequences.py:424` `test_ac9_p1_the_six_descriptions_are_the_storys_text`, existing | It compares the tools with `epics.md` Story 19.4's quoted descriptions, so a change to the code alone fails it. It stays green in the red phase. |
 | AC-3 | Command | — | none | `npm run check`. |
 
 ## Earlier leaves
 
-- `test_agent_sequence_notes.py` `test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer` compares the whole of six descriptions with `SAYS`. The fix changes `remove_from_sequence`'s, so when the build un-skips the new leaf it appends `" " + STILL_REPLACED` to `SAYS["remove_from_sequence"]`. That changes the literal, not the assertion, and the leaf's comment says so.
+- `test_agent_sequence_notes.py` `test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer` compares the whole of six descriptions with `SAYS`. The fix changes `remove_from_sequence`'s, so when the build un-skips the new leaf it appends `" " + STILL_REPLACED` to `SAYS["remove_from_sequence"]`. That changes the literal, not the assertion.
 - No other leaf reads `remove_from_sequence`'s description (`grep -rn "Take a Book out of a sequence" backend/tests`).
 - Build (2026-12-23): `SAYS["remove_from_sequence"]` now ends with `" " + STILL_REPLACED`, as planned, and `STILL_REPLACED` moved above `SAYS` so it can be used there.
 

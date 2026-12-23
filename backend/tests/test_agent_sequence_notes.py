@@ -3,7 +3,8 @@
 Six descriptions and one refusal get new words, and nothing else changes. The criteria are
 the spec's (``spec-epic-19-retro-item-131-…``):
 
-- AC-1: the six descriptions, word for word.
+- AC-1: the six descriptions, word for word (``remove_from_sequence``'s has grown since: see the
+  end).
 - AC-2: taking out a Book that is in no sequence changes nothing, though the answer is ok.
 - AC-3: a Book parked in Up next gives way once it is in a sequence, unless ``set_up_next``
   keeps it, as ``create_sequence`` and ``add_to_sequence`` now say.
@@ -50,8 +51,9 @@ from tests.test_up_next_fill import (
 
 # --- AC-1: the six descriptions ------------------------------------------------------------------
 
-# The spec's texts, as literals: epics.md and the code get them in the same commit, so comparing
-# the two (test_agent_sequences.py, test_agent_read.py) can't show that they are there.
+# The specs' texts, as literals (item 131's, and STILL_REPLACED from the later one): epics.md and
+# the code get them in the same commit, so comparing the two (test_agent_sequences.py,
+# test_agent_read.py) can't show that they are there.
 CAN_BE_REPLACED = (
     "But once the Book in Up next is in a sequence, finishing the Main book can replace it, "
     "unless it was chosen by hand: if the user wants it kept, call set_up_next with its id."

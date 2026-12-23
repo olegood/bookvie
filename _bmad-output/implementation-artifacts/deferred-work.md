@@ -2359,6 +2359,7 @@
   summary: Severity low. `remove_from_sequence`'s description doesn't say that a Book a finish put in Up next can still be replaced once it is out of its sequence.
   evidence: `fill_after_finish` keeps an unchosen Book in no sequence only when no finish put it there (AR98, Epic 19 retro item 126). `add_to_sequence` and `create_sequence` now warn about a Book that joins a sequence, so an agent could take the opposite as true: that taking the Book out protects it. `finish_reading`'s description states the exception, and `get_book` says whether a finish put the Book there, so the facts are there to read. Item 131 fixes the text word for word, so the code is right and a sentence here is Oleg's to decide. `backend/bookvie/agent/write_tools.py:314`.
   decision: 2026-12-20, Oleg: say it in `remove_from_sequence` only, with this sentence: "If a finish put the Book in Up next, finishing the Main book can still replace it: if the user wants it kept, call set_up_next with its id." Still to build, in `epics.md`, `write_tools.py` and `test_agent_sequence_notes.py` together.
+  resolved: 2026-12-23, `spec-remove-from-sequence-says-a-finish-can-still-replace-up-next.md` (`9b08f7d`). `remove_from_sequence`'s description ends with Oleg's sentence in `write_tools.py` and in `epics.md` Story 19.4, and `test_agent_sequence_notes.py` pins it.
 
 ## Deferred from: code review of spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools (2026-12-20)
 

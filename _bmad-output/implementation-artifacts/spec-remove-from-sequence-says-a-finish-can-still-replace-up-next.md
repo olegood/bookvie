@@ -2,7 +2,7 @@
 title: 'remove_from_sequence says a finish can still replace Up next'
 type: 'bugfix'
 created: '2026-12-23'
-status: 'in-review'
+status: 'done'
 baseline_revision: '9aa599c5fff840bf4c1fb333558422ac31248ac6'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -49,6 +49,31 @@ context:
 - AC-1: Given the agent tool list, when an agent reads `remove_from_sequence`, then its description ends with Oleg's sentence, and the rest of it is unchanged.
 - AC-2: Given `epics.md`, when the description test compares the tools' texts with it, then they match.
 - AC-3: Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-23, a new session, on `9aa599c..9b08f7d`. Layers: Blind Hunter (B1 to B10), Edge Case Hunter (E1), Verification Gap (no gaps), Acceptance Auditor (no findings), Spine Check (no findings); none failed. 11 findings: 3 in two patches, 0 deferred, 8 rejected.
+
+- [x] [Review][Patch] Low. The ATDD checklist still describes the leaf as it was before the build: the AC-1 row says "new, skipped" and that the description equals item 131's text plus the sentence, and "Earlier leaves" cites a comment that is gone. The leaf runs, and checks only the ending; `SAYS` holds the whole text (E1, B4) [_bmad-output/test-artifacts/atdd-checklist-remove-from-sequence-says-a-finish-can-still-replace-up-next.md:29]
+- [x] [Review][Patch] Low. The comment above the constants says "The spec's texts, as literals", and the docstring gives AC-1 as item 131's six descriptions "word for word", but `SAYS["remove_from_sequence"]` now holds item 131's text and this spec's sentence (B5) [backend/tests/test_agent_sequence_notes.py:53]
+
+Full check after the patches, 2026-12-23: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,131 passed, unit 545 passed, e2e 1,312 passed, smoke ok.
+
+Checked in this session:
+- The sentence taken out of `write_tools.py`, then that edit reversed: 3 failed, 100 passed (the new leaf, item 131's AC-1 leaf and `test_ac9_p1_the_six_descriptions_are_the_storys_text`). With it back, 103 passed.
+- `and not library.up_next_filled_by_finish` taken out of `fill_after_finish`, then reversed: `test_item_126_p1_…` and `test_ac9_p0_random_intents_…` failed, so the behavior the sentence describes is pinned.
+
+CI: run 51271996189 on d1c83da passed (2026-12-23). It is older than this spec's commits, which aren't pushed, so CI hasn't run on this change.
+
+Rejected:
+- `false` The new leaf can't fail on its own, and a wrong `STILL_REPLACED` passes both leaves (B1) — it overlaps item 131's AC-1 leaf on purpose, and names this spec's AC-1 when it fails. A wrong constant fails both leaves, because they compare it with the tool's text, and `test_ac9_p1_…` compares that with `epics.md`.
+- `false` No test finishes the Main book after an unprotected removal (B2) — `test_filled_up_next.py:283` `test_ac3_p0_a_filled_book_that_left_its_sequence_gives_way_to_the_next_sequences_book` does: a finish fills Up next, the Book leaves its sequence, and the next finish replaces it. The agent tools run the same intents.
+- `low` The rewritten assertion has no recorded red run (B3) — the fix edits this spec's run record. This review saw it red (above).
+- `low` Implementation Notes put `get_book`'s two-note line under Story 19.4; it is under 19.3 (B6) — the fix edits this spec, and nothing depends on it.
+- `low` The Code Map's `test_agent_sequence_notes.py:81` is stale (B7) — the fix edits this spec.
+- `low` The build's log paths are cut short (B8) — the fix edits this spec. The counts are recorded.
+- `false` The sentence doesn't say how to check whether a finish put the Book there (B9) — `get_book`'s description says that it tells you. The sentence is Oleg's, word for word.
+- `false` `CHANGELOG.md` has no entry (B10) — entries are added in one pass before a release (`d36543c`, `10c0e61`), and `[Unreleased]` is still empty for Epic 20 too.
 
 ## Implementation Notes
 
