@@ -2497,3 +2497,17 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-rename-dialog-shows-a-name-on-one-line.md`
   summary: Severity low. EXPERIENCE.md's "Naming and renaming" doesn't say that the Rename dialog opens with the name on one line, as its card shows it.
   evidence: `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:568` says the dialog opens "with the name filled in and selected" and that "Saving an unchanged name closes the dialog and saves nothing". Since `d32df6e` the field shows each run of spaces, tabs and line breaks as one space, and "unchanged" is measured against that text. Nothing there contradicts the code. Half a sentence would settle it.
+
+## Deferred from: build-auto review of spec-set-as-up-next-drops-its-line-when-overtaken (2026-12-23)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-set-as-up-next-drops-its-line-when-overtaken.md`
+  summary: Spine drift (AD-19), reconciled before the next epic: AD-19 still says that Book detail's Set as Up next press settles when `role` or `upNextChosenByHand` differs from what it was at the press.
+  evidence: `ARCHITECTURE-SPINE.md:351`. The code is right: the press now settles on the view its refetch brings, told by the `book` query's fetch time, and the line is said only if that view shows the Book as Up next, chosen by hand.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-set-as-up-next-drops-its-line-when-overtaken.md`
+  summary: Severity low. The same stale line may remain in Mark as Side read / Remove from side and in Pause on Book detail: a press that another tab undoes before the refetch keeps its line, and a later change says it and moves focus.
+  evidence: From reading the code, not reproduced. `useDetailSideRead.ts` waits until `sideRead` differs from its value at the press; `useDetailPause.ts` waits while `role` is `main`. Both are older than this spec, which covers Set as Up next only. The fix here (settle on `useBookFetchedAt`) would fit both.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-set-as-up-next-drops-its-line-when-overtaken.md`
+  summary: Severity low. When another tab starts the very Book whose Set as Up next was pressed, before the refetch, the button leaves the page with focus on it, so focus falls to the page body.
+  evidence: From reading the code, not reproduced. The refetched view shows the Book as Main, which has no Set as Up next, and the settle returns without moving focus. The code before this spec did the same. `useOneClickFlow` already moves focus to the fallback when a refusal's refetch removes the button.

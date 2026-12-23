@@ -82,6 +82,8 @@ type BookDetailProps = {
   book: BookDetailView
   /** `book` is what the latest read of the view answered, not an earlier copy. */
   upToDate: boolean
+  /** When `book` was fetched. */
+  updatedAt: number
   onDelete: DeleteBook
   /** Opens the Finish dialog, which the page hosts so a refetch to not-found keeps it. */
   onFinish: () => void
@@ -94,6 +96,7 @@ type BookDetailProps = {
 function BookDetail({
   book,
   upToDate,
+  updatedAt,
   onDelete,
   onFinish,
   finishButton,
@@ -172,7 +175,7 @@ function BookDetail({
     regionSlot: setUpNextSlot,
     hint: setUpNextHint,
     hintId: setUpNextHintId,
-  } = useDetailSetUpNext({ book, fallback: primaryOrHeading })
+  } = useDetailSetUpNext({ book, updatedAt, fallback: primaryOrHeading })
   const {
     offered: offersSideRead,
     button: sideReadButton,
@@ -453,7 +456,9 @@ function BookDetail({
  * hint "Keeps it Up next when you finish a Book of a sequence." (Story 19.3,
  * Epic 19 retro item 126). Once the refetched view shows the Book as Up next,
  * chosen by hand, the button is gone and focus goes to the primary (the `h1`
- * if none), then `status` reads "*X* is Up next.". A failure shows its line
+ * if none), then `status` reads "*X* is Up next.". A refetched view that
+ * doesn't show it as Up next, chosen by hand (another tab overtook the
+ * press), says nothing and moves no focus, nor does a later change. A failure shows its line
  * directly below the button, focus kept there; when a stale tab's refusal has
  * removed the button, focus goes to the primary (else the `h1`) and the line
  * stays where the button was.
@@ -611,6 +616,7 @@ export default function BookDetailPage() {
         key={id}
         book={view.data}
         upToDate={!view.fetching && !view.fetchFailed}
+        updatedAt={view.updatedAt}
         onDelete={onDelete}
         onFinish={() => setFinishingId(bookId)}
         finishButton={finishButton}

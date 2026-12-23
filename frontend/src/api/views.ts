@@ -222,11 +222,31 @@ export function toBookViewState(query: ViewQuery<BookDetailView | null>): BookVi
  * The `book` view, plus `fetching` (the query's `isFetching`) so a one-shot
  * read on arrival can wait for a settled view (AD-7), and `fetchFailed`: the
  * last fetch failed, so a `ready` view is a cached copy kept after it.
+ * `updatedAt` is when the data shown was fetched, to compare with
+ * `useBookFetchedAt`: it moves on every successful refetch, even one that
+ * answers the same data and so keeps the same object. 0 without data.
  */
-export function useBookView(id: string): BookViewState & { fetching: boolean; fetchFailed: boolean } {
+export function useBookView(
+  id: string,
+): BookViewState & { fetching: boolean; fetchFailed: boolean; updatedAt: number } {
   const query = useQuery({ queryKey: bookViewKey(id), queryFn: () => fetchBookView(id) })
   // The optimistic result already reports fetching on a mount (or key change) that will refetch.
-  return { ...toBookViewState(query), fetching: query.isFetching, fetchFailed: query.status === 'error' }
+  return {
+    ...toBookViewState(query),
+    fetching: query.isFetching,
+    fetchFailed: query.status === 'error',
+    updatedAt: query.dataUpdatedAt,
+  }
+}
+
+/**
+ * Reads when the `book` view the cache holds right now was fetched: once an
+ * intent has resolved, the time of its refetch, whose data a component may
+ * render a tick later. A failed fetch doesn't move it. 0 without data.
+ */
+export function useBookFetchedAt(): (id: string) => number {
+  const client = useQueryClient()
+  return (id) => client.getQueryState<BookDetailView | null>(bookViewKey(id))?.dataUpdatedAt ?? 0
 }
 
 /**

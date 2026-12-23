@@ -6,7 +6,9 @@
 // sequence, and when another tab's start overtakes the press. And, for Epic 19
 // retro item 126, on a filled Book that leaves its sequence while its page is open.
 // Last, spec-set-as-up-next-drops-its-line-when-overtaken: the overtaken press of
-// a Book that wasn't Up next, and a later change that makes it so.
+// a Book that wasn't Up next, and a later change that makes it so; a press whose
+// view renders a tick late; one on a parked Book that another tab parks again; and
+// one whose refetch fails.
 //
 // The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
 
@@ -14,8 +16,8 @@ import type { Locator, Page } from '@playwright/test'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, storedLibrary } from './home.ts'
-import { FINISH_READING, REMOVE_FROM_SEQUENCE, sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
-import { detailButton, holdRoute, refocusWindow, statusSeen, watchStatus } from './library.ts'
+import { FINISH_READING, PAUSE, REMOVE_FROM_SEQUENCE, sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
+import { detailButton, failView, holdRoute, refocusWindow, statusSeen, watchStatus } from './library.ts'
 import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
 import { ASYNC, HARD, HOOD, LEARN_RUST, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
 
@@ -279,7 +281,7 @@ test.describe('Story 19.3 Keeping a parked Book (automate)', () => {
 
 // spec-set-as-up-next-drops-its-line-when-overtaken: the press settles on the first view its refetch brings.
 test.describe('Set as Up next drops its line when another tab overtakes it (ATDD)', () => {
-  test.skip("[P1] AC-1 a press that another tab's start overtakes says nothing, nor does a later change that makes the Book Up next", async ({
+  test("[P1] AC-1 a press that another tab's start overtakes says nothing, nor does a later change that makes the Book Up next", async ({
     page,
     seededServer,
   }) => {
@@ -314,5 +316,85 @@ test.describe('Set as Up next drops its line when another tab overtakes it (ATDD
     await expect(edit).toBeFocused()
     expect(await statusSeen(page)).toEqual([])
     expect(storedLibrary(server)).toMatchObject({ upNextBookId: STRATEGY.id, upNextChosenByHand: true })
+  })
+
+  test('[P1] AC-2 a press whose refetched view renders a tick late still moves focus to the primary, then says the line', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await watchStatus(page)
+    // The query client tells the page of a new view in a timer of 0 ms. Later timers of 0 ms make that
+    // tick a long one, so the press always resolves before the page has rendered its refetched view.
+    await page.evaluate(() => {
+      const setTimer = window.setTimeout.bind(window)
+      const later = (handler: TimerHandler, delay = 0, ...args: unknown[]) =>
+        setTimer(handler, delay === 0 ? 100 : delay, ...args)
+      window.setTimeout = later as typeof window.setTimeout
+    })
+    await setUpNext(page).click()
+
+    const line = `${STRATEGY.title} is Up next.`
+    await expect(page.getByRole('status')).toHaveText(line)
+    await expect(setUpNext(page)).toHaveCount(0)
+    expect(await statusSeen(page)).toEqual([{ text: line, focused: 'Start reading' }])
+  })
+
+  test('[P1] AC-1 a press on a parked Book that another tab starts and pauses again says nothing, and focus stays on the button', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${HARD.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    await watchStatus(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    // Before this page has seen its choice, the Book is started and parked again: Up next, but not chosen.
+    await sendIntent(page.request, server, START_READING, { bookId: HARD.id, purpose: null })
+    await sendIntent(page.request, server, PAUSE, { bookId: HARD.id })
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: HARD.id, upNextChosenByHand: false })
+    await expect(setUpNext(page)).toHaveAttribute('aria-disabled', 'true')
+    release()
+
+    await expect(setUpNext(page)).not.toHaveAttribute('aria-disabled', 'true')
+    // A line is said 100ms after focus moves for it, so focus that stayed is what shows none is on its way.
+    await twoFrames(page)
+    await expect(setUpNext(page)).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+  })
+
+  test('[P2] a press on a parked Book whose refetch fails says nothing, nor does the later refetch that shows the choice', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${HARD.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(KEEPS)
+    await watchStatus(page)
+    const views = '**/api/views/book?*'
+    await failView(page, views)
+    const failed = page.waitForResponse(views)
+    await setUpNext(page).click()
+    expect((await failed).status()).toBe(500)
+    await expect(setUpNext(page)).not.toHaveAttribute('aria-disabled', 'true')
+    await twoFrames(page)
+    await expect(setUpNext(page)).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: HARD.id, upNextChosenByHand: true })
+
+    await page.unroute(views)
+    const edit = detailButton(page, 'Edit')
+    await edit.focus()
+    await refocusWindow(page, 'visibilitychange')
+    await expect(setUpNext(page)).toHaveCount(0)
+    await twoFrames(page)
+    await expect(edit).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
   })
 })

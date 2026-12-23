@@ -66,6 +66,7 @@ export {
 export { createQueryClient } from './queryClient.ts'
 export {
   useBackupView,
+  useBookFetchedAt,
   useBookView,
   useCachedBookView,
   useCachedCardNotesView,

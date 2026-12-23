@@ -4,12 +4,13 @@
 // finish, through the one-click flow (`useOneClickFlow`) sending
 // `set-up-next`. The button carries the hint "Replaces the current Up next."
 // while another Book is Up next, and "Keeps it Up next when you finish a Book
-// of a sequence." for the Up next one. Once the refetched view shows the
-// choice, focus goes to the owner's `fallback` (the primary, else the `h1`),
-// then `status` says so.
+// of a sequence." for the Up next one. If the refetched view shows the Book as
+// Up next, chosen by hand, focus goes to the owner's `fallback` (the primary,
+// else the `h1`), then `status` says so. If it doesn't (another tab overtook the press),
+// nothing is said, then or later.
 
-import { useCallback, useEffect, useId, useRef, useState, type RefCallback, type RefObject } from 'react'
-import { useHomeView, useSetUpNext, type BookDetailView } from '../api/index.ts'
+import { useEffect, useId, useRef, useState, type RefCallback, type RefObject } from 'react'
+import { useBookFetchedAt, useHomeView, useSetUpNext, type BookDetailView } from '../api/index.ts'
 import { announce } from './announce.ts'
 import { detailOffersSetUpNext, detailSetUpNextHint, upNextStatus } from './setUpNext.ts'
 import { useOneClickFlow } from './useOneClickFlow.ts'
@@ -17,6 +18,8 @@ import { useOneClickFlow } from './useOneClickFlow.ts'
 type Options = {
   /** The Book on the page. */
   book: BookDetailView
+  /** When `book` was fetched (`useBookView`'s `updatedAt`). */
+  updatedAt: number
   /** The primary, else the `h1`: focus goes there on success, and on a refusal that removed the button. */
   fallback: () => HTMLElement | null
 }
@@ -40,21 +43,18 @@ type DetailSetUpNext = {
   hintId: string
 }
 
-export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options): DetailSetUpNext {
+export function useDetailSetUpNext({ book, updatedAt, fallback: primaryOrHeading }: Options): DetailSetUpNext {
   const offersSetUpNext = detailOffersSetUpNext(book)
   const setUpNextButton = useRef<HTMLButtonElement>(null)
-  // The line to say, and what the Book was when it was pressed: an Up
-  // next Book's role stays `upNext`, so `upNextChosenByHand` shows the choice.
-  const setUpNextLine = useRef<{ line: string; role: BookDetailView['role']; chosen: boolean } | null>(null)
+  // The line to say, and when the view cached as the press resolved was fetched.
+  const setUpNextLine = useRef<{ line: string; refetchedAt: number } | null>(null)
   const [setUpNexts, setSetUpNexts] = useState(0)
-  const { role, upNextChosenByHand: chosen } = book
-  const onSet = useCallback(
-    (title: string) => {
-      setUpNextLine.current = { line: upNextStatus(title), role, chosen }
-      setSetUpNexts((count) => count + 1)
-    },
-    [role, chosen],
-  )
+  const { id, role, upNextChosenByHand: chosen } = book
+  const bookFetchedAt = useBookFetchedAt()
+  const onSet = (title: string) => {
+    setUpNextLine.current = { line: upNextStatus(title), refetchedAt: bookFetchedAt(id) }
+    setSetUpNexts((count) => count + 1)
+  }
   const sendSetUpNext = useSetUpNext()
   const {
     request: requestSetUpNext,
@@ -71,18 +71,23 @@ export function useDetailSetUpNext({ book, fallback: primaryOrHeading }: Options
   const setUpNextHintId = useId()
 
   // `sendIntent` resolves after the refetch, but the view may render it a
-  // tick later: while the Book keeps the role and the choice it had, wait. Any
-  // other view settles the line, said only if it shows the Book as Up next.
+  // tick later: while the view shown is older than that refetch, wait. The
+  // refetched view settles the line, said only if it shows the Book as Up
+  // next, chosen by hand: another tab can start a Book and park it again, which
+  // makes it Up next but not chosen. The view's time tells it apart: an
+  // overtaken press can bring back the same data, and so the same object. If the
+  // refetch failed, the view kept from before the press settles the line: it
+  // doesn't show the choice, so the line is dropped, and a later view says nothing.
   useEffect(() => {
     const pending = setUpNextLine.current
-    if (pending === null || (role === pending.role && chosen === pending.chosen)) return
+    if (pending === null || updatedAt < pending.refetchedAt) return
     setUpNextLine.current = null
-    if (role !== 'upNext') return
+    if (role !== 'upNext' || !chosen) return
     primaryOrHeading()?.focus()
     announce('status', pending.line)
     // The deps are the settle's triggers only; the focus target is read as it settles.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [setUpNexts, role, chosen])
+  }, [setUpNexts, updatedAt])
 
   const press = () => {
     if (!settingUpNext) setHintAtPress(hintNow)

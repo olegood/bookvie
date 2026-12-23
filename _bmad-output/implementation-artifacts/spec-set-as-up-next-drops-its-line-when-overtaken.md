@@ -2,9 +2,32 @@
 title: 'Set as Up next drops its line when another tab overtakes it'
 type: 'bugfix'
 created: '2026-12-23'
-status: 'ready-for-dev'
+status: 'in-review'
 review_loop_iteration: 0
 followup_review_recommended: false
+baseline_revision: '5fe10f52cc400d836f60eb4a677f2f93d65edc40'
+deferred:
+  - summary: >-
+      Spine drift (AD-19), reconciled before the next epic: AD-19 still says that Book detail's Set as Up next press settles when `role` or `upNextChosenByHand` differs from what it was at the press.
+    evidence: |-
+      `ARCHITECTURE-SPINE.md:351`. The code is right: the press now settles on the view its refetch brings, told by the `book` query's fetch time, and the line is said only if that view shows the Book as Up next, chosen by hand.
+    location: >-
+      frontend/src/lib/useDetailSetUpNext.ts
+    severity: low
+  - summary: >-
+      The same stale line may remain in Mark as Side read / Remove from side and in Pause on Book detail: a press that another tab undoes before the refetch keeps its line, and a later change says it and moves focus.
+    evidence: |-
+      From reading the code, not reproduced. `useDetailSideRead.ts` waits until `sideRead` differs from its value at the press; `useDetailPause.ts` waits while `role` is `main`. Both are older than this spec, which covers Set as Up next only. The fix here (settle on `useBookFetchedAt`) would fit both.
+    location: >-
+      frontend/src/lib/useDetailSideRead.ts, frontend/src/lib/useDetailPause.ts
+    severity: low
+  - summary: >-
+      When another tab starts the very Book whose Set as Up next was pressed, before the refetch, the button leaves the page with focus on it, so focus falls to the page body.
+    evidence: |-
+      From reading the code, not reproduced. The refetched view shows the Book as Main, which has no Set as Up next, and the settle returns without moving focus. The code before this spec did the same. `useOneClickFlow` already moves focus to the fallback when a refusal's refetch removes the button.
+    location: >-
+      frontend/src/lib/useDetailSetUpNext.ts
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/spec-19-3-up-next-follows-the-sequence.md'
   - '{project-root}/AGENTS.md'
@@ -51,8 +74,8 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] A new e2e leaf for the overtaken press and the later change -- red first, as the probe saw it: the line and the focus move.
-- [ ] `frontend/src/lib/useDetailSetUpNext.ts` -- settle on the refetch's first view, not on a change of role or choice -- the fix.
+- [x] A new e2e leaf for the overtaken press and the later change -- red first, as the probe saw it: the line and the focus move.
+- [x] `frontend/src/lib/useDetailSetUpNext.ts` -- settle on the refetch's first view, not on a change of role or choice -- the fix.
 
 **Acceptance Criteria:**
 - AC-1: Given a press overtaken before its refetch, when the refetched view still shows the Book where it was, then nothing is said and focus stays. When a later change makes the Book Up next, nothing is said and focus doesn't move.
@@ -64,4 +87,63 @@ context:
 - **Approved** by Oleg, 2026-12-23, with the deferred-work clean-up (run order: this spec's place in "#6, #5, #4, #2", smallest first).
 - **Pipeline:** ATDD → `bmad-build-auto` → `bmad-code-review` → `bmad-testarch-automate` (AGENTS.md "Story pipeline").
 - **One way:** note the `book` query's `dataUpdatedAt` in `onSet`. Settle in the effect once the rendered view is that refetch or a later one. An object-identity check fails here: the overtaken view is deep-equal to the old one, so TanStack hands back the same object.
+- **A failed refetch:** if the press is saved but its `book` refetch fails, no new view arrives, so the line is dropped. The button and focus stay, and the later refetch that shows the Book Up next says nothing.
+- **Row 4's guard:** settling as soon as `sendIntent` resolves passed every plain-press leaf in one run; only the last press of the overtaken parked Book's leaf caught it, and not every time. `up-next-fill-automate.spec.ts` has a leaf that makes the late tick certain by slowing the page's 0 ms timers, which TanStack notifies through; it failed 5 of 5 on that mutation.
 - **Closes:** the `deferred-work.md` entry "Deferred from: automate of spec-19-3-up-next-follows-the-sequence". The review adds its `resolved:` line.
+
+## Review Triage Log
+
+### 2026-12-23 — Review pass
+- verdicts: 24 findings — high 0, medium 3, low 17, false 4, maybe-false 0
+- findings:
+  - `[low]` `[defer]` Spine check: AD-19 describes the old settle rule — real; spine drift, the code is right. Added to deferred-work.md.
+  - `[medium]` `[patch]` Intent audit: a parked Book that comes back Up next but not chosen by hand is announced — real: `set-up-next` always stores the choice, so that view means an overtaken press; the code before this spec stayed silent. The settle now also requires `upNextChosenByHand`, with a new leaf seen red first.
+  - `[low]` `[reject]` Intent audit: the failed-refetch drop goes beyond the matrix — real, but it follows "a later change says nothing"; recorded in Design Notes and below for Oleg.
+  - `[false]` `[reject]` Intent audit: `api/views.ts` changed despite "no change to the views" — only fetch metadata is exposed; no view payload or fetch changes, and the spec's "One way" asks for `dataUpdatedAt`.
+  - `[false]` `[reject]` Intent audit: no leaf overtakes through the agent tools — the intent says to overtake through the API or `sendIntent`.
+  - `[false]` `[reject]` Intent audit: no new test for a refused press — that path is unchanged and existing `set-up-next.spec.ts` leaves cover it.
+  - `[low]` `[patch]` Blind: a later failed `book` fetch, while another view is out, drops a good press's line and focus — real from the code; the `failed` guard caused it and was redundant after the first patch. Guard and `failed` field deleted. Not reproduced by a test.
+  - `[low]` `[reject]` Blind: the press settles on the latest fetch when it resolves, not strictly the first — real only if a focus refetch and another tab's change both land while another view is still loading; telling them apart needs more state.
+  - `[low]` `[defer]` Blind: an overtaking start of this same Book leaves focus on the body — real and older than this change. Added to deferred-work.md.
+  - `[low]` `[reject]` Blind: a saved press whose refetch fails gives no feedback — real; needs a failed read from the local server, and a new message would be a new behavior. See below for Oleg.
+  - `[low]` `[reject]` Blind: the failed-refetch leaf covers only a parked Book — real, but no code path depends on the role there.
+  - `[low]` `[reject]` Blind: the late-tick leaf doesn't prove the tick was late — real only after a TanStack change; it failed 5 of 5 on the mutation, and Design Notes name the timer.
+  - `[false]` `[reject]` Blind: the `updatedAt` dependency is untested without a late, overtaken leaf — the late-tick leaf needs the effect to run again on `updatedAt`, its only dependency that moves then.
+  - `[low]` `[reject]` Blind: `useBookFetchState` nearly duplicates `useSequencesFetchState` — after the second patch it returns one time only; a shared reader would add more than it saves.
+  - `[low]` `[reject]` Blind: no unit tests for the new API surface — the e2e leaves exercise it on the real client, the deep-equal refetch included.
+  - `[low]` `[reject]` Blind: comments and labels lag — the settle comment now covers the failed refetch; the rest is wording.
+  - `[low]` `[reject]` Edge: after a failed refetch, a later one that removes the focused button leaves focus on the body — needs a failed read from the local server; the fix adds state.
+  - `[low]` `[defer]` Edge: an overtaking start of this same Book leaves focus on the body — same entry as the Blind row above.
+  - `[low]` `[reject]` Edge: a clock stepping back makes the older view settle the press — needs a clock change within one press.
+  - `[low]` `[reject]` Edge: a failed refetch gives the press no confirmation — same as the Blind row above.
+  - `[medium]` `[patch]` Edge: a parked Book back Up next but not chosen is announced — same entry as the Intent audit row above; fixed.
+  - `[medium]` `[patch]` Verification gap: no leaf returns a parked Book exactly as it was at the press — pre-verified; same entry; the new leaf covers it.
+  - `[low]` `[defer]` Verification gap: AD-19 spine drift — same entry as the spine check's row.
+  - `[low]` `[defer]` Verification gap: Mark as Side read and Pause have the same pattern — older than this change. Added to deferred-work.md.
+
+## Auto Run Result
+
+Status: in-review
+
+**Summary:** On Book detail, a press of Set as Up next settles on the view its refetch brings, told by when that view was fetched. If the view shows the Book as Up next, chosen by hand, focus and the line follow as before. Otherwise the line is dropped, and a later change says nothing.
+
+**Files changed:**
+- `frontend/src/lib/useDetailSetUpNext.ts`: the new settle rule.
+- `frontend/src/api/views.ts`, `frontend/src/api/index.ts`: `useBookView` also returns `updatedAt`; new `useBookFetchedAt`.
+- `frontend/src/pages/BookDetailPage.tsx`: passes `updatedAt` through; doc comment.
+- `frontend/e2e/up-next-fill-automate.spec.ts`: the red leaf un-skipped, and three leaves added (view a tick late, parked Book started and paused elsewhere, failed refetch).
+- `_bmad-output/implementation-artifacts/deferred-work.md`: three deferred entries.
+
+**Review:** 24 findings. Patched entries: 1 medium, 1 low. Deferred entries: 3, all low. Every rejected finding is in the triage log above with its reason.
+
+**Follow-up review recommended:** false (one medium patched, no high).
+
+**Verification:** `caffeinate -i npm run check` exited 0 twice: on the first implementation, and on the patched code. The new parked leaf failed before its fix and passes after it. Every matrix row has a leaf that ran and passed: plain press (`set-up-next.spec.ts`, `up-next-fill.spec.ts`), overtaken and later change (AC-1), view a tick late (AC-2).
+
+**Helpers added:** no e2e helper. The late-tick leaf slows 0 ms timers inline, because no existing helper controls that tick.
+
+**Residual risks:**
+- For Oleg: a press that is saved but whose `book` refetch fails gets no line, then or later. Before, the line came with the next good refetch.
+- The later failed fetch that the second patch fixes has no leaf.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").
