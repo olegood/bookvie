@@ -180,3 +180,61 @@ test.describe('Story 19.4 Build a sequence with an agent (automate)', () => {
     await expect(page).toHaveTitle(`${shown} — bookvie`)
   })
 })
+
+// spec-rename-dialog-shows-a-name-on-one-line: the **Name** field opens with the name as its card shows it.
+test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () => {
+  const SENT = 'Systems\n\nand services'
+  const SHOWN = 'Systems and services'
+
+  test.skip('[P1] AC-1 Rename opens with a name an agent sent with line breaks on one line, selected', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await callTool(page.request, server, 'create_sequence', { name: SENT, bookIds: [] })
+    await page.goto(`${server.url}/sequences`)
+    await chooseCardAction(page, SHOWN, 'Rename')
+
+    const name = nameField(sequenceDialog(page, 'Rename sequence'))
+    await expect(name).toHaveValue(SHOWN)
+    await expect(name).toBeFocused()
+    await expect(name).toHaveJSProperty('selectionStart', 0)
+    await expect(name).toHaveJSProperty('selectionEnd', SHOWN.length)
+  })
+
+  test.skip('[P1] AC-2 an edit saves the name as the field shows it, and a name with a tab and spaces saved as it is sends nothing', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await callTool(page.request, server, 'create_sequence', { name: SENT, bookIds: [] })
+    await callTool(page.request, server, 'create_sequence', { name: 'A\t  B', bookIds: [] })
+    const renames = requestsTo(page, RENAME_SEQUENCE)
+    const dialog = sequenceDialog(page, 'Rename sequence')
+    const stored = () =>
+      storedSequences(server)
+        .slice(3)
+        .map(([name]) => name)
+
+    // The name opens selected, so ArrowRight first: "!" goes after it instead of replacing it. (End doesn't
+    // move the caret on a Mac.)
+    await page.goto(`${server.url}/sequences`)
+    await chooseCardAction(page, SHOWN, 'Rename')
+    await expect(nameField(dialog)).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.type('!')
+    await page.keyboard.press('Enter')
+    await expect.poll(stored).toEqual([`${SHOWN}!`, 'A\t  B'])
+    await expect(dialog).toHaveCount(0)
+    await expect(cardLink(page, `${SHOWN}!`)).toBeVisible()
+    expect(renames).toHaveLength(1)
+
+    // "Unchanged" is measured against what the field opened with, not the stored name.
+    await chooseCardAction(page, 'A B', 'Rename')
+    await expect(nameField(dialog)).toHaveValue('A B')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    expect(renames).toHaveLength(1)
+    expect(stored()).toEqual([`${SHOWN}!`, 'A\t  B'])
+  })
+})
