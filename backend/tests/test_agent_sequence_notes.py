@@ -19,8 +19,8 @@ AC-10 and ``test_current_sequence.py``. AC-6 is read in the browser
 
 ``spec-remove-from-sequence-says-a-finish-can-still-replace-up-next`` adds one sentence,
 ``STILL_REPLACED``, to the end of ``remove_from_sequence``'s description: a finish can still
-replace a Book it put in Up next. Its leaf is
-``test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next``.
+replace a Book it put in Up next. Its leaves are the two ``test_remove_from_sequence_p1_…``:
+the text, and an agent that follows it.
 """
 
 from collections.abc import Callable
@@ -35,6 +35,7 @@ from tests.test_cover import _post as post_intent
 from tests.test_up_next_fill import (
     ALONE,
     ASYNC,
+    HARD,
     HOOD,
     LEADERSHIP,
     LEADERSHIP_BOOKS,
@@ -124,6 +125,34 @@ def test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_i
     # unchanged, is item 131's AC-1 leaf above: SAYS["remove_from_sequence"] ends with it too.
     tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
     assert tools["remove_from_sequence"].endswith("in the app. " + STILL_REPLACED)
+
+
+@pytest.mark.parametrize("kept", [False, True], ids=["left-there", "kept-with-set_up_next"])
+def test_remove_from_sequence_p1_a_filled_book_taken_out_gives_way_unless_set_up_next_keeps_it(
+    connect_mcp: Callable[..., McpClient], tmp_path: Path, kept: bool
+) -> None:
+    # [P1] What the sentence tells an agent, followed through a real second finish. Finishing Async
+    # Rust in Practice puts Rust Under the Hood in Up next; Hard Conversations is in Leadership.
+    folder = tmp_path / "library"
+    _shelf().write(folder)
+    client = connect_mcp(data_dir=folder)
+
+    def call(name: str, arguments: dict[str, Any]) -> None:
+        assert structured_of(client.call_tool(name, arguments))["ok"] is True, name
+
+    call("finish_reading", _finish(ASYNC))
+    filled: Slot = (HOOD, False)
+    assert _slot(folder) == filled
+
+    call("remove_from_sequence", {"sequenceId": LEARN, "bookId": HOOD})
+    call("start_reading", _start(HARD))
+    assert _slot(folder) == filled
+    if kept:
+        call("set_up_next", {"bookId": HOOD})
+    call("finish_reading", _finish(HARD))
+
+    assert _slot(folder) == ((HOOD, True) if kept else (STRATEGY, False))
+    assert_invariants(folder)
 
 
 # --- AC-2: a Book that isn't in the sequence ------------------------------------------------------

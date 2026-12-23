@@ -2,74 +2,69 @@
 stepsCompleted: ['step-01-preflight-and-context', 'step-02-identify-targets', 'step-03-generate-tests', 'step-03c-aggregate', 'step-04-validate-and-summarize']
 lastStep: 'step-04-validate-and-summarize'
 lastSaved: '2026-12-23'
-storyId: 'epic-20-retro-item-134'
-storyKey: 'epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine'
+storyId: 'remove-from-sequence-says-a-finish-can-still-replace-up-next'
 inputDocuments:
-  - _bmad-output/implementation-artifacts/spec-epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine-at-100.md (Intent, I/O matrix, Boundaries, Review Findings with its Rejected list, Auto Run Result)
-  - _bmad-output/test-artifacts/atdd-checklist-epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine-at-100.md
-  - _bmad-output/implementation-artifacts/deferred-work.md (the item 134 review's entry)
+  - _bmad-output/implementation-artifacts/spec-remove-from-sequence-says-a-finish-can-still-replace-up-next.md (Intent, Boundaries, ACs, Review Findings with its Rejected list)
+  - _bmad-output/implementation-artifacts/spec-epic-19-retro-item-131-word-the-sequence-notes-in-the-agent-tools.md
+  - _bmad-output/test-artifacts/atdd-checklist-remove-from-sequence-says-a-finish-can-still-replace-up-next.md
   - _bmad/tea/config.yaml
-  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one")
+  - _bmad/custom/bmad-testarch-atdd.toml ("Reuse an e2e helper before writing a new one", its pytest half)
   - frontend/playwright.config.ts, backend/tests/conftest.py
-  - knowledge: test-levels-framework, test-priorities-matrix, data-factories, selective-testing, ci-burn-in, test-quality, fixture-architecture, network-first, playwright-cli
+  - knowledge: test-levels-framework, test-priorities-matrix, data-factories, selective-testing, ci-burn-in, test-quality
 ---
 
-# Automation Summary: Epic 20 retro item 134, keep the re-ink line visible on a spine at 100%
+# Automation Summary: remove_from_sequence says a finish can still replace Up next
 
 ## Step 1: Preflight and context
 
-- **HEAD gate:** a standalone spec with no `development_status` key. Its frontmatter at HEAD reads `status: 'done'` (review commit `a3b3f5b`), and the working tree was clean.
-- **Stack:** fullstack. `frontend/` is React + Vite with Playwright (Chromium only, `frontend/playwright.config.ts`); `backend/` is Python with pytest (`backend/tests/conftest.py`). The spec changes no backend.
+- **HEAD gate:** a standalone spec with no `development_status` key. Its frontmatter at HEAD reads `status: 'done'` (review commit `f7ac9b2`), and the working tree was clean.
+- **Stack:** fullstack (React + Vite with Playwright, Python with pytest). The spec changes one agent tool's description, so everything here is pytest.
 - **Mode:** BMad-integrated, from the spec, its ATDD checklist and the review's findings.
-- **Config:** `tea_use_playwright_utils: false`, not installed. `tea_use_pactjs_utils: false`, and there are no Pact artifacts, so the contract branch is closed. `tea_browser_automation: auto`.
-- **Knowledge:** the six core fragments, plus `fixture-architecture`, `network-first` and `playwright-cli` (Playwright runner).
+- **Config:** `tea_use_playwright_utils: false`. `tea_use_pactjs_utils: false`, and there are no Pact artifacts, so the contract branch is closed.
+- **Knowledge:** the six core fragments. The Playwright fragments stay closed, because no test here runs on its runner.
 
 ## Step 2: Targets and coverage plan
 
-Every target is a rendered pixel of a spine's fill, so all are E2E. There is no unit-level logic: the fix is one CSS clamp (`Bookcase.module.css` `.fill { max-height: calc(100% - 2px) }`) and the class that lifts it for the moment's fill.
-
 **Already covered** (no new leaf):
-- **AC-1:** a re-read Main book and a paused re-read at 100% on Catalog, and the Main book on Home's slice, in light and dark (`finished-automate.spec.ts`, item 134 ATDD describe).
-- **AC-2:** a never-finished Main book at 100% on Home's slice and Catalog, in light.
-- **AC-3:** re-reads under forced colors on Catalog; a never-finished Main book under forced colors on Home's slice.
-- **AC-4:** the finish moment at `from`, `full` and the fade (the review's patch), and the 98% never-finished Main book. Levels with room for the line: `finished-spines.spec.ts:224` (12%, 40%, 0%) and 20.1's 12% leaves.
-- **AC-5, AC-6:** the build's probes and the full check.
+- **AC-1:** the whole text (`test_ac1_p1_…`, `SAYS`) and its ending (`test_remove_from_sequence_p1_says_…`) in `test_agent_sequence_notes.py`.
+- **AC-2:** `test_agent_sequences.py` `test_ac9_p1_the_six_descriptions_are_the_storys_text`.
+- **The rule itself, through the routes:** `test_filled_up_next.py:283` (a filled Book that left its sequence gives way) and its AC-4 leaves (every other Book in no sequence stays, one that left a sequence included).
+- **The preview, through the tools:** `test_agent_sequences_automate.py` `test_item_126_p1_…`. It reads the replacement in `get_book`, then keeps the Book by hand, so only the kept side goes through a real finish.
 
-**Added** (P2, edge cases on the same clamp):
+**Added:**
 
-| Target | Why it was open | Leaf |
-|---|---|---|
-| A paused re-read at 100% on Home's slice, light and dark | The Always bullet asks for Home's slice; AC-1 reads the paused re-read on Catalog only (the review's Rejected A3) | `finished-automate.spec.ts:507` |
-| A re-read Main book at 100% keeps its Main-book marker on Home's slice, light and dark | The matrix row "with the Main-book marker; on Home's slice too"; AC-1 checks the marker on Catalog only (Rejected A4) | `finished-automate.spec.ts:522` |
-| A never-finished Main book at 100% in dark, Home's slice and Catalog | AC-2 reads light only; the dark `spine-edge-dark` line is another input to the same clamp | `finished-automate.spec.ts:537` |
-| A paused re-read just under 100% (p.410 of 412, 99.5%) on Catalog | The near range was read only for a never-finished Main book (98%); a re-ink's `reink-line` is a different border | `finished-automate.spec.ts:557` |
+| Target | Level | Priority | Why it was open | Leaf |
+|---|---|---|---|---|
+| An agent takes a filled Book out of its sequence, then the Main book is finished: replaced when left there, kept after `set_up_next` | API (MCP) | P1 | The sentence promises both outcomes to an agent, and no tool-level leaf finished the replaced side. Item 131's own warning has this leaf (`test_ac3_p1_…`). The build's triage left it to this step. | `test_agent_sequence_notes.py:131`, two cases |
 
-**Not added:** a re-read under forced colors on Home's slice (one `.fill` rule and one forced block draw both views, and both views are read under forced colors already); the 2px step at `from` → `filling` (rejected by the review, as below the rise's first frame).
+**Not added:** the parked Book that stays (`STAYS` covers it at route level, and the sentence is only about a finish); any E2E leaf (no UI change).
 
 ## Step 3: Generation
 
-- **Execution mode:** `auto` in config, which resolves to `subagent` here. This run generated in this session instead, sequentially: one E2E worker's worth of targets (four leaves in one existing spec and a helper move), so a worker's hand-off would have cost more than it saved. No API or backend worker: no candidate (the spec's Never list keeps `backend/` out).
-- **Output:** written directly into `frontend/e2e/finished-automate.spec.ts`, in a new describe, `Epic 20 retro item 134: the line stays visible on a spine at 100% (automate)`.
+- **Execution mode:** `auto`, which resolves to `subagent` here. Generated in this session instead, sequentially: one leaf in one existing file, so a worker's hand-off would have cost more than it saved. No E2E candidate.
+- **Output:** written directly into `backend/tests/test_agent_sequence_notes.py`, after the spec's description leaf. The module docstring names both leaves.
 
 ## Step 3C: Aggregation and helpers
 
-- **Moved:** `shelfSpine(page, title)` into `frontend/e2e/bookcase.ts`, exported next to `spine`, the Catalog twin of `home.ts` `sliceSpine`. It replaces two local copies, as the ATDD checklist left for this step: `finished-automate.spec.ts`'s `shelfSpine` and `finished-spines.spec.ts`'s `spineStarting` (its one caller passed `${title} by `, so it reads the same spine). `bookcase` is no longer imported by either spec.
-- **Added:** none. The leaves reuse `expectLineUnderStrip` (spec-local, item 134), `spineColumn`, `measureFill`, `hasMainMarker`, `SPINE_EDGE`, `finished` (`bookcase.ts`), `sliceSpine`, `mainAt`, `LEFT_HAND` (`home.ts`), `designColor`, `rgbOf` (`library.ts`), `tupleOf` (`tile-marks.ts`), and the item 134 seeds `LEFT_HAND_AT_LAST`, `DUNE_PAUSED_AT_LAST`, `PAUSED_HEX`.
+- **Helpers reused:** `McpClient`, `structured_of` (`agent_client.py`), `connect_mcp` (`conftest.py`), `assert_invariants` (`helpers.py`), `_shelf`, `_slot`, `_start`, `_finish`, `Slot` and the Book ids (`test_up_next_fill.py`).
+- **Helpers added:** none.
 
 ## Step 4: Validation and summary
 
 **Runs** (2026-12-23):
-- `finished-automate.spec.ts` and `finished-spines.spec.ts`: 21 passed.
-- **Probe 1**, the clamp commented out in `Bookcase.module.css`: the paused re-read on Home's slice failed ("light Home paused: line"), the dark Main book failed ("dark Home: line"), and the 99.5% leaf failed ("Catalog at 99.5%: line", 1px, expected at least 2). The marker leaf passed, as it should: the clamp doesn't draw the marker.
-  - At p.400 (97%) the near-range leaf passed without the clamp: there the line is clipped by under a pixel and still reads 2px. So it was moved to p.410, where it fails.
-- **Probe 2**, `.marker { visibility: hidden; }` appended: the marker leaf failed ("light Home marker").
-- Both probes were edits reversed by hand; `shasum -c` matched `Bookcase.module.css` after each.
-- **Full check:** `caffeinate -i npm run check` from the repo root, exit 0: check:api, pytest 3,130 passed, unit 545 passed, e2e 1,311 passed (1,307 before, plus these four), smoke ok.
+- `test_agent_sequence_notes.py`: 14 passed (12 before, plus these two cases). `ruff format` and `ruff check` are clean.
+- **Probe 1**, `fill_after_finish` ignoring the finish's mark (`domain/up_next.py`): `left-there` failed.
+- **Probe 2**, `fill_after_finish` ignoring the hand choice: `kept-with-set_up_next` passed. `set_up_next` also clears the finish's mark, and a Book in no sequence without the mark stays, so either is enough to keep it. Item 131's leaf pins the hand choice.
+- **Probe 3**, `set_up_next` writing nothing for a Book that is already Up next: `kept-with-set_up_next` failed.
+- Each probe was an edit reversed by hand; `shasum -c` matched both files afterwards.
+- **Full check:** `caffeinate -i npm run check` from the repo root, exit 0: check:api, pytest 3,133 passed (3,131 before, plus these two), unit 545 passed, e2e 1,312 passed, smoke ok.
 
-**Quality:** no hard waits; each leaf reads pixels only after a web-first `toBeVisible` or `toHaveAccessibleName` on its spine; seeded servers per test; one subject per leaf; the new describe groups them.
+**Quality:** no waits; its own library folder per case; one subject; every state is reached through the agent tools.
 
-**ATDD checklist:** it has no `[ ]` lines (`grep -cF '[ ]'`: 0). Its open note, `shelfSpine` and `spineStarting` left for this step to share, is done (Step 3C).
+**ATDD checklist:** it has no `[ ]` lines (`grep -cF '[ ]'`: 0).
 
-**Production code:** none changed. The probes edited `Bookcase.module.css` and reversed it.
+**Production code:** none changed, and no defect found.
 
-**Next:** item 134 is through its pipeline. Retro item 135 next, which the review's deferred entry tells to switch the re-read AC-4 leaf's `from` read to `expectLineUnderStrip`.
+**Risks:** CI hasn't run on this spec's commits, which aren't pushed.
+
+**Next:** this spec is through its pipeline. The next one in Oleg's run order ("#6, #5, #4, #2") can start.
