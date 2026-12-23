@@ -5,6 +5,8 @@
 // the app itself parked: by a Pause on this page, by a fill, by joining a
 // sequence, and when another tab's start overtakes the press. And, for Epic 19
 // retro item 126, on a filled Book that leaves its sequence while its page is open.
+// Last, spec-set-as-up-next-drops-its-line-when-overtaken: the overtaken press of
+// a Book that wasn't Up next, and a later change that makes it so.
 //
 // The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
 
@@ -272,5 +274,45 @@ test.describe('Story 19.3 Keeping a parked Book (automate)', () => {
     await expect(page.getByRole('status')).toHaveText(`${HARD.title} is Up next.`)
     expect(await statusSeen(page)).toEqual([{ text: `${HARD.title} is Up next.`, focused: 'Resume' }])
     expect(storedLibrary(server)).toMatchObject({ upNextBookId: HARD.id, upNextChosenByHand: true })
+  })
+})
+
+// spec-set-as-up-next-drops-its-line-when-overtaken: the press settles on the first view its refetch brings.
+test.describe('Set as Up next drops its line when another tab overtakes it (ATDD)', () => {
+  test.skip("[P1] AC-1 a press that another tab's start overtakes says nothing, nor does a later change that makes the Book Up next", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await watchStatus(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    // Before this page has seen its choice, a start parks Async Rust over it: the Book is back where it was.
+    await sendIntent(page.request, server, START_READING, { bookId: PROGRAMMING.id, purpose: null })
+    expect(storedLibrary(server)).toMatchObject({ mainBookId: PROGRAMMING.id, upNextBookId: ASYNC.id })
+    await expect(setUpNext(page)).toHaveAttribute('aria-disabled', 'true')
+    release()
+
+    await expect(setUpNext(page)).not.toHaveAttribute('aria-disabled', 'true')
+    // A line is said 100ms after focus moves for it, so focus that stayed is what shows none is on its way.
+    await twoFrames(page)
+    await expect(setUpNext(page)).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+    await expect(page.getByRole('alert')).toHaveText('')
+
+    // Later another tab makes it Up next, and this one regains focus and refetches. Nothing was pressed here.
+    const edit = detailButton(page, 'Edit')
+    await edit.focus()
+    await sendIntent(page.request, server, SET_UP_NEXT, { bookId: STRATEGY.id })
+    await refocusWindow(page, 'visibilitychange')
+    await expect(setUpNext(page)).toHaveCount(0)
+    await twoFrames(page)
+    await expect(edit).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+    expect(storedLibrary(server)).toMatchObject({ upNextBookId: STRATEGY.id, upNextChosenByHand: true })
   })
 })
