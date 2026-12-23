@@ -33,6 +33,7 @@ import {
   holdRoute,
   paceField,
   paceOutput,
+  refocusWindow,
   routeCouldntSave,
   topOf,
 } from './library.ts'
@@ -928,7 +929,7 @@ test.describe('Story 19.2 The bar and the pane, further', () => {
     expect(await addAt()).toBe(before)
     // Cleared by hand is typed too: a refetch doesn't fill it again.
     const answered = page.waitForResponse(SEQUENCES_VIEW)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
     await answered
     await twoFrames(page)
     await expect(field).toHaveValue('')

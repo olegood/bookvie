@@ -35,6 +35,7 @@ import {
   failView,
   holdRoute,
   recordNotFound,
+  refocusWindow,
   routeCouldntSave,
   SPINE_LABEL_STRIP,
   topOf,
@@ -76,9 +77,6 @@ const CATALOG_VIEW = '**/api/views/catalog'
 const COULDNT_LOAD = "Couldn't load. Is bookvie still running?"
 const BOOK_GONE = "This book isn't in your catalog anymore."
 const ADD_DIALOG = `Add ${PROGRAMMING.title} to a sequence`
-
-/** The window regains focus, which refetches the views on screen. */
-const refocusWindow = (page: Page) => page.evaluate(() => window.dispatchEvent(new Event('focus')))
 
 /** Lets an announcement's delay (ANNOUNCE_DELAY_MS, 100 ms) pass in the page's own timers. */
 const letAnnouncementsPass = (page: Page) =>

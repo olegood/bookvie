@@ -25,7 +25,7 @@ import {
   watchAppInfo,
 } from './dev-mode.ts'
 import { DUNE } from './home.ts'
-import { answerAppInfo, designComponentColor, rgbOf } from './library.ts'
+import { answerAppInfo, designComponentColor, refocusWindow, rgbOf } from './library.ts'
 
 /** The only elements the drawing may have, as in favicon.spec.ts. */
 const ALLOWED_ELEMENTS = new Set(['path', 'style', 'title', 'desc'])
@@ -182,7 +182,7 @@ test.describe('Story 11.2 Keep development apart from the real library, on a dev
     failing = true
     const failures = () => seen.filter((answer) => answer.status === 500).length
     const failedBefore = failures()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect.poll(failures).toBeGreaterThan(failedBefore)
     await expect(devPill(page)).toBeVisible()
     await expect(page).toHaveTitle('DEV · Home — bookvie')

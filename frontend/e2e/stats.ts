@@ -24,30 +24,37 @@ const BAR_BUTTONS = '[role="group"][aria-label^="Finished by "] button'
  *   inside the row link (Story 20.3; Oleg, 2026-12-22, "keep it in"), and axe
  *   reads its word as the link's visible text. For that rule's run only, the
  *   word of each stamp `svg` in the finished list (found as `finished.ts`
- *   `stampsOver` finds it, by the word) is blanked, then put back. Every row's
+ *   `stampsOver` finds it, by the word) is blanked, then put back; a stamp
+ *   that mounts while the rule runs is blanked as it is added. Every row's
  *   name is still checked against its title, author and date.
  */
 export async function statsAxeViolations(page: Page) {
   const all = await new AxeBuilder({ page }).withTags(AXE_TAGS).disableRules(['label-content-name-mismatch']).analyze()
   const lists = await finishedList(page).elementHandles()
-  const words = await page.evaluateHandle(
-    (lists) =>
-      lists
-        .flatMap((list) => (list instanceof Element ? Array.from(list.querySelectorAll('svg')) : []))
-        .filter((svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED')
-        .flatMap((svg) => {
-          const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT)
-          const nodes: Text[] = []
-          while (walker.nextNode()) nodes.push(walker.currentNode as Text)
-          return nodes
-        })
-        .map((node) => {
-          const data = node.data
+  const words = await page.evaluateHandle((lists) => {
+    const blanked: { node: Text; data: string }[] = []
+    // Blanks the word of every stamp in `root`, or `root` itself, found by its word.
+    const blank = (root: Node) => {
+      if (!(root instanceof Element)) return
+      const svgs = root instanceof SVGSVGElement ? [root] : Array.from(root.querySelectorAll('svg'))
+      for (const svg of svgs.filter((svg) => (svg.textContent ?? '').replace(/\s+/g, '') === 'FINISHED')) {
+        const walker = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT)
+        while (walker.nextNode()) {
+          const node = walker.currentNode as Text
+          blanked.push({ node, data: node.data })
           node.data = ''
-          return { node, data }
-        }),
-    lists,
-  )
+        }
+      }
+    }
+    const elements = lists.filter((list): list is Element => list instanceof Element)
+    elements.forEach(blank)
+    // A stamp mounted during the rule's run (a picture thumbnail that loads then, a remount) is blanked too.
+    const observer = new MutationObserver((records) => {
+      for (const record of records) record.addedNodes.forEach(blank)
+    })
+    for (const list of elements) observer.observe(list, { subtree: true, childList: true })
+    return { blanked, observer }
+  }, lists)
   try {
     const names = await new AxeBuilder({ page })
       .withRules(['label-content-name-mismatch'])
@@ -55,8 +62,9 @@ export async function statsAxeViolations(page: Page) {
       .analyze()
     return [...all.violations, ...names.violations]
   } finally {
-    await words.evaluate((entries) => {
-      for (const { node, data } of entries) node.data = data
+    await words.evaluate(({ blanked, observer }) => {
+      observer.disconnect()
+      for (const { node, data } of blanked) node.data = data
     })
     await words.dispose()
     await Promise.all(lists.map((list) => list.dispose()))

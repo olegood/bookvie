@@ -31,7 +31,7 @@ import {
   upNextPane,
 } from './home.ts'
 import { COVER_PNG, DELETE_BOOK, START_READING, requestsTo } from './intents.ts'
-import { AXE_TAGS } from './library.ts'
+import { AXE_TAGS, refocusWindow } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -235,7 +235,7 @@ test.describe('Story 4.1 Keep the interrupted book as Up next (ATDD)', () => {
       await expect(mainBookCard(page).getByRole('link', { name: 'Dune', exact: true })).toBeFocused()
       // The other regains focus, and its views refetch.
       await other.bringToFront()
-      await other.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(other)
 
       // The criterion: the other context shows the interrupted Book as Up next.
       await expect(
@@ -261,7 +261,7 @@ test.describe('Story 4.1 Keep the interrupted book as Up next (ATDD)', () => {
 
       // And the first context follows once it regains focus, with no warning either.
       await page.bringToFront()
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await expect(
         mainBookCard(page).getByRole('link', { name: 'The Left Hand of Darkness', exact: true }),
       ).toBeVisible()
@@ -494,7 +494,7 @@ test.describe('Story 4.1 Keep the interrupted book as Up next (green-phase follo
       multipart: { intent: JSON.stringify({ bookId: DUNE_ID }) },
     })
     expect(deleted.status()).toBe(200)
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
 
     // The pane is gone and the card suggests the Up next Book; the dialog and its answer stay.
     const suggestion = mainBookCard(page).getByRole('button', { name: RESUME_LEFT_HAND, exact: true })

@@ -16,7 +16,7 @@ import { createServer, type ViteDevServer } from 'vite'
 import { expect, freePort, startSeededServer, test } from './fixtures.ts'
 import { devPill, elementsColored, mainNav, ROUTES, systemColor, watchAppInfo } from './dev-mode.ts'
 import { DUNE } from './home.ts'
-import { answerAppInfo, AXE_TAGS, designComponentColor, rgbOf } from './library.ts'
+import { answerAppInfo, AXE_TAGS, designComponentColor, refocusWindow, rgbOf } from './library.ts'
 
 const FRONTEND = fileURLToPath(new URL('..', import.meta.url))
 
@@ -135,7 +135,7 @@ test.describe('Story 11.2 Keep development apart from the real library, on a dev
 
     failing = true
     const failures = () => seen.filter((answer) => answer.status === 500).length
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect.poll(failures).toBeGreaterThan(0)
 
     // A client-side navigation, not a reload: the last app-info stays.

@@ -35,7 +35,7 @@ import {
 } from './catalog-filter.ts'
 import { expect, test } from './fixtures.ts'
 import { DELETE_BOOK } from './intents.ts'
-import { ACCENT_DARK, ACCENT_SOFT, ACCENT_SOFT_DARK, AXE_TAGS, bookId, sortSelect } from './library.ts'
+import { ACCENT_DARK, ACCENT_SOFT, ACCENT_SOFT_DARK, AXE_TAGS, bookId, refocusWindow, sortSelect } from './library.ts'
 
 // The only keys the app keeps in localStorage (lib/catalogSort's key and its reversal, catalogView, theme, cardNoteAddAnother,
 // cardNotesView, and lib/recentlyViewed's key, Story 18.3). fixtures.ts stores cardNotesView = "list" before each test.
@@ -748,7 +748,7 @@ test.describe('Story 7.2 Filter my catalog (ATDD)', () => {
 
     // This context regains focus and the catalog view refetches: the same filters apply to the new data.
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect.poll(() => spineNames(bookcase(page))).toEqual([BLEAK_HOUSE, DUBLINERS])
     // Polish is gone from the library, so it no longer counts as checked.
     await expect(languageChip(page)).toHaveText(/^Language: 1/)

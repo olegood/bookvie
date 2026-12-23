@@ -11,7 +11,7 @@
 
 import { expect, test } from './fixtures.ts'
 import { serverAtFakeToday, stopAndRemove } from './home.ts'
-import { ACCENT, ACCENT_DARK, bookId, designComponentValue, firstLineRect } from './library.ts'
+import { ACCENT, ACCENT_DARK, bookId, designComponentValue, firstLineRect, refocusWindow } from './library.ts'
 import {
   address,
   afterAnnounceDelay,
@@ -73,7 +73,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (automate)', () => {
         })
       })
       const refetch = page.waitForResponse((response) => new URL(response.url()).pathname === STATS_API)
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await refetch
       await expect(figure(page, '1,866')).toBeVisible()
       await expect(chartBars(page)).toHaveCount(2)
@@ -369,7 +369,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (automate)', () => {
       // The tab stays open past New Year: Stats regains focus at 00:30 on 1 January 2027.
       await page.clock.setFixedTime(NEW_YEAR_NOW)
       const newYear = statsRequestFor(page, { from: '2027-01-01', to: '2027-01-01' })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await newYear).response()
 
       // The criterion: October 2026 isn't a bar of 2027, so period leaves the address; the range stays.

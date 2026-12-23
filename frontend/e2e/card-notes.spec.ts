@@ -13,7 +13,7 @@ import type { Locator, Page } from '@playwright/test'
 import { expect, test } from './fixtures.ts'
 import { DUNE, DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, mainBookCard } from './home.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { AXE_TAGS, openPaused } from './library.ts'
+import { AXE_TAGS, openPaused, refocusWindow } from './library.ts'
 
 const EMMA_ID = '9c4d2b1a-7e6f-4a5b-8c9d-0e1f2a3b4c5d'
 const SAVED = 'Card note saved.'
@@ -802,7 +802,7 @@ test.describe('Story 5.3 automate', () => {
 
     // This context regains focus, and the view refetches: Emma gets a group in title order.
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect(groupHeadings(page)).toHaveText(['Dune', 'Emma', 'Neuromancer', 'The Left Hand of Darkness'])
     const emma = page
       .getByRole('main')

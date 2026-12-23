@@ -25,6 +25,7 @@ import {
   showWholeRange,
   statsRequestFor,
 } from './stats.ts'
+import { refocusWindow } from './library.ts'
 
 // Epic 17 retro item 112 (E17-R1, E17-R2, E17-V1, E17-V2, E17-V3): focus that any Stats control held when a
 // settled refetch removed it moves to the chart's Tab stop, else the h1; a failed fetch moves it to the h1 at
@@ -82,7 +83,7 @@ async function removeEveryFinish(page: Page): Promise<void> {
 /** Another context removed a finish: Stats refetches when the window regains focus. */
 async function refetchOnFocus(page: Page): Promise<void> {
   const refetch = nextStatsResponse(page)
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await refocusWindow(page)
   await refetch
 }
 
@@ -227,7 +228,7 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
       })
       await page.clock.setFixedTime(new Date('2026-10-29T00:30:00+01:00'))
       const nextDay = statsRequestFor(page, { from: '2026-10-01', to: '2026-10-29' })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await nextDay
 
       // The criterion, while the new day's view is held: October is still a pressed bar, with focus.
@@ -270,7 +271,7 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
         (response) => new URL(response.url()).pathname === STATS_API && response.status() === 503,
       )
       await page.clock.setFixedTime(new Date('2026-10-29T00:30:00+01:00'))
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await failed).finished()
 
       // The criterion: the alert, and focus on the h1 at once.
@@ -280,7 +281,7 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
       // The server answers again: a later window focus loads the new day.
       await page.unroute('**/api/views/stats**')
       const recovered = statsRequestFor(page, { from: '2026-10-01', to: '2026-10-29' })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await recovered).response()
 
       // The criterion: the recovery shows October again and doesn't move focus.
@@ -395,7 +396,7 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
         (response) => new URL(response.url()).pathname === STATS_API && response.status() === 503,
       )
       await page.clock.setFixedTime(new Date('2026-10-29T00:30:00+01:00'))
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await failed).finished()
 
       // The criterion: the row left with the failed view, and the h1 has focus before any recovery.
@@ -405,7 +406,7 @@ test.describe('Epic 17 retro item 112 Rescue focus from any removed Stats contro
 
       await page.unroute('**/api/views/stats**')
       const recovered = statsRequestFor(page, { from: '2026-10-01', to: '2026-10-29' })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await recovered).response()
 
       // The criterion: the row is back and focus stays on the h1.

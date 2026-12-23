@@ -34,7 +34,7 @@ import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { AXE_TAGS, bookId, detailButton, holdRoute, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, detailButton, holdRoute, refocusWindow, rgbOf } from './library.ts'
 import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
 import { afterAnnounceDelay } from './stats.ts'
 import { answerAppInfo, NEWER_VERSION, noticeSentence, productionInfo } from './update-notice.ts'
@@ -209,7 +209,7 @@ test.describe("Story 14.3 See the open box in its Book's color (automate)", () =
     }
 
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect(groupHeadings(page)).toHaveText(['Austerlitz'])
     await expect(page.getByText('Rings of memory.', { exact: true })).toBeVisible()
     // The same strip node, never removed and redrawn: it stayed through the refetch.

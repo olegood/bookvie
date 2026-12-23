@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs'
 import type { Locator, Page } from '@playwright/test'
 import type { AppInfo } from './library.ts'
+import { refocusWindow } from './library.ts'
 
 // Re-exported for the specs that import them from here.
 export { answerAppInfo, type AppInfoAnswer as Answer } from './library.ts'
@@ -67,7 +68,7 @@ export function noticeBand(page: Page): Locator {
 
 /** The window regains focus: views refetch (`queryClient.ts`). */
 export async function focusWindow(page: Page): Promise<void> {
-  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await refocusWindow(page)
 }
 
 /**

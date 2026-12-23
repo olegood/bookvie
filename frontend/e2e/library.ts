@@ -143,6 +143,21 @@ export async function recordNotFound(page: Page): Promise<string[]> {
   return notFound
 }
 
+/**
+ * The window comes back, as when the person returns to the tab: a `focus` on the window, or a
+ * `visibilitychange` on the document. bookvie listens to both: the query client refetches its
+ * views (`src/api/queryClient.ts`) and relative days re-read the date (`src/lib/relativeDay.ts`).
+ */
+export async function refocusWindow(page: Page, event: 'focus' | 'visibilitychange' = 'focus'): Promise<void> {
+  await page.evaluate(
+    (event) =>
+      event === 'focus'
+        ? window.dispatchEvent(new Event('focus'))
+        : document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    event,
+  )
+}
+
 /** The y of the element's top edge. */
 export async function topOf(locator: Locator): Promise<number> {
   const box = await locator.boundingBox()

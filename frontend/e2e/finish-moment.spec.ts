@@ -78,6 +78,7 @@ import {
   sliceSpines,
   stopAndRemove,
 } from './home.ts'
+import { refocusWindow } from './library.ts'
 
 test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
   test.beforeEach(async ({ page }) => {
@@ -145,7 +146,7 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
       await expect.poll(() => ringed(finishedSpine(page)), { timeout: 4_000 }).toBe(false)
       await resetMotion(page)
       const refetched = homeViewRefetch(page)
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+      await refocusWindow(page, 'visibilitychange')
       await refetched
       const size = page.viewportSize()!
       await page.setViewportSize({ width: size.width - 300, height: size.height })
@@ -180,7 +181,7 @@ test.describe('Story 3.7 See the finish on the shelf (ATDD)', () => {
       // Tab B refetches on visibility change: it shows the finish, but plays nothing.
       await tabB.bringToFront()
       // As the browser fires it: at the document, bubbling to `window`, where the views listen.
-      await tabB.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+      await refocusWindow(tabB, 'visibilitychange')
       await expect(noMainHeading(tabB)).toBeVisible()
       await expect(finishedSpine(tabB)).toBeVisible()
       await twoFrames(tabB)

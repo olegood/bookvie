@@ -29,7 +29,16 @@ import {
   waitingPane,
 } from './home.ts'
 import { FINISH_READING, intentOf, MARK_SIDE_READ, requestsTo, START_READING, UNMARK_SIDE_READ } from './intents.ts'
-import { bottomOf, COULDNT_SAVE, detailButton, routeCouldntSave, statusSeen, topOf, watchStatus } from './library.ts'
+import {
+  bottomOf,
+  COULDNT_SAVE,
+  detailButton,
+  refocusWindow,
+  routeCouldntSave,
+  statusSeen,
+  topOf,
+  watchStatus,
+} from './library.ts'
 
 const FULL_HINT = 'Up to 3 side reads.'
 const PAGE_REQUIRED = 'Which page? is required.'
@@ -550,7 +559,7 @@ test.describe('Story 4.7 Keep a few side reads', () => {
     // Home refetches on focus and now shows the started Book: its Finish opens.
     await page.unroute(homeView)
     // Bubbling, so it reaches the focus listener on `window`.
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
     const finish = page.getByRole('dialog', { name: 'Finished The Left Hand of Darkness', exact: true })
     await expect(finish).toBeVisible()
     await expect(finish).toHaveAccessibleDescription('Page 330 of 330, 100%.')

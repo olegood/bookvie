@@ -31,6 +31,7 @@ import {
   INK_SECONDARY as INK_SECONDARY_LIGHT,
   INK_SECONDARY_DARK,
   INK_TERTIARY as INK_TERTIARY_LIGHT,
+  refocusWindow,
   rgbOf,
 } from './library.ts'
 
@@ -188,14 +189,14 @@ test.describe('Story 3.4 See where I left off and how long is left (ATDD)', () =
     await main.getByText(DATE_HEADER, { exact: true }).waitFor()
 
     await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
 
     await expect(mainBookCard(page).getByText('Last updated yesterday', { exact: true })).toBeVisible()
 
     await expect(main.getByText('Thursday, 29 October', { exact: true })).toBeVisible()
 
     await page.clock.setFixedTime(new Date('2026-10-30T00:01:00+01:00'))
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await refocusWindow(page, 'visibilitychange')
     await expect(mainBookCard(page).getByText('Last updated 2 days ago', { exact: true })).toBeVisible()
     await expect(main.getByText('Friday, 30 October', { exact: true })).toBeVisible()
   })
@@ -266,7 +267,7 @@ test.describe('Story 3.4 See where I left off and how long is left (ATDD)', () =
       ])
 
       await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
 
       await expect(reentryFacts(page)).toHaveText([
         'Last updated 4 days ago',

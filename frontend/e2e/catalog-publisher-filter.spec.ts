@@ -28,7 +28,7 @@ import {
 } from './catalog-filter.ts'
 import { expect, type Server, test } from './fixtures.ts'
 import { ADD_BOOK, editBook } from './intents.ts'
-import { AXE_TAGS, bookId, designColor, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, designColor, refocusWindow, rgbOf } from './library.ts'
 import { tileNames } from './tiles.ts'
 
 /**
@@ -424,7 +424,7 @@ test.describe('Story 15.2 Filter the catalog by publisher (ATDD)', () => {
 
     // This context regains focus and the catalog view refetches.
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect(publisherChip(page)).toHaveText(/^Publisher\s*▾$/)
     await expect.poll(() => spineNames(bookcase(page))).toEqual(BY_AUTHOR)
     await expect(clearFilters(page)).toHaveCount(0)
@@ -691,7 +691,7 @@ test.describe('Epic 15 retro item 105 Forget a dropped filter check (ATDD)', () 
   async function refetchCatalog(page: Page, status: number): Promise<void> {
     const response = page.waitForResponse((r) => r.url().endsWith('/api/views/catalog') && r.status() === status)
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await response
   }
 

@@ -7,7 +7,7 @@ import { rmSync } from 'node:fs'
 import path from 'node:path'
 import { runDir } from './guard.ts'
 import { expect, freePort, seedLibrary, startServer, test } from './fixtures.ts'
-import { AXE_TAGS, INK, SURFACE_INSET } from './library.ts'
+import { AXE_TAGS, INK, refocusWindow, SURFACE_INSET } from './library.ts'
 
 const CATALOG_VIEW = '**/api/views/catalog'
 const EMPTY_SHELF = 'Your shelf is empty. Add your first book.'
@@ -61,7 +61,7 @@ test.describe('Story 1.6 Catalog states (ATDD)', () => {
 
     await page.route(CATALOG_VIEW, (route) => route.abort('connectionrefused'))
     const refetchFailed = page.waitForEvent('requestfailed', (request) => request.url().endsWith('/api/views/catalog'))
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await refetchFailed
 
     await expect(newBook).toBeVisible()

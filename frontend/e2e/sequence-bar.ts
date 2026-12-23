@@ -16,7 +16,7 @@ import { twoFrames } from './finish-moment.ts'
 import { fadedCss } from './finished.ts'
 import { expect } from './fixtures.ts'
 import { mainBookCard } from './home.ts'
-import { designColor, detailButton, holdRoute, rgbOf } from './library.ts'
+import { designColor, detailButton, holdRoute, refocusWindow, rgbOf } from './library.ts'
 import { ASYNC, HARD, HOOD, OWNERSHIP, RUST_TITLES, SEQUENCES_VIEW, THREE_SEQUENCES } from './sequences.ts'
 import { near, type Rgb, rgbOf as tupleOf } from './tile-marks.ts'
 import { pixelsAt } from './typeset-covers.ts'
@@ -130,7 +130,7 @@ export async function doneWithAGap(page: Page, title: string, during?: () => Pro
 
 export async function refocus(page: Page): Promise<void> {
   const answered = [HOME_VIEW, SEQUENCES_VIEW].map((view) => page.waitForResponse(view))
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await refocusWindow(page, 'visibilitychange')
   await Promise.all(answered)
 }
 

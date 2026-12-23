@@ -24,6 +24,7 @@ import {
   INK_SECONDARY,
   INK_SECONDARY_DARK,
   pressOnceThen,
+  refocusWindow,
   rgbOf,
 } from './library.ts'
 import {
@@ -701,7 +702,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (ATDD)', () => {
         })
       })
       const refetch = page.waitForResponse((response) => new URL(response.url()).pathname === STATS_API)
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await refetch
 
       // The criterion: the bar is released and period leaves the address.
@@ -750,7 +751,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (ATDD)', () => {
         })
       })
       const refetch = page.waitForResponse((response) => new URL(response.url()).pathname === STATS_API)
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await refetch
 
       // The criterion: period leaves the address.
@@ -781,7 +782,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (ATDD)', () => {
       const failedRefetch = page.waitForResponse(
         (response) => new URL(response.url()).pathname === STATS_API && response.status() === 503,
       )
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await failedRefetch).finished()
       // The first delay lets the page take in the failure (an alert would be
       // scheduled within it); the second lets any such alert be set.
@@ -810,7 +811,7 @@ test.describe('Story 17.2 Choose a month or year by its bar (ATDD)', () => {
       // The tab stays open past midnight: Stats regains focus on 29 October.
       await page.clock.setFixedTime(new Date('2026-10-29T00:30:00+01:00'))
       const nextDay = statsRequestFor(page, { from: '2026-10-01', to: '2026-10-29' })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await (await nextDay).response()
 
       // The criterion: October is still selected.

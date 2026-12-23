@@ -38,7 +38,7 @@ import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE_ID, LEFT_HAND, LEFT_HAND_ID, mainAt, storedBook } from './home.ts'
 import { ADD_CARD_NOTE, FINISH_READING, sendIntent, START_READING, UPDATE_PAGE } from './intents.ts'
-import { bookId, designComponentValue, detailButton, failView, holdRoute } from './library.ts'
+import { bookId, designComponentValue, detailButton, failView, holdRoute, refocusWindow } from './library.ts'
 import { BOOK_VIEW, cacheOldPage, readAgain } from './open-box-current-page.ts'
 import { DUNE_WITH_NOTES, FEAR, pile, pileOpener, position } from './pile.ts'
 import { afterAnnounceDelay, COULDNT_LOAD } from './stats.ts'
@@ -304,7 +304,7 @@ test.describe('Epic 19 retro item 129 Add card note in an open box before the bo
 
     await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
     const again = page.waitForResponse(BOOK_VIEW)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
     await (await again).finished()
     await twoFrames(page)
     await expect(pageField(panel)).toHaveValue('120')
@@ -632,7 +632,7 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     await sendIntent(page.request, server, UPDATE_PAGE, { bookId: LEFT_HAND_ID, page: 150 })
     const release = await holdRoute(page, BOOK_VIEW)
     const again = page.waitForRequest(BOOK_VIEW)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
     await again
     await detailButton(page, 'Add card note').click()
     const panel = cardNotePanel(page)
@@ -680,7 +680,7 @@ test.describe('Add card note waits for the current page in an open box (ATDD)', 
     await failView(page, BOOK_VIEW)
     // Not `readAgain`: a faked answer never reports that it has finished.
     const failed = page.waitForResponse(BOOK_VIEW)
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
     expect((await failed).status()).toBe(500)
     await twoFrames(page)
     await detailButton(page, 'Add card note').click()

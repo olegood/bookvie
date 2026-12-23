@@ -17,7 +17,7 @@ import { ratioOf, stampTurn } from './finished-covers.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { LEFT_HAND_ID, mainAt, mainBookCard, stopAndRemove } from './home.ts'
 import { SET_SPINE_COLOR, UPDATE_PAGE } from './intents.ts'
-import { designComponentValue, fillFields, openEdit, openNewBook } from './library.ts'
+import { designComponentValue, fillFields, openEdit, openNewBook, refocusWindow } from './library.ts'
 import {
   barPercent,
   BLUE,
@@ -319,7 +319,7 @@ test.describe("Story 8.2 See what I've read and what I'm reading on the tiles (a
 
       // This context regains focus and the catalog view refetches.
       await page.bringToFront()
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       // p.212 of 330 is 64%, in the bar and in the name.
       const after = tileItem(page, 'The Left Hand of Darkness by Ursula K. Le Guin, Main book, 64%')
       await expect.poll(async () => Math.round(barPercent(await lookOf(after), LIGHT) ?? -1)).toBe(64)

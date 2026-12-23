@@ -13,7 +13,15 @@ import { ABOUT, aboutCard, exportButton, serverAppInfo, wrapOf } from './about-t
 import { liveRegionText, watchAppInfo } from './dev-mode.ts'
 import { expect, test } from './fixtures.ts'
 import { DUNE } from './home.ts'
-import { ACCENT, answerAppInfo, AXE_TAGS, INK_SECONDARY, INK_TERTIARY, SURFACE_INSET } from './library.ts'
+import {
+  ACCENT,
+  answerAppInfo,
+  AXE_TAGS,
+  INK_SECONDARY,
+  INK_TERTIARY,
+  refocusWindow,
+  SURFACE_INSET,
+} from './library.ts'
 import { BUNDLE_VERSION, NEWER_VERSION } from './update-notice.ts'
 
 const RESTORE = 'Restore from file…'
@@ -163,7 +171,7 @@ test.describe('Story 11.3 Show the version on the Backup page (ATDD)', () => {
 
     const shown = await card.textContent()
     answer = 'fail'
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect.poll(failures).toBeGreaterThan(0)
     await expect(card).toBeVisible()
     await expect(card).toHaveText(shown ?? '')

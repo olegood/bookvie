@@ -7,7 +7,7 @@ import { mainNav } from './dev-mode.ts'
 import { twoFrames } from './finish-moment.ts'
 import { expect } from './fixtures.ts'
 import { LEFT_HAND_ID, mainBookCard } from './home.ts'
-import { detailButton } from './library.ts'
+import { detailButton, refocusWindow } from './library.ts'
 import { savePage } from './sequence-bar.ts'
 
 /** The `book` view, which gives Add card note its Page on Book detail and in an open box, as a route to hold or fail. */
@@ -16,14 +16,14 @@ export const BOOK_VIEW = '**/api/views/book?*'
 /** The window becomes visible, which reads `view` again; resolves once the request is out. */
 export async function startReadingAgain(page: Page, view: string): Promise<void> {
   const again = page.waitForRequest(view)
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await refocusWindow(page, 'visibilitychange')
   await again
 }
 
 /** The window becomes visible, which reads `view` again; resolves once the answer has had time to render. */
 export async function readAgain(page: Page, view: string = BOOK_VIEW): Promise<void> {
   const again = page.waitForResponse(view)
-  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+  await refocusWindow(page, 'visibilitychange')
   await (await again).finished()
   await twoFrames(page)
 }

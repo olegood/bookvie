@@ -2190,6 +2190,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-1-put-books-in-a-sequence.md`
   summary: `delete-book.spec.ts` holds its own copy of the observer that `recordNotFound` in `e2e/library.ts` now shares.
   evidence: Story 19.1 may change only the existing tests the Epic 19 gate names, and this spec isn't one. Replace the inline observer with the helper. `frontend/e2e/delete-book.spec.ts:180-196`.
+  resolved: 2026-12-23, deferred-work clean-up after Epic 20 retro item 134. `delete-book.spec.ts` AC-3 now calls `recordNotFound(page)` from `e2e/library.ts`; the inline observer is gone.
 
 ## Deferred from: code review of spec-19-1-put-books-in-a-sequence (2026-12-18)
 
@@ -2249,6 +2250,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-2-see-the-sequence-s-progress.md`
   summary: The e2e helper for "the window regains focus" is written again in each spec, with two different events.
   evidence: `refocus` in `home-sequence-follow-ups.spec.ts` and inline code in `finish-moment`, `home`, `reentry`, `side-reads` and `set-up-next` dispatch `visibilitychange`; `refocusWindow` in `sequences-follow-ups.spec.ts` dispatches `focus`. Put one in `e2e/library.ts`, in a test change of its own.
+  resolved: 2026-12-23, deferred-work clean-up after Epic 20 retro item 134. `e2e/library.ts` exports `refocusWindow(page, event = 'focus')`, which dispatches `focus` on the window or `visibilitychange` on the document (bookvie listens to both: `src/api/queryClient.ts`, `src/lib/relativeDay.ts`). The 55 inline copies in 30 e2e files call it with the event each dispatched before, so no leaf changes what it exercises; `sequences-follow-ups.spec.ts`'s local `refocusWindow` is gone, and `sequence-bar.ts` `refocus`, which also waits for the views, calls it.
 
 ## Deferred from: build-auto review of spec-19-3-up-next-follows-the-sequence (2026-12-19)
 
@@ -2428,12 +2430,14 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. The ATDD checklist's line references into `frontend/e2e/finished-covers.spec.ts` are stale since the build split that spec into the spec (760 lines) and `frontend/e2e/finished-covers.ts` (279 lines).
   evidence: The build listed this only under Residual risks. The spec's Always list numbers AC-1 to AC-11 by the checklist, so a reader following a line reference lands on the wrong code. Look the leaves up by their `[P0] AC-n` titles, or refresh the numbers when `bmad-testarch-automate` next edits the checklist. `_bmad-output/test-artifacts/atdd-checklist-20-2-finished-covers-go-gray-and-stamped.md`.
+  resolved: 2026-12-23, deferred-work clean-up after Epic 20 retro item 134. The checklist's strategy table and its "done:" references now give the current lines in `finished-covers.spec.ts` and `finished-covers-automate.spec.ts`, with a note; the red-run table keeps that run's numbers.
 
 ## Deferred from: automate of spec-20-2-finished-covers-go-gray-and-stamped (2026-12-22)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-2-finished-covers-go-gray-and-stamped.md`
   summary: Severity low. No defect: a test gap automate could not close. That a re-read cover's full-color copy appears in the same frame as the gray and the stamp (code review B3, the build review's `decoding="sync"` patch) has no leaf.
   evidence: A frame recorder (`recordTileFrames` extended with whether the tile's second `img` is complete) passed against three mutations of `frontend/src/components/FinishedCover.tsx`: a separate request for the copy (`src + '?copy'`), `loading="lazy"`, and mounting the copy from an effect after the first commit. The copy's URL is already in the memory cache, and React flushes the effect before the next animation frame, so a frame callback never sees a frame without the copy. A decode can't be seen from script at all. The leaf was dropped rather than kept as one that can't fail. Pinning it would take per-frame pixels (a CDP screencast of a held, then released, re-read tile). `frontend/e2e/finished-covers-automate.spec.ts` (header).
+  resolved: 2026-12-23, retired (Oleg, "Retire it"). No leaf: a CDP screencast harness isn't worth it for a gap no frame recorder can see, since the copy's URL is in the memory cache and React flushes the copy's effect before the next frame. The build review's `decoding="sync"` patch stays the guard.
 
 ## Deferred from: build-auto review of spec-20-3-finished-thumbnails-get-the-mini-stamp (2026-12-22)
 
@@ -2455,6 +2459,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-20-3-finished-thumbnails-get-the-mini-stamp.md`
   summary: Severity medium (unverified). `statsAxeViolations` blanks a snapshot of the stamp text nodes, so a stamp mounted between the blanking and the name-rule run (a picture thumbnail that finishes loading then, or a React remount) would keep its word and fail `label-content-name-mismatch`.
   evidence: `frontend/e2e/stats.ts` `statsAxeViolations`. Every current caller waits for its covers, and two full checks passed (1,290 and 1,291 e2e). What would settle it: a flaky run of `finished-thumbnails.spec.ts` AC-7 or `stats-finished.spec.ts` 17.1 AC-16 naming that rule, or a caller whose list still has an unloaded picture when it calls the helper. The fix would blank only after every list `img` is complete.
+  resolved: 2026-12-23, deferred-work clean-up after Epic 20 retro item 134. Confirmed, then fixed: with the pictures held until the name rule's blanking had run and then let go, the old helper reported `label-content-name-mismatch` on 4 rows, 3 runs of 3. `statsAxeViolations` (`frontend/e2e/stats.ts`) now also blanks any stamp added to the list while the rule runs (a `MutationObserver`, disconnected and every word restored after). Waiting for every `img` was not used: the thumbnails are `loading="lazy"`, so one off screen would never complete. Pinned by `finished-thumbnails-automate.spec.ts` "[P2] AC-7 a picture stamp that mounts while Stats' name rule runs …", which fails on the old helper with that violation.
 
 ## Deferred from: code review of spec-20-3-finished-thumbnails-get-the-mini-stamp (2026-12-22)
 
@@ -2478,3 +2483,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine-at-100.md`
   summary: Severity low. For retro item 135: the AC-4 re-read leaf reads only a 2-3px line at the moment's `from`, not where it stands, because a re-read starts from `fromReinkPercent` (p.300, 91%), not 100%.
   evidence: `frontend/e2e/finished-automate.spec.ts` (item 134 describe, AC-4, `fromTop: false`) asserts `linePx` 2-3 and `fillPx + linePx <= areaPx` at `from`, so it passes at any level that keeps the line. Only a code comment ties it to item 135. When item 135 holds a re-read's spine at its old re-ink and its moment starts from 100% after a last-page save, set the re-read's `fromTop` to `true` there, so the leaf reads the line right under the strip with `expectLineUnderStrip`, as the first finish's does.
+
+## Deferred from: deferred-work clean-up after Epic 20 retro item 134 (2026-12-23)
+
+- source_spec: none (the test-only clean-up of the 2026-12-23 deferred entries)
+  summary: Severity low. `frontend/e2e/home-sequence-follow-ups.spec.ts:167` ("a Side read started at its last page holds nothing …") is flaky under the full suite's load: once it recorded no segment motion at all, where it expects one `fade` (`:206`).
+  evidence: First full check of the clean-up, 2026-12-23: 1 failed, 1,311 passed. Run alone with `--repeat-each 5` it passed 5 of 5, there was no sleep in `pmset -g log`, and the second full check passed 1,312. The clean-up touched it only through `sequence-bar.ts` `refocus`, which now calls `refocusWindow(page, 'visibilitychange')`: the same event. Likely the fade's `transitionrun` falls outside `segmentMotions`' recording under load; what would settle it is a run of that test with the recorder's start and the fade's start logged, under `--repeat-each` with other specs in parallel.

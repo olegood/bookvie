@@ -23,7 +23,7 @@ import {
 } from './home.ts'
 import { COVER_PNG } from './intents.ts'
 // INK_TERTIARY: --color-ink-tertiary in the light theme (tokens.css): muted, never a warning.
-import { AXE_TAGS, INK_TERTIARY, newBookPanel } from './library.ts'
+import { AXE_TAGS, INK_TERTIARY, newBookPanel, refocusWindow } from './library.ts'
 import { spine } from './bookcase.ts'
 
 const DATE_HEADER = 'Wednesday, 28 October'
@@ -447,11 +447,11 @@ test.describe('Story 3.1 See my Main book on Home (automate)', () => {
     await expect(main.getByText(DATE_HEADER, { exact: true })).toBeVisible()
 
     await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect(main.getByText('Thursday, 29 October', { exact: true })).toBeVisible()
 
     await page.clock.setFixedTime(new Date('2026-10-30T00:01:00+01:00'))
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+    await refocusWindow(page, 'visibilitychange')
     await expect(main.getByText('Friday, 30 October', { exact: true })).toBeVisible()
   })
 })

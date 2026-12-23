@@ -30,6 +30,7 @@ import {
   COULDNT_SAVE,
   COULDNT_SAVE_BODY,
   detailButton,
+  refocusWindow,
   routeCouldntSave,
   statusSeen,
   topOf,
@@ -539,7 +540,7 @@ test.describe('Epic 4 retro item 36: Set as Up next, automate', () => {
   /** Signals "visible again" until the Catalog's refetch shows Neuromancer as Up next. */
   async function refetchUntilUpNext(page: Page): Promise<void> {
     await expect(async () => {
-      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+      await refocusWindow(page, 'visibilitychange')
       await expect(spine(page, NEUROMANCER_UP_NEXT_SPINE)).toBeVisible({ timeout: 1000 })
     }).toPass()
   }
@@ -739,7 +740,7 @@ test.describe('Epic 4 retro item 36: Set as Up next, automate', () => {
 
       for (const other of [home, detail]) {
         await other.bringToFront()
-        await other.evaluate(() => window.dispatchEvent(new Event('focus')))
+        await refocusWindow(other)
       }
 
       // The criterion: the other context's Home moved it from Waiting for you to Up next.

@@ -35,7 +35,7 @@ import {
   waitingPane,
 } from './home.ts'
 import { START_READING, requestsTo } from './intents.ts'
-import { AXE_TAGS, COULDNT_SAVE, routeCouldntSave } from './library.ts'
+import { AXE_TAGS, COULDNT_SAVE, refocusWindow, routeCouldntSave } from './library.ts'
 
 const FAHRENHEIT_ID = '9d4e7a10-2b3c-4d5e-8f60-718293a4b5c6'
 const FAHRENHEIT = { id: FAHRENHEIT_ID, title: 'Fahrenheit 451', authors: ['Ray Bradbury'], pages: 187 }
@@ -421,7 +421,7 @@ test.describe('Story 4.2 See every paused book in Waiting for you (ATDD)', () =>
 
       // This context regains focus, and its views refetch.
       await page.bringToFront()
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       // Dune is Up next now; only Fahrenheit 451 is still waiting.
       await expect(waitingHeading(page, 1)).toBeVisible()
       await expect(rowLinks(waitingPane(page))).toHaveText(['Fahrenheit 451'])

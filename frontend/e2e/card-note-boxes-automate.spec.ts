@@ -32,7 +32,7 @@ import { storedChoice } from './card-note-add-another.ts'
 import { systemColor } from './dev-mode.ts'
 import { expect, startSeededServer, test } from './fixtures.ts'
 import { ADD_CARD_NOTE } from './intents.ts'
-import { AXE_TAGS, bookId, rgbOf } from './library.ts'
+import { AXE_TAGS, bookId, refocusWindow, rgbOf } from './library.ts'
 import { exportOf, restoreButton, restoreFrom } from './restore.ts'
 
 /** DESIGN.md → Elevation & Depth → Card note box front, light, as computed style writes a box-shadow. */
@@ -220,7 +220,7 @@ test.describe('Story 14.2 See my card notes as boxes (automate)', () => {
     }
 
     await page.bringToFront()
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect(page.getByRole('main').getByText('56 card notes in 7 Books', { exact: true })).toBeVisible()
     await expect(boxLinks(page)).toHaveCount(PILE_BOXES.length + 1)
     // In the groups' order: title, so second.

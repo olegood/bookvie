@@ -31,7 +31,7 @@ import {
   sizeOf,
   stopAndRemove,
 } from './home.ts'
-import { AXE_TAGS, paceCalculator, paceField, paceOutput } from './library.ts'
+import { AXE_TAGS, paceCalculator, paceField, paceOutput, refocusWindow } from './library.ts'
 
 const NOTHING_LEFT = 'Nothing left to read.'
 
@@ -272,7 +272,7 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       await expect(paceOutput(page)).toHaveText('About 14 days · 11 November')
 
       await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
 
       // Still 14 days, now counted from 29 October.
       await expect(paceOutput(page)).toHaveText('About 14 days · 12 November')
@@ -293,7 +293,7 @@ test.describe('Story 6.1 See when this book will be finished (automate)', () => 
       const refetch = page.waitForResponse(
         (response) => new URL(response.url()).pathname === '/api/views/book' && response.ok(),
       )
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await refetch
 
       await expect(paceField(page)).toHaveValue('30')

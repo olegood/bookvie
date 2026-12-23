@@ -45,6 +45,7 @@ import {
   FAVOURITE_DARK,
   isFocused,
   pressOnceThen,
+  refocusWindow,
   rgbOf,
   routeCouldntSave,
   sortSelect,
@@ -252,7 +253,7 @@ test.describe('Story 16.2 Show only my favourites (ATDD)', () => {
 
     // A refetch with nothing starred keeps it on.
     const refetched = page.waitForResponse((response) => new URL(response.url()).pathname === '/api/views/catalog')
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await refetched
     await expect(favourites).toHaveAttribute('aria-pressed', 'true')
     await expect(noMatch).toBeVisible()
@@ -260,7 +261,7 @@ test.describe('Story 16.2 Show only my favourites (ATDD)', () => {
     // Starred elsewhere (another tab, the agent's view of it): the next refetch
     // applies the chip to the fresh data, so only that Book shows.
     await starBook(page.request, server, bookId(5))
-    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await refocusWindow(page)
     await expect.poll(() => spineNames(bookcase(page))).toEqual([`${DUBLINERS}, favourite`])
     await expect(favourites).toHaveAttribute('aria-pressed', 'true')
     await expect(noMatch).toHaveCount(0)

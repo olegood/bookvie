@@ -14,6 +14,7 @@ import {
   COULDNT_SAVE,
   COULDNT_SAVE_BODY,
   DUNE_ID,
+  recordNotFound,
   routeCouldntSave,
   settled,
 } from './library.ts'
@@ -178,22 +179,7 @@ test.describe('Story 1.12 Delete a book (ATDD)', () => {
     await openBook(page, server, DUNE_ID)
     await expect(page.getByRole('heading', { level: 1, name: 'Dune', exact: true })).toBeVisible()
     // Record any moment the not-found page renders between the commit and Catalog.
-    const notFound: string[] = []
-    await page.exposeFunction('sawNotFound', (text: string) => notFound.push(text))
-    await page.evaluate(() => {
-      const report = (window as unknown as { sawNotFound: (text: string) => void }).sawNotFound
-      // Read the added nodes, not the live DOM: a not-found page replaced
-      // within the same task would be gone by the time the callback runs.
-      new MutationObserver((records) => {
-        for (const record of records) {
-          for (const node of Array.from(record.addedNodes)) {
-            if (node instanceof HTMLElement && /Page not found/.test(node.textContent ?? '')) {
-              void report(node.textContent ?? '')
-            }
-          }
-        }
-      }).observe(document.body, { subtree: true, childList: true, characterData: true })
-    })
+    const notFound = await recordNotFound(page)
 
     await deleteButton(page).click()
     await confirmDialog(page).getByRole('button', { name: 'Delete book', exact: true }).click()

@@ -13,7 +13,7 @@ import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, storedLibrary } from './home.ts'
 import { FINISH_READING, REMOVE_FROM_SEQUENCE, sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
-import { detailButton, holdRoute, statusSeen, watchStatus } from './library.ts'
+import { detailButton, holdRoute, refocusWindow, statusSeen, watchStatus } from './library.ts'
 import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
 import { ASYNC, HARD, HOOD, LEARN_RUST, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
 
@@ -223,7 +223,7 @@ test.describe('Story 19.3 Keeping a parked Book (automate)', () => {
 
     // Another tab takes it out of Learn Rust, then this one regains focus and refetches.
     await sendIntent(page.request, server, REMOVE_FROM_SEQUENCE, { sequenceId: LEARN_RUST, bookId: HOOD.id })
-    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+    await refocusWindow(page, 'visibilitychange')
 
     await expect(detailButton(page, 'Add to sequence')).toBeVisible()
     await expect(setUpNext(page)).toBeFocused()

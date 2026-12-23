@@ -41,6 +41,7 @@ import {
   statsRequest,
   statsRequestFor,
 } from './stats.ts'
+import { refocusWindow } from './library.ts'
 
 test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
   test('[P1] AC-1 the top nav adds Stats between Catalog and Card notes, leading to a page whose h1 is "Stats"', async ({
@@ -439,7 +440,7 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
 
       const nextDay = statsRequestFor(page, { from: '2026-01-01', to: '2026-10-29' })
       await page.clock.setFixedTime(new Date('2026-10-29T00:01:00+01:00'))
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await nextDay
 
       await expect(preset(page, 'This year')).toHaveAttribute('aria-pressed', 'true')
@@ -491,7 +492,7 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
         const response = await route.fetch()
         await route.fulfill({ response, json: { ...(await response.json()), books: 4, pages: 1111 } })
       })
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await expect(figure(page, '1,111')).toBeVisible()
       await afterAnnounceDelay(page)
       await expect(page.getByRole('status')).toHaveText('')
@@ -530,7 +531,7 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
       const failedRefetch = page.waitForResponse(
         (response) => new URL(response.url()).pathname === STATS_API && response.status() === 503,
       )
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       const response = await failedRefetch
       expect(queryOf(response.request())).toEqual({ from: '2026-01-01', to: '2026-10-28' })
       await response.finished()
@@ -610,7 +611,7 @@ test.describe('Story 6.3 See what I finished in any period (ATDD)', () => {
 
       // This context regains focus and the view refetches: This year is now 4 books, 1,255 pages.
       await page.bringToFront()
-      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await refocusWindow(page)
       await expect(figure(page, '4')).toBeVisible()
       await expect(figure(page, '1,255')).toBeVisible()
       await afterAnnounceDelay(page)

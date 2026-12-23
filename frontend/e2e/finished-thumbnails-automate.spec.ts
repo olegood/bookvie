@@ -46,9 +46,9 @@ import { spineEdge, stampInk, stampsOver, wordInk } from './finished.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sizeOf, stopAndRemove, upNextPane } from './home.ts'
 import { SET_UP_NEXT, sendIntent } from './intents.ts'
-import { AXE_TAGS, coverImage, designComponentValue } from './library.ts'
+import { AXE_TAGS, coverImage, designComponentValue, holdRoute } from './library.ts'
 import { bookList, bookRow, LEARN_RUST, listTitles, sequenceUrl } from './sequences.ts'
-import { finishedLink, finishedLinks } from './stats.ts'
+import { finishedLink, finishedLinks, finishedList, statsAxeViolations } from './stats.ts'
 import { near, OLIVE, rgbOf as tupleOf } from './tile-marks.ts'
 import { pixelsAt } from './typeset-covers.ts'
 
@@ -296,6 +296,34 @@ test.describe('Story 20.3 Finished thumbnails get the mini stamp (automate)', ()
       expect(await sizeOf(dune)).toEqual({ width: 44, height: 64 })
       await expect(dune).toHaveCSS('filter', designComponentValue('finished', 'cover-filter'))
       await expectMiniStamped(dune, await ownRect(dune), 'held Up next Dune')
+    } finally {
+      await stopAndRemove(server)
+    }
+  })
+
+  // statsAxeViolations blanks the stamps' words for the name rule (deferred-work.md, the 20.3
+  // build review's entry). A picture thumbnail's stamp mounts only once its file loads, so the
+  // files are held until a typeset row's word is blanked, the name rule's start, then let go.
+  test("[P2] AC-7 a picture stamp that mounts while Stats' name rule runs is set aside like the others, so axe still finds nothing", async ({
+    page,
+  }, testInfo) => {
+    const server = await coverServer(page, testInfo, STATS_SHELF)
+    try {
+      const release = await holdRoute(page, '**/media/**')
+      await page.goto(`${server.url}${STATS_ALL_TIME}`)
+      await expect(finishedLinks(page)).toHaveCount(5)
+      const stamps = () => finishedList(page).evaluate((list) => list.querySelectorAll('svg').length)
+      expect(await stamps(), 'only the typeset row is stamped while the pictures are held').toBe(1)
+      const running = statsAxeViolations(page)
+      await page.waitForFunction(() =>
+        Array.from(document.querySelectorAll('main li svg')).some(
+          (svg) => svg.querySelector('text') !== null && (svg.textContent ?? '').trim() === '',
+        ),
+      )
+      release()
+      // The criterion: the stamps that mounted during the run add no name mismatch.
+      expect((await running).map(({ id, nodes }) => `${id} (${nodes.length})`)).toEqual([])
+      expect(await stamps(), 'every row is stamped by the end').toBe(5)
     } finally {
       await stopAndRemove(server)
     }

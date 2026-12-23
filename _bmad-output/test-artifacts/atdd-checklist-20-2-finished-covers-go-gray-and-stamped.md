@@ -59,19 +59,21 @@ acceptanceCriteria:
 
 One new spec, `frontend/e2e/finished-covers.spec.ts`, one leaf per criterion. The look is read from pixels in a screenshot at device scale 2, as `catalog-tile-marks.spec.ts` reads the marks, so the leaves don't care how the build layers the gray, the wash and the re-ink. The stamp is found as the inline SVG whose text is `FINISHED` (AR105), and placed by its rectangle against the visible cover.
 
+Line numbers refreshed 2026-12-23 against HEAD, after the build split the spec into `finished-covers.spec.ts` and `finished-covers.ts` (deferred-work.md, the 20.2 review's entry). The red-run table below keeps the numbers of that run.
+
 | AC | Level | Priority | Leaf | First assertion (the criterion) |
 |---|---|---|---|---|
-| AC-1 | E2E | P0 | `frontend/e2e/finished-covers.spec.ts:271` | finished *Dune*'s visible cover, sampled clear of the stamp, is its color grayed and washed 20% toward the light `shelf-wall` |
-| AC-2 | E2E | P0 | `finished-covers.spec.ts:350` | the re-read *Dune*'s picture shows its full color from the visible cover's bottom up to 12% of its height |
-| AC-3 | E2E | P1 | `finished-covers.spec.ts:410` | in the first frame the held cover shows, the stamp is already drawn |
-| AC-4 | E2E | P1 | `finished-covers.spec.ts:448` | `:root` no longer defines `--catalog-tile-ribbon-width` |
-| AC-5 | E2E | P0 | `finished-covers.spec.ts:520` | finished *Dune*'s Book detail cover, sampled clear of the stamp, is grayed and washed |
-| AC-6 | E2E | P0 | `finished-covers.spec.ts:594` | the Main book card's cover shows full color from its bottom up to 40% of its height |
-| AC-7 | E2E | P1 | `finished-covers.spec.ts:634` | the tiles that carry a stamp are exactly the finished Books' tiles |
-| AC-8 | E2E | P1 | `finished-covers.spec.ts:681` | the finished tile's stamp is an `svg` with a numeric `viewBox` |
-| AC-9 | E2E | P1 | `finished-covers.spec.ts:749` | under forced colors the stamp's word is filled with `CanvasText` |
-| AC-10 | E2E | P1 | `finished-covers.spec.ts:805` | right after **Mark finished** on Book detail, the cover is gray and washed |
-| AC-11 | Meta (e2e sources) | P2 | `finished-covers.spec.ts:886` | `e2e/tile-marks.ts` no longer exports `RIBBON` |
+| AC-1 | E2E | P0 | `frontend/e2e/finished-covers.spec.ts:109` | finished *Dune*'s visible cover, sampled clear of the stamp, is its color grayed and washed 20% toward the light `shelf-wall` |
+| AC-2 | E2E | P0 | `finished-covers.spec.ts:188` | the re-read *Dune*'s picture shows its full color from the visible cover's bottom up to 12% of its height |
+| AC-3 | E2E | P1 | `finished-covers.spec.ts:248` | in the first frame the held cover shows, the stamp is already drawn |
+| AC-4 | E2E | P1 | `finished-covers.spec.ts:286` | `:root` no longer defines `--catalog-tile-ribbon-width` |
+| AC-5 | E2E | P0 | `finished-covers.spec.ts:358` | finished *Dune*'s Book detail cover, sampled clear of the stamp, is grayed and washed |
+| AC-6 | E2E | P0 | `finished-covers.spec.ts:475` | the Main book card's cover shows full color from its bottom up to 40% of its height |
+| AC-7 | E2E | P1 | `finished-covers.spec.ts:532` | the tiles that carry a stamp are exactly the finished Books' tiles |
+| AC-8 | E2E | P1 | `finished-covers.spec.ts:579` | the finished tile's stamp is an `svg` with a numeric `viewBox` |
+| AC-9 | E2E | P1 | `finished-covers.spec.ts:651` | under forced colors the stamp's word is filled with `CanvasText` |
+| AC-10 | E2E | P1 | `finished-covers.spec.ts:707` | right after **Mark finished** on Book detail, the cover is gray and washed |
+| AC-11 | Meta (e2e sources) | P2 | `finished-covers.spec.ts:788` | `e2e/tile-marks.ts` no longer exports `RIBBON` |
 
 **Why these first assertions.** Each one fails on master today and is the exact new promise. Three criteria needed a choice:
 - **AC-3** is about timing. Its first assertion uses the transition (the held cover arriving), not "no stamp while loading", which master passes since it draws no stamp at all.
@@ -179,11 +181,11 @@ The build edits the leaves the Epic 20 gate names for Story 20.2, as `epic-20-te
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [x] `components/FinishedStamp` (`full` here; `mini` is 20.3's): an inline `aria-hidden` SVG, its geometry fixed and its colors and font from the `--finished-stamp-*` tokens, with `forced-color-adjust: none` on the `svg`. (AC-1, AC-8, AC-9) (done: frontend/src/components/FinishedStamp.tsx; frontend/e2e/finished-covers.spec.ts:109 AC-1, :579 AC-8, :647 AC-9, and frontend/e2e/finished-covers-automate.spec.ts:148, :171, :223)
+- [x] `components/FinishedStamp` (`full` here; `mini` is 20.3's): an inline `aria-hidden` SVG, its geometry fixed and its colors and font from the `--finished-stamp-*` tokens, with `forced-color-adjust: none` on the `svg`. (AC-1, AC-8, AC-9) (done: frontend/src/components/FinishedStamp.tsx; frontend/e2e/finished-covers.spec.ts:109 AC-1, :579 AC-8, :651 AC-9, and frontend/e2e/finished-covers-automate.spec.ts:134, :157, :209)
 - [x] `components/FinishedCover`: picture (the gray and the wash, the re-ink copy clipped below the level with `reink-line`), typeset (the fade, the full color below the level, the plate full) and placeholder (the stamp only), drawn inside a frame that hugs the visible cover, from the host's load state. (AC-1, AC-2, AC-8) (done: frontend/src/components/FinishedCover.tsx; the typeset fade and re-ink are drawn by the tile host, deferred as AD-24 spine drift in deferred-work.md; frontend/e2e/finished-covers.spec.ts:109 AC-1, :188 AC-2, :579 AC-8)
 - [x] `pages/CatalogTiles`: draws `FinishedCover` from `finishedLook(book.finished, book.percent)`; the old mark's code, rules, tokens and comments are gone; the star stays on top. (AC-1 to AC-4, AC-7) (done: frontend/src/pages/CatalogTiles.tsx; frontend/e2e/finished-covers.spec.ts:109 AC-1 to :286 AC-4, :532 AC-7)
-- [x] `components/Cover`: the load state at both sizes, the fallback to the placeholder, and the finished look at `main` only, fed by the `book` view's and the home view's `finished` and `percent`. (AC-5, AC-6, AC-7) (done: frontend/src/components/Cover.tsx; frontend/e2e/finished-covers.spec.ts:358 AC-5, :475 AC-6, :532 AC-7, and frontend/e2e/finished-covers-automate.spec.ts:307)
-- [x] Forced colors, axe and names. (AC-9, AC-10) (done: frontend/e2e/finished-covers.spec.ts:647 AC-9, :703 AC-10)
+- [x] `components/Cover`: the load state at both sizes, the fallback to the placeholder, and the finished look at `main` only, fed by the `book` view's and the home view's `finished` and `percent`. (AC-5, AC-6, AC-7) (done: frontend/src/components/Cover.tsx; frontend/e2e/finished-covers.spec.ts:358 AC-5, :475 AC-6, :532 AC-7, and frontend/e2e/finished-covers-automate.spec.ts:293)
+- [x] Forced colors, axe and names. (AC-9, AC-10) (done: frontend/e2e/finished-covers.spec.ts:651 AC-9, :707 AC-10)
 - [x] The gate's e2e edits (Existing tests above), with `catalog-typeset-covers-automate.spec.ts:268`'s neutralization and its probe (Earlier leaves). Un-skip each leaf as its part lands, seeing it red first; then `npm run check`. (AC-11) (done: build commit 2683d59 and review commit 4743e30; the 11 leaves un-skipped and green in `npm run check` exit 0 on 2026-12-22 (3,130 pytest, 545 unit, 1,281 e2e, smoke))
 
 **Run:** `cd frontend && TZ=Europe/Madrid npx playwright test e2e/finished-covers.spec.ts`
