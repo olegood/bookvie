@@ -100,6 +100,35 @@ def test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer(
     assert {name: tools[name] for name in SAYS} == SAYS
 
 
+# --- spec-remove-from-sequence-says-a-finish-can-still-replace-up-next (red phase) ---------------
+
+# Oleg's sentence (2026-12-20), word for word: taking a Book out of its sequence doesn't keep a
+# Book a finish put in Up next (AR98, Epic 19 retro item 126), so remove_from_sequence says so.
+STILL_REPLACED = (
+    "If a finish put the Book in Up next, finishing the Main book can still replace it: if the "
+    "user wants it kept, call set_up_next with its id."
+)
+
+
+@pytest.mark.skip(
+    reason="RED: spec-remove-from-sequence-says-a-finish-can-still-replace-up-next not built: "
+    "remove_from_sequence doesn't say a finish can still replace Up next"
+)
+def test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next(
+    mcp_client: McpClient,
+) -> None:
+    # [P1] AC-1: Item 131's text, then the sentence. When the build un-skips this, it adds
+    # " " + STILL_REPLACED to SAYS["remove_from_sequence"] too, so AC-1 above stays the whole text.
+    before = (
+        "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
+        "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
+        "library. The sequence stays too, even when it is empty: only the user can remove a "
+        "sequence, in the app."
+    )
+    tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
+    assert tools["remove_from_sequence"] == before + " " + STILL_REPLACED
+
+
 # --- AC-2: a Book that isn't in the sequence ------------------------------------------------------
 
 
