@@ -186,12 +186,13 @@ test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () =
   const SENT = 'Systems\n\nand services'
   const SHOWN = 'Systems and services'
 
-  test.skip('[P1] AC-1 Rename opens with a name an agent sent with line breaks on one line, selected', async ({
+  test('[P1] AC-1 Rename opens with a name an agent sent with line breaks on one line, selected', async ({
     page,
     seededServer,
   }) => {
     const server = await seededServer(THREE_SEQUENCES)
     await callTool(page.request, server, 'create_sequence', { name: SENT, bookIds: [] })
+    await callTool(page.request, server, 'create_sequence', { name: 'Reading\nlist\nfor work', bookIds: [] })
     await page.goto(`${server.url}/sequences`)
     await chooseCardAction(page, SHOWN, 'Rename')
 
@@ -200,9 +201,15 @@ test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () =
     await expect(name).toBeFocused()
     await expect(name).toHaveJSProperty('selectionStart', 0)
     await expect(name).toHaveJSProperty('selectionEnd', SHOWN.length)
+
+    // Every line break in a name is a space, not only the first.
+    await page.keyboard.press('Escape')
+    await expect(name).toHaveCount(0)
+    await chooseCardAction(page, 'Reading list for work', 'Rename')
+    await expect(name).toHaveValue('Reading list for work')
   })
 
-  test.skip('[P1] AC-2 an edit saves the name as the field shows it, and a name with a tab and spaces saved as it is sends nothing', async ({
+  test('[P1] AC-2 an edit saves the name as the field shows it, and a name with a tab and spaces saved as it is sends nothing', async ({
     page,
     seededServer,
   }) => {

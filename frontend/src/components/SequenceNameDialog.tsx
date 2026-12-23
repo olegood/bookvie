@@ -17,17 +17,19 @@ type Props = {
 /**
  * The Sequence name dialog (DESIGN.md → Components; EXPERIENCE.md → Naming and
  * renaming): a modal `dialog` "New sequence" or "Rename sequence" with one
- * **Name** field, focused on open, and filled in and selected for a rename.
- * Enter saves. A name that is missing or taken shows its message under the
- * field and in `alert`, the text kept; any other failure shows above the
- * buttons. Saving an unchanged name closes it and sends nothing.
+ * **Name** field, focused on open, and filled in and selected for a rename,
+ * with the name on one line as its card shows it. Enter saves. A name that is
+ * missing or taken shows its message under the field and in `alert`, the text
+ * kept; any other failure shows above the buttons. Saving an unchanged name
+ * closes it and sends nothing.
  */
 export default function SequenceNameDialog({ renaming, onCancel, onSaved }: Props) {
   const headingId = useId()
   const create = useCreateSequence()
   const rename = useRenameSequence()
-  // The name as it was when the dialog opened: what "unchanged" is measured against.
-  const [before] = useState(renaming?.name)
+  // The name the field opened with: what "unchanged" is measured against. An agent can store line breaks, which a
+  // text input drops; each run of the white space that HTML collapses is one space here, as on the card.
+  const [before] = useState(renaming?.name.replace(/[ \t\n\r]+/g, ' '))
   const [name, setName] = useState(before ?? '')
   const field = useRef<HTMLInputElement>(null)
   const { dialog, dialogProps, regionSlot, showAlert, nameError, busy, submit, dismiss } = useSequenceForm({
