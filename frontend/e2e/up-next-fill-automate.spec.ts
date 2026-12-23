@@ -7,8 +7,9 @@
 // retro item 126, on a filled Book that leaves its sequence while its page is open.
 // Last, spec-set-as-up-next-drops-its-line-when-overtaken: the overtaken press of
 // a Book that wasn't Up next, and a later change that makes it so; a press whose
-// view renders a tick late; one on a parked Book that another tab parks again; and
-// one whose refetch fails.
+// view renders a tick late, overtaken or not; one on a parked Book that another
+// tab parks again; one whose refetch fails; and one whose refetched view has no
+// button, so focus can't stay on it.
 //
 // The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
 
@@ -16,7 +17,15 @@ import type { Locator, Page } from '@playwright/test'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, storedLibrary } from './home.ts'
-import { FINISH_READING, PAUSE, REMOVE_FROM_SEQUENCE, sendIntent, SET_UP_NEXT, START_READING } from './intents.ts'
+import {
+  FINISH_READING,
+  PAUSE,
+  REMOVE_FROM_SEQUENCE,
+  sendIntent,
+  SET_FAVOURITE,
+  SET_UP_NEXT,
+  START_READING,
+} from './intents.ts'
 import { detailButton, failView, holdRoute, refocusWindow, statusSeen, watchStatus } from './library.ts'
 import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
 import { ASYNC, HARD, HOOD, LEARN_RUST, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
@@ -29,6 +38,19 @@ const PARKED = asyncAt(372, { upNextChosenByHand: false })
 
 const setUpNext = (page: Page) => detailButton(page, 'Set as Up next')
 const dialogButton = (dialog: Locator, name: 'Done' | 'Cancel') => dialog.getByRole('button', { name, exact: true })
+
+/**
+ * The query client tells the page of a new view in a timer of 0 ms. Later timers of 0 ms make that
+ * tick a long one, so a press always resolves before the page has rendered its refetched view.
+ */
+async function renderViewsLate(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const setTimer = window.setTimeout.bind(window)
+    const later = (handler: TimerHandler, delay = 0, ...args: unknown[]) =>
+      setTimer(handler, delay === 0 ? 100 : delay, ...args)
+    window.setTimeout = later as typeof window.setTimeout
+  })
+}
 
 /** **Mark finished** on the Book detail that is open: its Finish dialog. */
 async function markFinished(page: Page, title: string): Promise<Locator> {
@@ -326,14 +348,7 @@ test.describe('Set as Up next drops its line when another tab overtakes it (ATDD
     await page.goto(`${server.url}/book/${STRATEGY.id}`)
     await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
     await watchStatus(page)
-    // The query client tells the page of a new view in a timer of 0 ms. Later timers of 0 ms make that
-    // tick a long one, so the press always resolves before the page has rendered its refetched view.
-    await page.evaluate(() => {
-      const setTimer = window.setTimeout.bind(window)
-      const later = (handler: TimerHandler, delay = 0, ...args: unknown[]) =>
-        setTimer(handler, delay === 0 ? 100 : delay, ...args)
-      window.setTimeout = later as typeof window.setTimeout
-    })
+    await renderViewsLate(page)
     await setUpNext(page).click()
 
     const line = `${STRATEGY.title} is Up next.`
@@ -397,4 +412,65 @@ test.describe('Set as Up next drops its line when another tab overtakes it (ATDD
     await expect(edit).toBeFocused()
     expect(await statusSeen(page)).toEqual([])
   })
+
+  test('[P1] AC-1 an overtaken press whose view renders a tick late is settled by it too: a later change says nothing', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    const star = detailButton(page, 'Favourite')
+    await expect(star).toHaveAttribute('aria-pressed', 'false')
+    await watchStatus(page)
+    await renderViewsLate(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    await sendIntent(page.request, server, START_READING, { bookId: PROGRAMMING.id, purpose: null })
+    // The Book is back where it was, so its star is what shows that the overtaken view has rendered.
+    await sendIntent(page.request, server, SET_FAVOURITE, { bookId: STRATEGY.id, favourite: true })
+    release()
+    await expect(star).toHaveAttribute('aria-pressed', 'true')
+    await twoFrames(page)
+    await expect(setUpNext(page)).toBeFocused()
+
+    const edit = detailButton(page, 'Edit')
+    await edit.focus()
+    await sendIntent(page.request, server, SET_UP_NEXT, { bookId: STRATEGY.id })
+    await refocusWindow(page, 'visibilitychange')
+    await expect(setUpNext(page)).toHaveCount(0)
+    await twoFrames(page)
+    await expect(edit).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+  })
+
+  for (const { overtaken, pauses, focused } of [
+    { overtaken: 'starts', pauses: false, focused: 'the heading' },
+    { overtaken: 'starts and pauses', pauses: true, focused: 'Resume' },
+  ]) {
+    test(`[P1] a press on a Book in no sequence that another tab ${overtaken} says nothing, and focus goes from the button that left to ${focused}`, async ({
+      page,
+      seededServer,
+    }) => {
+      const server = await seededServer(PARKED)
+      await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+      await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+      await watchStatus(page)
+      const release = await holdRoute(page, '**/api/views/book?*')
+      const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+      await setUpNext(page).click()
+      expect((await saved).status()).toBe(200)
+      await sendIntent(page.request, server, START_READING, { bookId: PROGRAMMING.id, purpose: null })
+      if (pauses) await sendIntent(page.request, server, PAUSE, { bookId: PROGRAMMING.id })
+      release()
+
+      await expect(setUpNext(page)).toHaveCount(0)
+      const heading = page.getByRole('main').getByRole('heading', { level: 1, name: PROGRAMMING.title, exact: true })
+      await expect(pauses ? detailButton(page, 'Resume') : heading).toBeFocused()
+      expect(await statusSeen(page)).toEqual([])
+      await expect(page.getByRole('alert')).toHaveText('')
+    })
+  }
 })

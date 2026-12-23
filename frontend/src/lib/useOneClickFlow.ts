@@ -1,8 +1,9 @@
 // A one-click intent button's flow, with no dialog: Set as Up next, from Book
 // detail or a spine popover (EXPERIENCE.md → Book detail actions, Spine
 // popover), and Mark as Side read / Remove from side on Book detail (Story
-// 4.7). A press sends the owner's intent at once. On `ok` the owner moves
-// focus and announces once the refetched views have rendered (`onDone`).
+// 4.7). A press sends the owner's intent at once. On `ok` the owner takes over
+// (`onDone`): once the refetched views have rendered and show the result, it
+// moves focus and announces.
 //
 // A failure (couldn't save, or a stale tab's refusal) keeps focus on the
 // button and shows the `alert` line in the slot the owner renders directly

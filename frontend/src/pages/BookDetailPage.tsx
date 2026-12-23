@@ -458,10 +458,11 @@ function BookDetail({
  * chosen by hand, the button is gone and focus goes to the primary (the `h1`
  * if none), then `status` reads "*X* is Up next.". A refetched view that
  * doesn't show it as Up next, chosen by hand (another tab overtook the
- * press), says nothing and moves no focus, nor does a later change. A failure shows its line
- * directly below the button, focus kept there; when a stale tab's refusal has
- * removed the button, focus goes to the primary (else the `h1`) and the line
- * stays where the button was.
+ * press), says nothing, nor does a later change; focus stays on the button,
+ * or goes to the primary (else the `h1`) if that view has no button. A failure
+ * shows its line directly below the button, focus kept there; when a stale
+ * tab's refusal has removed the button, focus goes to the primary (else the
+ * `h1`) and the line stays where the button was.
  *
  * **Mark as Side read** / **Remove from side** (Story 4.7) work the same
  * way (`lib/useDetailSideRead.ts`, on `lib/useOneClickFlow.ts`), sending

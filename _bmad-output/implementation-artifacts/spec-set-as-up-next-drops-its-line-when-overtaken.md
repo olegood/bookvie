@@ -2,7 +2,7 @@
 title: 'Set as Up next drops its line when another tab overtakes it'
 type: 'bugfix'
 created: '2026-12-23'
-status: 'in-review'
+status: 'done'
 review_loop_iteration: 0
 followup_review_recommended: false
 baseline_revision: '5fe10f52cc400d836f60eb4a677f2f93d65edc40'
@@ -81,6 +81,35 @@ context:
 - AC-1: Given a press overtaken before its refetch, when the refetched view still shows the Book where it was, then nothing is said and focus stays. When a later change makes the Book Up next, nothing is said and focus doesn't move.
 - AC-2: Given a plain press, and one whose view renders a tick late, when the view shows the Book Up next, then focus goes to the primary and `status` says the line, as today. Every existing Set as Up next leaf passes unchanged.
 - AC-3: Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+Code review of 2026-12-23, in a new session, on `5fe10f5^..183d574`. Five layers, none failed: Blind Hunter (B1 to B11), Edge Case Hunter (E1 to E3), Verification Gap (V1 to V3), Acceptance Auditor (A1, A2), Spine Check (S1). 20 findings: 2 became 1 decision, 6 became 4 patches, 3 became 2 deferrals (both already in `deferred-work.md`), 9 rejected.
+
+- [x] [Review][Decision] A saved press whose `book` refetch fails never gets its line (A2+B1, low) — before this change the next good refetch said the line and moved focus. Now the press is dropped, and the new P2 leaf pins that. The I/O matrix has no row for it, and the Design Note that allows it was added by the build, outside the frozen block. It fits "a later change says nothing", but not "the plain press is unchanged". **Decided by Oleg, 2026-12-23:** keep the silence; rejected, no code change.
+- [x] [Review][Patch] An overtaken press loses focus to the page body when its refetched view has no button (B2+E1, medium) [frontend/src/lib/useDetailSetUpNext.ts:85] — probed on *Systems Programming Basics*, in no sequence: with another tab's start, and with a start and a pause, `document.activeElement` is `<body>` and nothing is said. The start case is older than this change (the build deferred it). The start-and-pause case is new: the old rule moved focus to **Resume** and said the line. On a settle that says nothing, if the button is gone and focus fell with it, move focus to the fallback, silently, as `useOneClickFlow` does after a refusal. Add a leaf for each case.
+- [x] [Review][Patch] No leaf notices when the settle stops running on `updatedAt` (V1+V3, medium) [frontend/e2e/up-next-fill-automate.spec.ts:283] — with the deps changed back to `[setUpNexts, role, chosen]`, the existing Set as Up next leaves all passed, and the overtaken, parked and late-tick leaves passed 25 of 25. A probe of an overtaken press whose view renders late failed: the later change moved focus. That is this spec's bug. Add that leaf. The build's triage rejected this gap as `[false]`; it is real.
+- [x] [Review][Patch] The settle comment says the view kept after a failed refetch "doesn't show the choice" (B6, low) [frontend/src/lib/useDetailSetUpNext.ts:80] — a window-focus refetch that lands after the save, before the press's own refetch fails, can show it, and the line is then said. The behavior is right; correct the comment.
+- [x] [Review][Patch] Comments left behind by the change (B11, low) [frontend/src/lib/useDetailSetUpNext.ts:9, frontend/src/pages/BookDetailPage.tsx:461, frontend/src/lib/useOneClickFlow.ts:5] — two aren't re-wrapped, and `useOneClickFlow`'s header says the owner always moves focus and announces on `ok`.
+- [x] [Review][Defer] Spine drift (AD-19), reconciled before the next epic (S1, low) [ARCHITECTURE-SPINE.md:351] — deferred: the code is right; already in `deferred-work.md` from the build's review.
+- [x] [Review][Defer] Mark as Side read / Remove from side and Pause still settle on a changed value (B7+V2, low) [frontend/src/lib/useDetailSideRead.ts, frontend/src/lib/useDetailPause.ts] — deferred: pre-existing; already in `deferred-work.md` from the build's review.
+
+**Rejected:**
+
+- A1, low: the press settles on the newest `book` view when it resolves, not strictly the first. It needs a slow second view, a refocus and another tab's change within one press, and the fix adds state.
+- B3, low: the "says nothing" leaves read `status` before the 100 ms delay, so a line said without a focus move could pass. The settle always moves focus before it speaks, and the leaves check focus; the fix is a wait in every leaf.
+- B4, low: the late-tick leaf doesn't assert that the render was late. The same timer override made the late probe above fail on the mutation, so it works with the installed TanStack; only a change of its scheduler would undo it.
+- B5 and E2, low (two findings): a system clock that steps back during one press makes the old view settle it. Very rare, and `useQuery` doesn't expose the count that would replace the time.
+- E3, low: two more intents sent from the page while the press's refetch is out make it resolve early (`query.js:452`), and the line is dropped. It takes two more presses within one local refetch, and the fix adds state.
+- B8, low: `useBookFetchedAt` resembles `useSequencesFetchState`. Each has one use and needs different fields.
+- B9, low: no unit tests for `updatedAt` and `useBookFetchedAt`. The e2e leaves drive both on the real client, the deep-equal and failed refetches included.
+- B10, false: the leaf labels are inconsistent. Titles are unique and nothing selects by these labels, so nothing goes wrong.
+
+**After the patches:**
+
+- The two focus leaves failed on focus before the fix and pass after it. The late, overtaken leaf fails 3 of 3 with the deps changed back to `[setUpNexts, role, chosen]`, and passes as the code is.
+- Full check, 2026-12-23, after the last patch: `caffeinate -i npm run check` exited 0 (pytest 3133 passed, unit 545 passed, e2e 1324 passed, smoke ok).
+- CI: run 51304061612 on b9a6ba9 passed (2026-12-23). It is older than this spec's first commit (`5fe10f5`), which isn't pushed, so CI hasn't run on this change.
 
 ## Design Notes
 

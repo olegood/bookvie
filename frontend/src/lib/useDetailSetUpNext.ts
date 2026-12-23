@@ -6,8 +6,9 @@
 // while another Book is Up next, and "Keeps it Up next when you finish a Book
 // of a sequence." for the Up next one. If the refetched view shows the Book as
 // Up next, chosen by hand, focus goes to the owner's `fallback` (the primary,
-// else the `h1`), then `status` says so. If it doesn't (another tab overtook the press),
-// nothing is said, then or later.
+// else the `h1`), then `status` says so. If it doesn't (another tab overtook
+// the press), nothing is said, then or later, and focus stays on the button; if
+// that view has no button, focus goes to the `fallback`.
 
 import { useEffect, useId, useRef, useState, type RefCallback, type RefObject } from 'react'
 import { useBookFetchedAt, useHomeView, useSetUpNext, type BookDetailView } from '../api/index.ts'
@@ -20,7 +21,7 @@ type Options = {
   book: BookDetailView
   /** When `book` was fetched (`useBookView`'s `updatedAt`). */
   updatedAt: number
-  /** The primary, else the `h1`: focus goes there on success, and on a refusal that removed the button. */
+  /** The primary, else the `h1`: focus goes there on success, and when a refusal or an overtaken press removed the button. */
   fallback: () => HTMLElement | null
 }
 
@@ -76,13 +77,20 @@ export function useDetailSetUpNext({ book, updatedAt, fallback: primaryOrHeading
   // next, chosen by hand: another tab can start a Book and park it again, which
   // makes it Up next but not chosen. The view's time tells it apart: an
   // overtaken press can bring back the same data, and so the same object. If the
-  // refetch failed, the view kept from before the press settles the line: it
-  // doesn't show the choice, so the line is dropped, and a later view says nothing.
+  // refetch failed, the view the page still has settles the line. That is
+  // usually the one from before the press, which doesn't show the choice, so
+  // the line is dropped, and a later view says nothing.
   useEffect(() => {
     const pending = setUpNextLine.current
     if (pending === null || updatedAt < pending.refetchedAt) return
     setUpNextLine.current = null
-    if (role !== 'upNext' || !chosen) return
+    if (role !== 'upNext' || !chosen) {
+      // The view may have removed the button, and focus fell with it.
+      const active = document.activeElement
+      const focusFell = active === null || active === document.body
+      if (!setUpNextButton.current && focusFell) primaryOrHeading()?.focus()
+      return
+    }
     primaryOrHeading()?.focus()
     announce('status', pending.line)
     // The deps are the settle's triggers only; the focus target is read as it settles.
