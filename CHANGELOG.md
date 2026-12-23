@@ -6,7 +6,23 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- Finished Books step back, so the ones still to read stand out: a finished spine keeps its hue but fades toward the wall, in the bookcase, the list and a sequence's bar. A Book's spine color itself stays as you chose it (Epic 20).
+- A finished Book's cover turns gray and carries a navy FINISHED stamp, on the tiles, the Book page, Home, Sequences and the Stats list, small thumbnails included. A Book without a cover fades like its spine (Epic 20).
+- Reading a finished Book again brings its color back up to the page you've reached, on its spine, its cover and its sequence segment. The stamp stays (Epic 20).
+
+### Changed
+
+- The FINISHED stamp replaces the bookmark ribbon on the catalog's tiles (Epic 20).
+- When you finish a Book, its spine fills in full color as before, then fades (Epic 20).
+- The `get_stats` agent tool says how far the current re-read of a finished Book has got (Epic 20).
+
+### Fixed
+
+- The Rename dialog shows a sequence name that an agent saved with line breaks on one line, instead of running its words together.
+- Set as Up next on a Book's page no longer says the Book is Up next when another tab changed that in the meantime, nor says so later.
+- The `remove_from_sequence` agent tool says that finishing the Main book can still replace a Book that a finish put in Up next, and how to keep it there.
 
 ## [2.6.0] - 2026-12-20
 
