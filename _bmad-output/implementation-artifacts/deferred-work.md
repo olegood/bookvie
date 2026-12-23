@@ -2504,6 +2504,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-set-as-up-next-drops-its-line-when-overtaken.md`
   summary: Spine drift (AD-19), reconciled before the next epic: AD-19 still says that Book detail's Set as Up next press settles when `role` or `upNextChosenByHand` differs from what it was at the press.
   evidence: `ARCHITECTURE-SPINE.md:351`. The code is right: the press now settles on the view its refetch brings, told by the `book` query's fetch time, and the line is said only if that view shows the Book as Up next, chosen by hand.
+  resolved: 2026-12-23, spine reconciliation. AD-19's bullet on the `book` view now says that the press settles once, on the view its refetch brings, told by its fetch time; that the line needs the Book Up next and chosen by hand; and what happens to the line and focus when the press is overtaken or the refetch fails (`ARCHITECTURE-SPINE.md:351`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-set-as-up-next-drops-its-line-when-overtaken.md`
   summary: Severity low. The same stale line may remain in Mark as Side read / Remove from side and in Pause on Book detail: a press that another tab undoes before the refetch keeps its line, and a later change says it and moves focus.
