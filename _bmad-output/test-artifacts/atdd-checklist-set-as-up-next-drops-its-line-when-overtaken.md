@@ -65,13 +65,13 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] Un-skip the leaf; see it red.
-- [ ] `frontend/src/lib/useDetailSetUpNext.ts`: settle on the first view the refetch brings, not on a change of `role` or `chosen`. The spec's "One way" is the `book` query's `dataUpdatedAt`; `frontend/src/api/views.ts` already reads it for the sequences view (`updatedAt`), but the hook gets only `book` (`BookDetailPage.tsx:175`).
-- [ ] Update the comments on `setUpNextLine` and the settle effect, which describe waiting for another role or choice.
-- [ ] Mutation probe: drop the line as soon as `sendIntent` resolves, without waiting for the refetched view, and see a plain-press leaf fail. If none does, say so in the spec: matrix row 4 then has no guard. Revert that same edit by hand.
-- [ ] Say in the spec what happens to the line when the refetch itself fails: no new view arrives, and a later one must not say it as if it were new.
-- [ ] Leave every existing Set as Up next leaf unchanged.
-- [ ] `npm run check`, awake.
+- [x] Un-skip the leaf; see it red. (done: `up-next-fill-automate.spec.ts:307` runs and passes; the red run is recorded above)
+- [x] `frontend/src/lib/useDetailSetUpNext.ts`: settle on the first view the refetch brings, not on a change of `role` or `chosen`. The spec's "One way" is the `book` query's `dataUpdatedAt`; `frontend/src/api/views.ts` already reads it for the sequences view (`updatedAt`), but the hook gets only `book` (`BookDetailPage.tsx:175`). (done: `useDetailSetUpNext.ts:85`, on `updatedAt`; `up-next-fill-automate.spec.ts:307`, `:417`)
+- [x] Update the comments on `setUpNextLine` and the settle effect, which describe waiting for another role or choice. (done: `useDetailSetUpNext.ts:50`, `:74-82`)
+- [x] Mutation probe: drop the line as soon as `sendIntent` resolves, without waiting for the refetched view, and see a plain-press leaf fail. If none does, say so in the spec: matrix row 4 then has no guard. Revert that same edit by hand. (done: repeated in the automate run: `up-next-fill-automate.spec.ts:344`, the view a tick late, failed 3 of 3; the other plain-press leaves of that file passed; in the spec's Design Notes, "Row 4's guard")
+- [x] Say in the spec what happens to the line when the refetch itself fails: no new view arrives, and a later one must not say it as if it were new. (done: the spec's Design Notes, "A failed refetch"; kept by Oleg in the review; `up-next-fill-automate.spec.ts:388`)
+- [x] Leave every existing Set as Up next leaf unchanged. (done: the build and the review only added leaves; `up-next-fill-automate.spec.ts:344` now calls the shared `renderViewsLate`)
+- [x] `npm run check`, awake. (done: the automate run's full check, `automation-summary.md` Step 4)
 
 ## Next Steps
 

@@ -9,7 +9,8 @@
 // a Book that wasn't Up next, and a later change that makes it so; a press whose
 // view renders a tick late, overtaken or not; one on a parked Book that another
 // tab parks again; one whose refetch fails; and one whose refetched view has no
-// button, so focus can't stay on it.
+// button, so focus can't stay on it. Then what the person does while the press is
+// out, and a later fetch of the Book that fails before the press resolves.
 //
 // The shelf is sequence-bar.ts's, as in up-next-fill.spec.ts.
 
@@ -27,7 +28,7 @@ import {
   START_READING,
 } from './intents.ts'
 import { detailButton, failView, holdRoute, refocusWindow, statusSeen, watchStatus } from './library.ts'
-import { asyncAt, finishDialog, rustShelf, savePage } from './sequence-bar.ts'
+import { asyncAt, finishDialog, HOME_VIEW, rustShelf, savePage } from './sequence-bar.ts'
 import { ASYNC, HARD, HOOD, LEARN_RUST, PROGRAMMING, sequenceDialog, SERVICES, STRATEGY } from './sequences.ts'
 
 const KEEPS = 'Keeps it Up next when you finish a Book of a sequence.'
@@ -473,4 +474,82 @@ test.describe('Set as Up next drops its line when another tab overtakes it (ATDD
       await expect(page.getByRole('alert')).toHaveText('')
     })
   }
+})
+
+test.describe('Set as Up next drops its line when another tab overtakes it (automate)', () => {
+  test('[P2] focus the person moved while the press was out stays there when the overtaken view has no button', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${PROGRAMMING.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await watchStatus(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    const edit = detailButton(page, 'Edit')
+    await edit.focus()
+    await sendIntent(page.request, server, START_READING, { bookId: PROGRAMMING.id, purpose: null })
+    release()
+
+    // Pause shows once the Book is Main here.
+    await expect(detailButton(page, 'Pause')).toBeVisible()
+    await expect(setUpNext(page)).toHaveCount(0)
+    await twoFrames(page)
+    await expect(edit).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+  })
+
+  test('[P2] an overtaken press whose button is still there moves no focus, even when nothing has it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await watchStatus(page)
+    const release = await holdRoute(page, '**/api/views/book?*')
+    const saved = page.waitForResponse(`**${SET_UP_NEXT}`)
+    await setUpNext(page).click()
+    expect((await saved).status()).toBe(200)
+    // As a click on the page's empty space does.
+    await setUpNext(page).blur()
+    await sendIntent(page.request, server, START_READING, { bookId: PROGRAMMING.id, purpose: null })
+    release()
+
+    await expect(setUpNext(page)).not.toHaveAttribute('aria-disabled', 'true')
+    await twoFrames(page)
+    await expect(page.locator('body')).toBeFocused()
+    expect(await statusSeen(page)).toEqual([])
+  })
+
+  test("[P2] a press whose view is in says its line though a later fetch of the Book fails before Home's view is in", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(PARKED)
+    await page.goto(`${server.url}/book/${STRATEGY.id}`)
+    await expect(setUpNext(page)).toHaveAccessibleDescription(REPLACES)
+    await watchStatus(page)
+    // The press resolves only once every view on the page has refetched, Home's for the hint included.
+    const release = await holdRoute(page, HOME_VIEW)
+    await setUpNext(page).click()
+    await expect(setUpNext(page)).toHaveCount(0)
+    expect(await statusSeen(page)).toEqual([])
+
+    const views = '**/api/views/book?*'
+    await failView(page, views)
+    const failed = page.waitForResponse(views)
+    await refocusWindow(page, 'visibilitychange')
+    expect((await failed).status()).toBe(500)
+    await twoFrames(page)
+    expect(await statusSeen(page)).toEqual([])
+    release()
+
+    const line = `${STRATEGY.title} is Up next.`
+    await expect(page.getByRole('status')).toHaveText(line)
+    expect(await statusSeen(page)).toEqual([{ text: line, focused: 'Start reading' }])
+  })
 })
