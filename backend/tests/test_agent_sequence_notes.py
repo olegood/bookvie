@@ -15,6 +15,11 @@ AC-2's other no-ops, a Book already there and one of another sequence, are
 ``test_agent_sequences.py``'s AC-3 test. The routes' side of AC-4 is ``test_sequences.py``'s
 AC-10 and ``test_current_sequence.py``. AC-6 is read in the browser
 (``frontend/e2e/open-sequence.spec.ts``).
+
+``spec-remove-from-sequence-says-a-finish-can-still-replace-up-next`` adds one sentence,
+``STILL_REPLACED``, to the end of ``remove_from_sequence``'s description: a finish can still
+replace a Book it put in Up next. Its leaf is
+``test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next``.
 """
 
 from collections.abc import Callable
@@ -51,6 +56,13 @@ CAN_BE_REPLACED = (
     "But once the Book in Up next is in a sequence, finishing the Main book can replace it, "
     "unless it was chosen by hand: if the user wants it kept, call set_up_next with its id."
 )
+# Oleg's sentence (2026-12-20), word for word: taking a Book out of its sequence doesn't keep a
+# Book a finish put in Up next (AR98, Epic 19 retro item 126), so remove_from_sequence says so
+# (spec-remove-from-sequence-says-a-finish-can-still-replace-up-next).
+STILL_REPLACED = (
+    "If a finish put the Book in Up next, finishing the Main book can still replace it: if the "
+    "user wants it kept, call set_up_next with its id."
+)
 SAYS = {
     "list_catalog": (
         "Every Book in the catalog with its title, authors, type, tags, role, current page, "
@@ -82,7 +94,7 @@ SAYS = {
         "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
         "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
         "library. The sequence stays too, even when it is empty: only the user can remove a "
-        "sequence, in the app."
+        "sequence, in the app. " + STILL_REPLACED
     ),
     "reorder_sequence": (
         "Change the order of a sequence's Books. Send every id in the sequence once, in the new "
@@ -100,33 +112,16 @@ def test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer(
     assert {name: tools[name] for name in SAYS} == SAYS
 
 
-# --- spec-remove-from-sequence-says-a-finish-can-still-replace-up-next (red phase) ---------------
-
-# Oleg's sentence (2026-12-20), word for word: taking a Book out of its sequence doesn't keep a
-# Book a finish put in Up next (AR98, Epic 19 retro item 126), so remove_from_sequence says so.
-STILL_REPLACED = (
-    "If a finish put the Book in Up next, finishing the Main book can still replace it: if the "
-    "user wants it kept, call set_up_next with its id."
-)
+# --- spec-remove-from-sequence-says-a-finish-can-still-replace-up-next -----------------------------
 
 
-@pytest.mark.skip(
-    reason="RED: spec-remove-from-sequence-says-a-finish-can-still-replace-up-next not built: "
-    "remove_from_sequence doesn't say a finish can still replace Up next"
-)
 def test_remove_from_sequence_p1_says_a_finish_can_still_replace_a_book_it_put_in_up_next(
     mcp_client: McpClient,
 ) -> None:
-    # [P1] AC-1: Item 131's text, then the sentence. When the build un-skips this, it adds
-    # " " + STILL_REPLACED to SAYS["remove_from_sequence"] too, so AC-1 above stays the whole text.
-    before = (
-        "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
-        "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
-        "library. The sequence stays too, even when it is empty: only the user can remove a "
-        "sequence, in the app."
-    )
+    # [P1] AC-1: the sentence comes right after item 131's last one. The whole text, with the rest
+    # unchanged, is item 131's AC-1 leaf above: SAYS["remove_from_sequence"] ends with it too.
     tools = {tool["name"]: tool["description"] for tool in mcp_client.list_tools()}
-    assert tools["remove_from_sequence"] == before + " " + STILL_REPLACED
+    assert tools["remove_from_sequence"].endswith("in the app. " + STILL_REPLACED)
 
 
 # --- AC-2: a Book that isn't in the sequence ------------------------------------------------------

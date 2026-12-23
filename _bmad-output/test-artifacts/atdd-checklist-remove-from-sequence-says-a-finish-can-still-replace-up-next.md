@@ -34,6 +34,7 @@ inputDocuments:
 
 - `test_agent_sequence_notes.py` `test_ac1_p1_the_six_descriptions_say_what_an_agent_cant_see_in_an_answer` compares the whole of six descriptions with `SAYS`. The fix changes `remove_from_sequence`'s, so when the build un-skips the new leaf it appends `" " + STILL_REPLACED` to `SAYS["remove_from_sequence"]`. That changes the literal, not the assertion, and the leaf's comment says so.
 - No other leaf reads `remove_from_sequence`'s description (`grep -rn "Take a Book out of a sequence" backend/tests`).
+- Build (2026-12-23): `SAYS["remove_from_sequence"]` now ends with `" " + STILL_REPLACED`, as planned, and `STILL_REPLACED` moved above `SAYS` so it can be used there.
 
 ## Helper probes
 
@@ -46,11 +47,11 @@ No helper, measuring or otherwise, was added. Reused: `McpClient` and the `mcp_c
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] Un-skip the leaf; see it red.
-- [ ] `backend/bookvie/agent/write_tools.py` `REMOVE_FROM_SEQUENCE`: append the sentence.
-- [ ] `_bmad-output/planning-artifacts/epics.md:4924`: the same text, with "(amended 2026-12-23, deferred from Epic 19 retro item 131)" in the style of item 131's note.
-- [ ] `SAYS["remove_from_sequence"]` += `" " + STILL_REPLACED`.
-- [ ] `npm run check`, awake.
+- [x] Un-skip the leaf; see it red.
+- [x] `backend/bookvie/agent/write_tools.py` `REMOVE_FROM_SEQUENCE`: append the sentence.
+- [x] `_bmad-output/planning-artifacts/epics.md:4924`: the same text, with "(amended 2026-12-23, deferred from Epic 19 retro item 131)" in the style of item 131's note.
+- [x] `SAYS["remove_from_sequence"]` += `" " + STILL_REPLACED`.
+- [x] `npm run check`, awake.
 
 ## Next Steps
 

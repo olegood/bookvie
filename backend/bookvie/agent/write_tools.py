@@ -317,7 +317,8 @@ REMOVE_FROM_SEQUENCE = _write_tool(
         "Take a Book out of a sequence. If the Book isn't in this sequence, nothing changes, "
         "though the answer is still ok. The Book, its Readings and its Card notes stay in the "
         "library. The sequence stays too, even when it is empty: only the user can remove a "
-        "sequence, in the app."
+        "sequence, in the app. If a finish put the Book in Up next, finishing the Main book can "
+        "still replace it: if the user wants it kept, call set_up_next with its id."
     ),
     RemoveFromSequenceIntent,
     parse_remove_from_sequence_intent,
