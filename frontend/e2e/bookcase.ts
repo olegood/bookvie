@@ -200,7 +200,7 @@ export async function spineColumn(page: Page, spine: Locator): Promise<Column> {
   const strip = await spine.evaluate((element) => {
     const top = element.getBoundingClientRect().top
     // Any color with alpha 0 is unpainted: under forced colors a label computes to `rgba(255, 255, 255, 0)`.
-    const painted = (color: string) => !/^rgba\(.*,\s*0\)$/.test(color) && color !== 'transparent'
+    const painted = (color: string) => !/^rgba\(.*,\s*0\)$/.test(color)
     const nodes = [element, ...Array.from(element.querySelectorAll('*'))]
     const title = (element.getAttribute('aria-label') ?? '').split(' by ')[0]
     const label = nodes.filter((node) => node.textContent === title).at(-1) ?? element

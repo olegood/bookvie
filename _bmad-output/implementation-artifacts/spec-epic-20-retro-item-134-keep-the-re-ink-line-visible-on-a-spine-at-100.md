@@ -2,7 +2,7 @@
 title: 'Keep the re-ink line visible on a spine at 100%'
 type: 'bugfix'
 created: '2026-12-22'
-status: 'in-review'
+status: 'done'
 baseline_commit: 'ac71f4b'
 baseline_revision: '11d8e3896bca055a2941b9ac9a059ec13d360300'
 review_loop_iteration: 0
@@ -84,6 +84,35 @@ A spine's fill is `Bookcase.module.css` `.fill`: `box-sizing: content-box`, `hei
 - AC-4: Given levels that leave room for the line, and the finish moment, when they render or play, then they are drawn as before, and every existing leaf passes unchanged except `home-slice.spec.ts:365`, amended as Boundaries say.
 - AC-5: Given each mutation probe, when its leaves run, then they fail at the line. With the edit reversed by hand, `git status` shows only this spec's changes.
 - AC-6: Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-23, a new session, on `ac71f4b..3be8cd9`. Layers: Blind Hunter (B1 to B12), Edge Case Hunter (E1 to E4), Verification Gap (V1), Acceptance Auditor (A1 to A7), Spine Check (no findings: AD-6, AD-7, AD-17, AD-20, AD-24); none failed. 24 findings: 2 in one decision, 8 in six patches (B6 also in a rejected entry), 1 deferred, 13 more in eight rejected entries.
+
+- [x] [Review][Decision] Under forced colors a never-finished Main book's line at 100% is `Highlight`, not `CanvasText` (B12, A1) — the frozen matrix row reads "Forced colors at 100% | Any of the above | The line `CanvasText`", and AC-3 "a spine at 100% … its line is `CanvasText`". The build draws, and its leaf (`finished-automate.spec.ts:354`) pins, a `Highlight` line over a `CanvasText` fill, as Story 3.5's forced `.mainFill` draws it at every level, reading the Always bullet's "as at any other level". The code is right if that reading is Oleg's; the "For Oleg to confirm" item in the Auto Run Result was open. Resolved: Oleg, 2026-12-23, "Keep Highlight": only a re-read's `reink-line` is `CanvasText` under forced colors; a never-finished Main book keeps Story 3.5's `Highlight` line at 100% as at any other level. No code change.
+- [x] [Review][Patch] Medium. Nothing reads the moment's fill while it fades: dropping `whole` at `fading` (say `look.level === 'top' && !look.faded`) snaps its top back under the strip while the body fades, and every leaf stays green, AC-12's motion counts and AC-4's `full` reads included (V1, E2) [frontend/e2e/finished-automate.spec.ts:398]
+- [x] [Review][Patch] Low. The clamp's `2px` doesn't say where it comes from: `.mainFill`'s `border-top: 2px` and `--finished-reink-line` (`tokens.css:240`); the covers' and tiles' clamps name the token (B5, E4) [frontend/src/pages/Bookcase.module.css:231]
+- [x] [Review][Patch] Low. `painted`'s `color !== 'transparent'` never holds: Chromium serializes a computed transparent background as `rgba(0, 0, 0, 0)` (B6) [frontend/e2e/bookcase.ts:203]
+- [x] [Review][Patch] Low. `finished-automate.spec.ts`'s header still describes only Story 20.1's T3 to T5; the item 134 describe isn't named (B7) [frontend/e2e/finished-automate.spec.ts:1]
+- [x] [Review][Patch] Low. The AC-4 leaf's title names only the `full` stage, but it also fails at `from` (`a first finish from: line`) (B9) [frontend/e2e/finished-automate.spec.ts:398]
+- [x] [Review][Patch] Low. `whole` in `Bookcase.tsx` holds the paint string, not a flag (B11) [frontend/src/pages/Bookcase.tsx:288]
+- [x] [Review][Defer] Low. The AC-4 re-read leaf reads only a 2-3px line at `from`, not its level: it starts from `fromReinkPercent` (91%) until retro item 135 holds the spine there and starts it at 100%. Nothing outside a code comment tells item 135 to switch that branch to `expectLineUnderStrip` (B8) [frontend/e2e/finished-automate.spec.ts:421] — deferred: item 135's to do when it changes where the re-read starts.
+
+The patches, 2026-12-23: the AC-4 leaves record, with a new init script `recordFadeTops`, the top of each element in the spine that starts a `background-color` transition, and after the fade expect the lowest above the strip; they are titled for `from`, `full` and the fade. `Bookcase.module.css`'s comment names both sources of the 2px; `painted` drops its `'transparent'` branch; the spec file's header names the item 134 describe; `whole` is `momentPaint`. Both AC-4 leaves passed. Probe, an edit reversed by hand and the file's checksum matched: `Bookcase.tsx` adding `whole` only when `look.level === 'top' && !look.faded` failed both at "the fill fades above the strip: 107" (expected below 9, the strip's top).
+
+Full check after the patches, 2026-12-23: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,130 passed, unit 545 passed, e2e 1,307 passed, smoke ok.
+
+CI: run 51271996189 on d1c83da passed (2026-12-23). It includes this spec's commits (`11d8e38`, `3be8cd9`); the run before it, on `3be8cd9`, failed, and item 139's `d1c83da` is what turned it green.
+
+Rejected:
+- `low` The moment's fill steps 2px at `from` → `filling`: `max-height` lifts at once and `.rising` transitions only `height`; the existing `fillStart` leaves read the keyframe's `100%`, not the used height, so they can't see it, and the ATDD checklist reads them as absorbing it (B1, B2, E1, A2) — the step is smaller than the first frame of the `600ms ease-out` rise, which moves the top several px in its first 16 ms, so the line goes behind the strip within that frame either way. Smoothing it means transitioning `max-height` too, a second transition on the moment's fill that AC-12's motion recorders and `transitionEnd` would meet. The build named it under Residual risk; keeping the line at `from` was the earlier review's fix (probe 4).
+- `low` `bookcase.ts` now has two rules for an unpainted strip: `painted` in `spineColumn`, the exact `TRANSPARENT` in the spine-look loop and `bookcase-details.spec.ts:148` (B6, A6) — neither runs in a forced-colors leaf on a Main spine's label, and the full check passes; one shared predicate is new surface for no failure seen.
+- `low` `shelfSpine` builds a `RegExp` from an unescaped title and repeats `finished-spines.spec.ts:109` `spineStarting` (B10) — its two titles are plain words; sharing the helper means exporting it from a spec file.
+- `false` The amended `home-slice.spec.ts:381` has no upper bound on `linePx`, so a line drawn into the strip passes (E3) — the frozen Boundaries prescribe exactly that assertion, and AC-2's leaf (`finished-automate.spec.ts:331`) bounds the same spine's line at 2-3px with its top at the strip.
+- `low` A paused re-read at 100% is read only on Catalog, not on Home's slice (A3) — one `Bookcase` component and one `.fill` rule draw both; AC-1 asks Home's slice for the Main book only.
+- `low` The Main-book marker isn't checked on Home's slice at 100% (A4) — the clamp doesn't touch the marker, which is a sibling of the body, and `home-slice.spec.ts:384` checks it on Home's slice at the last page, for a never-finished Main book under the same clamp.
+- `low` The records of probes 1 and 2 predate the `from` reads, and AC-5's `git status` isn't recorded per probe (B3, A5) — the fix edits this spec.
+- `low` The ATDD Artifacts cite the red leaves at `:280`, `:310`, `:326` and call them skipped; they are at `:292`, `:322`, `:338` and run (B4, A7) — the fix edits this spec.
 
 ## Design Notes
 

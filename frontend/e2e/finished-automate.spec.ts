@@ -14,6 +14,10 @@
 // - T5: the From cover dot of a finished Book with a cover keeps
 //   `spineColorFromCover` at full strength while its spine is faded (AR110).
 //
+// Epic 20 retro item 134's leaves follow in their own describe, at the end: a spine's
+// line kept inside the body at 100%, and the finish moment that still fills the whole
+// spine and fades over it.
+//
 // The pure stage mapping, `momentLook`, is pinned in
 // `src/lib/useFinishMoment.test.ts` (T1).
 
@@ -288,6 +292,27 @@ async function expectLineUnderStrip(page: Page, target: Locator, color: Rgb, edg
   expect(Math.abs(fill.fillPx + fill.linePx - fill.areaPx), `${label}: ${JSON.stringify(fill)}`).toBeLessThanOrEqual(1)
 }
 
+/**
+ * Runs in the page before any script (an init script): each time an element inside the
+ * spine named `label`, not the spine itself, starts a `background-color` transition, records
+ * its top below the spine's top into `window.fadeTops`. At `fading` the moment's fill starts one.
+ */
+function recordFadeTops(label: string): void {
+  const store = window as unknown as { fadeTops: number[] }
+  store.fadeTops = []
+  document.addEventListener(
+    'transitionrun',
+    (event) => {
+      const target = event.target
+      if ((event as TransitionEvent).propertyName !== 'background-color' || !(target instanceof Element)) return
+      const spine = target.closest('button[aria-label]')
+      if (spine === null || spine === target || spine.getAttribute('aria-label') !== label) return
+      store.fadeTops.push(target.getBoundingClientRect().top - spine.getBoundingClientRect().top)
+    },
+    true,
+  )
+}
+
 test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100% (ATDD)', () => {
   test("[P1] AC-1 a re-read Main book and a paused re-read at their last page show the full color up to the reink-line, right under the label strip, on Catalog's Bookcase and Home's slice, in light and dark", async ({
     page,
@@ -395,12 +420,13 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
     { kind: 'a first finish', seed: MAIN_AT_300, fromTop: true },
     { kind: 'a re-read', seed: REREAD_AT_300, fromTop: false },
   ]) {
-    test(`[P1] AC-4 at the finish moment's full stage, ${kind} from Home's page field fills the whole spine in full color with no line under the label strip`, async ({
+    test(`[P1] AC-4 through the finish moment, ${kind} from Home's page field keeps its line inside the body at from, fills the whole spine in full color with no line under the label strip at full, and fades over the whole spine`, async ({
       page,
     }) => {
       const label = `${TITLE} by Ursula K. Le Guin, finished`
       const color = tupleOf(SPINE_COLOR.rgb)
       await page.context().addInitScript(recordFillScrollY, label)
+      await page.context().addInitScript(recordFadeTops, label)
       const server = await startSeededServer(test.info(), 'finish-full-no-line', seed, {}, { fakeToday: FAKE_TODAY })
       try {
         await page.clock.install({ time: FAKE_NOW })
@@ -468,6 +494,11 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
         await page.clock.resume()
         await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
         await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
+        // `fading`: the fill fades where it stood at `full`, over the whole spine, its top above the strip.
+        const fadeTops = () => page.evaluate(() => (window as unknown as { fadeTops: number[] }).fadeTops)
+        await expect.poll(async () => (await fadeTops()).length, { message: 'the fill fades' }).toBeGreaterThan(0)
+        const tops = await fadeTops()
+        expect(Math.min(...tops), `the fill fades above the strip: ${tops.join(', ')}`).toBeLessThan(column.stripTop)
       } finally {
         await stopAndRemove(server)
       }

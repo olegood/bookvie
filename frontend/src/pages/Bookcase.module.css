@@ -231,8 +231,10 @@
  * Its 2px line is a border on top of the box, so near 100% it would lie above
  * the body and be clipped: `max-height` keeps it inside, right under the
  * label strip (DESIGN.md: the line is always visible; Epic 20 retro item
- * 134). A level that leaves room for the line is drawn as before, and a Main
- * fill's `height` still rises under it.
+ * 134). 2px is the line's width: `.mainFill`'s `border-top` below and
+ * `--finished-reink-line` in `finished.module.css` `.reinkUp`. A level that
+ * leaves room for the line is drawn as before, and a Main fill's `height`
+ * still rises under it.
  */
 .fill {
   position: absolute;
