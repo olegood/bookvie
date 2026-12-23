@@ -6,6 +6,10 @@ All notable changes to bookvie are recorded here. The format follows
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.7.0] - 2026-12-23
+
 ### Added
 
 - Finished Books step back, so the ones still to read stand out: a finished spine keeps its hue but fades toward the wall, in the bookcase, the list and a sequence's bar. A Book's spine color itself stays as you chose it (Epic 20).
@@ -234,7 +238,8 @@ The first complete version: all seven v1 epics (41 stories) are done.
 - The Change color refusal is still announced after its popover closes.
 - The pace calculator agrees with Home's days-left figure.
 
-[Unreleased]: https://github.com/olegood/bookvie/compare/v2.6.0...HEAD
+[Unreleased]: https://github.com/olegood/bookvie/compare/v2.7.0...HEAD
+[2.7.0]: https://github.com/olegood/bookvie/compare/v2.6.0...v2.7.0
 [2.6.0]: https://github.com/olegood/bookvie/compare/v2.5.0...v2.6.0
 [2.5.0]: https://github.com/olegood/bookvie/compare/v2.4.0...v2.5.0
 [2.4.0]: https://github.com/olegood/bookvie/compare/v2.3.0...v2.4.0
