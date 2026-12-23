@@ -2,7 +2,9 @@
 // where `agent-sequences.spec.ts` doesn't reach. The agent changes a sequence
 // while Oleg is in the middle of something with it (the Add to sequence dialog
 // open, a row held), and it gives the Main book its first sequence or takes the
-// Book out of it. Last, a name only an agent can send: one with line breaks.
+// Book out of it. Then a name only an agent can send: one with line breaks.
+// Last, spec-rename-dialog-shows-a-name-on-one-line: what the Rename dialog
+// shows and saves for a name with line breaks, tabs or other white space.
 
 import { expectNothingSaid, main, recordStatus } from './catalog-filter.ts'
 import { expect, test } from './fixtures.ts'
@@ -192,7 +194,6 @@ test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () =
   }) => {
     const server = await seededServer(THREE_SEQUENCES)
     await callTool(page.request, server, 'create_sequence', { name: SENT, bookIds: [] })
-    await callTool(page.request, server, 'create_sequence', { name: 'Reading\nlist\nfor work', bookIds: [] })
     await page.goto(`${server.url}/sequences`)
     await chooseCardAction(page, SHOWN, 'Rename')
 
@@ -201,12 +202,35 @@ test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () =
     await expect(name).toBeFocused()
     await expect(name).toHaveJSProperty('selectionStart', 0)
     await expect(name).toHaveJSProperty('selectionEnd', SHOWN.length)
+  })
 
-    // Every line break in a name is a space, not only the first.
-    await page.keyboard.press('Escape')
-    await expect(name).toHaveCount(0)
+  test('[P2] AC-1 every line break in a name opens as a space, not only the first, and a carriage return too', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await callTool(page.request, server, 'create_sequence', { name: 'Reading\nlist\rfor work', bookIds: [] })
+    await page.goto(`${server.url}/sequences`)
     await chooseCardAction(page, 'Reading list for work', 'Rename')
-    await expect(name).toHaveValue('Reading list for work')
+    await expect(nameField(sequenceDialog(page, 'Rename sequence'))).toHaveValue('Reading list for work')
+  })
+
+  test('[P2] AC-2 a no-break space, which a card keeps, stays in the field and in an edited name', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    await callTool(page.request, server, 'create_sequence', { name: 'Learn\u00a0SQL', bookIds: [] })
+    const dialog = sequenceDialog(page, 'Rename sequence')
+    await page.goto(`${server.url}/sequences`)
+    await chooseCardAction(page, 'Learn\u00a0SQL', 'Rename')
+    await expect(nameField(dialog)).toBeFocused()
+    await expect(nameField(dialog)).toHaveValue('Learn\u00a0SQL')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.type('!')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    expect(storedSequences(server)[3]).toEqual(['Learn\u00a0SQL!', []])
   })
 
   test('[P1] AC-2 an edit saves the name as the field shows it, and a name with a tab and spaces saved as it is sends nothing', async ({

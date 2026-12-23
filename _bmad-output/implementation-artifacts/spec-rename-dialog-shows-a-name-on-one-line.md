@@ -2,7 +2,7 @@
 title: 'The Rename dialog shows a sequence name on one line'
 type: 'bugfix'
 created: '2026-12-23'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'ecd9b82b935c19dbccc6a4c1b861e9a349359d59'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -59,6 +59,28 @@ context:
 - AC-1: Given a sequence an agent named "Systems\n\nand services", when Rename opens, then **Name** reads "Systems and services", selected.
 - AC-2: Given that dialog, when it is saved unchanged, then nothing is sent and it closes; when "!" is typed and it is saved, then the stored name is "Systems and services!".
 - AC-3: Given the whole suite, when `npm run check` runs, then it passes, with every existing Rename leaf unchanged.
+
+### Review Findings
+
+Code review of 2026-12-23, in a new session, on `ecd9b82..d32df6e` (the reviewers got `frontend/` only, so the build's verdicts here couldn't sway them). Five layers, none failed: Blind Hunter (B1 to B8), Edge Case Hunter (E1), Verification Gap (V1), Acceptance Auditor (no finding), Spine Check (no finding). 10 findings: 4 to patch, all in tests, 1 deferred, 5 rejected as 4 entries. No defect was found in the dialog's change.
+
+- [x] [Review][Patch] No test has a name with white space that HTML keeps, so widening the pattern to `\s` would pass (V1, low) [frontend/e2e/agent-sequences-automate.spec.ts:213] — an edit would then store an ordinary space for a no-break space. Add a leaf with "Learn\u00a0SQL": the field and the edited name keep the character.
+- [x] [Review][Patch] No test has a carriage return, so dropping `\r` from the pattern would pass (B5, low) [frontend/e2e/agent-sequences-automate.spec.ts:195] — make one of the two breaks in "Reading\nlist\nfor work" a `\r`.
+- [x] [Review][Patch] AC-1's title doesn't cover its second name (B7, low) [frontend/e2e/agent-sequences-automate.spec.ts:189] — a failure there would be reported as something else. Move that part into its own leaf.
+- [x] [Review][Patch] The file's header doesn't mention the Rename dialog's tests (B8, low) [frontend/e2e/agent-sequences-automate.spec.ts:1] — add a sentence.
+- [x] [Review][Defer] EXPERIENCE.md doesn't say that Rename opens with the name on one line (B1, low) [_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:568] — deferred: the fix edits a planning document, not this change; nothing there contradicts the code.
+
+Rejected:
+- B2 `low` Saving the name as opened leaves the line breaks stored — true, and decided: "Saving it unchanged sends nothing", and the server keeps a name as typed.
+- B3 `low` Runs of spaces a user typed collapse too, and the spec's "exactly as today" says otherwise — the Approach ("each run of white space") and the matrix row "A\t  B" ask for it. The comment on `before` already says "each run of the white space that HTML collapses"; the rest of the fix is an edit to this spec.
+- B4+E1 `low` A name with U+FEFF at an end is sent when saved unchanged — true (checked: Python's `strip()` keeps it, JavaScript's `trim()` removes it), but older than this change, nobody would meet it in everyday use, and the fix guards a state only an odd agent call makes.
+- B6 `low` No line-break test opens Rename from the open sequence — true, but both pages pass the stored name to this one component, which does the collapsing, and `sequences.spec.ts` covers that page's wiring. A candidate for `bmad-testarch-automate`.
+
+Patches applied, 2026-12-23, all in `frontend/e2e/agent-sequences-automate.spec.ts`. Mutations in this session, each reverted by hand: `\s+` for the pattern fails only the new no-break space leaf (:218); dropping `\r` fails only the new line-break leaf (:207).
+
+Full check after the patches, 2026-12-23: `npm run check` exit 0 (3,133 pytest, 545 unit, 1,316 e2e, smoke).
+
+CI: run 51304061612 on b9a6ba9 passed (2026-12-23). It is older than this story's first commit (`ecd9b82`), so CI hasn't run on this story yet.
 
 ## Design Notes
 

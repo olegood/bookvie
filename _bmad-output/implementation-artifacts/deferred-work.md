@@ -2304,6 +2304,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-19-4-build-a-sequence-with-an-agent.md`
   summary: Severity low. The Rename dialog runs the words of a name with line breaks together, and saving an edit stores it that way. Only an agent can send such a name, and saving it unchanged sends nothing.
   evidence: A probe in this run (`rename-break.probe.spec.ts`, removed with `rm`): `create_sequence` with the name "Systems\n\nand services". Its card reads "Systems and services"; the **Name** field reads "Systemsand services", because a text input drops line breaks, and typing "!" then Enter stored "Systemsand services!". Expected "Systems and services" in the field. The field takes the stored name as it is (`frontend/src/components/SequenceNameDialog.tsx:31`). No failing test is kept; `frontend/e2e/agent-sequences-automate.spec.ts:153` pins that the name shows on one line and that saving it unchanged sends nothing.
+  resolved: 2026-12-23, spec-rename-dialog-shows-a-name-on-one-line (`d32df6e`). The **Name** field opens with each run of spaces, tabs and line breaks as one space, so an edit stores "Systems and services!"; saving it as opened still sends nothing. The server keeps a name as typed (Oleg, "Dialog only").
 
 ## Deferred from: build-auto review of spec-epic-19-retro-item-126-a-filled-book-that-left-its-sequence-gives-way (2026-12-19)
 
@@ -2490,3 +2491,9 @@
 - source_spec: none (the test-only clean-up of the 2026-12-23 deferred entries)
   summary: Severity low. `frontend/e2e/home-sequence-follow-ups.spec.ts:167` ("a Side read started at its last page holds nothing …") is flaky under the full suite's load: once it recorded no segment motion at all, where it expects one `fade` (`:206`).
   evidence: First full check of the clean-up, 2026-12-23: 1 failed, 1,311 passed. Run alone with `--repeat-each 5` it passed 5 of 5, there was no sleep in `pmset -g log`, and the second full check passed 1,312. The clean-up touched it only through `sequence-bar.ts` `refocus`, which now calls `refocusWindow(page, 'visibilitychange')`: the same event. Likely the fade's `transitionrun` falls outside `segmentMotions`' recording under load; what would settle it is a run of that test with the recorder's start and the fade's start logged, under `--repeat-each` with other specs in parallel.
+
+## Deferred from: code review of spec-rename-dialog-shows-a-name-on-one-line (2026-12-23)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-rename-dialog-shows-a-name-on-one-line.md`
+  summary: Severity low. EXPERIENCE.md's "Naming and renaming" doesn't say that the Rename dialog opens with the name on one line, as its card shows it.
+  evidence: `_bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/EXPERIENCE.md:568` says the dialog opens "with the name filled in and selected" and that "Saving an unchanged name closes the dialog and saves nothing". Since `d32df6e` the field shows each run of spaces, tabs and line breaks as one space, and "unchanged" is measured against that text. Nothing there contradicts the code. Half a sentence would settle it.
