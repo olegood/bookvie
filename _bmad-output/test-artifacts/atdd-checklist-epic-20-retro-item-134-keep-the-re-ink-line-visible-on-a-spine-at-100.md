@@ -98,3 +98,7 @@ Storage keys: no new localStorage key.
 1. Commit the red phase: `test: add red-phase acceptance tests for keeping the re-ink line visible on a spine at 100% (epic 20 retro item 134)`.
 2. `bmad-build-auto` with the spec: fix it, un-skip the three leaves, amend `home-slice.spec.ts:365`, run the three probes and record them in the spec, and run the full check.
 3. `bmad-code-review` in a new session, then `bmad-testarch-automate`.
+
+## Automate
+
+- 2026-12-23, `bmad-testarch-automate`: `shelfSpine` now lives in `frontend/e2e/bookcase.ts`, exported, and replaces this spec's local copy and `finished-spines.spec.ts`'s `spineStarting`. Four P2 leaves were added in the item 134 automate describe; see `automation-summary.md`.

@@ -26,7 +26,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from '@playwright/test'
 import {
-  bookcase,
   bookRows,
   finished,
   hasMainMarker,
@@ -35,6 +34,7 @@ import {
   measureFill,
   PALE_YELLOW,
   popover,
+  shelfSpine,
   SPINE_EDGE,
   SPINE_LABEL_STRIP,
   spine,
@@ -103,13 +103,6 @@ const MIDDLEMARCH_AT_ZERO = {
   pages: 300,
   spineColorUser: OLIVE,
   readings: [...finished(), { startDate: '2026-10-20', currentPage: 0, pausedAt: '2026-10-21' }],
-}
-
-/** The Bookcase spine whose name starts with `prefix` (when the exact status words don't matter). */
-function spineStarting(page: Page, prefix: string): Locator {
-  return bookcase(page)
-    .getByRole('listitem')
-    .getByRole('button', { name: new RegExp(`^${prefix}`) })
 }
 
 function backgroundOf(element: Locator): Promise<string> {
@@ -258,7 +251,7 @@ test.describe('Story 20.1 Finished spines step back (ATDD)', () => {
       ['Middlemarch', OLIVE],
       ['Emma', PURPLE],
     ] as const) {
-      const column = await spineColumn(page, spineStarting(page, `${title} by `))
+      const column = await spineColumn(page, shelfSpine(page, title))
       const faded = measureFill(column, fadedRgb(hex, 'light'))
       expect(faded.fillPx, title).toBeGreaterThanOrEqual(faded.areaPx - 1)
       expect(faded.linePx, title).toBe(0)

@@ -58,6 +58,13 @@ export function spine(page: Page, name: string): Locator {
   return bookcase(page).getByRole('listitem').getByRole('button', { name, exact: true })
 }
 
+/** A spine on Catalog's Bookcase by its title, whatever its status words (as `home.ts` `sliceSpine` on Home's slice). */
+export function shelfSpine(page: Page, title: string): Locator {
+  return bookcase(page)
+    .getByRole('listitem')
+    .getByRole('button', { name: new RegExp(`^${title} by `) })
+}
+
 /** The Spine popover: a non-modal `dialog` named by the Book's title (moved from favourite-star.spec.ts in Story 16.2). */
 export function popover(page: Page, title: string): Locator {
   return page.getByRole('dialog', { name: title, exact: true })

@@ -23,7 +23,7 @@
 
 import type { Locator, Page } from '@playwright/test'
 import type { components } from '../src/api/generated/schema.d.ts'
-import { bookcase, finished, hasMainMarker, measureFill, spine, SPINE_EDGE, spineColumn } from './bookcase.ts'
+import { finished, hasMainMarker, measureFill, shelfSpine, spine, SPINE_EDGE, spineColumn } from './bookcase.ts'
 import { systemColor } from './dev-mode.ts'
 import { BLEAK_HOUSE_ID, coverLoaded, coverServer, GOOD_OMENS_ID, REREAD_SHELF } from './finished-covers.ts'
 import { BLEAK_HOUSE_AT_40 } from './finished-thumbnails.ts'
@@ -272,13 +272,6 @@ const DUNE_PAUSED_AT_LAST = {
   readings: [...finished(412), { startDate: '2026-10-01', currentPage: 412, pausedAt: '2026-10-05' }],
 }
 
-/** A spine on Catalog's Bookcase by its title, whatever its status. */
-function shelfSpine(page: Page, title: string): Locator {
-  return bookcase(page)
-    .getByRole('listitem')
-    .getByRole('button', { name: new RegExp(`^${title} by `) })
-}
-
 /**
  * The spine's color from the plank, then its 2px line in `edge`, the line's top right
  * under the label strip: the color and the line together fill the open area below it.
@@ -504,4 +497,75 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
       }
     })
   }
+})
+
+// Epic 20 retro item 134 (automate): what its ATDD and review left unread, on the same
+// clamp. The review's Rejected list named two of them (a paused re-read on Home's slice, and
+// the Main-book marker there); the rest are the clamp's other inputs: a never-finished Main
+// book in dark, and a re-ink just under 100%, whose line the open area clips from about 96%.
+test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100% (automate)', () => {
+  test("[P2] a paused re-read at its last page keeps its reink-line right under the label strip on Home's slice, in light and dark", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ mainBookId: LEFT_HAND_ID, books: [LEFT_HAND_AT_LAST, DUNE_PAUSED_AT_LAST] })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      const edge = tupleOf(rgbOf(designColor(scheme === 'light' ? 'spine-edge' : 'spine-edge-dark')))
+      await page.goto(server.url)
+      const paused = sliceSpine(page, 'Dune')
+      await expect(paused).toBeVisible()
+      await expectLineUnderStrip(page, paused, tupleOf(rgbOf(PAUSED_HEX)), edge, `${scheme} Home paused`)
+    }
+  })
+
+  test("[P2] a re-read Main book at its last page keeps its Main-book marker on Home's slice, in light and dark", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer({ mainBookId: LEFT_HAND_ID, books: [LEFT_HAND_AT_LAST, DUNE_PAUSED_AT_LAST] })
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme })
+      await page.goto(server.url)
+      const sliced = sliceSpine(page, LEFT_HAND.title)
+      await expect(sliced).toHaveAccessibleName(`${LEFT_HAND.title} by Ursula K. Le Guin, finished, re-reading, 100%`)
+      const marker = tupleOf(rgbOf(designColor(scheme === 'light' ? 'spine-unread-text' : 'spine-unread-text-dark')))
+      expect(hasMainMarker(await spineColumn(page, sliced), marker), `${scheme} Home marker`).toBe(true)
+    }
+  })
+
+  test("[P2] in dark a never-finished Main book at its last page shows its main-fill-line right under the label strip, on Home's slice and Catalog's Bookcase", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(mainAt(330, { book: { spineColorUser: MAIN_HEX } }))
+    await page.emulateMedia({ colorScheme: 'dark' })
+    const edge = tupleOf(rgbOf(designColor('spine-edge-dark')))
+    const name = `${LEFT_HAND.title} by Ursula K. Le Guin, Main book, 100%`
+    await page.goto(server.url)
+    const sliced = sliceSpine(page, LEFT_HAND.title)
+    await expect(sliced).toHaveAccessibleName(name)
+    await expectLineUnderStrip(page, sliced, tupleOf(rgbOf(MAIN_HEX)), edge, 'dark Home')
+    await page.goto(`${server.url}/catalog`)
+    const shelved = shelfSpine(page, LEFT_HAND.title)
+    await expect(shelved).toHaveAccessibleName(name)
+    await expectLineUnderStrip(page, shelved, tupleOf(rgbOf(MAIN_HEX)), edge, 'dark Catalog')
+  })
+
+  // p.410 of 412 is 99.5%: the open area (about 51px) leaves no room above the fill for its line.
+  // (At p.400, 97%, the unclamped line is clipped by under a pixel and still reads 2px.)
+  test("[P2] just under 100% a paused re-read's reink-line stays inside the body, right under the label strip, on Catalog's Bookcase", async ({
+    page,
+    seededServer,
+  }) => {
+    const dunePausedAt410 = {
+      ...DUNE_PAUSED_AT_LAST,
+      readings: [...finished(412), { startDate: '2026-10-01', currentPage: 410, pausedAt: '2026-10-05' }],
+    }
+    const server = await seededServer({ mainBookId: LEFT_HAND_ID, books: [LEFT_HAND_AT_LAST, dunePausedAt410] })
+    await page.goto(`${server.url}/catalog`)
+    const paused = shelfSpine(page, 'Dune')
+    await expect(paused).toHaveAccessibleName('Dune by Frank Herbert, finished, waiting for you, page 410')
+    await expectLineUnderStrip(page, paused, tupleOf(rgbOf(PAUSED_HEX)), tupleOf(SPINE_EDGE), 'Catalog at 99.5%')
+  })
 })
