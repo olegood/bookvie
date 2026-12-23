@@ -68,13 +68,13 @@ Earlier leaves: this story adds no input to a result existing leaves assert. It 
 
 ## Implementation checklist (for `bmad-build-auto`)
 
-- [ ] Un-skip both leaves; see them red.
-- [ ] `frontend/src/components/SequenceNameDialog.tsx:30`: `before` is `renaming.name` with each run of white space as one space. The field's first value and the "unchanged" check already read `before`.
-- [ ] Choose the white space to collapse with care: HTML collapses spaces, tabs and line breaks, but not a no-break space, which JavaScript's `\s` also matches. `/[ \t\n\r\f]+/g` matches what the card shows.
-- [ ] Update the comments on `before` and on the component, which say "as it was when the dialog opened".
-- [ ] Mutation probe: compare with `renaming.name` instead of `before`, see `:153` and AC-2's tab half fail, then revert that same edit by hand.
-- [ ] Leave every existing Rename leaf unchanged.
-- [ ] `npm run check`, awake.
+- [x] Un-skip both leaves; see them red. (done: frontend/e2e/agent-sequences-automate.spec.ts:192, :237, live and green; seen red in the Red run above)
+- [x] `frontend/src/components/SequenceNameDialog.tsx:30`: `before` is `renaming.name` with each run of white space as one space. The field's first value and the "unchanged" check already read `before`. (done: frontend/e2e/agent-sequences-automate.spec.ts:192)
+- [x] Choose the white space to collapse with care: HTML collapses spaces, tabs and line breaks, but not a no-break space, which JavaScript's `\s` also matches. `/[ \t\n\r\f]+/g` matches what the card shows. (done: frontend/e2e/agent-sequences-automate.spec.ts:219, a no-break space stays; the code leaves `\f` out, because Chromium draws it, by the build's measurement)
+- [x] Update the comments on `before` and on the component, which say "as it was when the dialog opened". (done: SequenceNameDialog.tsx, both comments, read)
+- [x] Mutation probe: compare with `renaming.name` instead of `before`, see `:153` and AC-2's tab half fail, then revert that same edit by hand. (done: frontend/e2e/agent-sequences-automate.spec.ts:156, :237 and :275 failed on it in the automate run)
+- [x] Leave every existing Rename leaf unchanged. (done: git diff ecd9b82^ HEAD changes no existing Rename leaf)
+- [x] `npm run check`, awake. (done: exit 0 in the automate run, 1,317 e2e)
 
 ## Next Steps
 

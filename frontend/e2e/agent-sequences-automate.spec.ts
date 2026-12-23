@@ -26,6 +26,7 @@ import {
   LEARN_RUST,
   linesAcross,
   listTitles,
+  mainButton,
   nameField,
   OWNERSHIP,
   PROGRAMMING,
@@ -267,5 +268,42 @@ test.describe('The Rename dialog shows a sequence name on one line (ATDD)', () =
     await expect(dialog).toHaveCount(0)
     expect(renames).toHaveLength(1)
     expect(stored()).toEqual([`${SHOWN}!`, 'A\t  B'])
+  })
+})
+
+test.describe('The Rename dialog shows a sequence name on one line (automate)', () => {
+  test('[P2] AC-1, AC-2 Rename on the open sequence shows a name with line breaks on one line, sends nothing for it as it is, and saves an edit of it', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(THREE_SEQUENCES)
+    const sent = 'Systems\n\nand services'
+    const created = await callTool(page.request, server, 'create_sequence', { name: sent, bookIds: [PROGRAMMING.id] })
+    const { ids } = created.structuredContent as { ids: { sequenceId: string } }
+    const renames = requestsTo(page, RENAME_SEQUENCE)
+    const dialog = sequenceDialog(page, 'Rename sequence')
+    const name = nameField(dialog)
+    await page.goto(sequenceUrl(server, ids.sequenceId))
+    const rename = mainButton(page, 'Rename')
+
+    await rename.click()
+    await expect(name).toHaveValue('Systems and services')
+    await expect(name).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    await expect(rename).toBeFocused()
+    expect(renames).toHaveLength(0)
+    expect(storedSequences(server)[3]).toEqual([sent, [PROGRAMMING.id]])
+
+    await rename.click()
+    await expect(name).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.type('!')
+    await page.keyboard.press('Enter')
+    await expect(dialog).toHaveCount(0)
+    await expect(main(page).getByRole('heading', { level: 1 })).toHaveText('Systems and services!')
+    await expect(page.getByRole('status')).toHaveText('Renamed to Systems and services!.')
+    expect(renames).toHaveLength(1)
+    expect(storedSequences(server)[3]).toEqual(['Systems and services!', [PROGRAMMING.id]])
   })
 })
