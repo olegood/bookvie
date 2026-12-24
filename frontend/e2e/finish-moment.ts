@@ -379,6 +379,59 @@ export async function fillStart(
   return (await start.jsonValue())!
 }
 
+/** What one spine shows in a frame, as `recordSpineLevels` records it. */
+export type SpineLevel = {
+  /** Its full color's height as a percentage of the spine's body, the line left out; 0 with no full color. */
+  level: number
+  /** The line's width on top of the full color, in px; 0 without one. */
+  line: number
+  /** Whether a dialog is open. */
+  dialog: boolean
+  name: string
+}
+
+/**
+ * Records what the slice's spine of the Book `title` shows, whose Spine color
+ * is `color` (as computed): one entry for the first frame, then one for each
+ * frame that differs from the last. Call it on a rendered page. It reads
+ * boxes, not pixels, because an open dialog's backdrop covers the spine
+ * (Epic 20 retro item 135). Calling it again starts a new record.
+ */
+export async function recordSpineLevels(page: Page, title: string, color: string): Promise<void> {
+  await page.evaluate(
+    ({ title, color }) => {
+      const levels: SpineLevel[] = []
+      const store = window as unknown as { spineLevels: SpineLevel[] }
+      store.spineLevels = levels
+      const sample = () => {
+        if (store.spineLevels !== levels) return
+        requestAnimationFrame(sample)
+        const spine = document.querySelector(`button[aria-label^="${title} by "]`)
+        if (spine === null) return
+        const fill = Array.from(spine.querySelectorAll('*')).find(
+          (node) => getComputedStyle(node).backgroundColor === color,
+        )
+        const style = fill === undefined ? null : getComputedStyle(fill)
+        const share = style === null ? 0 : parseFloat(style.height) / fill!.parentElement!.clientHeight
+        const now: SpineLevel = {
+          level: Math.round(share * 1000) / 10,
+          line: style === null ? 0 : parseFloat(style.borderTopWidth),
+          dialog: document.querySelector('dialog[open]') !== null,
+          name: spine.getAttribute('aria-label')!,
+        }
+        if (JSON.stringify(now) !== JSON.stringify(levels.at(-1))) levels.push(now)
+      }
+      sample()
+    },
+    { title, color },
+  )
+}
+
+/** The record `recordSpineLevels` has made so far. */
+export function spineLevels(page: Page): Promise<SpineLevel[]> {
+  return page.evaluate(() => (window as unknown as { spineLevels: SpineLevel[] }).spineLevels)
+}
+
 /** The next home view response: a refetch has landed once it resolves. */
 export function homeViewRefetch(page: Page): Promise<unknown> {
   return page.waitForResponse((response) => new URL(response.url()).pathname === '/api/views/home')
