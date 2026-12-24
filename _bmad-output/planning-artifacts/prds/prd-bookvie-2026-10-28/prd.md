@@ -2,7 +2,7 @@
 title: bookvie PRD
 status: final
 created: 2026-10-28
-updated: 2026-12-21
+updated: 2026-12-24
 inputs:
   - _bmad-output/brainstorming/brainstorm-personal-library-tracker-2026-10-27/brainstorm-intent.md
   - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/prd-deltas.md
@@ -14,6 +14,7 @@ inputs:
   - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
   - _bmad-output/planning-artifacts/reading-sequences-plan-2026-12-18.md
   - _bmad-output/planning-artifacts/finished-books-fade-plan-2026-12-21.md
+  - _bmad-output/planning-artifacts/phone-layout-plan-2026-12-24.md
 assumptions: all confirmed by the user on 2026-10-28
 ---
 
@@ -46,6 +47,7 @@ The Must features (§6.1) deliver Visible progress, Simplicity, and the Purpose.
 - Don't lose my Readings and Card notes to a dead disk, even when I forget to export.
 - Let me tell an agent where I am in a book, and ask it about my library, without opening the app.
 - Let me line up books to read in a row, mostly to learn a skill thoroughly, and show me how far I am through the whole line.
+- Let me log a page, keep a note, read my notes and look up a book from my phone, away from the desk.
 
 ### 2.2 Non-Users (v1)
 Anyone other than the single user.
@@ -58,6 +60,7 @@ Anyone other than the single user.
 - **UJ-5. The user wonders "how long until…".** The user types 30 pages/day into the quick pace calculator in the catalog and sees the unread library finishing in about 9 months.
 - **UJ-6. The user talks to an agent.** In Claude Code the user says "I'm on page 212 of DDIA". The agent finds two editions, asks which one, and records the page. Then the user asks "which of my books on distributed systems can I finish in two months?", and the agent answers from the Books' tags, Purposes, pages left and the measured pace.
 - **UJ-7. The user learns a skill book by book.** The user lines up five Rust books as the Sequence *Learn Rust*, two of them already finished, and starts the third. When the user finishes it, the Sequence's bar on the main screen fills to 3 of 5 Books, and the fourth is waiting in Up next.
+- **UJ-8. The user logs the night's page on the phone.** In bed, the user opens bookvie on the phone, types 271 into the page field and taps Update; the gauge moves to 44%. The user adds a two-line Card note, with the page already filled in. Then the user finds *Release It!* by its cover in the catalog and checks how many pages it has.
 
 ## 3. Glossary
 
@@ -271,7 +274,7 @@ The user can filter and sort the catalog.
 #### FR-25: Catalog tiles
 The user can see the catalog as tiles: one tile per Book with its cover, title, and author, so a Book can be found by its cover. Tiles is a third view next to the bookcase and the list.
 - **Consequences:**
-  - **View choice:** Bookcase (default), List, or Tiles. The last choice is remembered on this computer and isn't part of an export, like the theme and the sort.
+  - **View choice:** Bookcase (default; Tiles on a phone, FR-34), List, or Tiles. The last choice is remembered in this browser and isn't part of an export, like the theme and the sort.
   - **Tile:** the cover keeps its own shape, and the covers in a row stand on a shared bottom line, like books on a shelf. Under each cover are the title and the first author, each on one line and cut short when too long.
   - **Status:** a read Book's cover is gray and carries the FINISHED stamp (FR-33). A Book with an unfinished Reading shows a progress bar for its current page. A re-read shows both, with its cover inked back in up to the same percentage. An unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it ("finished", or "reading, page N of M").
   - **No cover:** a Book without a cover shows a typeset cover with its title and author: outlined if unread, and if read on its spine color, faded and stamped (FR-33).
@@ -406,10 +409,25 @@ Finished Books step back so the Books still waiting to be read stand out. Wherev
   - **Status never depends on the look alone:** accessible names already say "finished" and "re-reading", and they don't change. Screen readers skip the stamp and the gray as decoration. In forced-colors mode the stamp stays visible.
   - **Not included:** Card note boxes keep the Book's full spine color, because there the color names the Book, not its state (FR-19). The "X of Y finished" meter is unchanged (FR-24).
 
+### 4.14 bookvie on a phone *(Should)*
+Realizes UJ-8.
+
+#### FR-34: Phone layout
+The user can use bookvie on a phone, in a layout made for a small touch screen. The phone is the user's Samsung Galaxy A34, in Chrome for Android.
+- **Consequences:**
+  - **The desktop doesn't change:** same layout, behavior and shortcuts. The phone layout applies only when the window is under 1024px wide and the main pointer is a finger, so a narrowed or zoomed desktop window never gets it. There's no setting for it.
+  - **Four jobs come first:** log a page (FR-10), make a Card note (FR-17), read Card notes (FR-18, FR-19), and look up a Book's details (FR-4). Each can be done from start to finish by tapping. On a phone 412px wide, the page field and Update are on the main screen without scrolling.
+  - **Everything else is usable, not optimized:** every page and every action can be reached and used on the phone. A Sequence's Books are reordered with Move up and Move down; dragging isn't offered. In the list and the tiles a star only shows that a Book is a favourite; the user stars a Book on its page or from its spine (FR-31).
+  - **No sideways scrolling of a page,** from 360px wide up, held upright or sideways, with long titles too. A wide chart may scroll inside its own box.
+  - **Made for a thumb:** controls for the four jobs are at least 44px high. The keyboard never covers the field being typed in or its save button. Spines keep their width, so they're smaller than that.
+  - **The catalog opens in Tiles** when no view has been chosen in that browser. A chosen view is remembered there and never changes the desktop's.
+  - **The rest holds on the phone too:** light and dark themes, forced colors, accessible names and announcements.
+  - **Not included:** reaching bookvie from the phone. Hosting and a login are separate work with their own plan. Until that's done, bookvie stays on its one computer (§5 Local-first) and nothing goes on a public address. Samsung Internet, other phones and tablets aren't tested.
+
 ## 5. Cross-Cutting NFRs
 - **Local-first:** bookvie runs in a browser on one laptop or desktop. No account and no network connection are needed for any feature. bookvie's only outbound request is a cover download that an agent asks for with the cover's web address (FR-28). The Dropbox backup (FR-29) is optional, needs a Dropbox account, and runs outside bookvie; no other feature depends on it. There's no database server, and all data lives locally. A Book saved from any browser on this machine appears in every other browser.
-- **Display:** The UI is in English only. The minimum viewport is 1024px; below that the page scrolls horizontally, and there's no phone layout. The user can choose a light, dark, or system theme.
-- **Accessibility deviation (accepted):** The 1024px minimum width doesn't meet WCAG 2.2 SC 1.4.10 Reflow; at 200–400% zoom the page scrolls horizontally. Accepted because bookvie has a single user, runs on desktop only, and phone layouts are Won't (§6.3).
+- **Display:** The UI is in English only. On the desktop the minimum viewport is 1024px; below that the page scrolls horizontally. A phone gets its own layout (FR-34). The user can choose a light, dark, or system theme.
+- **Accessibility deviation (accepted):** The desktop layout's 1024px minimum width doesn't meet WCAG 2.2 SC 1.4.10 Reflow; at 200–400% zoom the page scrolls horizontally. Accepted because bookvie has a single user, who is also the builder. The phone layout doesn't have this deviation (FR-34).
 - **Speed:** Catch-up (one page update) takes under 30 seconds and at most 2 interactions after opening the app.
 - **Data safety:** No action silently deletes data. Every destructive action needs confirmation. A Development server never opens the real library (FR-26). No agent tool deletes a Book or a Card note, or removes a Sequence (FR-28). A restore through an agent needs two confirmations the agent can't skip and saves a safety copy first (FR-30). The daily backup deletes only bookvie's older Dropbox backups, and only after a checked upload (FR-29). A save that fails is never silent: the UI says "Couldn't save. Your data wasn't changed." and keeps the user's input.
 - **Look and feel:** bookvie has its own tab icon, drawn for bookvie: a small shelf of three book spines on a plank, readable at 16×16, in the accent sage, with a lighter fill on a dark tab strip. A Development server shows the same drawing in amber (FR-26).
@@ -436,7 +454,6 @@ Each item below is a one-line summary; the addendum has the full rules.
 
 ### 6.3 Won't
 - multiple users, accounts, sharing or social features
-- phone support or phone layouts
 - borrowed Books
 - batch or in-app import (restore from an export file is the only import)
 - a session timer

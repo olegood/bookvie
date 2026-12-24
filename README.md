@@ -41,9 +41,11 @@ Re-reading is welcome and never counts as lost progress.
 
 ## Out of scope
 
-bookvie is deliberately small. It won't have multiple users or sharing, phone layouts, borrowed books, batch or in-app import, a session timer, per-day page logs, an abandoned status, an audiobook format, or email or push nudges, and there are no streaks, greetings, praise or other guilt mechanics.
+bookvie is deliberately small. It won't have multiple users or sharing, borrowed books, batch or in-app import, a session timer, per-day page logs, an abandoned status, an audiobook format, or email or push nudges, and there are no streaks, greetings, praise or other guilt mechanics.
 
-It runs in desktop Chrome (the only supported browser) on one laptop or desktop (1024px minimum width), with no account, network or database server, in English only. No action silently deletes data, and a failed save is never silent.
+It runs in desktop Chrome on one laptop or desktop (1024px minimum width), with no account, network or database server, in English only. No action silently deletes data, and a failed save is never silent.
+
+A layout for a phone (Chrome for Android) is planned but not built. Reaching bookvie from a phone also needs hosting and a login, which are separate work; until then it stays on the one computer.
 
 Ideas for what comes next are tracked as [GitHub issues](https://github.com/olegood/bookvie/issues?q=label%3Aenhancement).
 

@@ -70,8 +70,9 @@ When a story closes its epic (every other story of the epic is `done` in `sprint
 
 ## Supported browser
 
-bookvie supports desktop Chrome only, and the e2e suite runs Chromium only (`projects` in `frontend/playwright.config.ts`). Oleg uses Chrome. That was decided in the Epic 4 retro (`deferred-work.md`, "Deferred from: implementation of spec-4-3-pause-my-main-book") and confirmed in the Epic 7 retro (item 59), after both of Story 7.2's reviews raised Safari mouse-focus behavior that no one could run (Epic 7 retro PL-2).
+bookvie supports Chrome only: desktop Chrome, and Chrome for Android on Oleg's Samsung Galaxy A34 for the phone layout (FR-34, planned for Epic 21; Oleg, 2026-12-24). The e2e suite runs Chromium only (`projects` in `frontend/playwright.config.ts`). Oleg uses Chrome. Chrome only was decided in the Epic 4 retro (`deferred-work.md`, "Deferred from: implementation of spec-4-3-pause-my-main-book") and confirmed in the Epic 7 retro (item 59), after both of Story 7.2's reviews raised Safari mouse-focus behavior that no one could run (Epic 7 retro PL-2).
 
 - **When building or reviewing,** treat behavior that only Safari or Firefox would show as out of scope. This includes a macOS Safari click that doesn't focus the button it presses. Don't add a workaround or a test for it. In a review, reject such a finding with that reason and cite this section, unless Oleg reopens the decision.
+- **Phone layout:** what Chrome for Android does in the phone layout (Back, the on-screen keyboard, touch) is in scope; the rules are in the spine's AD-25. The desktop layout doesn't change. Samsung Internet, other phones and tablets are out of scope: reject such a finding as above.
 - **Behavior that Chromium shows too** is in scope as usual, even when someone first noticed it while thinking about another browser.
 - **Kept from before this rule:** Story 7.2's focus-on-click in `FilterChips.tsx` (commit `0383cbc`) and its two tests that model a focusless click, `catalog-filter.spec.ts:471` and `:582`. They stay, because focusing the pressed control is also correct in Chromium. They aren't a precedent for more.

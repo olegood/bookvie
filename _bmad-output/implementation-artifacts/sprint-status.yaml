@@ -1708,7 +1708,7 @@ action_items:
       Changes: `frontend/src/pages/Bookcase.module.css`, `frontend/e2e/finished-automate.spec.ts`.
       Due: before Epic 21's first story."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink"
     epic: 20
@@ -1772,7 +1772,7 @@ action_items:
       `frontend/e2e/tile-marks.ts`, `frontend/e2e/restore-automate.spec.ts`. Due:
       before Epic 21's first story."
     owner: "Murat (TEA)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-140-have-bmad-code-review-read-ci-e19-c1-e20"
     epic: 20

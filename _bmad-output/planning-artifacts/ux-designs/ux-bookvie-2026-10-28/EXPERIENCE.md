@@ -1,7 +1,7 @@
 ---
 name: bookvie
 status: final
-updated: 2026-12-21
+updated: 2026-12-24
 design: ./DESIGN.md
 sources:
   - _bmad-output/planning-artifacts/prds/prd-bookvie-2026-10-28/prd.md
@@ -19,17 +19,18 @@ sources:
   - _bmad-output/planning-artifacts/home-recent-use-plan-2026-11-29.md
   - _bmad-output/planning-artifacts/reading-sequences-plan-2026-12-18.md
   - _bmad-output/planning-artifacts/finished-books-fade-plan-2026-12-21.md
+  - _bmad-output/planning-artifacts/phone-layout-plan-2026-12-24.md
 ---
 
 # bookvie — Experience Spine
 
 Behavior. Visual specs live in [DESIGN.md](./DESIGN.md) under the same component names. Terms (Book, Reading, Back-filled Reading, Main book, Side read, Pause, Up next, Waiting for you, Purpose, Catch-up, Bookcase, Spine color, Card note, Measured pace, Quick pace calculator, Sequence) are used exactly as defined in the PRD glossary. "D*n*" citations below point to the change list in [prd-deltas.md](./prd-deltas.md); every delta is applied in the PRD as of 2026-10-29.
 
-Mocks illustrate this spine; they are not the contract. If a mock and a spine disagree, the spine wins. Key screens: [Home](mockups/key-home.html), [Catalog](mockups/key-catalog.html), [Book detail](mockups/key-book-detail.html). Direction reference: [Birch Morning v2](mockups/birch-v2-light-dark.html).
+Mocks illustrate this spine; they are not the contract. If a mock and a spine disagree, the spine wins. Key screens: [Home](mockups/key-home.html), [Catalog](mockups/key-catalog.html), [Book detail](mockups/key-book-detail.html). Phone screens: [phone-layout](mockups/phone-layout.html). Direction reference: [Birch Morning v2](mockups/birch-v2-light-dark.html).
 
 ## Foundation
 
-- **Platform.** Web app in desktop Chrome on a desktop or laptop (DESIGN.md → Viewport; AGENTS.md → Supported browser). Minimum viewport 1024px; below that the page scrolls horizontally. No phone or tablet layout (PRD §6.3) (documented deviation: Accessibility Floor → Reflow).
+- **Platform.** Web app in Chrome, with two layouts: the desktop one, for a desktop or laptop, and the phone one, for Oleg's Galaxy A34 ([Phone layout](#phone-layout)). Everything outside that section describes the desktop. On the desktop the minimum viewport is 1024px; below that the page scrolls horizontally (documented deviation: Accessibility Floor → Reflow). A deliberate reversal of "No phone or tablet layout" (phone plan, 2026-12-24).
 - **UI system.** None named. Plain, semantic HTML controls styled by DESIGN.md tokens. Native elements (`button`, `input`, `select`, `dialog`) are preferred so roles and names come for free.
 - **Local-first.** All data lives on this computer; no account, no network (PRD §5). No sync or connection status is shown; the Dropbox backup line on Backup (FR-29) reports the last backup run, not a connection. There is no loading indicator: before a page's first view response, only the header and nav render (no spinner, no skeleton). A view that can't be loaded shows "Couldn't load" (see State Patterns); a failed background refetch keeps the last data silently. The only busy states are Export and Restore (see Backup page). A save that fails is never silent (see State Patterns → Couldn't save).
 - **One store, two operators.** The user's browsers and the agents' tools see the same data (PRD §5: a Book saved from any browser on this machine appears in every other; FR-28). One local server owns it (spine AD-1). UX rule for two open tabs, or a tab and an agent: last write wins; reloading shows the current data. No cross-tab warning is shown.
@@ -41,7 +42,7 @@ Mocks illustrate this spine; they are not the contract. If a mock and a spine di
 
 ## Information Architecture
 
-Top nav, left to right: **Home · Catalog · Sequences · Stats · Card notes · Backup**, theme toggle on the right. A "Skip to content" link comes first. No left rail. Implementation staging: until Home ships (Story 3.1), `/` opens Catalog and Home is not in the nav; Story 3.1 adds Home to the nav and makes it the launch page. Overlay stacking: see Interaction Primitives → One level of stacking.
+Top nav, left to right: **Home · Catalog · Sequences · Stats · Card notes · Backup**, theme toggle on the right. A "Skip to content" link comes first. No left rail. On a phone, a bottom bar and the More sheet replace it ([Phone layout](#phone-layout)). Implementation staging: until Home ships (Story 3.1), `/` opens Catalog and Home is not in the nav; Story 3.1 adds Home to the nav and makes it the launch page. Overlay stacking: see Interaction Primitives → One level of stacking.
 
 ### Pages
 
@@ -64,6 +65,8 @@ Book detail is a page, not an overlay.
 
 | Overlay | Opened from | Traces to | Journey |
 |---|---|---|---|
+| More sheet (phone) | **More** in the bottom bar | Phone plan D3 | Flow 19 |
+| Filters sheet (phone) | **Filters** on Catalog | FR-20; phone plan D7 | Flow 19 |
 | Spine popover | Click, Enter or Space on a spine (Home slice or Catalog) | FR-24, FR-31; D14 | Flows 1, 3, 15, 17 |
 | "⋯" menu | Main book card; a sequence card | FR-6, FR-32; D35 | Flows 10, 18 |
 | New book panel | **New book** button on Catalog (and on the empty state); **Edit** on Book detail | FR-1, FR-2; D20, D28, D38 | Flows 1, 9 |
@@ -686,7 +689,7 @@ These forms send a page only as a number. A page sent as anything else (text suc
 - **No character-key shortcuts.** Search titles is the first control after the nav on Catalog.
 - **Enter in the page field** saves (same as **Update**).
 - **Cmd+Enter or Ctrl+Enter in the Card note panel's Note or Page field** saves (same as **Save note**). A modifier with Enter isn't a character-key shortcut.
-- **Outside click** closes the spine popover and the "⋯" menu. Modal dialogs and the side panel close only through their buttons, ×, or Esc.
+- **Outside click** closes the spine popover and the "⋯" menu. Modal dialogs and the side panel close only through their buttons, ×, or Esc. On a phone, a tap outside also closes the More and Filters sheets, and Android's Back acts as Esc (Phone layout → Sheets and full-screen panels).
 - **One level of stacking.** Overlays stack at most one level above a panel, and only in two places: the Duplicate dialog over the New book (or Edit book) panel, and the Delete card note Confirm dialog over the Edit card note panel. A dialog opened from the spine popover or the "⋯" menu replaces it: the popover or menu closes first.
 - **Motion.** Three intentional motions exist: the finish fill (the spine, and its segment in Home's Sequence pane, filling in full color and then fading with the highlight ring), the highlight ring and a Card note box's lift and fade over 150 ms while the shelf search changes. Panels, popovers, menus and dialogs appear with at most a 150 ms fade. Under `prefers-reduced-motion: reduce`, every transition and animation is off: the fill and ring are instant (the spine and segment land faded), panels and popovers appear without fading or sliding, a box's lift and fade are instant, the gauge and meters jump to their new value, and every scroll into view (new spine, finish moment, pile return), and the Back to top scroll, uses `behavior: 'auto'`.
 - **Banned:** drag and drop (one exception: reordering the Books of a sequence, where **Move up** and **Move down** do the same; The Books in order), hover-only affordances (one exception: an unstarred Book's outline star on a tile or List row, which keyboard focus also shows; Favourite star), auto-starting any Reading, notifications outside the app, streak counters, greetings, confetti, red states, auto-playing animation on load.
@@ -706,7 +709,7 @@ Behavioral. Visual contrast lives in DESIGN.md → Colors.
 - **Reduced motion.** Global rule in Interaction Primitives → Motion.
 - **Forced colors.** Read and unread spines, fills and markers stay distinct, and the FINISHED stamp keeps its own colors (DESIGN.md → Colors → Forced colors).
 - **Finished fade.** A finished spine's faded fill is below 3:1 against an unread fill on purpose. That is not a deviation, because the fill carries no meaning by itself (DESIGN.md → Colors → Contrast). The FINISHED stamp and the gray are `aria-hidden` decoration over names that already say "finished".
-- **Reflow — documented deviation from WCAG 2.2 SC 1.4.10.** bookvie is desktop-only with a 1024px minimum width; below that, including at 200–400% zoom, pages scroll horizontally instead of reflowing. The user accepted this deviation: bookvie has one user, who is also the builder, and PRD §6.3 lists phone layouts as Won't. The spine popover is still capped at the viewport width minus 32px.
+- **Reflow — documented deviation from WCAG 2.2 SC 1.4.10.** The desktop layout has a 1024px minimum width; below that, including at 200–400% zoom, pages scroll horizontally instead of reflowing. The user accepted this deviation: bookvie has one user, who is also the builder. The phone layout reflows and has no such deviation (Phone layout → Accessibility on the phone). The spine popover is still capped at the viewport width minus 32px.
 - **Faded Card note boxes — documented deviation from WCAG 2.2 SC 1.4.3.** During a shelf search, a box without a match shows at 0.38 opacity, so its title and count fall below 4.5:1 (DESIGN.md → Colors → Contrast). The user picked this fade over two options that pass AA (Oleg, 2026-11-23). What still holds: a faded box stays a link and a Tab stop, its focus ring is never faded, its accessible name says "no match", a matching box differs by its "M of N" pill and lift as well as by opacity, and the count line states the totals in text. Esc or an empty field brings every box back to full strength. The deviation covers forced colors too, where the fade still applies.
 - **Every outcome is announced.** Every outcome of the add-book form — saved, duplicate warning, validation error, couldn't save — is exposed by role, accessible name, and live-region text, not only by visual cues. Names: Form Names.
 
@@ -813,6 +816,59 @@ Outcome signals (all within the page, no visual inspection needed; the e2e tests
 - **Couldn't save:** panel stays open with all values; `alert` text "Couldn't save. Your data wasn't changed."
 
 **Changing a name.** Renaming, removing, or changing the role of any entry above, or an outcome signal's role or name, updates this table, the component and the e2e tests in the same change. No changelog note is needed: no agent depends on them (spine AD-17). Visible label and accessible name always stay identical.
+
+## Phone layout
+
+bookvie on Oleg's Samsung Galaxy A34. Visuals: DESIGN.md → Layout & Spacing → Phone layout. Mock: [phone-layout](mockups/phone-layout.html). Plan: [phone-layout-plan](../../phone-layout-plan-2026-12-24.md); "D*n*" in this section is a plan decision. Everything elsewhere in this document holds on the phone too, unless this section says otherwise.
+
+### When it applies
+
+- **Condition (D10).** `(width < 1024px) and (pointer: coarse)`: a narrow window whose main pointer is a finger. A narrowed or zoomed desktop window doesn't match, so the desktop never changes (D1). It is checked live, by the browser alone, with no setting.
+- **Browser (D12).** Chrome for Android. Samsung Internet isn't tested.
+- **What comes first (D2).** Four jobs: log a page, make a note, read notes, look up a Book's details. Every other page is usable, not optimized: everything can be reached and done, with no sideways page scroll.
+- **Held sideways.** The same layout, wider. Turning the phone loses nothing: open sheets, panels and typed text stay.
+- **Hosting (D9).** The phone can't reach bookvie until hosting and login are done, as separate work. Until then nothing goes on a public address.
+
+### Bottom bar and More
+
+- **Bottom bar.** The `nav` named "Main", in place of the top nav: links **Home**, **Catalog**, **Card notes**, and the button **More**. Both layouts use one list of links (D3). The active link has `aria-current="page"`. Book detail marks Catalog.
+- **More as the active item.** On Sequences, an open sequence, Stats and Backup, **More** is drawn active and has `aria-current="true"`. The page's own link in the sheet has `aria-current="page"`.
+- **More sheet.** The button has `aria-haspopup="dialog"` and `aria-expanded`. It opens a modal `dialog` named "More" with links to **Sequences**, **Stats** and **Backup**, then the Theme toggle. A link closes the sheet and goes to its page, and focus goes to that page's `h1`. Choosing a theme applies at once and leaves the sheet open.
+- **Skip to content** stays the first focusable element. The bottom bar comes after the page in Tab order.
+- **Hidden** on the full-screen panels (Card note, New book) and under the Filters sheet.
+
+### Sheets and full-screen panels
+
+- **Closing a sheet** (More, Filters): "×" (named "Close"), a tap outside it, Android's Back, or Esc. Focus returns to the button that opened it.
+- **Android's Back** closes the topmost sheet, panel, pile, dialog, menu or popover, exactly as Esc does, and leaves the page where it was. With nothing open, it goes back a page.
+- **Full-screen panels** (Card note, New book, and their edit modes) have the desktop panel's role, name, rules, messages and focus. Only **Cancel** and the save button move, to the top, where the keyboard never covers them. There is no "×"; **Cancel** does its job. The card note's **Delete** (edit mode) comes after the fields. As with Esc on the desktop, Back drops typed text without asking.
+- **The keyboard** never covers the focused field or the save button. Number fields open the number keyboard.
+
+### Page by page
+
+- **Home.** Panes and their rules are the desktop's, in the phone's order. The card notes button reads "4 card notes" ("1 card note"), which is also its accessible name; with none it reads "See card notes". "⋯" keeps **Pause** and **Open book**.
+- **Catalog view (D7).** With no view stored in this browser, or an unreadable one, Catalog opens in **Tiles**. A stored choice always wins. Opening in Tiles by default stores nothing. The view is stored per browser, so the phone's choice never reaches the desktop.
+- **Filters.** The button's name is its text: "Filters", or "Filters · 2" with two values on (each chip or checkbox that is on counts one; Sort doesn't count). It has `aria-haspopup="dialog"` and `aria-expanded`, and opens the modal sheet "Filters".
+  - **Contents.** Sort with its direction toggle, then every filter of the desktop's Filter chips, with the same values, order, counts and AND/OR rules. **Language**, **Tag** and **Publisher** are buttons with `aria-expanded` that unfold their checkboxes in place. A closed one with values picked shows how many, and its name says it: "Publisher, 1 selected".
+  - **Applies at once.** Each tap filters or sorts the page behind the sheet, and `status` announces "N books match." as on the desktop.
+  - **"Show 18 books"** ("Show 1 book", "Show 0 books") counts what matches now, Search titles included, and closes the sheet. It is never disabled.
+  - **Clear filters** shows when a filter is on. It keeps the sheet open, leaves Sort alone, and moves focus to **Favourites**.
+- **Favourite star.** On a tile or List row a starred Book's star is a mark, not a button, so a tap on a cover always opens the Book. Star and unstar on Book detail or in the Spine popover. The tile's name still ends ", favourite".
+- **Book detail (D8).** Always visible: the state's `button-primary`, **Add card note** and "⋯" (named "More actions"). The menu holds every other action that applies, in the desktop's order, **Delete** last, with the same hints and dialogs. The "‹ Catalog" link goes to Catalog. **Edit** closes the menu; when the panel closes, focus goes to "⋯".
+- **Card notes.** The same two views, search and box rules. The view is remembered per browser, as on the desktop.
+- **Pile (D6).** Same content, order and announcements. **Previous** and **Next** are the way to move; there is no swipe. The page behind it is inert, but the bottom bar still works: a tap there closes the pile and goes to that page. So on the phone the `dialog` isn't marked `aria-modal`, and Tab goes from the pile to the bar and back.
+- **New book.** **More details** is a button with `aria-expanded`, closed in a new form. In Edit book it starts open when any field inside it has a value. A failed check on a field inside it opens it before focus moves there. Labels and names are those of Form Names.
+- **Sequences.** Books are reordered with **Move up** and **Move down**; dragging isn't offered (D14).
+- **Stats.** When the bars don't fit, the chart scrolls inside its own box; the page doesn't. It opens scrolled to the latest bar, and a bar that gets focus scrolls into view.
+- **Backup.** Everything on the page, Export and Restore included, works in one column.
+- **Development server.** A phone tab shows neither its title nor its favicon, so the DEV pill also follows the "More" heading.
+
+### Accessibility on the phone
+
+The Accessibility Floor holds in full: names, announcements, focus, dark theme and forced colors (D13). Two differences:
+
+- **Target size (D11).** Controls for the four jobs are at least 44px high. Spines are 28px wide and stay so; Tiles is the phone's way to find a Book.
+- **Reflow.** The phone layout has no sideways page scroll from 360px up, so the desktop's Reflow deviation doesn't apply to it.
 
 ## Key Flows
 
@@ -1080,6 +1136,22 @@ Variant, tidying up: on Book detail of *Systems for Managers* the place line rea
 
 Variant, keeping the other book close: before step 5 Oleg opens *Hard Conversations* and presses **Set as Up next**. Finishing *Async Rust in Practice* then leaves it in Up next, with no line in the Finish dialog, and *Rust Under the Hood* waits on the Sequences page as the next Book.
 
+### Flow 19 — The nightly page, on the phone
+
+Oleg, a Thursday at 23:10, in bed, with the Galaxy A34 in one hand and *Designing Data-Intensive Applications* closed on the blanket.
+
+Mock: [phone-layout](mockups/phone-layout.html).
+
+1. Oleg opens bookvie on the phone. Home shows the Main book card, with the page field on the first screen, reading 246.
+2. Oleg taps the field. The number keyboard opens. Oleg types 271 and taps **Update**.
+3. **Climax:** the gauge moves to 44% and the card reads "p.271 of 616". That took one field and one button, with nothing scrolled.
+4. One idea is worth keeping. Oleg taps **Add card note**. The note fills the screen with Page already at 271 and the cursor in Note. Oleg types two lines and taps **Save note** at the top, above the keyboard. Home is back, and its button reads "5 card notes".
+5. A colleague mentioned *Release It!* that day. Oleg taps **Catalog**, which opens in Tiles, types "release" and taps the cover. Book detail shows 376 pages and the 2018 edition. Oleg puts the phone down.
+
+Failure path: Oleg types 2711. "Page must be between 0 and 616." shows under the field, the typed value stays, and nothing is saved.
+
+Variant, choosing what to read: in Catalog Oleg taps **Filters**, then **Unread**, opens **Publisher** and ticks Manning. The button at the bottom now says "Show 18 books". Oleg taps it, and the sheet closes on 18 covers.
+
 ## Agent conversations
 
 Agents have no screens, but two outcomes reach Oleg as text: the restore conversation in Claude Code (FR-30) and the backup run's report (FR-29). Same voice as the app (Voice and Tone): short, plain, no exclamation marks, no praise. A backup is named by its date and time, "19 Nov, 09:02" (Foundation → Dates), because a safety copy and a daily backup can share a day. File names appear only in the preview's first line, the safety copy's path and the run report.
@@ -1160,7 +1232,7 @@ The user offered no external references; the visual reference is the user's own 
 
 ### Rejected
 
-- A left rail: the top bar leaves the bookcase more width.
+- A left rail: the top bar leaves the bookcase more width. On a phone held sideways too, the bar stays at the bottom.
 - "Open existing" in the duplicate warning.
 - The pale decorative unread outline: replaced by an outline of at least 3:1.
 - A separate "Last time: p.N" fact on the re-entry line: redundant with the gauge label and "Last updated".

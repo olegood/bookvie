@@ -144,9 +144,9 @@ FR-33 [Should]: Finished Books fade. Finished Books step back so the Books still
 
 NFR1 (Local-first): bookvie runs in a browser on one laptop or desktop. No account and no network connection for any feature (bookvie's only outbound request is a cover download an agent asks for by address, FR-28; the daily Dropbox backup, FR-29, is optional, needs a Dropbox account, runs outside bookvie, and no other feature depends on it); no database server; all data lives locally. A Book saved from any browser on this machine appears in every other browser.
 
-NFR2 (Display): UI in English only. Minimum viewport 1024px; below that the page scrolls horizontally; no phone layout. Light, dark or system theme selectable.
+NFR2 (Display): UI in English only. On the desktop the minimum viewport is 1024px; below that the page scrolls horizontally. A phone (a window under 1024px wide whose main pointer is a finger, in Chrome for Android) gets its own layout with no sideways page scroll from 360px up (FR-34). Light, dark or system theme selectable.
 
-NFR3 (Accessibility): WCAG 2.2 AA in both themes, with one accepted deviation: the 1024px minimum width does not meet SC 1.4.10 Reflow (horizontal scroll at 200–400% zoom). EXPERIENCE.md → Accessibility Floor records a second (Epic 14): a Card note box without a match fades to 0.38 opacity during a shelf search, below SC 1.4.3's 4.5:1, by Oleg's choice on 2026-11-23 (UX-DR93). The PRD's NFR3 doesn't list it yet.
+NFR3 (Accessibility): WCAG 2.2 AA in both themes, with one accepted deviation: the desktop layout's 1024px minimum width does not meet SC 1.4.10 Reflow (horizontal scroll at 200–400% zoom); the phone layout (FR-34) does not have this deviation. EXPERIENCE.md → Accessibility Floor records a second (Epic 14): a Card note box without a match fades to 0.38 opacity during a shelf search, below SC 1.4.3's 4.5:1, by Oleg's choice on 2026-11-23 (UX-DR93). The PRD's NFR3 doesn't list it yet.
 
 NFR4 (Speed): Catch-up (one page update) takes under 30 seconds and at most 2 interactions after opening the app.
 

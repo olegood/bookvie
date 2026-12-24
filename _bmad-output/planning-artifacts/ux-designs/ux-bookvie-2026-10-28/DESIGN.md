@@ -1,8 +1,8 @@
 ---
 name: bookvie
-description: Personal, local-first desktop web app for one reader's home library and reading. Birch Morning direction — bright, flat, Nordic; a pale birch bookcase where unread books stand out as outlines and finished books step back, faded.
+description: Personal, local-first web app for one reader's home library and reading, on the desktop and on a phone. Birch Morning direction — bright, flat, Nordic; a pale birch bookcase where unread books stand out as outlines and finished books step back, faded.
 status: final
-updated: 2026-12-21
+updated: 2026-12-24
 colors:
   # Light theme (default tokens). Dark twins carry the -dark suffix.
   page: '#F6F4EF'
@@ -658,6 +658,41 @@ components:
     drag-opacity: 0.5
     drop-line: '2px solid {colors.accent}'
     status-inline-min: 840px
+  # Phone layout only (Layout & Spacing -> Phone layout). The desktop never uses these.
+  phone:
+    page-padding: '{spacing.4}'
+    block-gap: '{spacing.4}'
+    card-padding: '{spacing.4}'
+    control-min-height: 44px
+    button-height: 48px
+    pile-button-height: 56px
+    search-label: '{typography.body-sm}'
+  bottom-bar:
+    background: '{colors.surface-inset}'
+    border-top: '1px solid {colors.line}'
+    height: 64px
+    icon-size: 24px
+    icon-stroke: 1.7px
+    label-size: 12px
+    label-line-height: 16px
+    color: '{colors.ink-secondary}'
+    active-color: '{colors.accent}'
+    active-weight: '600'
+    active-line: '2px solid {colors.accent}'
+  bottom-sheet:
+    background: '{colors.surface}'
+    radius: '{rounded.xl} {rounded.xl} 0 0'
+    heading: '{typography.panel-heading}'
+    padding-x: '{spacing.4}'
+    row-height: 52px
+    row-divider: '1px solid {colors.line}'
+    top-gap: 70px
+  full-screen-header:
+    background: '{colors.surface-inset}'
+    border-bottom: '1px solid {colors.line}'
+    height: 64px
+    padding-x: '{spacing.4}'
+    heading: '{typography.panel-heading}'
 ---
 
 # bookvie — Design Spine
@@ -665,6 +700,7 @@ components:
 Visual identity. Behavior lives in [EXPERIENCE.md](./EXPERIENCE.md). Mocks illustrate this spine; they are not the contract. If a mock and a spine disagree, the spine wins.
 
 - Key screens: [Home](mockups/key-home.html), [Catalog](mockups/key-catalog.html), [Book detail](mockups/key-book-detail.html).
+- Phone screens: [phone-layout](mockups/phone-layout.html).
 - Direction reference: [Birch Morning v2](mockups/birch-v2-light-dark.html) (mood only; superseded wherever it differs from this spine).
 
 ## Brand & Style
@@ -941,7 +977,7 @@ All UI text is English. Spine labels rotate every script the same way (`text-ori
 
 Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 36 (`{spacing.1}`–`{spacing.8}`). Component sizes (card padding `28px 32px`, pane padding `20px 22px`, panel and popover widths, gauge radius, plank height, marker size) are fixed component dimensions, not spacing steps; they are listed as literal values in the component tokens on purpose.
 
-- **Viewport.** Desktop Chrome only (AGENTS.md → Supported browser; Epic 7 retro item 59). Design target and minimum width `{spacing.min-viewport}` (1024px); below that the page scrolls horizontally. No phone layout (documented deviation: EXPERIENCE.md → Accessibility Floor → Reflow). The spine popover is capped at `calc(100vw - 32px)`.
+- **Viewport.** Two layouts, chosen by one media condition (EXPERIENCE.md → Phone layout → When it applies). Everything in this section describes the desktop layout, except [Phone layout](#phone-layout). Desktop: Chrome, design target and minimum width `{spacing.min-viewport}` (1024px); a narrower desktop window scrolls horizontally (documented deviation: EXPERIENCE.md → Accessibility Floor → Reflow). The spine popover is capped at `calc(100vw - 32px)`.
 - **Top nav.** Full-width bar, `{spacing.topbar-height}` tall: a "Skip to content" link (visible on focus only), wordmark (with the DEV pill on a dev server), nav items, theme toggle pushed right.
 - **Update notice.** When shown, a full-width band directly under the top nav and above the page, pushing the page down. It never overlaps content.
 - **Page.** `{spacing.page-x}` side padding, `{spacing.page-top}` top padding.
@@ -957,6 +993,34 @@ Scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 / 36 (`{spacing.1}`–`{spacing.8}`). Comp
 - **Open sequence.** "← All sequences" link; the `h1` with **Rename** and **Remove sequence** (`button-secondary`) at the right end of its line; the progress card, full width; then, `{spacing.6}` below, two columns: the list (fluid) and a `{spacing.side-column}` column with "How long until…?" and Add a Book, `{spacing.4}` apart; gap `{spacing.6}`. Mock for both: [epic19-sequences](mockups/epic19-sequences.html) (A, B).
 - **Side panel.** Anchored to the right edge over the current page (Catalog for New book, Book detail for Edit book), full height below the top nav. The panel body sets `scroll-padding-bottom` to the sticky footer's height, so a focused field is never hidden behind the footer.
 
+### Phone layout
+
+For Oleg's Samsung Galaxy A34. Behavior, and when it applies: EXPERIENCE.md → Phone layout. Mock: [phone-layout](mockups/phone-layout.html), drawn at 412px. Colors, type, covers, spines and both themes are the desktop's; only the arrangement and the sizes below change. No new colors. Anything not named here keeps its desktop look, in one column.
+
+- **Page.** One column, `{components.phone.page-padding}` padding on every side, `{components.phone.block-gap}` between blocks, `{components.phone.card-padding}` inside cards and panes. The page's minimum width doesn't apply. No page scrolls sideways at 360px or wider. Long titles wrap; they never widen the page.
+- **Control size.** Buttons and fields are `{components.phone.button-height}` tall. Every other control used to log a page, make a note, read notes or look up a Book is at least `{components.phone.control-min-height}` high. Spines keep their `{spacing.spine-width}` width.
+- **Bottom bar.** `{components.bottom-bar}`, fixed to the bottom of the screen, in place of the top nav. Four equal items, each an icon above its label: Home, Catalog, Card notes, More. The active item takes the active color and weight, and the active line along its top edge. The page ends with enough space to scroll its last control clear of the bar, and Back to top sits above it.
+- **Page top.** Home: the wordmark at the left and the date at the right, on one line. Other pages start with their `h1`; there is no top bar. The update notice, when shown, is a full-width band above this. The DEV pill follows the wordmark on Home, and the heading "More" in the More sheet.
+- **Home.** In order: Main book card, Up next, Waiting for you, then the Sequence pane, On the side, the bookcase slice with its library meter. Main book card: an 88 × 132px cover beside "MAIN BOOK", the title and the author, with "⋯" at the card's top right; the percentage and "p.N of M"; the gauge; the page row (label, 88px field, "of M", **Update** at the right) on `surface-inset`; the re-entry line; then **Add card note** and the card notes button, equal widths, side by side. The page row and **Update** are on the first screen at 412 × 760px.
+- **Catalog.** `h1` with **New book** (`button-secondary`) at the right; Search titles with **Filters** beside it; the Catalog view toggle at full width, in the order Tiles · List · Bookcase; the books; then the library meter and "How long until…?" under them. The **Filters** button has a leading filter glyph; with filters on it reads "Filters · 2".
+- **Tiles.** Three equal columns, 12px between columns and 18px between rows. The caption is the title alone, one line, cut with an ellipsis. A starred Book shows its gold star; an unstarred one shows nothing.
+- **List view.** Each row stacks: title, then author, then the remaining facts in `meta`.
+- **Search fields.** The visible label sits above the field, not at its left, in `{components.phone.search-label}`. Still no placeholder text.
+- **Card notes.** `h1`; Search card notes; the view toggle at full width; the count line; then the boxes, one per row. A Card note box takes the page's width: the front and label stretch, and the cards are 80% of the box's width, centered. Its height, pile, pill, lift and fade don't change.
+- **Book detail.** A "‹ Catalog" link, then one column of cards. First card: a 112 × 168px cover beside the title, author, status and favourite star; the `button-primary` at full width, when there is one; **Add card note** with a square "⋯" button beside it. Then the blocks of the desktop's right column, one card each, metadata first under the heading "Details" with one fact per row (name left, value right). Card notes go one per row.
+- **Add card note, New book and their edit modes.** Full screen on `surface`, no scrim, no bottom bar. `{components.full-screen-header}`: **Cancel** at the left as plain text, the heading in the middle, the save button (`button-primary`) at the right. It stays put while the fields scroll. In Add card note, Note fills the height left above the keyboard, with Page and **Add another** on one line under it.
+- **New book.** Labels above fields. First screen: Title; Author(s); Pages and Edition side by side; Publisher; Language and Type side by side. Then the **More details** row with the names of the fields inside it in `meta`: Subtitle, ISBN, Year, Finished on, Tags, Cover, Spine color.
+- **Pile.** Fills the screen above the bottom bar. Header: "Card notes" with the Book's title under it in serif italic, and a square "×" button at the right. One card fills the height left, its text in `pile-text`; then Order; then **Previous**, "N of M" and **Next**, the two buttons `{components.phone.pile-button-height}` tall.
+- **Bottom sheets** (More, Filters). `{components.bottom-sheet}` over the page with the scrim. Heading at the left, a 48px "×" at the right.
+  - **More** is as tall as its content and sits above the bottom bar: a row each for Sequences, Stats and Backup, then Theme with its toggle at the right.
+  - **Filters** covers the bottom bar and stops `{components.bottom-sheet.top-gap}` below the top of the screen. "Clear filters" sits beside "×". The body scrolls: Sort with its direction toggle; the Favourites chip; Status and Type as chips; then Language, Tag and Publisher as rows with a chevron, and the number picked in `accent`. An open row shows its checkboxes under it, 44px a row, with no inner scroll. The footer stays put and holds one full-width `button-primary`, "Show 18 books".
+- **Other dialogs, menus and the spine popover.** At most the window's width minus 32px, and never taller than the window: the content scrolls and the buttons stay in view.
+- **Sequences, Stats, Backup.** Usable, not redrawn: one column, no sideways scroll. The open sequence puts its side column under the list; a row's buttons go under its text, and the drag handle isn't shown. When the monthly bars don't fit, the chart scrolls sideways inside its own box.
+- **Held sideways.** The same layout and the same bottom bar, wider. Tiles then fit as many columns as the width allows, never fewer than three. Sheets and full-screen panels scroll.
+- **Forced colors.** The bottom bar and sheets get a `CanvasText` edge, and the active item keeps its line, so it never depends on color alone.
+
+Where the mock and the spines differ, the spines win. The mock puts "Search titles" inside the field (the spec: a label above it), leaves out "⋯" on the Main book card and the panes and links below what it draws, and shows a darker scrim in light theme (the spec: `{components.scrim}`).
+
 ## Elevation & Depth
 
 Flat. Hierarchy comes from tone (`page` → `surface`) and hairlines, not shadows. Shadows appear only where the object is physically "lifted". Shadows and the scrim are kept as literal values (the token format has no shadow type), with the scrim under `{components.scrim}`.
@@ -967,7 +1031,7 @@ Flat. Hierarchy comes from tone (`page` → `surface`) and hairlines, not shadow
 | Spine popover, dialogs, side panel | `0 18px 40px rgba(40,40,30,.18), 0 2px 6px rgba(40,40,30,.08)` | `0 18px 40px rgba(0,0,0,.5)` |
 | Birch plank | `0 6px 10px rgba(120,100,60,.12)` | `0 6px 10px rgba(0,0,0,.35)` |
 | Card note box front (a physical box; the lift adds no shadow) | `inset 0 -3px 0 rgba(0,0,0,.12), 0 1px 2px rgba(43,46,42,.12)` | `inset 0 -3px 0 rgba(0,0,0,.12), 0 1px 2px rgba(0,0,0,.35)` |
-| Scrim under modal dialogs and the side panel | `ink` at 24% | `page-dark` at 60% |
+| Scrim under modal dialogs, the side panel and the phone's bottom sheets | `ink` at 24% | `page-dark` at 60% |
 
 ## Shapes
 
@@ -1260,6 +1324,21 @@ The parts:
 | Same layout in light and dark; a Book's color, the label strips, the plate and the stamp identical in both; finished fills fade toward each theme's own `shelf-wall` | Theme-specific layouts, recolored book colors, or a fade toward one fixed color that glows on the dark wall |
 
 ## Direction history
+
+### Phone layout (2026-12-24)
+
+Deliberate reversals, from [phone-layout-plan](../../phone-layout-plan-2026-12-24.md) and a bmad-ux session with Oleg on the same day. A review that finds the old rule broken should cite this list, not file a bug. The desktop layout doesn't change.
+
+| Was | Now | Why |
+|---|---|---|
+| Viewport: "Desktop Chrome only … No phone layout" | A phone layout for Chrome on Android; the desktop keeps its 1024px minimum and sideways scroll. | Oleg reads bookvie mostly on a Galaxy A34 once it is hosted (plan D1, D10, D12). |
+| Navigation is the top nav on every page | On a phone, a bottom bar with a More sheet. | Four thumb-sized items fit; six don't (D3). |
+| Catalog opens in the bookcase when no view is stored | On a phone it opens in Tiles. | On the phone Oleg is there to find one Book (D7). |
+| New book fields in one fixed order | On a phone, required fields first and the rest under More details. | The required fields fit one screen (Oleg's pick B). |
+
+Rejected in that session: a small popup or a page for More; filter lists on their own screen; filters unfolding in the page; two boxes or plain rows on the Card notes shelf; the desktop form order for New book; a side bar or a slim bar when held sideways. The option drawings stay in `.working/phone-*-options.html`.
+
+### Earlier directions
 
 [Birch Morning v2](mockups/birch-v2-light-dark.html) predates later decisions. Superseded there: its nav items, Home side panes, Main book buttons, header line, pale unread outline, ochre and sage spine values, spine labels set straight on the fill (no label strip, no edge line), two-line spine labels, and the bookcase scrolling inside Home. The three direction renders in `.working/` (lamplight-study, birch-morning, reading-room-ledger) are non-normative exploration.
 
