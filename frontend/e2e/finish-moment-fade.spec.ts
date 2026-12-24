@@ -49,7 +49,7 @@ import {
   twoFrames,
 } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
-import { LEFT_HAND, mainBookCard, sliceSpine } from './home.ts'
+import { LEFT_HAND, mainBookCard, sliceSpine, startDialog, upNextPane } from './home.ts'
 import { FINISH_READING, sendIntent, UPDATE_PAGE } from './intents.ts'
 import { COULDNT_SAVE, detailButton, failView, holdRoute, routeCouldntSave } from './library.ts'
 import {
@@ -59,6 +59,7 @@ import {
   doneOverACachedCopy,
   doneWithAGap,
   finishDialog,
+  HOME_VIEW,
   paintShareAt,
   recordSegmentMotion,
   refocus,
@@ -71,7 +72,7 @@ import {
   segmentMotions,
   sequencePane,
 } from './sequence-bar.ts'
-import { ASYNC, HOOD, SEQUENCES_VIEW } from './sequences.ts'
+import { ASYNC, HARD, HOOD, OWNERSHIP, RUST_TITLES, SEQUENCES_VIEW } from './sequences.ts'
 import { near, rgbOf as tupleOf } from './tile-marks.ts'
 
 /** The third Book's Spine color: Async Rust's, and Thinking in Systems' in its place. */
@@ -493,7 +494,7 @@ test.describe('Story 20.1 The finish moment fades (ATDD)', () => {
 // save the view says 100%, so its spine stood full behind the Finish dialog, then dropped to
 // `fromReinkPercent` on Done and filled again. Home now holds the spine at that level, as it
 // holds the segment. Levels are recorded on every frame (`recordSpineLevels`): only a record
-// that starts before Done can see a drop. Red phase: skipped until the fix.
+// that starts before Done can see a drop.
 
 const TIS_AT_LAST = `${TIS_SPINE}, re-reading, 100%`
 /** The Left Hand of Darkness, finished and re-read as the Main book at p.132 of 330 (40%), in no sequence. */
@@ -516,7 +517,7 @@ const levelsOf = (record: { level: number }[]) =>
   record.map(({ level }) => level).filter((level, n, all) => level !== all[n - 1])
 
 test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink until it fills (ATDD)", () => {
-  test.skip('[P0] AC-1 after its last page is saved on Home, a re-read at 40% keeps its spine re-inked at 40% while the save is out and behind the Finish dialog, in a sequence and in none', async ({
+  test('[P0] AC-1 after its last page is saved on Home, a re-read at 40% keeps its spine re-inked at 40% while the save is out and behind the Finish dialog, in a sequence and in none', async ({
     page,
     seededServer,
   }) => {
@@ -557,7 +558,7 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     expect(levelsOf(await spineLevels(page)), 'in no sequence').toEqual([40])
   })
 
-  test.skip('[P0] AC-2 from the save through Done to the settled fade, the spine of a re-read at 40% stands at 40% until it fills, only rises to the top, then fades, with its segment', async ({
+  test('[P0] AC-2 from the save through Done to the settled fade, the spine of a re-read at 40% stands at 40% until it fills, only rises to the top, then fades, with its segment', async ({
     page,
     seededServer,
   }) => {
@@ -595,7 +596,7 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     await page.unrouteAll({ behavior: 'wait' })
   })
 
-  test.skip('[P1] AC-3 Cancel and Esc let a held re-read go to its re-ink at 100% at once; a failed save leaves it at 40%, and a later save of an earlier page draws that page', async ({
+  test('[P1] AC-3 Cancel and Esc let a held re-read go to its re-ink at 100% at once; a failed save leaves it at 40%, and a later save of an earlier page draws that page', async ({
     page,
     seededServer,
   }) => {
@@ -641,7 +642,7 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     expect(levelsOf(await spineLevels(page)), 'a later save').toEqual([40, 50])
   })
 
-  test.skip('[P1] AC-4 a re-read at 0% shows no re-ink and no line from the save of its last page until its fill starts', async ({
+  test('[P1] AC-4 a re-read at 0% shows no re-ink and no line from the save of its last page until its fill starts', async ({
     page,
     seededServer,
   }) => {
@@ -672,5 +673,207 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     expect(levels[0]).toBe(0)
     expect(Math.max(...levels), JSON.stringify(levels)).toBeGreaterThan(100)
     expect(levels.filter((level, n) => n > 0 && level < levels[n - 1])).toEqual([0])
+  })
+})
+
+// The rows of the item's matrix that the red phase left to the build, and the limits of the hold: which
+// spine it holds, and until when.
+test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink until it fills (build)", () => {
+  test('[P2] saved again after Cancel, a re-read at 100% is held there, and Done fills from there', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await savePage(page, TIS.pages)
+    const dialog = finishDialog(page, TIS.title)
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await twoFrames(page)
+
+    await recordSpineLevels(page, TIS.title, FULL)
+    await savePage(page, TIS.pages)
+    await expect(dialog).toBeVisible()
+    await doneWithAGap(page, TIS.title)
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
+    await twoFrames(page)
+    const levels = levelsOf(await spineLevels(page))
+    // 100% as it settles: 2px under the strip, for the line.
+    expect(levels[0], JSON.stringify(levels)).toBeGreaterThan(90)
+    expect(levels[0], JSON.stringify(levels)).toBeLessThan(100)
+    expect(levels.filter((level, n) => n > 0 && level < levels[n - 1])).toEqual([0])
+    expect(Math.max(...levels), 'it fills').toBeGreaterThan(100)
+    expect(levels.at(-1)).toBe(0)
+    await page.unrouteAll({ behavior: 'wait' })
+  })
+
+  test('[P2] a last-page save that lands behind another dialog ends the hold: the re-ink goes to 100% at once, with no Finish dialog', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    await expect(sequencePane(page)).toBeVisible()
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await recordSpineLevels(page, TIS.title, FULL)
+    const release = await holdRoute(page, SEQUENCES_VIEW)
+    await savePage(page, TIS.pages)
+    await expect(spine).toHaveAccessibleName(TIS_AT_LAST)
+    // The save is still out when the Start dialog opens.
+    await upNextPane(page)
+      .getByRole('button', { name: `Resume ${HARD.title}`, exact: true })
+      .click()
+    const start = startDialog(page, `Resume ${HARD.title}?`)
+    await expect(start).toBeVisible()
+    await twoFrames(page)
+    expect(levelsOf(await spineLevels(page)), 'while the save is out').toEqual([40])
+
+    release()
+    await expect.poll(async () => (await spineLevels(page)).at(-1)!.level).toBeGreaterThan(90)
+    await expect(start).toBeVisible()
+    await expect(finishDialog(page, TIS.title)).toHaveCount(0)
+    expect(levelsOf(await spineLevels(page))).toHaveLength(2)
+    expect((await spineLevels(page)).at(-1)).toMatchObject({ line: 2, name: TIS_AT_LAST })
+    expect(await motions(page)).toEqual([])
+    await page.unrouteAll({ behavior: 'wait' })
+  })
+
+  test('[P2] a finished Side read started at its last page stands at 100% behind the dialog and through Done until it fills', async ({
+    page,
+    seededServer,
+  }) => {
+    const reread = [...finished(HOOD.pages), { startDate: '2026-09-01', currentPage: 100, pausedAt: '2026-10-05' }]
+    const server = await seededServer(
+      rustShelf(
+        { [ASYNC.id]: { readings: [] }, [HOOD.id]: { readings: reread } },
+        { mainBookId: null, sideReadBookIds: [HOOD.id] },
+      ),
+    )
+    await page.goto(server.url)
+    await page
+      .getByRole('region', { name: 'On the side' })
+      .getByRole('button', { name: `Start reading ${HOOD.title}`, exact: true })
+      .click()
+    const start = startDialog(page, `Resume ${HOOD.title}?`)
+    await start.getByRole('spinbutton', { name: 'Which page?', exact: true }).fill(String(HOOD.pages))
+    await start.getByRole('button', { name: 'Resume', exact: true }).click()
+    await expect(finishDialog(page, HOOD.title)).toBeVisible()
+    const spine = sliceSpine(page, HOOD.title)
+    await expect(spine).toHaveAccessibleName(/, re-reading, 100%$/)
+
+    await recordSpineLevels(page, HOOD.title, RUST_COLORS[RUST_TITLES.indexOf(HOOD.title)])
+    await doneWithAGap(page, HOOD.title)
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    await twoFrames(page)
+    // No frame without its re-ink in the gap after Done: only the fade takes the full color away.
+    const levels = levelsOf(await spineLevels(page))
+    expect(levels[0], JSON.stringify(levels)).toBeGreaterThan(90)
+    expect(levels.filter((level, n) => n > 0 && level < levels[n - 1])).toEqual([0])
+    expect(Math.max(...levels), 'it fills').toBeGreaterThan(100)
+    expect(levels.at(-1)).toBe(0)
+    await page.unrouteAll({ behavior: 'wait' })
+  })
+
+  test('[P2] under reduced motion a re-read at 40% is held behind the dialog, then faded at once on Done', async ({
+    page,
+    seededServer,
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce', forcedColors: 'none' })
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await recordSpineLevels(page, TIS.title, FULL)
+    await savePage(page, TIS.pages)
+    await expect(finishDialog(page, TIS.title)).toBeVisible()
+    await expect(spine).toHaveAccessibleName(TIS_AT_LAST)
+    await twoFrames(page)
+    expect(levelsOf(await spineLevels(page)), 'behind the dialog').toEqual([40])
+
+    // Between Done's refetch and the new history entry too.
+    await doneWithAGap(page, TIS.title, async () => {
+      expect(levelsOf(await spineLevels(page)), 'in the gap after Done').toEqual([40])
+    })
+    await expect(finishLine(page)).toHaveText(`Finished ${TIS.title} again.`)
+    await expect(spine).toHaveAccessibleName(TIS_SPINE)
+    await twoFrames(page)
+    expect(levelsOf(await spineLevels(page))).toEqual([40, 0])
+    expect((await motions(page)).filter((motion) => motion.spine === TIS_SPINE)).toEqual([])
+    await page.unrouteAll({ behavior: 'wait' })
+  })
+
+  test('[P2] when the home view fails after Done a re-read stays held at 40%, then fills from there once the view is back', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await recordSpineLevels(page, TIS.title, FULL)
+    await savePage(page, TIS.pages)
+    const dialog = finishDialog(page, TIS.title)
+    await expect(dialog).toBeVisible()
+    await failView(page, HOME_VIEW)
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await twoFrames(page)
+    // The view still says 100%: only the hand-off holds the spine now.
+    await expect(spine).toHaveAccessibleName(TIS_AT_LAST)
+    expect(levelsOf(await spineLevels(page)), 'the home view failed').toEqual([40])
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await refocus(page)
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
+    await twoFrames(page)
+    const levels = levelsOf(await spineLevels(page))
+    expect(
+      levels.filter((level, n) => n > 0 && level < levels[n - 1]),
+      JSON.stringify(levels),
+    ).toEqual([0])
+    expect(Math.max(...levels), 'it fills').toBeGreaterThan(100)
+  })
+
+  test('[P2] while a re-read is held behind the dialog another finished spine in the slice shows no re-ink and no line', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    await expect(sliceSpine(page, OWNERSHIP.title)).toHaveAccessibleName(/, finished$/)
+    await recordSpineLevels(page, OWNERSHIP.title, RUST_COLORS[RUST_TITLES.indexOf(OWNERSHIP.title)])
+    await savePage(page, TIS.pages)
+    await expect(finishDialog(page, TIS.title)).toBeVisible()
+    await expect(sliceSpine(page, TIS.title)).toHaveAccessibleName(TIS_AT_LAST)
+    await twoFrames(page)
+    const record = await spineLevels(page)
+    expect(record.at(-1)).toMatchObject({ dialog: true })
+    expect(record.map(({ level, line }) => [level, line])).toEqual(record.map(() => [0, 0]))
+  })
+
+  test("[P2] a first finish's spine is not held: finished in another tab behind the dialog, it is faded with no re-ink and no line", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(asyncAt(160))
+    await page.goto(server.url)
+    const spine = sliceSpine(page, ASYNC.title)
+    await expect(spine).toHaveAccessibleName(/, Main book, 40%$/)
+    await recordSpineLevels(page, ASYNC.title, FULL)
+    await savePage(page, ASYNC.pages)
+    await expect(finishDialog(page, ASYNC.title)).toBeVisible()
+    await sendIntent(page.request, server, FINISH_READING, FINISH_ASYNC)
+    await refocus(page)
+    await expect(spine).toHaveAccessibleName(ASYNC_SPINE)
+    await twoFrames(page)
+    expect((await spineLevels(page)).at(-1)).toEqual({ level: 0, line: 0, dialog: true, name: ASYNC_SPINE })
   })
 })

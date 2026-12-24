@@ -407,8 +407,8 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
   // until the fill's height transition starts, which then runs to its end on real time.
   // Before that, the moment's start (`from`) keeps the settled clamp: a first finish starts
   // from the saved page, 100%, and keeps its line right under the strip when Done is pressed.
-  // A re-read starts from `fromReinkPercent`, the view's percentage when the dialog opened
-  // (p.300, 91%; retro item 135 holds the spine there), so only its line is read, inside the body.
+  // A re-read starts from `fromReinkPercent`, the view's percentage before the save (p.300, 91%).
+  // Its spine is held there from the save on (retro item 135), so its level is read too, with its line inside the body.
   for (const { kind, seed, fromTop } of [
     { kind: 'a first finish', seed: MAIN_AT_300, fromTop: true },
     { kind: 'a re-read', seed: REREAD_AT_300, fromTop: false },
@@ -445,6 +445,11 @@ test.describe('Epic 20 retro item 134: the line stays visible on a spine at 100%
           expect(start.fillPx + start.linePx, `${kind} from: ${JSON.stringify(start)}`).toBeLessThanOrEqual(
             start.areaPx,
           )
+          // Its level: p.300 of 330, held since the save. Within 2px (it reads 1.2px low): the clamped 100% is 2.8px away.
+          expect(
+            Math.abs(start.fillPx - (300 / 330) * start.areaPx),
+            `${kind} from, at 91%: ${JSON.stringify(start)}`,
+          ).toBeLessThanOrEqual(2)
         }
 
         await expect

@@ -24,7 +24,7 @@ import { homeRun } from '../lib/slice.ts'
 import { formatToday } from '../lib/today.ts'
 import { useFinishPhase, type FinishMoment, type FinishPlay } from '../lib/useFinishMoment.ts'
 import { usePauseFlow, type PauseBook } from '../lib/usePauseFlow.tsx'
-import Bookcase from './Bookcase.tsx'
+import Bookcase, { type HeldReink } from './Bookcase.tsx'
 import { EmptyShelf, type NewBookState } from './CatalogPage.tsx'
 import styles from './HomePage.module.css'
 
@@ -93,7 +93,7 @@ type Moment = {
 type Hold = {
   bookId: string
   fromPage: number
-  /** Finished before: its segment is faded, and holds its re-ink at `fromReinkPercent` (AR107). */
+  /** Finished before: its segment and its slice spine are faded, and hold their re-ink at `fromReinkPercent` (AR107). */
   reread: boolean
   /** The home view's `mainBook.percent` when the last-page save was sent: the re-ink a re-read fills from. */
   fromReinkPercent: number
@@ -121,9 +121,20 @@ function clearHandOffState(): void {
  * render. Once `fresh` (the view was fetched since Home mounted), ids no
  * longer in it are pruned from the stored views; a cached view from an
  * earlier visit prunes nothing, so a Book added since keeps its view. It
- * never reads Catalog's sort.
+ * never reads Catalog's sort. `heldReink` is the re-read whose finish is on
+ * the way: its spine keeps that re-ink, whatever the view says.
  */
-function HomeSlice({ view, fresh, finishing }: { view: HomeView; fresh: boolean; finishing: FinishPlay | null }) {
+function HomeSlice({
+  view,
+  fresh,
+  finishing,
+  heldReink,
+}: {
+  view: HomeView
+  fresh: boolean
+  finishing: FinishPlay | null
+  heldReink: HeldReink | null
+}) {
   const viewedJson = JSON.stringify(readRecentlyViewed())
   const viewed = useMemo(() => JSON.parse(viewedJson) as Record<string, string>, [viewedJson])
   const run = useMemo(() => {
@@ -135,7 +146,7 @@ function HomeSlice({ view, fresh, finishing }: { view: HomeView; fresh: boolean;
   }, [fresh, view.books])
   return (
     <div className={styles.slice}>
-      <Bookcase books={run} meter={view.meter} slice finishing={finishing} />
+      <Bookcase books={run} meter={view.meter} slice finishing={finishing} heldReink={heldReink} />
     </div>
   )
 }
@@ -184,7 +195,9 @@ function HomeSlice({ view, fresh, finishing }: { view: HomeView; fresh: boolean;
  * Around a finish of a Main book in a sequence (AR96): from the moment the
  * page field sends a save of the last page, the pane stays on that Book's
  * sequence and its segment keeps the page saved before (`hold`), until the
- * finish moment takes over or no Finish dialog will open. The moment then
+ * finish moment takes over or no Finish dialog will open. A re-read's spine in
+ * the slice keeps its re-ink from the same hold, in a sequence or in none, so
+ * the moment fills from there with no drop. The moment then
  * waits for the `sequences` view to settle, as the spine's old fill and the
  * segment's show; it starts the two together (`useFinishPhase`) and adds the
  * sequence to the `status` line. The pane stays on the sequence until Home
@@ -551,6 +564,9 @@ export default function HomePage() {
     if (!alone) segment = { bookId, stage: play.stage, reread, fromPage, fromReinkPercent }
   }
 
+  // A re-read's spine stands where its moment will start, from the same hold as its segment (in no sequence too).
+  const heldReink = held?.reread ? { bookId: held.bookId, percent: held.fromReinkPercent } : null
+
   // Named as finished for the visit, and from the refetch after **Done** until it starts, once the shown
   // sequence says so. A finish clears the role; a re-read that is Main, Up next or waiting isn't done.
   const finishedId = moment !== null && visiting !== null ? moment.finishing.id : held?.bookId
@@ -603,7 +619,7 @@ export default function HomePage() {
               <SidePane sideReads={sideReads} onStart={openStart} />
             </div>
           </div>
-          <HomeSlice view={view.data} fresh={viewFresh} finishing={play} />
+          <HomeSlice view={view.data} fresh={viewFresh} finishing={play} heldReink={heldReink} />
         </>
       )}
       {starting !== null && starting.key === location.key && (

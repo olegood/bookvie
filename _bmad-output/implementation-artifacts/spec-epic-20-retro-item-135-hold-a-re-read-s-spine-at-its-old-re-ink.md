@@ -2,10 +2,26 @@
 title: "Hold a re-read's spine at its old re-ink"
 type: 'bugfix'
 created: '2026-12-24'
-status: 'ready-for-dev'
+status: 'in-review'
 baseline_commit: '959ee38'
+baseline_revision: 'aad233d101ace85ab7bc2ebed9ff2ecf23011bda'
 review_loop_iteration: 0
 followup_review_recommended: false
+deferred:
+  - summary: >-
+      Spine drift (AD-7, AD-24, AD-6), reconciled before the next epic: Home now also holds a re-read's slice spine at fromReinkPercent.
+    evidence: |-
+      The code is right (Oleg, 2026-12-22, Epic 20 retro item 135). AD-7's hold names only the pane and the segment; AD-24 and AD-6 leave the hold out of what decides the finished look. Entry in deferred-work.md.
+    location: >-
+      ARCHITECTURE-SPINE.md:134, :160, :525
+    severity: low
+  - summary: >-
+      Not caused by this item: home-sequence.spec.ts:262 (Story 19.2 AC-10) is flaky at :289.
+    evidence: |-
+      It failed 2 of 150 runs with this item's source files reversed, at the same line. The cause wasn't found. Entry in deferred-work.md.
+    location: >-
+      frontend/e2e/home-sequence.spec.ts:289
+    severity: low
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md'
   - '{project-root}/_bmad-output/implementation-artifacts/spec-20-1-finished-spines-step-back.md'
@@ -80,11 +96,11 @@ When Home's page field saves the last page of a re-read, the refetched view says
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `frontend/e2e/finish-moment-fade.spec.ts` -- the red-phase leaves (ATDD), seen failing first. One records the spine's level on every frame from the save to the settled fade.
-- [ ] `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/Bookcase.tsx` -- pass the held re-read to the slice, and draw its re-ink from it -- the fix.
-- [ ] `frontend/e2e/finished-automate.spec.ts` -- item 134's AC-4 re-read branch also reads the level at `from`: 91% (p.300 of 330). Its comment then says the spine is held there.
-- [ ] `_bmad-output/implementation-artifacts/deferred-work.md` -- resolve item 134's deferred entry on that branch, and add the AD-7 entry with the words "spine drift".
-- [ ] The three mutation probes, recorded here.
+- [x] `frontend/e2e/finish-moment-fade.spec.ts` -- the red-phase leaves (ATDD), seen failing first. One records the spine's level on every frame from the save to the settled fade.
+- [x] `frontend/src/pages/HomePage.tsx`, `frontend/src/pages/Bookcase.tsx` -- pass the held re-read to the slice, and draw its re-ink from it -- the fix.
+- [x] `frontend/e2e/finished-automate.spec.ts` -- item 134's AC-4 re-read branch also reads the level at `from`: 91% (p.300 of 330). Its comment then says the spine is held there.
+- [x] `_bmad-output/implementation-artifacts/deferred-work.md` -- resolve item 134's deferred entry on that branch, and add the AD-7 entry with the words "spine drift".
+- [x] The three mutation probes, recorded here.
 
 **Acceptance Criteria:**
 - AC-1: Given a re-read Main book at 40%, in a sequence or in none, when its last page is saved from Home's page field, then its slice spine stays faded with its re-ink at 40% while the save is out and behind the Finish dialog.
@@ -107,3 +123,73 @@ When Home's page field saves the last page of a re-read, the refetched view says
 - Checklist: `_bmad-output/test-artifacts/atdd-checklist-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`.
 - Red leaves, skipped, in `frontend/e2e/finish-moment-fade.spec.ts`: `:519` (AC-1), `:560` (AC-2), `:598` (AC-3), `:644` (AC-4). Un-skipped, each failed at its criterion.
 - Today's levels from the save through **Done**, in % of the body: 40, 95.3, 0, 40, then the fill. The 0 is the gap between **Done**'s refetch and the new history entry, so the hold must cover it too.
+
+### Mutation probes
+
+2026-12-24. Each edit was made alone, with the SPA rebuilt, run against the item 134 and item 135 leaves (19), and reversed by hand. The sources' checksums matched afterwards.
+
+1. **The spine's hold taken out** (`HomePage.tsx`, `heldReink` always `null`): 8 failed, all of item 135's leaves. AC-1 failed at the level while the save is out, AC-3, AC-4 and the reduced-motion leaf at the level behind the dialog, and AC-2 on the drop `40, 95.3, 0, 40, …`.
+2. **The hold kept only while there is a Main book, so not after Done** (`heldReink` also needs `mainBook !== null`): 3 failed. AC-2 recorded `40, 0, 40, …`; "saved again after Cancel" and "a finished Side read started at its last page" failed on the same gap.
+3. **The hold not released on Cancel** (`setHold(null)` taken out of `cancelFinish`): 2 failed, AC-3 at "Cancel" and "saved again after Cancel".
+4. Extra: **the hold not released when the Finish dialog is dropped** (the `else setHold(null)` after a last-page save taken out): 1 failed, "a last-page save that lands behind another dialog", still at 40%.
+5. Extra, for item 134's changed branch: **a re-read's moment started from `fromPercent`** (`useFinishMoment.ts`): 1 failed, that branch, 2.8px above 91%.
+
+2026-12-24, after the build's review: three more leaves in the "(build)" describe, each shown to fail with its break. Same method, run against item 135's 11 leaves.
+
+6. **The hand-off left out of the spine's hold** (`HomePage.tsx`, `heldReink` also needs `handed === null`): 1 failed, "when the home view fails after Done", which recorded 95.3 after 40.
+7. **The id guard dropped** (`Bookcase.tsx`, any Book takes `heldReink.percent`): 1 failed, "another finished spine in the slice", at 40% with a 2px line.
+8. **A first finish held too** (`held !== null` in place of `held?.reread`): 1 failed, "a first finish's spine is not held", at 40% with a 2px line.
+
+## Review Triage Log
+
+### 2026-12-25 — Review pass
+- verdicts: 22 findings — high 0, medium 3, low 17, false 2, maybe-false 0
+- findings:
+  - `[low]` `[reject]` (blind) The spine stays at the old level if another tab makes the same Book Main again after **Done**, before Home's first refetch — real from the code (`landedElsewhere` needs another Book, the moment needs no Main book), but it needs a start in another tab within that one refetch. The segment already does this, and the fix adds a branch to the hand-off.
+  - `[low]` `[patch]` (blind) Two build leaves pass even if the spine never fills — fixed: both also assert a level above 100.
+  - `[low]` `[patch]` (blind) The reduced-motion leaf can't see the gap after **Done** — fixed: it presses **Done** through `doneWithAGap` and reads `[40]` in the gap.
+  - `[low]` `[reject]` (blind) No spine leaf for a Finish dialog that can't load — it closes through the same `cancelFinish` that AC-3 reads, and `home-sequence.spec.ts` reads the segment's release from the same hold on that path ("can't open").
+  - `[low]` `[patch]` (blind) Comments in `finishedLook.ts` and `useFinishMoment.ts` leave the hold out — fixed.
+  - `[low]` `[patch]` (blind) The `heldReink` comments name only one end of the hold — fixed in `Bookcase.tsx`: it also ends when no finish follows.
+  - `[low]` `[patch]` (blind) The 91% read has little margin and doesn't say so — 1px was tried and failed 4 of 4 (it reads 1.18px low), so 2px stays, and the comment now gives both distances. Probe 5 shows that 2px still catches the wrong start.
+  - `[low]` `[reject]` (blind) The spec records no passing full check — the fix edits this build's spec; recorded below under Verification.
+  - `[low]` `[reject]` (blind) The ATDD notes still call the leaves skipped — the fix edits this build's spec, and the checklist is the red phase's record as it stood.
+  - `[false]` `[reject]` (edge) With the Finish dialog open, another tab's change to the re-read leaves the spine at the old re-ink until Cancel — it does, by design: the frozen intent ends the spine's hold with the segment's, which AD-7 keeps "whatever the refetched views say".
+  - `[low]` `[reject]` (edge) Another tab restarts the same re-read after **Done** — the first row's defect.
+  - `[low]` `[reject]` (edge) An earlier page saved before the Finish dialog has loaded leaves the spine held — real, but it takes a second save in the time one local `book` view loads, and Cancel releases it. The segment does the same; the fix adds a guard.
+  - `[medium]` `[patch]` (verification-gap) No leaf reads a held re-read's spine when the home view fails after **Done** — fixed: a leaf added, shown to fail with the hand-off left out (probe 6).
+  - `[medium]` `[patch]` (verification-gap) Nothing checks that only the held Book's spine takes the held percentage — fixed: a leaf added, shown to fail with the id guard dropped (probe 7).
+  - `[medium]` `[patch]` (verification-gap) Nothing checks that a first finish's spine isn't held — fixed: a leaf added, shown to fail with `held !== null` (probe 8).
+  - `[low]` `[reject]` (intent) The dropped-dialog leaf uses only the Start dialog — the Pause dialog and a changed Main book take the same `else setHold(null)`, which probe 4 covers.
+  - `[low]` `[reject]` (intent) In no sequence, Cancel, a failed save and the every-frame **Done** record aren't read — `heldReink` doesn't read the sequence, and AC-1 and item 134's branch read the hold there.
+  - `[low]` `[reject]` (intent) The marker, place, popover, card cover and numbers aren't asserted during the hold — none of them reads `heldReink`, and the leaves check the spine's name.
+  - `[low]` `[patch]` (intent) The hand-off branch has no spine leaf — probe 6's leaf covers it. From **Mark finished**, AC-13 and AC-15 read the start at 40%.
+  - `[false]` `[reject]` (intent) No later passing `npm run check` — there were two before the patches and one after, below.
+  - `[low]` `[defer]` (spine) AD-7's hold leaves out the slice spine — spine drift, already in `deferred-work.md`.
+  - `[low]` `[defer]` (spine) AD-24 and AD-6 leave out the hold too, and the drift entry didn't name them — spine drift; both added to that entry.
+
+## Auto Run Result
+
+Status: in-review
+
+- **Change:** while Home holds a re-read's finish, its slice spine is drawn with its re-ink at `fromReinkPercent`, from the same `held` value as the segment. So **Done** fills from there, with no jump to 100% behind the dialog and no drop. A first finish isn't held.
+- **Files:**
+  - `frontend/src/pages/HomePage.tsx` -- passes the held re-read to the slice as `heldReink`.
+  - `frontend/src/pages/Bookcase.tsx` -- gives the held percentage to `finishedLook` for that Book only.
+  - `frontend/src/lib/finishedLook.ts`, `frontend/src/lib/useFinishMoment.ts` -- comments only.
+  - `frontend/e2e/finish-moment-fade.spec.ts` -- the four ATDD leaves un-skipped; seven build leaves added: saved again after Cancel, a dropped dialog, a last-page start, reduced motion, the home view failing after **Done**, another finished spine, and a first finish.
+  - `frontend/e2e/finished-automate.spec.ts` -- item 134's AC-4 re-read branch also reads 91% at `from`.
+  - `_bmad-output/implementation-artifacts/deferred-work.md` -- item 134's entry resolved; the spine drift and the flaky leaf added.
+- **Test helpers:** the build added none. `recordSpineLevels` and `spineLevels` are the ATDD step's.
+- **Review:** 22 findings: 9 patched (3 medium, 6 low), 2 deferred (spine drift), 11 rejected with reasons in the triage log.
+- **Follow-up review recommended:** false. The three medium patches are test leaves, each shown to fail with its break, so no unverified risk is left to name.
+- **Verification:** the ATDD red run; eight mutation probes; `npm run check`:
+  - first run (build subagent): exit 1, on the flaky `home-sequence.spec.ts:262` alone;
+  - second run (build subagent): exit 0;
+  - third run (before the review patches): exit 0, pytest 3,133 and e2e 1,335 passed;
+  - fourth run (2026-12-25, on the final code): exit 0, pytest 3,133 and e2e 1,338 passed, smoke ok.
+- **Residual risk:**
+  - `home-sequence.spec.ts:262` is flaky without this change too, and can turn a check or CI red.
+  - If another tab makes the same re-read Main again after **Done**, before Home's first refetch, its spine stays at the old level until the history entry changes, as its segment already does.
+
+Next: run `bmad-code-review` in a new session (AGENTS.md "Story pipeline").

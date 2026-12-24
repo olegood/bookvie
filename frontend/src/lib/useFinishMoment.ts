@@ -273,7 +273,8 @@ export function useFinishMoment({ play, inSlice, buttons }: Options): FinishMome
   const spineMoment = (book: ShelfBook, height: number): SpineMoment => {
     // Only the moment still passed: a dropped one draws the view's look and never starts.
     const own = play !== null && play.moment.id === book.id ? play : null
-    // Only once the view shows the Book finished; until then it is drawn as the view says.
+    // Only once the view shows the Book finished; until then it is drawn as the view says,
+    // but for a re-read's re-ink, which Home holds where the moment will start (`heldReink` in Bookcase).
     const look =
       own !== null && book.finished
         ? momentLook(own.stage, {

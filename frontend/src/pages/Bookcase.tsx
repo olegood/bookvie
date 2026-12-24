@@ -50,6 +50,9 @@ type CatalogProps = Shared & {
   searchRef: RefObject<HTMLInputElement | null>
 }
 
+/** A re-read whose finish is on the way (Home's hold), and the re-ink its spine keeps meanwhile. */
+export type HeldReink = { bookId: string; percent: number }
+
 /** Home's slice: `books` (Home's run) packed into rows, the first 3 kept (AR81). */
 type SliceProps = Shared & {
   slice: true
@@ -57,6 +60,11 @@ type SliceProps = Shared & {
   meter: LibraryMeter
   /** This Home visit's finish moment: played once, its header line kept while it is passed. */
   finishing?: FinishPlay | null
+  /**
+   * This Book's re-ink stands here, not at the view's `percent`, until the moment takes over or no
+   * finish follows (Cancel, a failed save): then the spine is drawn from the view.
+   */
+  heldReink?: HeldReink | null
 }
 
 type Props = CatalogProps | SliceProps
@@ -145,7 +153,10 @@ export function MeterBar({ meter }: { meter: LibraryMeter }) {
  * finish moment once (see `useFinishMoment`): the fill rises in full color,
  * then fades with the ring, and the header shows
  * "Finished *X*." ("Finished *X* again." for a re-read) while `finishing` is
- * passed.
+ * passed. Before it, `heldReink` keeps a re-read's re-ink at the level the
+ * fill will start from; only the re-ink, everything else follows the view.
+ * It also ends when no finish follows (Cancel, a failed save): the spine is
+ * then drawn from the view at once.
  */
 export default function Bookcase(props: Props) {
   const { books } = props
@@ -153,6 +164,7 @@ export default function Bookcase(props: Props) {
   const shown = props.slice === undefined ? props.shown : null
   const highlightId = props.slice === undefined ? props.highlightId : null
   const finishing = props.slice === undefined ? null : (props.finishing ?? null)
+  const heldReink = props.slice === undefined ? null : (props.heldReink ?? null)
   const ownTargets = useRef(new Map<string, HTMLElement>())
   const noSearch = useRef<HTMLInputElement | null>(null)
   const focusTargets = props.slice === undefined ? props.focusTargets : ownTargets
@@ -267,9 +279,9 @@ export default function Bookcase(props: Props) {
     // The finish moment draws the spine until it settles; then, as every
     // other spine, it is drawn from the view's two facts (AR102): never
     // finished (the unread outline, the Main book filled to its percentage),
-    // or finished, faded, and re-inked to its re-read's percentage.
+    // or finished, faded, and re-inked to its re-read's percentage (the held one while Home holds it).
     const look = moment.look
-    const settled = finishedLook(book.finished, book.percent)
+    const settled = finishedLook(book.finished, heldReink?.bookId === book.id ? heldReink.percent : book.percent)
     const classes = [styles.spine]
     let fill: { percent: string; paint: string } | null = null
     if (look !== null) {

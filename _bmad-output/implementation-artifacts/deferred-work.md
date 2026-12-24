@@ -2486,6 +2486,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-134-keep-the-re-ink-line-visible-on-a-spine-at-100.md`
   summary: Severity low. For retro item 135: the AC-4 re-read leaf reads only a 2-3px line at the moment's `from`, not where it stands, because a re-read starts from `fromReinkPercent` (p.300, 91%), not 100%.
   evidence: `frontend/e2e/finished-automate.spec.ts` (item 134 describe, AC-4, `fromTop: false`) asserts `linePx` 2-3 and `fillPx + linePx <= areaPx` at `from`, so it passes at any level that keeps the line. Only a code comment ties it to item 135. When item 135 holds a re-read's spine at its old re-ink and its moment starts from 100% after a last-page save, set the re-read's `fromTop` to `true` there, so the leaf reads the line right under the strip with `expectLineUnderStrip`, as the first finish's does.
+  resolved: 2026-12-24, Epic 20 retro item 135, the other way round. The spine is held at the old percentage and its moment fills from there, not from 100%, so `fromTop` stays `false` and the leaf also reads the level at `from`: 91% (p.300 of 330). Its comment says that the spine is held there.
 
 ## Deferred from: deferred-work clean-up after Epic 20 retro item 134 (2026-12-23)
 
@@ -2514,3 +2515,13 @@
   summary: Severity low. When another tab starts the very Book whose Set as Up next was pressed, before the refetch, the button leaves the page with focus on it, so focus falls to the page body.
   evidence: From reading the code, not reproduced. The refetched view shows the Book as Main, which has no Set as Up next, and the settle returns without moving focus. The code before this spec did the same. `useOneClickFlow` already moves focus to the fallback when a refusal's refetch removes the button.
   resolved: 2026-12-23, code review of spec-set-as-up-next-drops-its-line-when-overtaken. Reproduced: focus fell to `<body>`, also when the other tab starts and pauses a Book in no sequence. When the settle says nothing and the button is gone, focus now goes to the primary, else the `h1`. Two leaves in `frontend/e2e/up-next-fill-automate.spec.ts` cover it.
+
+## Deferred from: implementation of spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink (2026-12-24)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`
+  summary: Spine drift (AD-7, AD-24, AD-6), reconciled before the next epic: AD-7's hold covers only the Sequence pane and the Book's segment, but Home now also holds a re-read's spine in the slice, at `fromReinkPercent`. AD-24 and AD-6 leave that hold out of what decides the finished look.
+  evidence: `ARCHITECTURE-SPINE.md:160` ("The hold"). The code is right (Oleg, 2026-12-22, Epic 20 retro item 135). `HomePage.tsx` passes the held re-read to the slice as `heldReink`, and `Bookcase.tsx` gives its percentage to `lib/finishedLook` in place of the view's `percent`. The spine's hold starts and ends with the segment's, applies to a Book in no sequence too, and covers the gap between **Done**'s refetch and the new history entry, for a last-page start as well (at 100%). Only the re-ink's level is held, and a first finish's spine isn't held. AD-24 ("One derivation") says "Only the finish moment overrides it", and AD-6 says the finished look comes "only from each view's `finished` and `percent`"; both need the hold as an exception. The change lands in its own `docs:` commit once the item is `done`, before Epic 21's first story.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`
+  summary: Severity low. Not caused by this item: `frontend/e2e/home-sequence.spec.ts:262` (Story 19.2 AC-10) is flaky. At `:289` it sometimes records no segment motion, where it expects one `fade`.
+  evidence: It failed this item's first full check (1 failed, 1,334 passed) and 2 of 15 runs alone, then passed 40 of 40 and 150 of 150. With this item's two source files reversed it passed 40 of 40, then failed 2 of 150 at the same line. The symptom is the one recorded on 2026-12-23 for `home-sequence-follow-ups.spec.ts:167`, so one cause may explain both. The cause wasn't found.
