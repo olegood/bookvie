@@ -223,7 +223,12 @@ export type Painted = {
  * ends a running fill): `colors[n]` is the n-th Book's Spine color. Reads
  * nothing of the markup but where the segments are. A one-shot read.
  */
-export async function paintOf(bar: Locator, colors: readonly string[], palette: BarPalette): Promise<Painted[]> {
+export async function paintOf(
+  bar: Locator,
+  colors: readonly string[],
+  palette: BarPalette,
+  animations?: 'disabled' | 'allow',
+): Promise<Painted[]> {
   const segments = await segmentsOf(bar)
   const origin = (await bar.boundingBox())!
   const points = segments.flatMap(({ x, y, width, height }) => {
@@ -232,7 +237,7 @@ export async function paintOf(bar: Locator, colors: readonly string[], palette: 
     const middle = Math.round(y + height / 2) - Math.round(origin.y)
     return Array.from({ length }, (_, n): [number, number] => [from + n, middle])
   })
-  const pixels = await pixelsAt(bar, points)
+  const pixels = await pixelsAt(bar, points, animations)
   const [edge, outline, empty] = [palette.edge, palette.outline, palette.empty].map(tupleOf)
   const line = (pixel: Rgb) => (near(pixel, edge, 8) ? 'edge' : near(pixel, outline, 8) ? 'outline' : 'other')
   let from = 0
@@ -271,10 +276,11 @@ export async function paintShareAt(
   page: Page,
   at: number,
   css: string,
+  animations?: 'disabled' | 'allow',
 ): Promise<{ share: number; start: Painted['start']; end: Painted['end'] }> {
   const bar = sequenceBar(sequencePane(page))
   const colors = RUST_COLORS.map((color, n) => (n === at ? css : color))
-  const painted = (await paintOf(bar, colors, barPalette('light')))[at]
+  const painted = (await paintOf(bar, colors, barPalette('light'), animations))[at]
   const { x, width } = (await segmentsOf(bar))[at]
   const columns = Math.round(x + width) - Math.round(x)
   return { share: Math.round((painted.color / columns) * 100) / 100, start: painted.start, end: painted.end }
@@ -284,12 +290,14 @@ export async function paintShareAt(
  * Whether the pane's segment `at` of Learn Rust is drawn finished, in light
  * (Story 20.1): its own color faded toward the wall across nine tenths of it
  * or more, with its first and last columns. A one-shot read, for `expect.poll`.
+ * Its screenshot leaves the fade running: ending it, as `pixelsAt` does by
+ * default, could finish a fade before `recordSegmentMotion` saw it.
  */
 export async function fadedPaintAt(
   page: Page,
   at: number,
 ): Promise<{ faded: boolean; start: Painted['start']; end: Painted['end'] }> {
-  const { share, start, end } = await paintShareAt(page, at, fadedCss(RUST_HEX[at], 'light'))
+  const { share, start, end } = await paintShareAt(page, at, fadedCss(RUST_HEX[at], 'light'), 'allow')
   return { faded: share > 0.9, start, end }
 }
 

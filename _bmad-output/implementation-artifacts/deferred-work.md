@@ -2493,6 +2493,7 @@
 - source_spec: none (the test-only clean-up of the 2026-12-23 deferred entries)
   summary: Severity low. `frontend/e2e/home-sequence-follow-ups.spec.ts:167` ("a Side read started at its last page holds nothing …") is flaky under the full suite's load: once it recorded no segment motion at all, where it expects one `fade` (`:206`).
   evidence: First full check of the clean-up, 2026-12-23: 1 failed, 1,311 passed. Run alone with `--repeat-each 5` it passed 5 of 5, there was no sleep in `pmset -g log`, and the second full check passed 1,312. The clean-up touched it only through `sequence-bar.ts` `refocus`, which now calls `refocusWindow(page, 'visibilitychange')`: the same event. Likely the fade's `transitionrun` falls outside `segmentMotions`' recording under load; what would settle it is a run of that test with the recorder's start and the fade's start logged, under `--repeat-each` with other specs in parallel.
+  resolved: 2026-12-25, in the automate run of Story 21.1 (`test:` commit). The cause is the tests' own screenshot, not the app: `pixelsAt` takes it with `animations: 'disabled'`, which ends a running transition in the page, so a poll of `fadedPaintAt` could finish the fade before `recordSegmentMotion` handled its `transitionrun`. A trace showed the fade's `transitionend` 16 ms after its start. In a scratch copy, this leaf and `:238` passed 90 of 90 with `'allow'`, and 23 of 90 failed with `'disabled'` put back. `fadedPaintAt` now asks for `'allow'`; every other pixel read keeps the default.
 
 ## Deferred from: code review of spec-rename-dialog-shows-a-name-on-one-line (2026-12-23)
 
@@ -2526,6 +2527,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`
   summary: Severity low. Not caused by this item: `frontend/e2e/home-sequence.spec.ts:262` (Story 19.2 AC-10) is flaky. At `:289` it sometimes records no segment motion, where it expects one `fade`.
   evidence: It failed this item's first full check (1 failed, 1,334 passed) and 2 of 15 runs alone, then passed 40 of 40 and 150 of 150. With this item's two source files reversed it passed 40 of 40, then failed 2 of 150 at the same line. The symptom is the one recorded on 2026-12-23 for `home-sequence-follow-ups.spec.ts:167`, so one cause may explain both. The cause wasn't found.
+  resolved: 2026-12-25, in the automate run of Story 21.1 (`test:` commit). The cause is the tests' own screenshot, not the app: `pixelsAt` takes it with `animations: 'disabled'`, which ends a running transition in the page, so a poll of `fadedPaintAt` could finish the fade before `recordSegmentMotion` handled its `transitionrun`. A trace showed the fade's `transitionend` 16 ms after its start. This leaf's own flake wasn't reproduced in that run; it has the same symptom after the same poll (`:287`), and passed 6 of 6 with `fadedPaintAt` changed.
 
 ## Deferred from: code review of spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink (2026-12-25)
 
@@ -2539,6 +2541,7 @@
 - source_spec: none (seen in CI after Epic 20 retro item 135 was pushed)
   summary: Severity low. A third leaf misses a segment's `fade` now and then, for the first time in CI: `frontend/e2e/home-sequence-follow-ups.spec.ts:238` ("a refetch that fails during the fill neither stops it nor plays it again"). Fix it together with `home-sequence-follow-ups.spec.ts:167` and `home-sequence.spec.ts:262`, whose entries above show the same symptom.
   evidence: In shard 2/3 the leaf failed at `:281` and passed on retry, so the run passed with 1 flaky. It expected `['fill', 'fade']` and received `['fill']`. Its poll at `:275` had already seen the segment faded across, so the fade's end look was drawn and only its record was missing. That points to the recorder all three share (`recordSegmentMotion`, `sequence-bar.ts`), not to the app, but it isn't confirmed. Item 135 is an unlikely cause: the leaf plays a first finish, which Home's new hold leaves out, and the item didn't change this spec file or the recorder. What would settle it is the run named in the `:167` entry, with the recorder's start and the fade's start logged.
+  resolved: 2026-12-25, in the automate run of Story 21.1 (`test:` commit). The cause is the tests' own screenshot, not the app: `pixelsAt` takes it with `animations: 'disabled'`, which ends a running transition in the page, so a poll of `fadedPaintAt` could finish the fade before `recordSegmentMotion` handled its `transitionrun`. A trace showed the fade's `transitionend` 16 ms after its start. See the `:167` entry above for the proof and the fix.
 
 ## Deferred from: build-auto review of spec-21-1-log-a-page-from-my-phone (2026-12-25)
 

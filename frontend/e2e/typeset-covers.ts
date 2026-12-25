@@ -203,7 +203,12 @@ export function boxFacts(item: Locator): Promise<BoxFacts> {
  * The colors at `points` (CSS pixels relative to the tile), from a screenshot
  * of the tile plus MARGIN at the page's device scale. As in `lookOf`.
  */
-export async function pixelsAt(item: Locator, points: [number, number][]): Promise<Rgb[]> {
+export async function pixelsAt(
+  item: Locator,
+  points: [number, number][],
+  // 'disabled' ends a running transition at once, in the page too; 'allow' leaves it running.
+  animations: 'disabled' | 'allow' = 'disabled',
+): Promise<Rgb[]> {
   await item.scrollIntoViewIfNeeded()
   const bounds = (await item.boundingBox())!
   const x = Math.floor(bounds.x) - MARGIN
@@ -214,7 +219,7 @@ export async function pixelsAt(item: Locator, points: [number, number][]): Promi
     width: Math.ceil(bounds.x + bounds.width) + MARGIN - x,
     height: Math.ceil(bounds.y + bounds.height) + MARGIN - y,
   }
-  const png = (await item.page().screenshot({ clip, animations: 'disabled' })).toString('base64')
+  const png = (await item.page().screenshot({ clip, animations })).toString('base64')
   return item.evaluate(
     async (li, { png, clip, points }) => {
       const origin = li.getBoundingClientRect()
