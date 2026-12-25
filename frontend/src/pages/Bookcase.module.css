@@ -619,3 +619,23 @@
     outline: 2px dashed Highlight;
   }
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .card {
+    padding: var(--phone-card-padding);
+  }
+
+  .header,
+  .legend {
+    flex-wrap: wrap;
+  }
+
+  .legend {
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .shelf {
+    padding-inline: 0;
+  }
+}

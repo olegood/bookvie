@@ -1,8 +1,15 @@
 import { useId, type Ref } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { HomeMainBook, HomeUpNext } from '../api/index.ts'
-import { cardNotesPath, notePrefill, seeCardNotesLabel, seeCardNotesName } from '../lib/cardNotes.ts'
+import {
+  cardNotesPath,
+  notePrefill,
+  phoneCardNotesLabel,
+  seeCardNotesLabel,
+  seeCardNotesName,
+} from '../lib/cardNotes.ts'
 import { CHOOSE_A_BOOK } from '../lib/copy.ts'
+import { usePhoneLayout } from '../lib/phoneLayout.ts'
 import { upNextStart } from '../lib/startReading.ts'
 import { useCardNoteFlow } from '../lib/useCardNoteFlow.tsx'
 import Button from './Button.tsx'
@@ -56,6 +63,11 @@ const NO_MAIN_BOOK = 'No Main book.'
  * notes"; "See card notes" at 0), styled as a `button-secondary`, opens the
  * Card notes page scoped to the Book; N is the home view's `cardNoteCount`,
  * so it follows an add.
+ *
+ * On the phone the two actions come last, side by side under the re-entry
+ * line, and the link's text, "4 card notes", is also its name. Everything else
+ * keeps its place in the tree, so the typed page number survives a change of
+ * layout (AR115).
  */
 export default function MainBookCard({
   book,
@@ -95,6 +107,7 @@ export default function MainBookCard({
 }) {
   const eyebrowId = useId()
   const navigate = useNavigate()
+  const phone = usePhoneLayout()
   const {
     button: cardNoteButton,
     open: openCardNote,
@@ -148,6 +161,20 @@ export default function MainBookCard({
       </>
     )
   }
+  const actions = (
+    <div className={styles.actions}>
+      <Button ref={cardNoteButton} onClick={openCardNote}>
+        Add card note
+      </Button>
+      <Link
+        to={cardNotesPath(book.id)}
+        className={`${buttonStyles.button} ${buttonStyles.secondary} ${styles.actionLink}`}
+        aria-label={phone ? undefined : seeCardNotesName(book.cardNoteCount)}
+      >
+        {phone ? phoneCardNotesLabel(book.cardNoteCount) : seeCardNotesLabel(book.cardNoteCount)}
+      </Link>
+    </div>
+  )
   // The panel sits beside the card, at the same place in both branches, so a
   // refetch that empties the card (a stale tab) keeps it mounted with its values.
   return (
@@ -155,40 +182,32 @@ export default function MainBookCard({
       <section className={`${styles.card} ${styles.main}`} aria-labelledby={eyebrowId}>
         <div className={styles.side}>
           <Cover coverFile={book.coverFile} title={book.title} finished={book.finished} percent={book.percent} />
-          <div className={styles.actions}>
-            <Button ref={cardNoteButton} onClick={openCardNote}>
-              Add card note
-            </Button>
-            <Link
-              to={cardNotesPath(book.id)}
-              className={`${buttonStyles.button} ${buttonStyles.secondary} ${styles.actionLink}`}
-              aria-label={seeCardNotesName(book.cardNoteCount)}
-            >
-              {seeCardNotesLabel(book.cardNoteCount)}
-            </Link>
-          </div>
+          {!phone && actions}
         </div>
         <div className={styles.info}>
-          <div className={styles.eyebrowRow}>
-            <p id={eyebrowId} className={styles.eyebrow}>
-              Main book
-            </p>
-            <MoreActionsMenu
-              buttonRef={moreRef}
-              items={[
-                { label: 'Pause', onSelect: () => onPause?.() },
-                { label: 'Open book', onSelect: () => void navigate(`/book/${book.id}`) },
-              ]}
-            />
+          {/* One block, so the phone can set it beside the cover. */}
+          <div className={styles.about}>
+            <div className={styles.eyebrowRow}>
+              <p id={eyebrowId} className={styles.eyebrow}>
+                Main book
+              </p>
+              <MoreActionsMenu
+                buttonRef={moreRef}
+                items={[
+                  { label: 'Pause', onSelect: () => onPause?.() },
+                  { label: 'Open book', onSelect: () => void navigate(`/book/${book.id}`) },
+                ]}
+              />
+            </div>
+            <div ref={pauseSlot} className={styles.regions} data-show-alert={pauseFailed ? 'true' : undefined} />
+            <h2 className={styles.titleHeading}>
+              <Link ref={titleRef} to={`/book/${book.id}`} className={styles.title}>
+                {book.title}
+              </Link>
+            </h2>
+            <p className={styles.authors}>{book.authors.join('; ')}</p>
+            {book.edition !== 1 && <p className={styles.edition}>Edition {book.edition}</p>}
           </div>
-          <div ref={pauseSlot} className={styles.regions} data-show-alert={pauseFailed ? 'true' : undefined} />
-          <h2 className={styles.titleHeading}>
-            <Link ref={titleRef} to={`/book/${book.id}`} className={styles.title}>
-              {book.title}
-            </Link>
-          </h2>
-          <p className={styles.authors}>{book.authors.join('; ')}</p>
-          {book.edition !== 1 && <p className={styles.edition}>Edition {book.edition}</p>}
           <Gauge title={book.title} page={book.currentPage} pages={book.pages} percent={book.percent} />
           <PageField
             bookId={book.id}
@@ -206,6 +225,7 @@ export default function MainBookCard({
             now={now}
           />
         </div>
+        {phone && actions}
       </section>
       {cardNotePanel}
     </>

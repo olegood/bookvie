@@ -1,0 +1,17 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-wordmark-family);
+  font-size: var(--font-wordmark-size);
+  font-weight: var(--font-wordmark-weight);
+  letter-spacing: var(--font-wordmark-letter-spacing);
+  color: var(--color-ink);
+}
+
+.mark {
+  width: var(--wordmark-mark);
+  height: var(--wordmark-mark);
+  border-radius: var(--radius-plank);
+  background: var(--color-accent);
+}

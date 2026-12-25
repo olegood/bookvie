@@ -114,3 +114,26 @@
   display: flex;
   height: 14px;
 }
+
+/* The phone layout: whole titles, with the end column under them. */
+@media (width < 1024px) and (pointer: coarse) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  /* All of the line but the 44px thumbnail and the gap. */
+  .text {
+    flex-basis: calc(100% - 44px - var(--space-3));
+  }
+
+  .end {
+    align-items: flex-start;
+    margin-left: calc(44px + var(--space-3));
+  }
+
+  .title,
+  .author {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

@@ -15,6 +15,8 @@ import { finishedLook } from '../lib/finishedLook.ts'
 import { popoverOffersSetUpNext, REPLACES_UP_NEXT, SETTING_UP_NEXT, upNextStatus } from '../lib/setUpNext.ts'
 import { placePopover, type Placement } from '../lib/spineColor.ts'
 import { popoverStart } from '../lib/startReading.ts'
+import { bottomInset } from '../lib/usableWindow.ts'
+import { useCloseWatcher } from '../lib/useCloseWatcher.ts'
 import type { FavouriteFlow } from '../lib/useFavourite.ts'
 import { useOneClickFlow } from '../lib/useOneClickFlow.ts'
 import Button from './Button.tsx'
@@ -52,7 +54,9 @@ function pagesLine(pages: number, year: number | null): string {
  * action: **Resume** (`button-primary`) or a link-styled "Start reading"
  * button. Focus starts on the first actionable control: Set as Up next, else
  * the start action, else "Open book →". Esc, × and focus leaving it close
- * it; the Bookcase closes it on an outside click.
+ * it; the Bookcase closes it on an outside click. On the phone, Esc and
+ * Android's Back are its `CloseWatcher`'s (`useCloseWatcher`), and it stays
+ * above the bottom bar, its content scrolling when it is taller than that.
  *
  * For a Book never read and with no Reading, **Set as Up next**
  * (`button-primary`) comes first, with the hint "Replaces the current Up
@@ -109,7 +113,7 @@ export default function SpinePopover({ book, anchor, shelf, onClose, onStart, ha
       const next = placePopover(
         spine.getBoundingClientRect(),
         { width: element.offsetWidth, height: element.offsetHeight },
-        { width: root.clientWidth, height: root.clientHeight },
+        { width: root.clientWidth, height: root.clientHeight - bottomInset() },
         shelf()?.getBoundingClientRect().top ?? 0,
       )
       setPlace((last) =>
@@ -140,8 +144,11 @@ export default function SpinePopover({ book, anchor, shelf, onClose, onStart, ha
     if (placed) (setUpNextButton.current ?? start.current ?? link.current)?.focus()
   }, [placed])
 
+  // Open for as long as it is mounted.
+  const watching = useCloseWatcher(true, () => onClose(true))
+
   const keyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Escape') return
+    if (event.key !== 'Escape' || watching.current) return
     event.preventDefault()
     event.stopPropagation()
     onClose(true)
@@ -197,76 +204,78 @@ export default function SpinePopover({ book, anchor, shelf, onClose, onStart, ha
       }}
     >
       <span className={styles.pointer} aria-hidden="true" />
-      <div className={styles.details}>
-        <div className={styles.titleRow}>
-          <p id={titleId} className={styles.title}>
-            {book.title}
+      <div className={styles.content}>
+        <div className={styles.details}>
+          <div className={styles.titleRow}>
+            <p id={titleId} className={styles.title}>
+              {book.title}
+            </p>
+            <FavouriteStar
+              favourite={book.favourite}
+              label="Favourite"
+              variant="popover"
+              className={styles.favourite}
+              onPress={() => pressFavourite({ id: book.id, title: book.title }, !book.favourite)}
+            />
+          </div>
+          {/* Under the title row: the star's couldn't-save line. */}
+          <div ref={favouriteSlot} className={styles.regions} data-show-alert={favouriteFailed ? 'true' : undefined} />
+          {book.subtitle && <p className={styles.subtitle}>{book.subtitle}</p>}
+          <p className={styles.authors}>{book.authors.join('; ')}</p>
+          <p className={styles.meta}>{pagesLine(book.pages, book.year)}</p>
+          <p className={styles.status}>
+            {/* Faded sage when finished, never re-inked (UX-DR159). */}
+            <span
+              className={
+                finishedLook(book.finished, book.percent) === null
+                  ? styles.glyphUnread
+                  : `${styles.glyphRead} ${fade.faded}`
+              }
+              aria-hidden="true"
+            />
+            {book.finished ? 'finished' : 'not read yet'}
           </p>
-          <FavouriteStar
-            favourite={book.favourite}
-            label="Favourite"
-            variant="popover"
-            className={styles.favourite}
-            onPress={() => pressFavourite({ id: book.id, title: book.title }, !book.favourite)}
-          />
         </div>
-        {/* Under the title row: the star's couldn't-save line. */}
-        <div ref={favouriteSlot} className={styles.regions} data-show-alert={favouriteFailed ? 'true' : undefined} />
-        {book.subtitle && <p className={styles.subtitle}>{book.subtitle}</p>}
-        <p className={styles.authors}>{book.authors.join('; ')}</p>
-        <p className={styles.meta}>{pagesLine(book.pages, book.year)}</p>
-        <p className={styles.status}>
-          {/* Faded sage when finished, never re-inked (UX-DR159). */}
-          <span
-            className={
-              finishedLook(book.finished, book.percent) === null
-                ? styles.glyphUnread
-                : `${styles.glyphRead} ${fade.faded}`
-            }
-            aria-hidden="true"
-          />
-          {book.finished ? 'finished' : 'not read yet'}
-        </p>
-      </div>
-      <div className={styles.actions}>
-        <div className={styles.setUpNext}>
-          {offersSetUpNext && (
-            <Button
-              ref={setUpNextButton}
-              variant="primary"
-              className={styles.setUpNextButton}
-              aria-describedby={showHint ? hintId : undefined}
-              disabledReason={settingUpNext ? SETTING_UP_NEXT : undefined}
-              onClick={() => {
-                if (!settingUpNext) setHintAtPress(hasUpNext)
-                requestSetUpNext({ id: book.id, title: book.title })
-              }}
-            >
-              Set as Up next
+        <div className={styles.actions}>
+          <div className={styles.setUpNext}>
+            {offersSetUpNext && (
+              <Button
+                ref={setUpNextButton}
+                variant="primary"
+                className={styles.setUpNextButton}
+                aria-describedby={showHint ? hintId : undefined}
+                disabledReason={settingUpNext ? SETTING_UP_NEXT : undefined}
+                onClick={() => {
+                  if (!settingUpNext) setHintAtPress(hasUpNext)
+                  requestSetUpNext({ id: book.id, title: book.title })
+                }}
+              >
+                Set as Up next
+              </Button>
+            )}
+            {showHint && (
+              <p id={hintId} className={styles.hint}>
+                {REPLACES_UP_NEXT}
+              </p>
+            )}
+            {/* Below Set as Up next, or where it was once a stale tab's refusal has removed it. */}
+            <div ref={regionSlot} className={styles.regions} data-show-alert={setUpNextFailed ? 'true' : undefined} />
+          </div>
+          {action === 'Resume' && (
+            <Button ref={start} variant="primary" className={styles.resume} onClick={onStart}>
+              Resume
             </Button>
           )}
-          {showHint && (
-            <p id={hintId} className={styles.hint}>
-              {REPLACES_UP_NEXT}
-            </p>
+          {action === 'Start reading' && (
+            <button ref={start} type="button" className={`linkButton ${styles.start}`} onClick={onStart}>
+              Start reading
+            </button>
           )}
-          {/* Below Set as Up next, or where it was once a stale tab's refusal has removed it. */}
-          <div ref={regionSlot} className={styles.regions} data-show-alert={setUpNextFailed ? 'true' : undefined} />
+          <Link ref={link} to={`/book/${book.id}`} className={styles.open}>
+            Open book →
+          </Link>
+          <ChangeColor book={book} level={3} />
         </div>
-        {action === 'Resume' && (
-          <Button ref={start} variant="primary" className={styles.resume} onClick={onStart}>
-            Resume
-          </Button>
-        )}
-        {action === 'Start reading' && (
-          <button ref={start} type="button" className={`linkButton ${styles.start}`} onClick={onStart}>
-            Start reading
-          </button>
-        )}
-        <Link ref={link} to={`/book/${book.id}`} className={styles.open}>
-          Open book →
-        </Link>
-        <ChangeColor book={book} level={3} />
       </div>
       <button type="button" className={styles.close} aria-label="Close" onClick={() => onClose(true)}>
         ×

@@ -75,3 +75,10 @@
 .nothing {
   margin: 0;
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .row {
+    flex-wrap: wrap;
+  }
+}

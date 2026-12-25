@@ -1,5 +1,5 @@
-/* The top bar. The header itself is a plain wrapper: the update notice, when
-   shown, follows the bar inside it. */
+/* The desktop's top bar. The header itself is a plain wrapper: the skip link
+   comes before the bar inside it, the update notice, when shown, after. */
 .bar {
   position: relative;
   box-sizing: border-box;
@@ -28,48 +28,6 @@
 .skip:focus,
 .skip:focus-visible {
   transform: none;
-}
-
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-family: var(--font-wordmark-family);
-  font-size: var(--font-wordmark-size);
-  font-weight: var(--font-wordmark-weight);
-  letter-spacing: var(--font-wordmark-letter-spacing);
-  color: var(--color-ink);
-}
-
-.mark {
-  width: var(--wordmark-mark);
-  height: var(--wordmark-mark);
-  border-radius: var(--radius-plank);
-  background: var(--color-accent);
-}
-
-/* The DEV pill (UX-DR67). Dev amber lives only here and in favicon-dev.svg,
-   never in tokens.css (UX-DR66). The wordmark's gap is the space after the word. */
-.devPill {
-  padding: 4px 7px;
-  border-radius: var(--radius-sm);
-  background: #8c5e0e;
-  color: #fff;
-  font: var(--font-section-label-weight) var(--font-section-label-size) / 1 var(--font-section-label-family);
-  letter-spacing: var(--font-section-label-letter-spacing);
-  text-transform: uppercase;
-}
-
-:root[data-theme='dark'] .devPill {
-  background: #ebc27a;
-  color: #191b18;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .devPill {
-    background: #ebc27a;
-    color: #191b18;
-  }
 }
 
 .nav {
@@ -122,14 +80,130 @@
   display: block;
 }
 
+/* DESIGN.md → Phone layout → Bottom bar: {components.bottom-bar}. Only the phone
+   layout renders it. Above everything in `main` (its overlays are at 20). */
+.bottomBar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  height: var(--bottom-bar-height);
+  border-top: var(--bottom-bar-border-top);
+  background: var(--bottom-bar-background);
+}
+
+.barItems {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barItem {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.barLink {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--bottom-bar-color);
+  font-family: var(--font-nav-family);
+  font-size: var(--bottom-bar-label-size);
+  font-weight: var(--font-nav-weight);
+  line-height: var(--bottom-bar-label-line-height);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.barIcon {
+  flex: none;
+  width: var(--bottom-bar-icon-size);
+  height: var(--bottom-bar-icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: var(--bottom-bar-icon-stroke);
+}
+
+.barLink[aria-current] {
+  color: var(--bottom-bar-active-color);
+  font-weight: var(--bottom-bar-active-weight);
+}
+
+/* The active line, along the item's top edge: a border, which forced colors keep. */
+.barLink[aria-current]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  border-top: var(--bottom-bar-active-line);
+}
+
+.barLink:focus-visible,
+.moreLink:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* DESIGN.md → Phone layout → More: a row each, then Theme with its toggle at the right. */
+.moreItems {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.moreLink,
+.moreTheme {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-height: var(--bottom-sheet-row-height);
+  border-top: var(--bottom-sheet-row-divider);
+  color: var(--color-ink);
+}
+
+.moreLink {
+  text-decoration: none;
+}
+
+.moreLink[aria-current='page'] {
+  color: var(--color-accent);
+  font-weight: var(--font-nav-active-weight);
+}
+
+.moreTheme {
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
 @media (forced-colors: active) {
   .link[aria-current='page'] {
     border-bottom-color: Highlight;
   }
 
-  .devPill {
-    border: 1px solid CanvasText;
-    background: Canvas;
-    color: CanvasText;
+  .bottomBar {
+    border-top-color: CanvasText;
+  }
+
+  .barLink[aria-current]::before {
+    border-top-color: Highlight;
   }
 }

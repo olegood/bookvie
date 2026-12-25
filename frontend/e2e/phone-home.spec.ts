@@ -51,7 +51,7 @@ const notesButton = (page: Page, name: string) =>
 const boxOf = async (part: Locator) => (await part.boundingBox())!
 
 test.describe('Story 21.1 Home on the phone (ATDD)', () => {
-  test.skip('[P0] AC-12 the page field and Update are on the first screen, the panes come in the phone order, and the card is laid out for a thumb', async ({
+  test('[P0] AC-12 the page field and Update are on the first screen, the panes come in the phone order, and the card is laid out for a thumb', async ({
     page,
     seededServer,
   }) => {
@@ -125,7 +125,7 @@ test.describe('Story 21.1 Home on the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-13 Oleg taps the field, types 271 and taps Update: the gauge moves, p.271 of 616, nothing scrolled; 2711 is refused and kept', async ({
+  test('[P0] AC-13 Oleg taps the field, types 271 and taps Update: the gauge moves, p.271 of 616, nothing scrolled; 2711 is refused and kept', async ({
     page,
     seededServer,
   }) => {
@@ -162,7 +162,7 @@ test.describe('Story 21.1 Home on the phone (ATDD)', () => {
     expect(storedBook(server, DDIA.id).readings[0].currentPage).toBe(271)
   })
 
-  test.skip('[P1] AC-14 Home with no Main book, and the empty library, each fit the one column', async ({
+  test('[P1] AC-14 Home with no Main book, and the empty library, each fit the one column', async ({
     page,
     seededServer,
   }) => {
@@ -196,7 +196,7 @@ test.describe('Story 21.1 Home on the phone (ATDD)', () => {
     await expect(page.getByRole('dialog', { name: 'New book', exact: true })).toBeVisible()
   })
 
-  test.skip('[P0] AC-15 Back closes "⋯" and the Spine popover through their CloseWatcher, with focus back and history untouched; the desktop makes none', async ({
+  test('[P0] AC-15 Back closes "⋯" and the Spine popover through their CloseWatcher, with focus back and history untouched; the desktop makes none', async ({
     page,
     browser,
     seededServer,
@@ -260,7 +260,7 @@ test.describe('Story 21.1 Home on the phone (ATDD)', () => {
     })
   })
 
-  test.skip('[P1] AC-16 a finish on Home plays its moment once on the phone, and opening and closing More never replays it', async ({
+  test('[P1] AC-16 a finish on Home plays its moment once on the phone, and opening and closing More never replays it', async ({
     page,
     seededServer,
   }) => {

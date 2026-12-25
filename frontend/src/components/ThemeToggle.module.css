@@ -48,3 +48,10 @@
     border-bottom-color: Highlight;
   }
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .option {
+    min-height: var(--phone-control-min-height);
+  }
+}

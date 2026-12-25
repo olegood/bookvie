@@ -31,3 +31,10 @@
     border-bottom-color: CanvasText;
   }
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .reload {
+    height: var(--button-height);
+  }
+}

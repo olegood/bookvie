@@ -31,6 +31,7 @@ import {
 } from 'react'
 import type { ShelfBook } from '../api/index.ts'
 import { prefersReducedMotion } from './motion.ts'
+import { bottomInset } from './usableWindow.ts'
 
 /**
  * Home's finish moment (Story 3.7), from this tab's successful
@@ -106,13 +107,13 @@ const SCROLL_FALLBACK_MS = 800
 const FILL_FALLBACK_MS = 1000
 const FADE_FALLBACK_MS = 1000
 
-/** Whether `element` is wholly in the window, give or take `slack` px on each side. */
+/** Whether `element` is wholly in the window, above the phone's bottom bar, give or take `slack` px on each side. */
 function fullyInViewport(element: Element, slack = 0): boolean {
   const rect = element.getBoundingClientRect()
   return (
     rect.top >= -slack &&
     rect.left >= -slack &&
-    rect.bottom <= window.innerHeight + slack &&
+    rect.bottom <= window.innerHeight - bottomInset() + slack &&
     rect.right <= window.innerWidth + slack
   )
 }

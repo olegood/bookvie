@@ -212,3 +212,42 @@
     color: GrayText;
   }
 }
+
+/* The phone layout: the buttons go under the text, which would have no width left beside them. */
+@media (width < 1024px) and (pointer: coarse) {
+  .row {
+    padding-inline: var(--space-3);
+  }
+
+  .line {
+    grid-template-columns: 24px auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'handle number cover text'
+      'handle number cover status'
+      'buttons buttons buttons buttons';
+    column-gap: var(--space-2);
+  }
+
+  .text {
+    align-self: end;
+  }
+
+  .status {
+    align-self: start;
+    text-align: left;
+  }
+
+  .buttons {
+    justify-content: flex-end;
+    margin-top: var(--space-2);
+  }
+
+  .buttons .compact {
+    height: var(--button-height);
+  }
+
+  .buttons .icon {
+    width: var(--button-height);
+    height: var(--button-height);
+  }
+}

@@ -80,3 +80,14 @@
     background: CanvasText;
   }
 }
+
+/* The phone layout: the bars stay inside the Main book card's smaller cover. */
+@media (width < 1024px) and (pointer: coarse) {
+  .titleBar {
+    max-width: 68%;
+  }
+
+  .titleBarShort {
+    max-width: 42%;
+  }
+}

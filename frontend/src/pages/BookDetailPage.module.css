@@ -262,3 +262,33 @@
   font-size: var(--font-body-sm-size);
   line-height: var(--font-body-sm-line-height);
 }
+
+/* The phone layout: one column. */
+@media (width < 1024px) and (pointer: coarse) {
+  .card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    padding: var(--phone-card-padding);
+  }
+
+  .metadata {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-4);
+  }
+
+  .metadata dd,
+  .subtitle,
+  .authors,
+  .tag {
+    overflow-wrap: anywhere;
+  }
+
+  .tag {
+    height: auto;
+    min-height: 26px;
+  }
+
+  .cardNotes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

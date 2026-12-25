@@ -27,6 +27,7 @@ import {
   openInPileName,
   pileAnnouncement,
   pileCards,
+  phoneCardNotesLabel,
   pilePosition,
   pileStart,
   shelfCountLine,
@@ -206,6 +207,12 @@ describe('the links into the Card notes page', () => {
     assert.equal(seeCardNotesName(1), 'See card notes, 1 note')
     assert.equal(seeCardNotesLabel(0), 'See card notes')
     assert.equal(seeCardNotesName(0), 'See card notes')
+  })
+
+  it('counts the notes in the phone’s one text and name', () => {
+    assert.equal(phoneCardNotesLabel(4), '4 card notes')
+    assert.equal(phoneCardNotesLabel(1), '1 card note')
+    assert.equal(phoneCardNotesLabel(0), 'See card notes')
   })
 
   it('routes to the scoped or unscoped page', () => {

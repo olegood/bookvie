@@ -11,6 +11,8 @@ const CI = !!process.env.CI
 const TZ = 'Europe/Madrid'
 process.env.TZ = TZ
 
+const PHONE_SPECS = /(^|[/\\])phone-[^/\\]*\.spec\.ts$/
+
 // Each worker starts its own `bookvie` (see e2e/fixtures.ts) on a free port,
 // with a data dir under `$TMPDIR/bookvie-e2e/<run-id>/worker-<n>/`. `baseURL`
 // comes from that fixture, not from the environment.
@@ -34,5 +36,14 @@ export default defineConfig({
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', testIgnore: PHONE_SPECS, use: { ...devices['Desktop Chrome'] } },
+    // The phone layout's specs (AR122): desktop Chrome with touch, at
+    // the window size of an upright A34, not the phone itself. 360px and sideways are reached by resizing.
+    {
+      name: 'phone',
+      testMatch: PHONE_SPECS,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 412, height: 760 }, isMobile: true, hasTouch: true },
+    },
+  ],
 })

@@ -95,7 +95,7 @@ const TALL: Record<string, (page: Page) => Locator[]> = {
 }
 
 test.describe('Story 21.1 every page fits the phone (ATDD)', () => {
-  test.skip('[P0] AC-5 no page scrolls sideways at 360px, 412px or 860 × 340, each is one column with 16px at its sides, and its controls are thumb-sized', async ({
+  test('[P0] AC-5 no page scrolls sideways at 360px, 412px or 860 × 340, each is one column with 16px at its sides, and its controls are thumb-sized', async ({
     page,
     seededServer,
   }) => {
@@ -159,7 +159,7 @@ test.describe('Story 21.1 every page fits the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-6 every dialog, menu, panel and the Spine popover fits a 360 × 640 window, and its last button can be reached', async ({
+  test('[P1] AC-6 every dialog, menu, panel and the Spine popover fits a 360 × 640 window, and its last button can be reached', async ({
     page,
     seededServer,
   }) => {

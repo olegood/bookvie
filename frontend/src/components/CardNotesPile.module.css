@@ -176,3 +176,22 @@
     color: GrayText;
   }
 }
+
+/* The phone layout: a long note scrolls inside its card, so the controls stay in view. */
+@media (width < 1024px) and (pointer: coarse) {
+  .pile[open] {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .header,
+  .controls,
+  .order {
+    flex: none;
+  }
+
+  .card {
+    min-height: 64px;
+    overflow-y: auto;
+  }
+}

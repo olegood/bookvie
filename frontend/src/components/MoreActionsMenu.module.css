@@ -61,3 +61,23 @@
   outline: var(--focus-ring-width) solid var(--color-accent);
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
+
+/* The phone layout: targets for a thumb, and a row as tall as its button. */
+@media (width < 1024px) and (pointer: coarse) {
+  .wrap {
+    height: auto;
+  }
+
+  .wrap .more {
+    width: var(--phone-control-min-height);
+    height: var(--phone-control-min-height);
+  }
+
+  .menu {
+    top: calc(100% + var(--space-1));
+  }
+
+  .item {
+    min-height: var(--phone-control-min-height);
+  }
+}

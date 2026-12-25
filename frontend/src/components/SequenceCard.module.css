@@ -85,3 +85,23 @@
   flex: none;
   margin-left: auto;
 }
+
+/* The phone layout: the whole name shows. */
+@media (width < 1024px) and (pointer: coarse) {
+  .card {
+    padding: var(--phone-card-padding);
+  }
+
+  .header {
+    align-items: flex-start;
+  }
+
+  .name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .line {
+    flex-wrap: wrap;
+  }
+}

@@ -76,3 +76,30 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+
+/* The phone layout: one column, its blocks {components.phone.block-gap} apart. */
+@media (width < 1024px) and (pointer: coarse) {
+  .header {
+    flex-wrap: wrap;
+    margin-bottom: var(--phone-block-gap);
+  }
+
+  .date {
+    margin-left: auto;
+  }
+
+  /* On a line of its own, under the wordmark and the date. */
+  .lastExport {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--phone-block-gap);
+  }
+
+  .slice {
+    margin-top: var(--phone-block-gap);
+  }
+}

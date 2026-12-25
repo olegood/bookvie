@@ -142,7 +142,8 @@ export default function CardNotesPile({ title, notes, startNoteId, onClose }: Pr
         <Button onClick={close}>Close</Button>
       </div>
       {note && (
-        <div id={noteId} className={styles.card}>
+        // Its own element per note: on the phone the card scrolls, and each note starts at its top.
+        <div key={note.id} id={noteId} className={styles.card}>
           <p className={styles.text}>{note.text}</p>
           <p className={styles.ref}>{pageRef(note.pageStart, note.pageEnd)}</p>
         </div>

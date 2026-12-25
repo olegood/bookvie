@@ -1,0 +1,70 @@
+/* DESIGN.md → Phone layout → Bottom sheets: {components.bottom-sheet} over the
+   page with the scrim. Only the phone layout renders it, so nothing here needs
+   the condition. */
+.sheet {
+  position: fixed;
+  inset: auto 0 var(--bottom-bar-height);
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  /* Never over the whole page: a strip above it stays free for the tap that closes it. */
+  max-height: calc(100% - var(--bottom-bar-height) - var(--space-4));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--bottom-sheet-radius);
+  background: var(--bottom-sheet-background);
+  color: var(--color-ink);
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.sheet::backdrop {
+  background: var(--color-scrim);
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--bottom-sheet-padding-x);
+}
+
+.heading {
+  margin: 0;
+  font: var(--bottom-sheet-heading);
+}
+
+/* 48px square, its glyph in line with the rows' right end. */
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--phone-button-height);
+  height: var(--phone-button-height);
+  margin: 0 calc(-1 * var(--space-3)) 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.body {
+  min-height: 0;
+  padding: 0 var(--bottom-sheet-padding-x) var(--space-4);
+  overflow-y: auto;
+}
+
+@media (forced-colors: active) {
+  .sheet {
+    border-top: var(--hairline) solid CanvasText;
+  }
+}

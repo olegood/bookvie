@@ -16,3 +16,10 @@
   z-index: 10;
   gap: var(--space-2);
 }
+
+/* The phone layout: above the bottom bar. */
+@media (width < 1024px) and (pointer: coarse) {
+  .button {
+    bottom: calc(var(--bottom-bar-height) + var(--space-4));
+  }
+}

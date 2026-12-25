@@ -260,6 +260,37 @@
   --finished-stamp-mini-outer-rule: 1px;
   --finished-stamp-mini-inner-rule: 1px;
   --finished-stamp-mini-word-padding: 2px 2px 1px;
+  /* The phone layout (DESIGN.md components.phone, bottom-bar, bottom-sheet, full-screen-header). The desktop never uses these; a typography role is a `font` shorthand. */
+  --phone-page-padding: var(--space-4);
+  --phone-block-gap: var(--space-4);
+  --phone-card-padding: var(--space-4);
+  --phone-control-min-height: 44px;
+  --phone-button-height: 48px;
+  --phone-pile-button-height: 56px;
+  --phone-search-label: var(--font-body-sm-weight) var(--font-body-sm-size)/var(--font-body-sm-line-height) var(--font-body-sm-family);
+  --bottom-bar-background: var(--color-surface-inset);
+  --bottom-bar-border-top: 1px solid var(--color-line);
+  --bottom-bar-height: 64px;
+  --bottom-bar-icon-size: 24px;
+  --bottom-bar-icon-stroke: 1.7px;
+  --bottom-bar-label-size: 12px;
+  --bottom-bar-label-line-height: 16px;
+  --bottom-bar-color: var(--color-ink-secondary);
+  --bottom-bar-active-color: var(--color-accent);
+  --bottom-bar-active-weight: 600;
+  --bottom-bar-active-line: 2px solid var(--color-accent);
+  --bottom-sheet-background: var(--color-surface);
+  --bottom-sheet-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  --bottom-sheet-heading: var(--font-panel-heading-weight) var(--font-panel-heading-size)/var(--font-panel-heading-line-height) var(--font-panel-heading-family);
+  --bottom-sheet-padding-x: var(--space-4);
+  --bottom-sheet-row-height: 52px;
+  --bottom-sheet-row-divider: 1px solid var(--color-line);
+  --bottom-sheet-top-gap: 70px;
+  --full-screen-header-background: var(--color-surface-inset);
+  --full-screen-header-border-bottom: 1px solid var(--color-line);
+  --full-screen-header-height: 64px;
+  --full-screen-header-padding-x: var(--space-4);
+  --full-screen-header-heading: var(--font-panel-heading-weight) var(--font-panel-heading-size)/var(--font-panel-heading-line-height) var(--font-panel-heading-family);
 }
 
 :root[data-theme="dark"] {

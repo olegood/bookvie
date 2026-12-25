@@ -70,3 +70,10 @@
   line-height: var(--font-body-sm-line-height);
   color: var(--color-ink);
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .toolbar {
+    flex-wrap: wrap;
+  }
+}

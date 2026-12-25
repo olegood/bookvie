@@ -12,11 +12,13 @@ import SidePane from '../components/SidePane.tsx'
 import StartDialog, { type StartedState } from '../components/StartDialog.tsx'
 import UpNextPane from '../components/UpNextPane.tsx'
 import WaitingPane from '../components/WaitingPane.tsx'
+import Wordmark from '../components/Wordmark.tsx'
 import { announce, clearAnnouncements } from '../lib/announce.ts'
 import { finishStatus } from '../lib/catalog.ts'
 import { COULDNT_LOAD } from '../lib/copy.ts'
 import { usePageTitle } from '../lib/page.ts'
 import { pausedStatus } from '../lib/pause.ts'
+import { usePhoneLayout } from '../lib/phoneLayout.ts'
 import { pruneRecentlyViewed, readRecentlyViewed } from '../lib/recentlyViewed.ts'
 import { lastExportLine, useNow } from '../lib/relativeDay.ts'
 import { sequenceFinishStatus } from '../lib/sequences.ts'
@@ -220,9 +222,14 @@ function HomeSlice({
  * **Resume** (else "No Main book."), with the line below the suggestion. Once the refetched view has no Main book, focus goes to the
  * empty card's **Resume** (the paused Book is Up next) and then `status`
  * reads "Paused *X* at p.N. It's Up next."
+ *
+ * On the phone (EXPERIENCE.md → Phone layout → Home) the header line starts
+ * with the wordmark, since there is no top bar, also when the view failed to
+ * load; and the Sequence pane stands between Waiting for you and On the side.
  */
 export default function HomePage() {
   usePageTitle('Home')
+  const phone = usePhoneLayout()
   const view = useHomeView()
   const sequencesView = useSequencesView()
   // Created with Home, so the first fetch after a Back to Home counts (the slice mounts later).
@@ -511,6 +518,12 @@ export default function HomePage() {
     return (
       <div className={styles.page}>
         <PageHeading className="visuallyHidden">Home</PageHeading>
+        {phone && (
+          <div className={styles.header}>
+            <Wordmark />
+            <p className={styles.date}>{formatToday(now)}</p>
+          </div>
+        )}
         <div className={styles.failure}>
           <FailureMessage>{COULDNT_LOAD}</FailureMessage>
           <Button onClick={tryAgain}>Try again</Button>
@@ -575,10 +588,15 @@ export default function HomePage() {
   const leaving = sequence?.books.find(({ id }) => id === finishedId)
   const finishedTitle = leaving?.finished && leaving.role === null ? leaving.title : null
 
+  const sequencePane = sequence !== undefined && (
+    <SequencePane sequence={sequence} finishedTitle={finishedTitle} moment={segment} />
+  )
+
   return (
     <div className={styles.page}>
       <PageHeading className="visuallyHidden">Home</PageHeading>
       <div className={styles.header}>
+        {phone && <Wordmark />}
         <p className={styles.date}>{formatToday(now)}</p>
         {mainBook === null && <p className={styles.lastExport}>{lastExportLine(lastExportAt, now)}</p>}
       </div>
@@ -611,13 +629,12 @@ export default function HomePage() {
                 pauseSlot={pauseFlow.regionSlot}
                 pauseFailed={pauseFlow.failed}
               />
-              {sequence !== undefined && (
-                <SequencePane sequence={sequence} finishedTitle={finishedTitle} moment={segment} />
-              )}
+              {!phone && sequencePane}
             </div>
             <div className={styles.side}>
               {mainBook !== null && <UpNextPane upNext={upNext} onStart={openStartFromPane} buttonRef={upNextButton} />}
               <WaitingPane waiting={waiting} onStart={openStart} />
+              {phone && sequencePane}
               <SidePane sideReads={sideReads} onStart={openStart} />
             </div>
           </div>

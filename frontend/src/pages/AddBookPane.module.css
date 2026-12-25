@@ -92,3 +92,14 @@
     color: GrayText;
   }
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .pane {
+    padding: var(--phone-card-padding);
+  }
+
+  .row .compact {
+    height: var(--button-height);
+  }
+}

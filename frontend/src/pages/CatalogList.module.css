@@ -113,3 +113,25 @@
     border: var(--hairline) solid CanvasText;
   }
 }
+
+/* The phone layout: the table scrolls sideways inside its own box, with room
+   for a row's highlight ring. */
+@media (width < 1024px) and (pointer: coarse) {
+  .scroller {
+    padding: var(--space-1);
+    overflow-x: auto;
+  }
+
+  /* Long names wrap in a readable column rather than widening it. */
+  .table td {
+    overflow-wrap: anywhere;
+  }
+
+  .table .title {
+    min-width: 200px;
+  }
+
+  .table .title + td {
+    min-width: 140px;
+  }
+}

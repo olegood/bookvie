@@ -179,3 +179,69 @@
   width: 100%;
   text-decoration: none;
 }
+
+/* The phone layout (DESIGN.md → Phone layout → Home): a small cover beside the
+   title, then everything else at the card's full width, the actions last. */
+@media (width < 1024px) and (pointer: coarse) {
+  .main {
+    --space-cover-main-width: 88px;
+    --space-cover-main-height: 132px;
+    --finished-stamp-scale: 0.66;
+
+    grid-template-columns: var(--space-cover-main-width) minmax(0, 1fr);
+    gap: 14px var(--phone-block-gap);
+    padding: var(--phone-card-padding);
+  }
+
+  .empty {
+    padding: var(--phone-card-padding);
+  }
+
+  /* Its blocks are the card's own grid items: the title's beside the cover, the rest across. */
+  .info {
+    display: contents;
+  }
+
+  .main .info > *,
+  .main > .actions {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .main .info > .about {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .eyebrowRow {
+    min-height: var(--phone-control-min-height);
+  }
+
+  /* The title's row is one target: the link's area covers it. */
+  .titleHeading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-height: var(--phone-control-min-height);
+    margin: 0 0 var(--space-1);
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .title::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .actions > * {
+    padding-inline: var(--space-2);
+  }
+}

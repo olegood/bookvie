@@ -158,3 +158,24 @@
   padding: 0;
   list-style: none;
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .toolbar {
+    flex-wrap: wrap;
+    align-self: stretch;
+  }
+
+  .chip {
+    box-sizing: border-box;
+    max-width: 100%;
+  }
+
+  .chipTitle {
+    overflow-wrap: anywhere;
+  }
+
+  .chipRemove {
+    flex: none;
+  }
+}

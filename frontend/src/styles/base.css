@@ -117,3 +117,33 @@ select {
     color: LinkText;
   }
 }
+
+/*
+ * The phone layout (DESIGN.md → Phone layout, AD-25): `lib/phoneLayout`'s one
+ * condition, repeated as a literal wherever a rule needs it. The page's
+ * padding and the height of buttons and fields change here, for every module
+ * at once. The page ends, and the browser scrolls a target into view, clear of
+ * the fixed bottom bar, its focus ring too; `lib/usableWindow` reads that
+ * height back from `scroll-padding-bottom`.
+ */
+@media (width < 1024px) and (pointer: coarse) {
+  :root {
+    --space-page-x: var(--phone-page-padding);
+    --space-page-top: var(--phone-page-padding);
+    --button-height: var(--phone-button-height);
+    scroll-padding-bottom: calc(var(--bottom-bar-height) + var(--space-1));
+  }
+
+  body {
+    min-width: 0;
+    padding-bottom: var(--bottom-bar-height);
+    /* A long name with no space to break at never widens the page. */
+    overflow-wrap: break-word;
+  }
+
+  /* A focused field and its ring scroll clear of a dialog's stuck buttons, their padding
+     included (components/dialogActions). */
+  dialog {
+    scroll-padding-bottom: calc(var(--button-height) + var(--space-6) + 2 * var(--space-2));
+  }
+}

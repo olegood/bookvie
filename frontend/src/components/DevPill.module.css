@@ -1,0 +1,31 @@
+/* The DEV pill (UX-DR67). Dev amber lives only here and in favicon-dev.svg,
+   never in tokens.css (UX-DR66). */
+.pill {
+  padding: 4px 7px;
+  border-radius: var(--radius-sm);
+  background: #8c5e0e;
+  color: #fff;
+  font: var(--font-section-label-weight) var(--font-section-label-size) / 1 var(--font-section-label-family);
+  letter-spacing: var(--font-section-label-letter-spacing);
+  text-transform: uppercase;
+}
+
+:root[data-theme='dark'] .pill {
+  background: #ebc27a;
+  color: #191b18;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .pill {
+    background: #ebc27a;
+    color: #191b18;
+  }
+}
+
+@media (forced-colors: active) {
+  .pill {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

@@ -75,3 +75,24 @@
   max-width: 60%;
   overflow-wrap: anywhere;
 }
+
+/* The phone layout: the whole name shows. */
+@media (width < 1024px) and (pointer: coarse) {
+  .pane {
+    padding: var(--phone-card-padding);
+  }
+
+  .about {
+    flex-wrap: wrap;
+  }
+
+  .name {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .place {
+    flex: 0 1 auto;
+    max-width: none;
+  }
+}

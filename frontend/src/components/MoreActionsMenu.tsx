@@ -9,6 +9,8 @@ import {
   type Ref,
 } from 'react'
 import { flushSync } from 'react-dom'
+import { bottomInset } from '../lib/usableWindow.ts'
+import { useCloseWatcher } from '../lib/useCloseWatcher.ts'
 import { FOCUSABLE } from '../lib/useSpinePopover.ts'
 import Button from './Button.tsx'
 import styles from './MoreActionsMenu.module.css'
@@ -32,6 +34,7 @@ type Props = {
  * it and returns focus to "⋯" (a press on another control keeps the focus
  * there, as the spine popover does); Tab, or Shift+Tab back onto "⋯", closes
  * it as focus moves on.
+ * On the phone, Esc and Android's Back are its `CloseWatcher`'s (`useCloseWatcher`).
  * Choosing an item closes the menu, focus back on "⋯", before its `onSelect`
  * runs, so a dialog it opens is the only overlay.
  */
@@ -44,7 +47,10 @@ export default function MoreActionsMenu({ items, name = 'More actions', buttonRe
   useImperativeHandle(buttonRef, () => button.current as HTMLButtonElement, [])
 
   useEffect(() => {
-    if (open) itemButtons.current[0]?.focus()
+    if (!open) return
+    itemButtons.current[0]?.focus()
+    // Focus brings only the first item clear of the phone's bottom bar.
+    if (bottomInset() > 0) menu.current?.scrollIntoView({ block: 'nearest' })
   }, [open])
 
   // A press outside closes the menu. A press on an item or on "⋯" is left to
@@ -85,6 +91,8 @@ export default function MoreActionsMenu({ items, name = 'More actions', buttonRe
     button.current?.focus()
   }
 
+  const watching = useCloseWatcher(open, close)
+
   const choose = (item: MenuItem) => {
     close()
     item.onSelect()
@@ -108,6 +116,7 @@ export default function MoreActionsMenu({ items, name = 'More actions', buttonRe
         next = buttons.length - 1
         break
       case 'Escape':
+        if (watching.current) return
         event.preventDefault()
         event.stopPropagation()
         close()

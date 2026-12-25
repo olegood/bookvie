@@ -168,3 +168,23 @@
   line-height: var(--font-body-sm-line-height);
   color: var(--color-ink);
 }
+
+/* The phone layout: one column, the side panes under the list. */
+@media (width < 1024px) and (pointer: coarse) {
+  .header {
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .progress,
+  .pane,
+  .empty {
+    padding: var(--phone-card-padding);
+  }
+
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--phone-block-gap);
+    margin-top: var(--phone-block-gap);
+  }
+}

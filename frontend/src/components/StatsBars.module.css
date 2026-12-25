@@ -6,7 +6,8 @@
   width: 100%;
 }
 
-/* Up to 24 columns share the width; labels never wrap, and the chart never scrolls. */
+/* Up to 24 columns share the width; labels never wrap, and on the
+   desktop the chart never scrolls (the phone's does, below). */
 .column {
   display: flex;
   flex: 1;
@@ -132,5 +133,21 @@
   .bar:focus-visible .track {
     outline-color: Highlight;
     outline-offset: 6px;
+  }
+}
+
+/* The phone layout: readable columns; more of them than fit scroll inside the chart. */
+@media (width < 1024px) and (pointer: coarse) {
+  /* The padding is what a selected bar's focus outline needs beyond a 44px column. */
+  .chart {
+    box-sizing: border-box;
+    padding-inline: 2px;
+    overflow-x: auto;
+    scroll-padding-inline: 2px;
+  }
+
+  .column {
+    flex-basis: 44px;
+    flex-shrink: 0;
   }
 }

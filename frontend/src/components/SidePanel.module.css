@@ -117,3 +117,29 @@
   line-height: var(--font-body-sm-line-height);
   color: var(--color-ink);
 }
+
+/* The phone layout: "×" for a thumb. */
+@media (width < 1024px) and (pointer: coarse) {
+  .header {
+    padding: var(--space-2) var(--phone-page-padding);
+  }
+
+  .close {
+    width: var(--phone-button-height);
+    height: var(--phone-button-height);
+  }
+
+  /* Room for the focus ring: SidePanel.tsx keeps the body's scroll padding at the footer's
+     real height, so a field alone would end right at its edge. */
+  .fields :is(input, select, textarea, button) {
+    scroll-margin-bottom: var(--space-2);
+  }
+
+  .fields {
+    padding-inline: var(--phone-page-padding);
+  }
+
+  .footer {
+    padding-inline: var(--phone-page-padding);
+  }
+}

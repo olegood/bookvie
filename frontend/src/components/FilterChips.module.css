@@ -144,3 +144,27 @@
     stroke: CanvasText;
   }
 }
+
+/* The phone layout: a popup takes the row's width, under all of the chips. */
+@media (width < 1024px) and (pointer: coarse) {
+  .row {
+    position: relative;
+  }
+
+  .group {
+    flex-wrap: wrap;
+  }
+
+  .wrap {
+    position: static;
+  }
+
+  .popup {
+    right: 0;
+  }
+
+  .option {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}

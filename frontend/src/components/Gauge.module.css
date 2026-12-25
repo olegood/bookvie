@@ -67,3 +67,15 @@
     background: Highlight;
   }
 }
+
+/* The phone layout: a smaller figure, and less space above. In the Main book card the
+   grid's gap replaces that margin (MainBookCard.module.css). */
+@media (width < 1024px) and (pointer: coarse) {
+  .gauge {
+    margin-top: var(--space-3);
+  }
+
+  .figure {
+    font-size: 40px;
+  }
+}

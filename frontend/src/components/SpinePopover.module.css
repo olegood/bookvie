@@ -58,6 +58,11 @@
   border-bottom: 0;
 }
 
+/* The desktop's two columns are the popover's own. */
+.content {
+  display: contents;
+}
+
 .details {
   display: grid;
   align-content: start;
@@ -247,5 +252,49 @@
 
   .glyphUnread {
     background: Canvas;
+  }
+}
+
+/* The phone layout: one column that scrolls in the space above the bottom
+   bar. The popover itself doesn't scroll, or it would clip its pointer. */
+@media (width < 1024px) and (pointer: coarse) {
+  .popover {
+    display: block;
+    padding: 0;
+  }
+
+  .content {
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--space-4);
+    max-height: calc(100svh - var(--bottom-bar-height) - 32px - 2 * var(--hairline));
+    padding: var(--phone-card-padding);
+    overflow-y: auto;
+  }
+
+  /* Clear of "×". */
+  .titleRow {
+    padding-right: var(--space-7);
+  }
+
+  .details {
+    padding-right: 0;
+  }
+
+  .actions {
+    padding-top: var(--space-4);
+    padding-left: 0;
+    border-top: var(--hairline) solid var(--color-line);
+    border-left: 0;
+  }
+
+  /* Opaque: the content scrolls under it. */
+  .close {
+    top: 0;
+    right: 0;
+    border-top-right-radius: calc(var(--radius-lg) - var(--hairline));
+    background: var(--color-surface);
+    width: var(--phone-control-min-height);
+    height: var(--phone-control-min-height);
   }
 }

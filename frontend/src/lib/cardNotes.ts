@@ -130,6 +130,11 @@ export function seeCardNotesName(count: number): string {
   return count === 1 ? 'See card notes, 1 note' : `See card notes, ${count} notes`
 }
 
+/** The same link on the phone, its text and its name in one: "4 card notes", "1 card note", or "See card notes" at 0. */
+export function phoneCardNotesLabel(count: number): string {
+  return count === 0 ? 'See card notes' : cardNoteCount(count)
+}
+
 /** The scope chip's remove button: "Remove In Dune". */
 export function scopeChipRemoveName(title: string): string {
   return `Remove In ${title}`

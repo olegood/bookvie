@@ -132,3 +132,14 @@
     background: CanvasText;
   }
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .pane {
+    padding: var(--phone-card-padding);
+  }
+
+  .compact {
+    height: var(--button-height);
+  }
+}

@@ -109,8 +109,16 @@
 }
 
 .actions {
+  composes: stuck from './dialogActions.module.css';
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-6);
+}
+
+/* The phone layout: the dialog scrolls, not the list inside it. */
+@media (width < 1024px) and (pointer: coarse) {
+  .options {
+    max-height: none;
+  }
 }

@@ -64,7 +64,7 @@ const currentItems = (page: Page) => () =>
     .evaluateAll((items) => items.map((item) => [item.textContent?.trim(), item.getAttribute('aria-current')]))
 
 test.describe('Story 21.1 the phone shell (ATDD)', () => {
-  test.skip('[P0] AC-1 the phone layout applies at 412px and 860px with touch, live, and never at 800px with a mouse or 1100px with touch', async ({
+  test('[P0] AC-1 the phone layout applies at 412px and 860px with touch, live, and never at 800px with a mouse or 1100px with touch', async ({
     page,
     browser,
     server,
@@ -92,7 +92,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     })
   })
 
-  test.skip('[P1] AC-2 tokens.css mirrors every property of the four phone components in DESIGN.md', async ({
+  test('[P1] AC-2 tokens.css mirrors every property of the four phone components in DESIGN.md', async ({
     page,
     server,
   }) => {
@@ -131,7 +131,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-3 the viewport resizes above the keyboard, and each layout holds one version of its content', async ({
+  test('[P1] AC-3 the viewport resizes above the keyboard, and each layout holds one version of its content', async ({
     page,
     browser,
     seededServer,
@@ -163,7 +163,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     })
   })
 
-  test.skip('[P0] AC-4 growing past the condition and back keeps the open panel and both typed texts, and closes More', async ({
+  test('[P0] AC-4 growing past the condition and back keeps the open panel and both typed texts, and closes More', async ({
     page,
     seededServer,
   }) => {
@@ -200,7 +200,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-7 the nav "Main" is a fixed 64px bar of four icon-over-label items after the page, and it marks where Oleg is', async ({
+  test('[P0] AC-7 the nav "Main" is a fixed 64px bar of four icon-over-label items after the page, and it marks where Oleg is', async ({
     page,
     seededServer,
   }) => {
@@ -273,7 +273,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     expect(await topRowsIn(items.filter({ hasText: 'Home' }), rgbOf(ACCENT))).toBe(0)
   })
 
-  test.skip('[P0] AC-8 More opens a modal sheet above the bar with Sequences, Stats, Backup and Theme, and closes four ways', async ({
+  test('[P0] AC-8 More opens a modal sheet above the bar with Sequences, Stats, Backup and Theme, and closes four ways', async ({
     page,
     seededServer,
   }) => {
@@ -329,7 +329,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     await expect(heading(page, 'Sequences')).toBeFocused()
   })
 
-  test.skip('[P1] AC-10 the bar covers no last control, Back to top, focused field, popover or finished spine', async ({
+  test('[P1] AC-10 the bar covers no last control, Back to top, focused field, popover or finished spine', async ({
     page,
     seededServer,
   }) => {
@@ -391,7 +391,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     expect(await bottomOf(finishedSpine(page))).toBeLessThanOrEqual(await topOf(mainBar(page)))
   })
 
-  test.skip('[P1] AC-11 Home starts with the wordmark and the date on one line, other pages with their h1, under a full-width notice, with the DEV pill on a dev server', async ({
+  test('[P1] AC-11 Home starts with the wordmark and the date on one line, other pages with their h1, under a full-width notice, with the DEV pill on a dev server', async ({
     page,
     server,
   }) => {
@@ -448,7 +448,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     expect(Math.abs(inSheet.y + inSheet.height / 2 - (title.y + title.height / 2))).toBeLessThanOrEqual(4)
   })
 
-  test.skip('[P1] AC-17 the bar and the More sheet use the dark tokens, keep their edge and line under forced colors, and pass axe', async ({
+  test('[P1] AC-17 the bar and the More sheet use the dark tokens, keep their edge and line under forced colors, and pass axe', async ({
     page,
     seededServer,
   }) => {
@@ -492,7 +492,7 @@ test.describe('Story 21.1 the phone shell (ATDD)', () => {
     await axe('Home, forced colors')
   })
 
-  test.skip('[P1] AC-18 the pile opens in a host the shell always keeps, outside main and before the bar, in either layout', async ({
+  test('[P1] AC-18 the pile opens in a host the shell always keeps, outside main and before the bar, in either layout', async ({
     page,
     browser,
     seededServer,

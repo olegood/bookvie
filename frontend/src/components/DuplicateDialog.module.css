@@ -40,6 +40,7 @@
 }
 
 .actions {
+  composes: stuck from './dialogActions.module.css';
   display: flex;
   justify-content: flex-end;
   gap: var(--space-3);

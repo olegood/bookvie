@@ -2539,3 +2539,33 @@
 - source_spec: none (seen in CI after Epic 20 retro item 135 was pushed)
   summary: Severity low. A third leaf misses a segment's `fade` now and then, for the first time in CI: `frontend/e2e/home-sequence-follow-ups.spec.ts:238` ("a refetch that fails during the fill neither stops it nor plays it again"). Fix it together with `home-sequence-follow-ups.spec.ts:167` and `home-sequence.spec.ts:262`, whose entries above show the same symptom.
   evidence: In shard 2/3 the leaf failed at `:281` and passed on retry, so the run passed with 1 flaky. It expected `['fill', 'fade']` and received `['fill']`. Its poll at `:275` had already seen the segment faded across, so the fade's end look was drawn and only its record was missing. That points to the recorder all three share (`recordSegmentMotion`, `sequence-bar.ts`), not to the app, but it isn't confirmed. Item 135 is an unlikely cause: the leaf plays a first finish, which Home's new hold leaves out, and the item didn't change this spec file or the recorder. What would settle it is the run named in the `:167` entry, with the recorder's start and the fade's start logged.
+
+## Deferred from: build-auto review of spec-21-1-log-a-page-from-my-phone (2026-12-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-24), reconciled before the next epic: the finished stamp has a third size on the phone, `full` scaled to 66% on Home's Main book cover.
+  evidence: AD-24 allows `full` and `mini` only. `MainBookCard.module.css` sets `--finished-stamp-scale: 0.66` in its phone block and `FinishedStamp.module.css` reads it, because the unscaled stamp is wider than the 88px cover. The property isn't in `tokens.css` and the size isn't in DESIGN.md, so Oleg may want to decide it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: some phone sizes are literals, where the spine says that they come from DESIGN.md's phone tokens.
+  evidence: `MainBookCard` (88 and 132px cover, 22px title, 14 and 10px gaps), `Gauge` (40px), `PageField` (88px), `StatsBars` (44px), `CardNotesPile` (64px) and `CatalogList` (200 and 140px). DESIGN.md's prose gives only the cover and the field.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the usable window ends one `--space-1` above the bar, not at its edge, and is read from the root's scroll padding.
+  evidence: `base.css` sets `scroll-padding-bottom` to the bar's height plus `--space-1`, for the focus ring. `lib/usableWindow` `bottomInset()` reads it back for the Spine popover, the finish moment and the "⋯" menu.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-7, AD-25), reconciled before the next epic: `StatsNavLink` no longer exists; `PageLink` in `components/AppShell` keeps its replace rule.
+  evidence: The spine names `StatsNavLink` in AD-7's "Same-page address replaces", AD-25's "One source per list" and the FR-16 row.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-7), reconciled before the next epic: app info's readers and the update notice's place changed.
+  evidence: The pill is `components/DevPill`; `components/Wordmark` (the desktop's top bar, and Home on the phone) and `AppShell`'s bottom bar read the mode. The phone has no top bar, so there the notice is the top band. The FR-26 row is out of date too.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the FR-34 row and the Structural Seed don't list the phone layout's new modules.
+  evidence: Missing from the row: `lib/pileHost`, `lib/usableWindow`, `lib/usePileFlow`, `components/Wordmark`, `components/DevPill` and `components/dialogActions.module.css`. The Seed also lacks `phoneLayout`, `useCloseWatcher` and `BottomSheet`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity medium (unverified). The phone layout hasn't been checked on Oleg's Galaxy A34; everything so far is emulated in desktop Chromium.
+  evidence: What would settle it: the five unticked A34 checks at the end of the spec, which only Oleg can do (the number keyboard, Android's Back, upright and sideways with the CSS widths).

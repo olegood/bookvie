@@ -1,0 +1,25 @@
+/* The phone layout's buttons of a centered dialog (DESIGN.md → Phone layout →
+   Other dialogs), for a module's `.actions` to compose: they stay in view on
+   the dialog's own surface while what is above them scrolls. The negative
+   margins and the padding cover the dialog's {spacing.6} padding. */
+@media (width < 1024px) and (pointer: coarse) {
+  .stuck {
+    position: sticky;
+    z-index: 1;
+    bottom: calc(-1 * var(--space-6));
+    flex-wrap: wrap;
+    margin-inline: calc(-1 * var(--space-6));
+    margin-bottom: calc(-1 * var(--space-6));
+    padding: var(--space-2) var(--space-6) var(--space-6);
+    background: var(--color-surface);
+  }
+
+  /* Tight enough for Edit card note's three buttons on one row at 360px. Over the module's own gap. */
+  .stuck.stuck {
+    gap: var(--space-2);
+  }
+
+  .stuck > button {
+    padding-inline: var(--space-3);
+  }
+}

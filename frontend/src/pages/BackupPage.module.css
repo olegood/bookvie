@@ -94,3 +94,10 @@
   align-items: flex-start;
   gap: var(--space-3);
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .card {
+    padding: var(--phone-card-padding);
+  }
+}

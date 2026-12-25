@@ -22,6 +22,8 @@
 }
 
 .full {
+  /* Set by the phone's smaller Main book cover only. */
+  scale: var(--finished-stamp-scale, none);
   box-shadow: 0 0 0 var(--finished-stamp-halo);
 }
 
