@@ -270,6 +270,7 @@
     max-height: calc(100svh - var(--bottom-bar-height) - 32px - 2 * var(--hairline));
     padding: var(--phone-card-padding);
     overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   /* Clear of "×". */

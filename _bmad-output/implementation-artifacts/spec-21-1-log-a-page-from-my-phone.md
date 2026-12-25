@@ -2,10 +2,10 @@
 title: 'Story 21.1: Log a page from my phone'
 type: 'feature'
 created: '2026-12-25'
-status: 'in-review'
+status: 'done'
 baseline_revision: '06ba6764755c56c625f94546fcda6572ac22a853'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/AGENTS.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-21-context.md'
@@ -223,6 +223,47 @@ All paths are under `frontend/` unless they start with `_bmad-output/`.
   - `[low]` `[patch]` Content shows through the Spine popover's "×" (Edge) — the phone's "×" is opaque.
   - `[low]` `[reject]` A flip unmounts the focused control (Edge) — real but rare: upright and sideways on the A34 are both inside the condition, so turning the phone never flips the layout; the fix adds focus or state handling for a flip only a resized window makes.
 
+### Review Findings
+
+Code review, 2026-12-25, in a new session. Five layers (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor, Spine Check), none failed. "Measured" means a temporary probe in the `phone` project, removed afterwards.
+
+- [x] [Review][Decision] Three phone sizes have no source in DESIGN.md — the Main book title at 22px (`book-title-lg` is 34px), the gauge figure at 40px (`gauge-figure` is 44px, and Book detail's gauge changes too) and the FINISHED stamp at 66%. DESIGN.md's Phone layout keeps the desktop's type for anything it doesn't name. 22px and 40px are the mock's; the unscaled stamp is wider than the 88px cover. Keep them and add them to DESIGN.md, or go back to the desktop's sizes. **Oleg, 2026-12-25: keep all three.** Deferred: adding them to DESIGN.md, before the next epic.
+- [x] [Review][Patch] Medium. In a dialog that overflows, the couldn't-save line lands wholly behind the stuck buttons, so a failed save looks like nothing happened. Measured in Card note, Start and Finish at 860 × 340 and 412 × 380: the line is at y 241 to 262, the opaque row starts at 241 [frontend/src/components/dialogActions.module.css:6]
+- [x] [Review][Patch] Medium. "Page must be between 0 and 616." lands behind the bottom bar when the window is as short as with the keyboard open. Measured at 412 × 380, 420 and 450: the message starts 4px below the bar's top edge. The couldn't-save line has the same place [frontend/src/components/PageField.tsx:134]
+- [x] [Review][Patch] Medium. A filter popup can open behind the bar. Measured held sideways: Tag opens at y 275.5 with the bar at 276, and with 20 tags and no matching Book its last 50px can't be reached at all [frontend/src/components/FilterChips.module.css:162]
+- [x] [Review][Patch] Low. The Spine popover opens scrolled past the start of a long title when held sideways, because focus scrolls the new inner scroller. Measured: 32px [frontend/src/components/SpinePopover.tsx:144]
+- [x] [Review][Patch] Low. A swipe past the end of the More sheet or the Spine popover scrolls the page behind it. Measured: 152px and 75px [frontend/src/components/BottomSheet.module.css:60]
+- [x] [Review][Patch] Test gap: no leaf opens More held sideways, where its body has to scroll to reach Theme (it works: measured) [frontend/e2e/phone-follow-ups.spec.ts]
+- [x] [Review][Patch] Test gap: no leaf opens the Spine popover in a window short enough for its content to scroll [frontend/e2e/phone-follow-ups.spec.ts]
+- [x] [Review][Patch] Test gap: no leaf sees the live regions inside the open More sheet; AC-9 only matches source text (it works: measured) [frontend/e2e/phone-follow-ups.spec.ts]
+- [x] [Review][Patch] Test gap: no leaf checks the FINISHED stamp on Home's 88px cover (it fits: measured) [frontend/e2e/phone-follow-ups.spec.ts]
+- [x] [Review][Patch] Test gap: no leaf checks that a search label sits above its field (it does: measured) [frontend/e2e/phone-follow-ups.spec.ts]
+- [x] [Review][Defer] Medium. Android's Back with a Language, Tag or Publisher popup open leaves Catalog: the popups hold no `CloseWatcher` (measured: none made) [frontend/src/components/FilterChips.tsx:84] — deferred: AD-25 names the overlays that hold one and leaves these out, and Story 21.3 replaces them with the Filters sheet
+- [x] [Review][Defer] Low to medium (unverified). Larger text in Chrome for Android could wrap a dialog's button row, and the reserve in `base.css` is for one row [frontend/src/styles/base.css:146] — deferred: open Edit card note on the A34 with Oleg's own text size and look for one row
+- [x] [Review][Defer] Spine drift (AD-7, AD-24, AD-25), reconciled before the next epic: the build's six entries hold, but three leave places out [_bmad-output/implementation-artifacts/deferred-work.md] — deferred: the missing places are listed there
+
+How the patches work: `lib/usableWindow` `bringIntoView()` scrolls an element clear of the bar or of a dialog's stuck buttons, on the phone only. `lib/announce` calls it for an alert line inside a dialog or a form, `PageField` for its message, `FilterChips` for an opened popup, and the "⋯" menu for itself. Eight leaves were added to `phone-follow-ups.spec.ts`; each was seen to fail with its guard removed.
+
+- Follow-up risk: the "⋯" menu's scroll on open; covered by `phone-follow-ups.spec.ts` ("⋯" just above the bar opens with its whole menu clear of the bar); existing, failed with the scroll removed.
+- Follow-up risk: the shared dialog buttons and their reserved space; covered by `phone-follow-ups.spec.ts` (held sideways, a dialog's buttons stay in view; Edit card note keeps its buttons on one row); existing, failed with `position: sticky`, the reserve and the tighter padding removed in turn. The failed-save bug above was in this patch, and has its own leaf.
+- Follow-up risk: the 48px sequence buttons; covered by `phone-follow-ups.spec.ts` (the panes' buttons are 48px); existing, failed with the size removed.
+- Full check, 2026-12-25, after the last patch: `caffeinate -i npm run check` exited 0. pytest 3133 passed, unit 549 passed, e2e 1382 passed.
+- CI: run 51771371829 on 74d7ae8 passed (2026-12-25). It is older than this story's first commit (06ba676), so CI hasn't run on this story yet.
+
+Rejected:
+- `false` A refused field's message can hide under a dialog's buttons (Edge): measured with a refused Page at 860 × 340 and 412 × 380; the message ends 28px or more above the row.
+- `false` Back while editing a Purpose leaves the page (Blind): AD-25 says so on purpose ("Not overlays: Edit purpose and the search fields").
+- `false` `usePileFlow` renders nothing without a host (Blind): only a press opens the pile, and the shell registers the host when it first commits.
+- `false` A layout flip could break `useCloseWatcher` (Blind): measured with "⋯" open; after growing, and after growing and shrinking, one Esc closes it.
+- `false` The guard lets a height condition pass (Blind): AC-1 is about width and pointer only.
+- `low` The guard skips `lib/phoneLayout.ts` itself (Blind): one small file whose only job is the condition; a check of it is more code than the risk.
+- `low` Opening More empties an error shown on the page (Blind): real (measured), but the line was already read out and shown, every modal does this, and the fix adds an option to `useAlertDialog`.
+- `low` `bottomInset()` reads the scroll padding back (Blind): the spec's own suggestion, already logged as spine drift, and the bar leaves (AC-10) fail if it stops matching.
+- `low` A flip remounts Home's Sequence pane and two card buttons, and drops focus there (Auditor, Edge): the A34 is inside the condition both ways up, and what AR115 protects is kept.
+- `low` Book detail and an open sequence don't start with their `h1` (Auditor): Book detail's order is Story 21.3's, and DESIGN.md puts "All sequences" first.
+- `low` Home has no wordmark while it loads (Auditor, Edge): a moment before the first answer; a loading branch isn't worth its code.
+- Not a code finding: AC-13's 44% (the app's 43% is right) is the story text's slip, for Oleg to correct. The A34 check follows the manual-AC rule below.
+
 ## Design Notes
 
 - **Rules for whoever implements this, and any subagent:**
@@ -244,11 +285,13 @@ All paths are under `frontend/` unless they start with `_bmad-output/`.
 - `git diff --stat <baseline> -- backend frontend/src/api/generated` and `git diff --name-only <baseline> -- 'frontend/e2e/*.spec.ts'` -- expected: the first is empty; the second lists only `phone-*.spec.ts`.
 
 **Manual checks (Oleg, on the A34; AR123). Not run by the build:**
-- [ ] The phone opens the `--dev` server on 8766 over USB port forwarding. If it doesn't, stop for Oleg's decision.
-- [ ] The phone layout applies upright and sideways. CSS widths: ____ and ____; display-size setting: ____.
-- [ ] The page row and Update are on the first screen.
-- [ ] The number keyboard opens and covers neither the field nor Update; the bar sits above it, with room left when sideways.
-- [ ] Back closes More, "⋯", the Spine popover and a dialog; with nothing open it goes back a page.
+- [x] The phone opens the `--dev` server on 8766 over USB port forwarding. If it doesn't, stop for Oleg's decision.
+- [x] The phone layout applies upright and sideways. CSS widths and display-size setting: not noted.
+- [x] The page row and Update are on the first screen.
+- [x] The number keyboard opens and covers neither the field nor Update; the bar sits above it, with room left when sideways.
+- [x] Back closes More, "⋯", the Spine popover and a dialog; with nothing open it goes back a page.
+
+Result, 2026-12-25: Oleg ran the five checks on the Galaxy A34 and reported that all passed. The run was on the build (`8093d36`), before the code review's patches.
 
 ## Auto Run Result
 

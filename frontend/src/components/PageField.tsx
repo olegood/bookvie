@@ -11,6 +11,7 @@ import {
 import { useUpdatePage } from '../api/index.ts'
 import { adoptRegions, announce, clearAnnouncements, releaseRegions } from '../lib/announce.ts'
 import { pageRangeMessage, pageSavedCopy, parsePage } from '../lib/pageField.ts'
+import { bringIntoView } from '../lib/usableWindow.ts'
 import Button from './Button.tsx'
 import styles from './PageField.module.css'
 
@@ -96,6 +97,7 @@ export default function PageField({
   const savedPage = useRef<number | null>(null)
   const mounted = useRef(true)
   const field = useRef<HTMLInputElement>(null)
+  const message = useRef<HTMLParagraphElement>(null)
   const regionSlot = useRef<HTMLDivElement>(null)
   // Mounted with the input, so the handle is the element itself.
   useImperativeHandle(fieldRef, () => field.current as HTMLInputElement, [])
@@ -131,9 +133,14 @@ export default function PageField({
     return () => releaseRegions(slot)
   }, [failed])
 
-  const showInvalid = (message: string) => {
-    setInvalid(message)
-    announce('alert', message)
+  // With the phone's keyboard open, the message can start behind the bottom bar.
+  useEffect(() => {
+    if (invalid) bringIntoView(message.current)
+  }, [invalid])
+
+  const showInvalid = (text: string) => {
+    setInvalid(text)
+    announce('alert', text)
   }
 
   const save = async () => {
@@ -215,7 +222,7 @@ export default function PageField({
         </Button>
       </div>
       {invalid && (
-        <p id={messageId} className={styles.message}>
+        <p ref={message} id={messageId} className={styles.message}>
           {invalid}
         </p>
       )}

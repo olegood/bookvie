@@ -2569,3 +2569,22 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
   summary: Severity medium (unverified). The phone layout hasn't been checked on Oleg's Galaxy A34; everything so far is emulated in desktop Chromium.
   evidence: What would settle it: the five unticked A34 checks at the end of the spec, which only Oleg can do (the number keyboard, Android's Back, upright and sideways with the CSS widths).
+  resolved: 2026-12-25. Oleg ran the five checks on the A34 and reported that all passed; recorded in the spec.
+
+## Deferred from: code review of spec-21-1-log-a-page-from-my-phone (2026-12-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity medium. Android's Back with Catalog's Language, Tag or Publisher popup open leaves Catalog instead of closing the popup. For Story 21.3, whose Filters sheet replaces these popups on the phone.
+  evidence: `FilterChips.tsx:84` closes a popup on an Escape keydown only and holds no `CloseWatcher` (a probe counted none made). AD-25's "Closing and Back" gives a watcher to the "⋯" menu, the Spine popover and the Tags suggestions, and names these popups neither there nor under "Not overlays".
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low to medium (unverified). Larger text in Chrome for Android could wrap a dialog's button row onto two lines, and the space reserved for a focused field is one row's.
+  evidence: At 360px, Edit card note's three buttons and gaps take 248px of 262px. `base.css` sets `dialog`'s `scroll-padding-bottom` for one row. What would settle it: Edit card note on the A34 at Oleg's own text size.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. Spine drift (AD-7, AD-24, AD-25), reconciled before the next epic: places that the build's spine drift entries above leave out.
+  evidence: Literal phone sizes also in `BottomSheet` ("×", 24px), `SpinePopover` (32px), `AppShell` (3px gap), `Cover` (68% and 42%), `StatsBars` (2px), `StatsFinishedList` (44px), `SequenceList` (24px) and `BookDetailPage` (26px). `MoreActionsMenu` also reads `bottomInset()`, and AD-25's list of its users doesn't name the menu. The FR-34 row also lacks `pages/HomePage`, `components/MainBookCard`, `lib/useFinishMoment`, `lib/cardNotes` and `scripts/phone-layout.test.mjs`, and still calls FR-34 "planned".
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
+  summary: Severity low. DESIGN.md's Phone layout doesn't give three sizes that Oleg decided to keep (2026-12-25). Add them with the spine reconciliation before the next epic.
+  evidence: On the phone, the Main book title is 22px, the gauge figure is 40px (Book detail's too) and the FINISHED stamp on Home's 88px cover is at 66%. DESIGN.md says that type is the desktop's (34px and 44px) and names no third stamp size.

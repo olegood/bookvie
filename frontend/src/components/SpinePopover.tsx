@@ -138,10 +138,11 @@ export default function SpinePopover({ book, anchor, shelf, onClose, onStart, ha
     }
   }, [anchor, shelf])
 
-  // Focus moves in once it is placed (a hidden element can't take focus).
+  // Focus moves in once it is placed (a hidden element can't take focus), and scrolls nothing: on the
+  // phone the content can be taller than the popover, which opens at its title.
   const placed = place !== null
   useEffect(() => {
-    if (placed) (setUpNextButton.current ?? start.current ?? link.current)?.focus()
+    if (placed) (setUpNextButton.current ?? start.current ?? link.current)?.focus({ preventScroll: true })
   }, [placed])
 
   // Open for as long as it is mounted.

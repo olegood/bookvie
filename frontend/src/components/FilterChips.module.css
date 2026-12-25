@@ -145,7 +145,8 @@
   }
 }
 
-/* The phone layout: a popup takes the row's width, under all of the chips. */
+/* The phone layout: a popup takes the row's width, under all of the chips, and
+   is never taller than the space above the bottom bar. */
 @media (width < 1024px) and (pointer: coarse) {
   .row {
     position: relative;
@@ -161,6 +162,7 @@
 
   .popup {
     right: 0;
+    max-height: min(320px, calc(100svh - var(--bottom-bar-height) - 2 * var(--space-4)));
   }
 
   .option {

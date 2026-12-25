@@ -7,6 +7,7 @@ import {
   type FilterValue,
   type PublisherValue,
 } from '../lib/catalogFilter.ts'
+import { bringIntoView } from '../lib/usableWindow.ts'
 import { StarIcon } from './FavouriteStar.tsx'
 import styles from './FilterChips.module.css'
 
@@ -66,7 +67,13 @@ function ValueList({
   const popupId = useId()
   const chipRef = useRef<HTMLButtonElement>(null)
   const wrapRef = useRef<HTMLSpanElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
   const checkedCount = checked.length
+
+  // On the phone it can open behind the bottom bar.
+  useEffect(() => {
+    if (open) bringIntoView(popupRef.current)
+  }, [open])
 
   // A press outside closes it; a press on a label's text blurs with no
   // `relatedTarget`, so blur alone can't tell it from an outside click.
@@ -119,6 +126,7 @@ function ValueList({
       </button>
       {open && (
         <div
+          ref={popupRef}
           id={popupId}
           role="group"
           aria-label={label}

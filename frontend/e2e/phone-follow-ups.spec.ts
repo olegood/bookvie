@@ -3,11 +3,13 @@
 // DEV pill, the re-entry line at a short and a long percentage, a failed first
 // load of Home, the sizes and stuck buttons that AC-5 and AC-6 leave open, and
 // the review's gaps: close watchers, focus around More, cut names, filter
-// popups, the pile's scroll and a "⋯" menu low on the page.
+// popups, the pile's scroll and a "⋯" menu low on the page. Then the code
+// review's: messages clear of the buttons and the bar, popups above the bar, More
+// and the Spine popover held sideways, the stamp and the search labels.
 // The `phone` project runs these (412 × 760, touch).
 
 import type { Locator } from '@playwright/test'
-import { popover } from './bookcase.ts'
+import { finished, popover } from './bookcase.ts'
 import { addCardNote, cardNotePanel, editPanel as editCardNote } from './card-note-keys.ts'
 import { listChip, listPopup } from './catalog-filter.ts'
 import {
@@ -21,9 +23,23 @@ import {
   TITLE,
   twoFrames,
 } from './finish-moment.ts'
+import { stampsOver } from './finished.ts'
+import { expectStampedOnce } from './finished-covers.ts'
 import { expect, test } from './fixtures.ts'
 import { mainBookCard, sizeOf, sliceSpine, upNextPane, waitingPane } from './home.ts'
-import { answerAppInfo, bookId, bottomOf, detailButton, fillFields, openEdit, settled, topOf } from './library.ts'
+import {
+  answerAppInfo,
+  bookId,
+  bottomOf,
+  COULDNT_SAVE,
+  detailButton,
+  fillFields,
+  openEdit,
+  refocusWindow,
+  routeCouldntSave,
+  settled,
+  topOf,
+} from './library.ts'
 import {
   closers,
   DDIA,
@@ -49,7 +65,7 @@ import {
 import { cardNotesPage, nextButton, pile, pileOpener } from './pile.ts'
 import { addPane, bookRow, cardLink, sequenceCard, sequenceId, sequenceUrl, THREE_SEQUENCES } from './sequences.ts'
 import { finishedLink } from './stats.ts'
-import { NEWER_VERSION, noticeBand, productionInfo, reloadButton } from './update-notice.ts'
+import { BUNDLE_VERSION, NEWER_VERSION, noticeBand, noticeText, productionInfo, reloadButton } from './update-notice.ts'
 
 test.describe('Story 21.1 phone follow-ups', () => {
   test('[P1] pressing Stats in More again, on Stats, closes the sheet on a plain /stats and adds no history entry', async ({
@@ -464,5 +480,205 @@ test.describe('Story 21.1 phone follow-ups', () => {
     await expect(items.first()).toBeFocused()
     expect(await bottomOf(items.last())).toBeLessThanOrEqual(await topOf(mainBar(page)))
     expect(await topOf(items.first())).toBeGreaterThanOrEqual(0)
+  })
+
+  // ---- Story 21.1's code review
+
+  /** Two swipes up inside `target`: the first reaches its end, the second goes past it. */
+  const swipePastEnd = async (target: Locator) => {
+    const box = (await target.boundingBox())!
+    const session = await target.page().context().newCDPSession(target.page())
+    for (let times = 0; times < 2; times++)
+      await session.send('Input.synthesizeScrollGesture', {
+        x: box.x + box.width / 2,
+        y: box.y + box.height / 2,
+        yDistance: -400,
+        gestureSourceType: 'touch',
+        speed: 2000,
+      })
+    await session.detach()
+  }
+  const overflowOf = (scroller: Locator) => scroller.evaluate((box) => box.scrollHeight - box.clientHeight)
+
+  test("[P1] a failed save's line shows above a short dialog's buttons", async ({ page, seededServer }) => {
+    const server = await seededServer(nightly())
+    for (const intent of ['add-card-note', 'start-reading', 'finish-reading'])
+      await routeCouldntSave(page, `/api/intents/${intent}`)
+    const detail = `${server.url}/book/${DDIA.id}`
+    for (const size of [SIDEWAYS, { width: UPRIGHT.width, height: 380 }]) {
+      await page.setViewportSize(size)
+      for (const [name, url, opener] of [
+        ['Card note', server.url, addCardNote(page)],
+        ['Start', server.url, waitingPane(page).getByRole('button').first()],
+        ['Finish', detail, detailButton(page, 'Mark finished')],
+      ] as const) {
+        const at = `${name} at ${size.width} × ${size.height}`
+        await page.goto(url)
+        await opener.tap()
+        const dialog = page.getByRole('dialog')
+        await settled(dialog)
+        if (name === 'Card note') await dialog.getByLabel('Note').fill('An idea')
+        await dialog.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }))
+        const save = dialog.locator('button[type="submit"]')
+        await save.tap()
+        const line = dialog.getByRole('alert')
+        await expect(line, at).toHaveText(COULDNT_SAVE)
+        expect(await overflowOf(dialog), at).toBeGreaterThan(0)
+        // The row's own top is 8px above its buttons.
+        await expect.poll(async () => (await bottomOf(line)) - ((await topOf(save)) - 8), at).toBeLessThanOrEqual(0)
+        await expect(line, at).toBeInViewport({ ratio: 1 })
+      }
+    }
+  })
+
+  test("[P1] with the window as short as over the keyboard, the page field's messages end above the bar", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly())
+    await routeCouldntSave(page, '/api/intents/update-page')
+    for (const [typed, message] of [
+      ['2711', 'Page must be between 0 and 616.'],
+      ['271', COULDNT_SAVE],
+    ]) {
+      await page.setViewportSize(UPRIGHT)
+      await page.goto(server.url)
+      const card = mainBookCard(page)
+      const field = card.getByRole('spinbutton', { name: 'Page', exact: true })
+      await field.tap()
+      await page.setViewportSize({ width: UPRIGHT.width, height: 420 })
+      await field.fill(typed)
+      // The least scroll that shows the field leaves no room under it.
+      await field.evaluate((input) => {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        input.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      })
+      expect((await topOf(mainBar(page))) - (await bottomOf(field)), message).toBeLessThan(20)
+      await field.press('Enter')
+      const line = card.getByText(message, { exact: true })
+      await expect(line).toBeVisible()
+      await expect
+        .poll(async () => (await bottomOf(line)) - (await topOf(mainBar(page))), message)
+        .toBeLessThanOrEqual(0)
+      await expect(field, message).toHaveValue(typed)
+    }
+  })
+
+  test('[P1] a filter popup opens wholly between the top of the window and the bar', async ({ page, seededServer }) => {
+    const library = nightly()
+    library.books[5] = { ...library.books[5], tags: Array.from({ length: 20 }, (_, n) => `tag ${n + 10}`) } as never
+    const server = await seededServer(library)
+    for (const size of [SIDEWAYS, { width: NARROW.width, height: 640 }]) {
+      await page.setViewportSize(size)
+      // With no matching Book the page is at its shortest.
+      for (const query of ['', 'no such title']) {
+        const at = `"${query}" at ${size.width} × ${size.height}`
+        await page.goto(`${server.url}/catalog`)
+        await page.getByRole('main').getByRole('searchbox').fill(query)
+        await listChip(page, 'Tag').tap()
+        const popup = listPopup(page, 'Tag')
+        await expect(popup, at).toBeVisible()
+        expect(await overflowOf(popup), at).toBeGreaterThan(0)
+        await expect.poll(async () => (await bottomOf(popup)) - (await topOf(mainBar(page))), at).toBeLessThanOrEqual(0)
+        expect(await topOf(popup), at).toBeGreaterThanOrEqual(0)
+      }
+    }
+  })
+
+  test('[P1] held sideways, the Spine popover opens at its title, scrolls inside, and leaves the page still', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(LONG_LIBRARY)
+    await page.setViewportSize(SIDEWAYS)
+    await page.goto(server.url)
+    const title = LONG_LIBRARY.books[4].title
+    await sliceSpine(page, title).tap()
+    const card = popover(page, title)
+    await settled(card)
+    const content = card.locator(':scope > div')
+    expect(await overflowOf(content)).toBeGreaterThan(0)
+    expect(await content.evaluate((box) => box.scrollTop)).toBe(0)
+    await expect(card.getByText(title, { exact: true })).toBeInViewport({ ratio: 1 })
+    expect(await topOf(card)).toBeGreaterThanOrEqual(0)
+    expect(await bottomOf(card)).toBeLessThanOrEqual(await topOf(mainBar(page)))
+
+    const before = await page.evaluate(() => window.scrollY)
+    await swipePastEnd(content)
+    expect(await content.evaluate((box) => box.scrollTop)).toBeGreaterThan(0)
+    expect(await page.evaluate(() => window.scrollY)).toBe(before)
+    await expect(card.getByRole('button', { name: 'Close', exact: true })).toBeInViewport({ ratio: 1 })
+    await card.getByRole('link', { name: 'Open book →', exact: true }).tap()
+    await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeFocused()
+  })
+
+  test('[P1] held sideways, More fits above the bar and scrolls to Theme, and the page behind stays still', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly())
+    await page.setViewportSize(SIDEWAYS)
+    await page.goto(server.url)
+    const sheet = await openMore(page)
+    await settled(sheet)
+    expect(misfits(await fitOf(sheet), 0)).toEqual([])
+    expect(await bottomOf(sheet)).toBeLessThanOrEqual(await topOf(mainBar(page)))
+    const system = sheet.getByRole('button', { name: 'System', exact: true })
+    await expect(system).not.toBeInViewport({ ratio: 1 })
+    await swipePastEnd(sheet.getByRole('link', { name: 'Stats', exact: true }))
+    await expect(system).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await sheet.getByRole('button', { name: 'Dark', exact: true }).tap()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    const close = sheet.getByRole('button', { name: 'Close', exact: true })
+    await expect(close).toBeInViewport({ ratio: 1 })
+    await close.tap()
+    await expect(sheet).toHaveCount(0)
+  })
+
+  test('[P1] a newer version found while More is open is announced inside the sheet', async ({ page, server }) => {
+    let version = BUNDLE_VERSION
+    await answerAppInfo(page, () => productionInfo(version))
+    await page.goto(server.url)
+    const sheet = await openMore(page)
+    const status = sheet.getByRole('status')
+    await expect(status).toHaveCount(1)
+    version = NEWER_VERSION
+    await refocusWindow(page)
+    await expect(status).toHaveText(noticeText(NEWER_VERSION))
+    await sheet.getByRole('button', { name: 'Close', exact: true }).tap()
+    await expect(sheet).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveCount(1)
+  })
+
+  test("[P1] a re-read Main book's stamp fits its 88px cover, centered", async ({ page, seededServer }) => {
+    const library = nightly()
+    library.books[0] = {
+      ...library.books[0],
+      readings: [...finished(616), { startDate: '2026-10-01', currentPage: 246 }],
+    } as never
+    const server = await seededServer(library)
+    await page.goto(server.url)
+    const cover = mainBookCard(page).getByRole('img', { name: 'No cover', exact: true })
+    await expect(cover).toBeVisible()
+    expect((await sizeOf(cover)).width).toBe(88)
+    await expectStampedOnce(cover, 'the 88px cover')
+    // Turned, its bounding box is still inside the cover.
+    expect((await stampsOver(cover))[0].rect.width).toBeLessThanOrEqual(88)
+  })
+
+  test('[P2] the search label sits above a field as wide as the column', async ({ page, seededServer }) => {
+    const server = await seededServer(nightly())
+    await page.setViewportSize(NARROW)
+    for (const [path, label] of [
+      ['/catalog', 'Search titles'],
+      ['/card-notes', 'Search card notes'],
+    ]) {
+      await page.goto(`${server.url}${path}`)
+      const field = page.getByRole('main').getByRole('searchbox', { name: label, exact: true })
+      await expect(field).toBeVisible()
+      expect(await bottomOf(page.getByText(label, { exact: true })), path).toBeLessThanOrEqual(await topOf(field))
+      expect((await sizeOf(field)).width, path).toBe(NARROW.width - 32)
+    }
   })
 })

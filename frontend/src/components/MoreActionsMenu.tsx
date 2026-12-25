@@ -9,7 +9,7 @@ import {
   type Ref,
 } from 'react'
 import { flushSync } from 'react-dom'
-import { bottomInset } from '../lib/usableWindow.ts'
+import { bringIntoView } from '../lib/usableWindow.ts'
 import { useCloseWatcher } from '../lib/useCloseWatcher.ts'
 import { FOCUSABLE } from '../lib/useSpinePopover.ts'
 import Button from './Button.tsx'
@@ -50,7 +50,7 @@ export default function MoreActionsMenu({ items, name = 'More actions', buttonRe
     if (!open) return
     itemButtons.current[0]?.focus()
     // Focus brings only the first item clear of the phone's bottom bar.
-    if (bottomInset() > 0) menu.current?.scrollIntoView({ block: 'nearest' })
+    bringIntoView(menu.current)
   }, [open])
 
   // A press outside closes the menu. A press on an item or on "⋯" is left to

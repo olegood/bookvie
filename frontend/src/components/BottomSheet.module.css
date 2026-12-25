@@ -61,6 +61,7 @@
   min-height: 0;
   padding: 0 var(--bottom-sheet-padding-x) var(--space-4);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @media (forced-colors: active) {

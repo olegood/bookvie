@@ -2,6 +2,8 @@
 // emptied first and new text is set after a short tick, so an identical
 // message is announced again and old text is never mistaken for a new one.
 
+import { bringIntoView } from './usableWindow.ts'
+
 export type RegionKind = 'status' | 'alert'
 
 /** The part of an element the helper writes to. */
@@ -10,6 +12,9 @@ export interface Region {
 }
 
 export const ANNOUNCE_DELAY_MS = 100
+
+// Where the alert line shows next to what was just pressed: a dialog's or a form's slot.
+const BESIDE_THE_PRESS = ':is([role="dialog"], [role="alertdialog"], form) [data-show-alert="true"]'
 
 const regions: Record<RegionKind, Region | null> = { status: null, alert: null }
 let pending: ReturnType<typeof setTimeout> | undefined
@@ -130,7 +135,11 @@ export function announce(kind: RegionKind, text: string): () => void {
     pending = undefined
     pendingKind = undefined
     const region = regions[kind]
-    if (region) region.textContent = text
+    if (!region) return
+    region.textContent = text
+    // Its slot can be behind the phone's bottom bar or a dialog's stuck buttons.
+    if (typeof Element !== 'undefined' && region instanceof Element && region.closest(BESIDE_THE_PRESS))
+      bringIntoView(region)
   }, ANNOUNCE_DELAY_MS)
   return () => {
     if (said === id) clearAnnouncements()
