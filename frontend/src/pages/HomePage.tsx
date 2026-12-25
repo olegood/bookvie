@@ -88,7 +88,8 @@ type Moment = {
 
 /**
  * A Book whose segment stands back while its finish is on the way: the pane
- * stays on its sequence, and the segment is drawn at `fromPage`.
+ * stays on its sequence, and the segment is drawn at `fromPage`. A re-read's
+ * spine in the slice stands back with it, in a sequence or in none.
  */
 type Hold = {
   bookId: string
@@ -537,7 +538,8 @@ export default function HomePage() {
       fromReinkPercent: handed.fromReinkPercent,
     }
   // A last-page start holds nothing, but after its **Done** the views refetch
-  // before the new entry is there: the pane doesn't go elsewhere in between.
+  // before the new entry is there: the pane doesn't go elsewhere in between,
+  // and a re-read's spine keeps its re-ink.
   else if (held === null && finishing?.fromPage !== undefined && mainBook === null && isFinished(finishing.bookId))
     held = {
       bookId: finishing.bookId,

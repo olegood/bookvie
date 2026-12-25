@@ -393,9 +393,11 @@ export type SpineLevel = {
 /**
  * Records what the slice's spine of the Book `title` shows, whose Spine color
  * is `color` (as computed): one entry for the first frame, then one for each
- * frame that differs from the last. Call it on a rendered page. It reads
- * boxes, not pixels, because an open dialog's backdrop covers the spine
- * (Epic 20 retro item 135). Calling it again starts a new record.
+ * frame that differs from the last. A frame in which the spine isn't in the
+ * page is skipped, so the record doesn't show that it was gone. Call it on a
+ * rendered page. It reads boxes, not pixels, because an open dialog's backdrop
+ * covers the spine (Epic 20 retro item 135). Calling it again starts a new
+ * record.
  */
 export async function recordSpineLevels(page: Page, title: string, color: string): Promise<void> {
   await page.evaluate(

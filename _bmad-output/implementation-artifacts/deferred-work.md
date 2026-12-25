@@ -2525,3 +2525,9 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`
   summary: Severity low. Not caused by this item: `frontend/e2e/home-sequence.spec.ts:262` (Story 19.2 AC-10) is flaky. At `:289` it sometimes records no segment motion, where it expects one `fade`.
   evidence: It failed this item's first full check (1 failed, 1,334 passed) and 2 of 15 runs alone, then passed 40 of 40 and 150 of 150. With this item's two source files reversed it passed 40 of 40, then failed 2 of 150 at the same line. The symptom is the one recorded on 2026-12-23 for `home-sequence-follow-ups.spec.ts:167`, so one cause may explain both. The cause wasn't found.
+
+## Deferred from: code review of spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink (2026-12-25)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-epic-20-retro-item-135-hold-a-re-read-s-spine-at-its-old-re-ink.md`
+  summary: Severity low. EXPERIENCE.md and epics.md leave out Home's hold of a re-read's slice spine. They fit the same `docs:` commit as the AD-7 change above.
+  evidence: `EXPERIENCE.md:591` ("The fill") says that while the Finish dialog is open "only the segment waits", and its "Finish moment, re-read" row (`:659`) doesn't mention the hold. In `epics.md`, AR96 (`:287`) holds only the pane and the segment, AR102 (`:293`) says "Only the finish moment overrides it", and AR107 (`:298`) holds only the segment. The code is right (Oleg, 2026-12-22, Epic 20 retro item 135): a re-read's spine is held at `fromReinkPercent` too, in a sequence or in none.

@@ -2,7 +2,7 @@
 title: "Hold a re-read's spine at its old re-ink"
 type: 'bugfix'
 created: '2026-12-24'
-status: 'in-review'
+status: 'done'
 baseline_commit: '959ee38'
 baseline_revision: 'aad233d101ace85ab7bc2ebed9ff2ecf23011bda'
 review_loop_iteration: 0
@@ -109,6 +109,35 @@ When Home's page field saves the last page of a re-read, the refetched view says
 - AC-4: Given a re-read at 0%, when its last page is saved, then its spine shows no re-ink and no line until the fill starts.
 - AC-5: Given a first finish, a last-page start, **Mark finished** on Book detail and reduced motion, when they play, then they look as before, except that reduced motion's re-read is also held behind the dialog. Every existing leaf passes unchanged, apart from the branch in Tasks.
 - AC-6: Given the whole suite, when `npm run check` runs, then it passes.
+
+### Review Findings
+
+`bmad-code-review`, 2026-12-25, a new session, on `959ee38..c8edf69`. Layers: Blind Hunter (B1 to B13), Edge Case Hunter (E1 to E3), Verification Gap (no findings), Acceptance Auditor (A1, A2), Spine Check (S1 to S3); none failed. 21 findings: 5 in four patches, 5 in two deferred entries, 11 in ten rejected entries. No decision needed.
+
+- [x] [Review][Patch] Low. AC-2's leaf doesn't pin "never rises above 40% before the fill starts": levels of 40, 95.3 in the gap after **Done**, then a fill from 95.3 pass its three level checks. The "home view fails after Done" leaf has the same hole once the view is back, though its title says it fills from 40% (B3, B4) [frontend/e2e/finish-moment-fade.spec.ts:561]
+- [x] [Review][Patch] Low. The new comment in `spineMoment` sits on a branch a held re-read never takes: its `book.finished` is already true, and while Home holds it there is no moment (`own` is `null`) (B8) [frontend/src/lib/useFinishMoment.ts:276]
+- [x] [Review][Patch] Low. `Hold`'s own doc still names only the segment and the pane, and the last-page-start branch of `held` explains only the pane, though both now also place a re-read's spine (B9) [frontend/src/pages/HomePage.tsx:89]
+- [x] [Review][Patch] Low. `recordSpineLevels` skips a frame in which the spine isn't in the page, and its comment doesn't say so (B6) [frontend/e2e/finish-moment.ts:393]
+- [x] [Review][Defer] Low. Spine drift (AD-7, AD-24, AD-6), reconciled before the next epic: the spine leaves out the hold of a re-read's slice spine (S1, S2, S3) [ARCHITECTURE-SPINE.md:134, :160, :525] — deferred: the code is right; the build's `deferred-work.md` entry already covers all three, so no second entry was added.
+- [x] [Review][Defer] Low. The planning docs leave the hold out too: `EXPERIENCE.md:591` says "only the segment waits", and `epics.md` AR96 holds only the pane and the segment, while AR102 says "Only the finish moment overrides it" (B1, B2) [EXPERIENCE.md:591, epics.md:287, :293] — deferred: the fix edits other specs; it fits the planned `docs:` commit.
+
+The patches, 2026-12-25: both leaves read the fill's start (`fillStart`, 40% of the body within 3px), and AC-2's also reads `[40]` in the gap after **Done**; the other three change comments only. Item 135's 11 leaves passed 33 of 33 (`--repeat-each 3`). Probes, each an edit reversed by hand, the sources' checksums matching afterwards: a re-read's moment started from `fromPercent` failed both leaves at the fill's start (55 of 55px), after the gap check had passed; with the spine also at 100% in the gap, AC-2 failed at "in the gap after Done" (`[40, 96.4]`).
+
+Full check after the patches, 2026-12-25: `caffeinate -i npm run check` from the repo root, exit 0 — pytest 3,133 passed, unit 545 passed, e2e 1,338 passed, smoke ok.
+
+CI: run 51747205622 on c8edf69 passed (2026-12-25). It includes this spec's commits (`aad233d`, `c8edf69`), not the review's patches.
+
+Rejected:
+- `low` The last page sent again before the Finish dialog has loaded, with that second save failing, releases the hold, so the spine shows 100% and **Done** drops to 40% (E1) — real from the code, but it needs a second save in the time one local view loads, and that save failing; the fix adds a branch.
+- `low` An earlier page saved before the Finish dialog has loaded leaves the spine held (E2) — real, but in the same short window; Cancel releases it, and the fix adds a callback.
+- `low` If the same re-read is made Main again after **Done**, before Home's first successful refetch, its spine stays at the old re-ink until the history entry changes (E3, A1) — real from the code, and the window is longer when that refetch fails. It still needs another tab or an agent to restart the Book just finished; the segment does the same, and the fix adds a guard.
+- `low` No spine leaf for Cancel or a failed save in no sequence, or for a Finish dialog that can't load (A2) — `heldReink` doesn't read the sequence, and that dialog closes through the `cancelFinish` that AC-3 reads.
+- `low` No leaf for a **Done** that fails (B5) — nothing on that path touches the hold: `FinishDialog` calls neither `onCancel` nor `navigate`.
+- `low` `recordSpineLevels` can't tell "no fill" from a wrong color (B7) — both lookups are by constants in the same list, and probe 7 failed the leaf that rests on zeros; a check in the helper is new surface.
+- `low` Item 134's 91% read has little margin (B10) — the comment gives both distances, and probe 5 failed it by 2.8px.
+- `low` Item 134's AC-4 title doesn't name the start level (B11) — the first finish shares that title, which the Boundaries keep; the assertion's own message says "from, at 91%".
+- `low` The frontmatter has two baselines (B12) — the fix edits this spec.
+- `low` The ATDD notes cite old lines and call the leaves skipped (B13) — the fix edits this spec.
 
 ## Design Notes
 

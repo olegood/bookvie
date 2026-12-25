@@ -571,7 +571,12 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     await savePage(page, TIS.pages)
     await expect(finishDialog(page, TIS.title)).toBeVisible()
     // Between Done's refetch and the new history entry the view shows the Book finished, with no Reading.
-    await doneWithAGap(page, TIS.title)
+    await doneWithAGap(page, TIS.title, async () => {
+      expect(levelsOf(await spineLevels(page)), 'in the gap after Done').toEqual([40])
+    })
+    // Not above 40% either: a jump up before the fill is no drop, so the record's check below can't see it.
+    const { from, body } = await fillStart(page, TIS_SPINE, 4_000)
+    expect(Math.abs(from - 0.4 * body), `the fill starts at ${from} of ${body}`).toBeLessThanOrEqual(3)
     await expect.poll(() => ringed(spine)).toBe(true)
     await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
     await expect(spine).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
@@ -829,7 +834,8 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     expect(levelsOf(await spineLevels(page)), 'the home view failed').toEqual([40])
 
     await page.unrouteAll({ behavior: 'wait' })
-    await refocus(page)
+    const [{ from, body }] = await Promise.all([fillStart(page, TIS_SPINE), refocus(page)])
+    expect(Math.abs(from - 0.4 * body), `the fill starts at ${from} of ${body}`).toBeLessThanOrEqual(3)
     await expect.poll(() => ringed(spine)).toBe(true)
     await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
     await expect(spine).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
