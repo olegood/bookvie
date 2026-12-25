@@ -95,12 +95,12 @@ E2E files are `frontend/e2e/<file>.spec.ts`; `phone-layout` is `frontend/scripts
 
 Parts of the criteria that no leaf covers:
 
-- **AC-1:** the `check:api` guard on `@media` and `matchMedia` about width or pointer. The build writes it; it should be shown to fail on a wrong rule.
-- **AC-9:** `StatsNavLink`'s replace rule in the bar and in More (a second press on Stats adds no history entry).
-- **AC-10:** the fill starts only after the scroll that brings the spine out from behind the bar.
-- **AC-11:** the update notice together with the DEV pill.
-- **AC-12:** the re-entry line's place when the percentage has two or three digits.
-- **AC-19:** the full `npm run check`, which is the build's and the review's to run.
+- **AC-1:** the `check:api` guard on `@media` and `matchMedia` about width or pointer. The build writes it; it should be shown to fail on a wrong rule. (done: `phone-layout.test.mjs:55`)
+- **AC-9:** `StatsNavLink`'s replace rule in the bar and in More (a second press on Stats adds no history entry). (done: `phone-follow-ups.spec.ts:71`)
+- **AC-10:** the fill starts only after the scroll that brings the spine out from behind the bar. (done: `phone-follow-ups.spec.ts:96`)
+- **AC-11:** the update notice together with the DEV pill. (done: `phone-follow-ups.spec.ts:121`)
+- **AC-12:** the re-entry line's place when the percentage has two or three digits. (done: `phone-follow-ups.spec.ts:134`)
+- **AC-19:** the full `npm run check`, which is the build's and the review's to run. (done: the full `npm run check` of the automate run, 2026-12-25)
 
 ## Earlier leaves
 
