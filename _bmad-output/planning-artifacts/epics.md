@@ -27,13 +27,18 @@ inputDocuments:
   - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-reconcile-fr33.md
   - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-rubric-fr33.md
   - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-adversarial-fr33.md
+  - _bmad-output/planning-artifacts/phone-layout-plan-2026-12-24.md
+  - _bmad-output/planning-artifacts/ux-designs/ux-bookvie-2026-10-28/mockups/phone-layout.html
+  - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-reconcile-fr34.md
+  - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-rubric-fr34.md
+  - _bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/reviews/review-adversarial-fr34.md
 ---
 
 # bookvie - Epic Breakdown
 
 ## Overview
 
-This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into twenty epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
+This document breaks bookvie's PRD, UX design (DESIGN.md, EXPERIENCE.md) and architecture spine into twenty-one epics of implementable stories. Each story names the requirement IDs it satisfies and lists Given/When/Then acceptance criteria.
 
 **How to read it.** The Epic List gives the build order and what each epic delivers. Each epic section starts with its gate. Every story follows the conventions in "Conventions for every story", just before Epic 1. The Requirements Inventory is a lookup table; the source documents stay authoritative.
 
@@ -71,6 +76,7 @@ Gates are in each epic's section.
 | 18. Keep the Books in use at hand | Home's bookcase slice shows the Main book, then Up next, then the Books touched most recently, in its first 3 rows, whatever the Catalog's sort. A page logged, a Reading started, paused or finished, a Card note, a new Book and, from 18.2, any edit made in the app or by an agent count as touches, and from 18.3 so does opening a Book's page in this browser. Catalog keeps its own sort; the slice looks the same and carries no label. | FR-24 (Home slice by recent use), FR-20 (the slice no longer follows the sort), FR-31 (starring is a touch) |
 | 19. Read Books in a row | Line up Books in a named sequence, mostly to learn a skill, and see how far through the whole line you are, by Books and by pages. A Sequences page lists every sequence; one opens to its Books in order, reordered by drag or keyboard, with title search to add and a pace calculator. A segmented bar shows the progress in the Books' spine colors, there and on Home. Finishing the Main book fills its segment and puts the sequence's next Book in Up next, unless Oleg chose another by hand. Agents can build and change a sequence but never remove one. | FR-32, FR-7 (chosen by hand), FR-14 (the fill), FR-15 (sequence scope), FR-28 (sequence tools), FR-30 (lost sequences named), FR-1 (a deleted Book leaves its sequence), FR-22 and FR-23 (sequences in a backup), FR-24 (planning isn't a touch) |
 | 20. Let finished Books step back | Finished Books fade so the eye goes to what's left to read: a finished spine keeps its hue, paler, toward the wall; a finished cover goes gray with a navy FINISHED stamp, on tiles, Book detail, Home, Sequences and Stats; the tiles' ribbon is retired. Re-reading inks a Book's color back in up to its percentage, and a finish fills in full color, then fades with the ring. Nothing new is stored. | FR-33; FR-14, FR-16, FR-21, FR-24, FR-25, FR-32 (the finished look) |
+| 21. Use bookvie on my phone | A layout for Oleg's Galaxy A34, in Chrome for Android: a bottom bar with Home, Catalog, Card notes and More; the page field and Update on Home's first screen; a full-screen card note and pile; Catalog opening in Tiles, with the filters in one sheet; Book detail in one column with the rest of its actions under "⋯"; and every other page usable, with no sideways scroll. Android's Back closes whatever is open. The desktop doesn't change. Reaching bookvie from the phone (hosting and a login) is separate work. | FR-34; FR-20 (Filters sheet), FR-25 (Tiles by default on the phone) |
 
 ## Requirements Inventory
 
@@ -122,7 +128,7 @@ FR-23 [Must]: Restore from export. The user can restore bookvie from an export f
 
 FR-24 [Must]: Bookcase. Both screens show the bookcase, one spine per Book; the catalog shows all of it in catalog sort order (Author by default), and the main screen shows a slice that keeps the Books in use right now at hand. The slice: the Main book, then the Up next Book, then every other Book by its last touch, newest first; ties by title A–Z, then the order stored; the run fills shelf rows and the slice shows the first 3; the catalog's sort and filters never apply, and it carries no label about its order. A touch: a page logged; a Reading started, resumed, paused or finished; a Card note added, edited or deleted; the Book added or edited (details, cover, spine color, star, Purpose, Side read mark, set as Up next); or its page opened. An agent's change counts; an agent only reading, a restore and an export don't, and neither does planning: changing a Sequence or its Books (FR-32), or a finish filling Up next (FR-14), though the new Up next Book still takes its place right after the Main book; a change counts from its moment, a date-only one from the start of that day. When each Book was last edited is kept on this computer and when it was last opened stays in this browser, neither exported: after a restore on another computer the slice orders by the library's history, and another browser has no views. A touch moves its Book the next time Home refreshes; a Book pushed past the 3rd row leaves the slice. Unread Books are outlined; read Books show their spine color, stored exactly as chosen and shown faded so the unread stand out (FR-33). Up next and Waiting for you Books carry markers. The Main book's spine is filled to its reading percentage; a re-read stays faded, with its color inked back in up to its reading percentage (FR-33), and gets the Main-book marker. An overall meter shows "X of Y finished". Not ordered by physical location.
 
-FR-25 [Should]: Catalog tiles. The user can see the catalog as tiles: one tile per Book with its cover, title and author, as a third view next to the bookcase and the list. Bookcase (default) · List · Tiles; the last choice is remembered on this computer and isn't exported. The cover keeps its own shape and the covers in a row share a bottom line; under it the title and first author, one line each, cut short when too long. A read Book's cover is gray and carries the FINISHED stamp (FR-33; the bookmark ribbon is retired); a Book with an unfinished Reading shows a progress bar for its current page; a re-read shows both, with its cover inked back in up to the same percentage; an unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it. A Book without a cover shows a typeset cover (outlined if unread; if read, on its spine color, faded and stamped, FR-33). Search by title, sort and filters apply; opening a tile opens the Book. With 500 Books that have covers, the first screen of tiles appears in about 1 second and the grid doesn't jump while covers load.
+FR-25 [Should]: Catalog tiles. The user can see the catalog as tiles: one tile per Book with its cover, title and author, as a third view next to the bookcase and the list. Bookcase (default; Tiles on a phone, FR-34) · List · Tiles; the last choice is remembered on this computer and isn't exported. The cover keeps its own shape and the covers in a row share a bottom line; under it the title and first author, one line each, cut short when too long. A read Book's cover is gray and carries the FINISHED stamp (FR-33; the bookmark ribbon is retired); a Book with an unfinished Reading shows a progress bar for its current page; a re-read shows both, with its cover inked back in up to the same percentage; an unread Book has no mark. Status never depends on color alone, and each tile's accessible name includes it. A Book without a cover shows a typeset cover (outlined if unread; if read, on its spine color, faded and stamped, FR-33). Search by title, sort and filters apply; opening a tile opens the Book. With 500 Books that have covers, the first screen of tiles appears in about 1 second and the grid doesn't jump while covers load.
 
 FR-26 [Must]: Development and production stay apart. A Development server (bookvie started in development mode) keeps away from the user's real library and is plainly marked as development. Without extra options it uses its own library and its own address; an explicitly chosen library or address still wins, and starting bookvie normally is unchanged. It refuses to start on the real library, even when that is named through a link or a roundabout path; it says why and how to start instead, and changes nothing. Whatever delivered the page, the server alone decides whether a tab is development. In development only, the tab title starts with "DEV", the header shows a "DEV" label (a word, not just a color), and the tab icon turns amber (NFR9); the real app shows none of these marks.
 
@@ -139,6 +145,8 @@ FR-30 [Should]: Restore through an agent, with confirmation. An agent can restor
 FR-32 [Should]: Read Books in a row. The user can line up Books in a Sequence and see how far they are through the whole line, by Books and by pages. There is still only one Main book, in a Sequence or not. A name and an order, nothing else: no Purpose, dates, deadline or status; the name is required and unique, ignoring case; a Sequence can be empty. Any Book can be added (unread, paused, Main, Up next, a Side read or finished), to at most one Sequence: adding a Book that is in another one moves it, and the user sees which Sequence it's in before adding it and is told where it moved from. Only grouping: adding, moving, reordering or removing Books, and removing a Sequence, never change a Reading, the Main book or Up next. Several at once: any number of Sequences, switched between by starting a Book from another one, through the FR-5 confirmation. Building one: add Books by title search in the Sequence or from a Book's page; reorder by dragging and, with the same result, from the keyboard; if the Sequence's Books changed elsewhere in the meantime, the new order is refused and the current one is shown, so no change is lost. Progress: how many of its Books are finished, how many of its pages are read, and the percentage, rounded down. A Book with a finished Reading counts all its pages, even during a re-read, so progress never goes backwards; any other Book counts the current page of its active or paused Reading, or 0. The bar: one segment per Book, in order and as wide as its pages, a very short Book still visible next to a very long one, read pages filled in the Book's spine color, a finished Book's segment faded like its spine (FR-33), with the same progress in words and numbers beside it. The next Book: the first unfinished Book from the top, even when a later one was read early; the Sequence offers it with Start reading or Resume, and finishing the Main book can put it in Up next (FR-14). Where it shows: a Sequences page lists them all in the order they were created; the main screen shows the bar of the Main book's Sequence or, without a Main book, the Up next Book's, and right after the Main book is finished keeps showing that Book's Sequence for the visit, so the user sees the bar fill; a Book in no Sequence shows no bar. It stays until the user removes it, a finished one too; removing one asks first and says that its Books and their Readings stay; no history is kept; taking a single Book out needs no confirmation. Pace: the quick pace calculator works for a Sequence (FR-15). Agents can build and change a Sequence but can't remove one (FR-28). Backups: Sequences, and whether the Up next Book was chosen by hand, are part of an export and come back with a restore (FR-22, FR-23); a backup from before Sequences restores with none, and its Up next Book counts as chosen by hand, as does the Book that was Up next when bookvie was upgraded. Not included: a Book in several Sequences, notes or a recap on a Sequence, a Sequence filter in the catalog, Sequences in Stats, and Marathons, Weekend sprints and deadlines (PRD §6.2).
 
 FR-33 [Should]: Finished Books fade. Finished Books step back so the Books still waiting to be read stand out. Wherever a finished Book's spine or cover appears, it looks finished, and re-reading it brings its color back as the Reading progresses. Finished means read at least once: the look applies to every Book with a finished Reading, a re-read included. Spines fade: a finished spine keeps the hue of its spine color, faded toward the background of the current theme; its title stays as readable as on any other spine; unread spines stay outlined. Covers go gray: a finished Book's cover image is shown in grays; a Book without a cover shows its typeset cover faded like its spine. The FINISHED stamp: every cover of a finished Book carries it, at every size, the smallest thumbnails included; it is the one finished mark and replaces the tiles' ribbon, which is retired (FR-25); spines and Sequence segments carry none; never red. Re-reading inks it back in: while a finished Book has an unfinished Reading, Main or paused, its full color comes back up to the reading percentage; a spine fills from the bottom and a Sequence segment from the left; a cover is in full color below a line at that percentage and gray above it; the stamp stays. Everywhere: the bookcase (FR-24) and the list, the tiles (FR-25), the Book's page, the main screen's Main book cover (FR-21) and its Up next, Sequences (FR-32), and the Stats list of finishes (FR-16). The finish moment fills the spine in full color, then fades it (§5 Tone). Nothing new is stored: the look follows from the Book's Readings; the spine color stays exactly as chosen (FR-1), and changing it shows and sets the full color, with the fade applied on top. Status never depends on the look alone: accessible names already say "finished" and "re-reading" and don't change; screen readers skip the stamp and the gray as decoration; in forced-colors mode the stamp stays visible. Not included: Card note boxes keep the Book's full spine color (FR-19), and the "X of Y finished" meter is unchanged (FR-24).
+
+FR-34 [Should]: Phone layout. The user can use bookvie on a phone, in a layout made for a small touch screen: the user's Samsung Galaxy A34, in Chrome for Android. The desktop doesn't change (same layout, behavior and shortcuts): the phone layout applies only when the window is under 1024px wide and the main pointer is a finger, so a narrowed or zoomed desktop window never gets it, and there's no setting. Four jobs come first, each done from start to finish by tapping: log a page (FR-10), make a Card note (FR-17), read Card notes (FR-18, FR-19), look up a Book's details (FR-4); at 412px wide the page field and Update are on the main screen without scrolling. Everything else is usable, not optimized: every page and action can be reached and used; a Sequence is reordered with Move up and Move down, with no dragging; in the list and the tiles a star only shows that a Book is a favourite, and the user stars a Book on its page or from its spine (FR-31). No page scrolls sideways from 360px wide up, upright or sideways, with long titles too; a wide chart may scroll inside its own box. Controls for the four jobs are at least 44px high; the keyboard never covers the field being typed in or its save button; spines keep their width. The catalog opens in Tiles when no view has been chosen in that browser; a chosen view is remembered there and never changes the desktop's. Light and dark themes, forced colors, accessible names and announcements hold on the phone too. Not included: reaching bookvie from the phone (hosting and a login have their own plan; until then nothing goes on a public address); Samsung Internet, other phones and tablets aren't tested.
 
 ### NonFunctional Requirements
 
@@ -299,6 +307,23 @@ From ARCHITECTURE-SPINE.md and the TEA handoff. Each line names the source decis
 - AR108 (AD-24, AD-21): Agents get the new fields because the tools return views as they are. No tool or intent changes; `get_stats`'s description gains one clause: a finish's `percent` is the Book's current re-read, not that finish's.
 - AR109 (AD-24): Release order. First the facts, `lib/finishedLook`, `components/finished.module.css` and every finished token, before or with the first surface that draws any part of the look. The finish moment's change ships in the story that first fades a spine or a segment on Home. Whichever story first draws the stamp, on any cover, retires the ribbon in the same change (its code in `pages/CatalogTiles`, its rules in `CatalogTiles.module.css`, its `--catalog-tile-ribbon-*` lines in `tokens.css`, the comments that cite it), so no release shows both marks or neither. An e2e test that pins today's behavior changes in the story that changes it.
 - AR110 (AD-24, AD-6, AD-11): Unchanged on purpose. AD-11's stored color and AD-12's cover stay as stored; Change color's swatches, the color line's swatch and the From cover dot show the full color; Card note boxes and the open box strip keep the full `spineColor`; the "X of Y finished" meter is unchanged; AD-17's accessible names don't change, and the stamp and the gray add no name or role.
+
+**Phone layout (Epic 21, AD-25).**
+- AR111 (AD-25, AD-6): One condition, `(width < 1024px) and (pointer: coarse)`, exported by `lib/phoneLayout` as `PHONE_LAYOUT` with the one hook `usePhoneLayout()`, live through `matchMedia` and `useSyncExternalStore`. CSS repeats the literal in `@media`. A `check:api` test fails when an `@media` rule under `src/` has another width or pointer condition, or when other code asks `matchMedia` about either. Container queries stay allowed (`SequenceList.module.css`). No user-agent check, setting or server field.
+- AR112 (AD-25): One set of pages. Both layouts use the same routes, pages, components, hooks and senders; CSS under the condition rearranges. `usePhoneLayout()` only where content order, a role, a name, a default or a behavior differs, never for a size, color or position. DOM order follows what is seen. No component renders both versions and hides one.
+- AR113 (AD-25): The desktop is the base. Its CSS stays outside the condition; phone rules only add. `body`'s `min-width` is lifted only under the condition. DESIGN.md's `components.phone`, `bottom-bar`, `bottom-sheet` and `full-screen-header` are mirrored in `tokens.css` as `--phone-*`, `--bottom-bar-*`, `--bottom-sheet-*` and `--full-screen-header-*`, all in the epic's first story.
+- AR114 (AD-25): One source per list. The top nav, bottom bar and More sheet read one list of links in `components/AppShell`, with `StatsNavLink`'s rule kept in each. Book detail's buttons and its phone "⋯" menu read one list of the actions that apply, each with label, handler, hint and disabled reason; on the phone "⋯" is the opener of each, so focus returns there, and one region slot under that row shows any of their failure lines. The Filter chips and Filters sheet are two renderings of `pages/CatalogPage`'s one filter and sort state and `lib/catalogFilter`'s value lists.
+- AR115 (AD-25): A layout change loses nothing. `main`, the page and every component that holds typed text or hosts a panel keep their place in the React tree in both layouts, so a flip never remounts them; a panel is one component whose buttons move. More details hides its fields with `hidden`, never unmounts them. If the condition flips, More and Filters close and the filters stay.
+- AR116 (AD-7, AD-25): Back is a close request, never history. No overlay adds, replaces or goes back over a history entry, in either layout. Modal dialogs, panels and sheets are native `<dialog>`s opened with `showModal()`; both `cancel` and `close` reach the owner. More and Filters are one shared `components/BottomSheet`, which adopts the live regions while open.
+- AR117 (AD-25): The "⋯" menu, the Spine popover and the Tags suggestions each hold a `CloseWatcher` while open on the phone, through one shared hook, and closing it runs the same function as Esc. While it is live, the overlay's own Escape keydown handler does nothing. The desktop creates none. Edit purpose and the search fields aren't overlays: Back with only these in use goes back a page.
+- AR118 (AD-25): The pile on the phone is the same component, opened with `show()` and `closedby="closerequest"`, not `aria-modal`, in a host the shell always keeps, in both layouts, outside `main` and before the bottom bar. Host and bar stack above everything in `main`; the page behind doesn't scroll. The pile itself sets `inert` on `main` and the header in a layout effect and clears it in the cleanup, never through shell state. A press on any bar item first closes the pile, skipping the owner's focus return and scroll; then a link navigates, or More opens its sheet. How it was opened holds until it closes.
+- AR119 (AD-25): The keyboard. `index.html`'s viewport carries `interactive-widget=resizes-content`. Full-screen panels keep Cancel and the save button in their header, and that button submits the panel's one form. Only the buttons move: the live-region slot and its alert line stay rendered inside the open `<dialog>`, on the phone directly under the header. Number-only fields keep `inputMode`; a Card note's Page doesn't get it, because it takes a range.
+- AR120 (AD-25): The bottom bar's space. On the phone the usable window ends at the bar's top edge: the page's end padding, `scroll-padding-bottom`, Back to top, the Spine popover's placement and the finish moment's in-view check all use the bar's height from its token. The bar stays visible above the open keyboard.
+- AR121 (AD-15): The Catalog view's default. `readCatalogView` returns `null` for a missing or junk value or a read that throws; `pages/CatalogPage` then shows Tiles on the phone and Bookcase on the desktop, and only a view the user picks is written. `lib/catalogView.test.ts` changes with it.
+- AR122 (AD-25): Tests. A second Playwright project, `phone` (Chromium, `isMobile`, `hasTouch`, 412 × 760), runs only `e2e/phone-*.spec.ts`; `chromium` ignores those files. Existing e2e specs keep passing unedited. Phone specs tap, check 360px and sideways by resizing, and cover: no sideways scroll on every page at 360px, 412px and sideways on a library with long titles; each of the four jobs at 412px; a stored Catalog view winning over the Tiles default; dark theme and forced colors. Esc stands in for Back.
+- AR123 (AD-25, AD-16): The check by hand on the A34, for each story, of what emulation can't show (Back, the keyboard, the first screen): USB, with Chrome DevTools port forwarding from the phone's port 8766 to a `bookvie --dev` server on 8766 with a built SPA. Same port on both sides. Nothing listens on a network, and the real library stays out of it.
+- AR124 (AD-25): Release order. First story: the condition, hook, check, tokens, viewport key, shell (bar, More on `BottomSheet`, the pile's host), one column on every page, and the `CloseWatcher` hook with "⋯" and the Spine popover. Later: the card note panel and pile with Card notes (21.2); the Filters sheet with Catalog (21.3); full-screen New book and Edit book, and the Tags suggestions' watcher, in 21.4 (AD-25 names them with Catalog; split on 2026-12-25 to keep each story one build, Oleg). Until then those overlays work on the phone in their desktop form.
+- AR125 (AD-25): No server code, no stored field, no change to an agent tool.
 
 **Test harness and quality gates (TEA handoff).**
 - TR1 (TC-1): `LibraryBuilder` fixture and pre-start seeding of a data folder.
@@ -518,6 +543,30 @@ Each line names the UX section that holds the full requirement. D = DESIGN.md, E
 - UX-DR165: Contrast and names (D → Colors → Contrast; E → Accessibility Floor → Finished fade): the fade's fill pairs are under 3:1 by design and are not a deviation (faded vs unread fill 1.83 light / 1.55 dark; faded vs `shelf-wall` 1.57 / 1.70; re-ink line vs faded fill 3.03 / 2.02; full vs faded across the line 1.68 / 1.79): `spine-edge` (at least 3:1 against the wall) carries the shape, and the label strip, the unread outline and the name carry the state. Accessible names don't change; the stamp and the gray are `aria-hidden` decoration.
 - UX-DR166: Dark theme (D → Brand & Style; Catalog tile → Dark theme; Stats finished list → Dark theme): finished fills fade toward the dark `shelf-wall` (`#1E201C`), and a picture cover's wash uses it, so a faded spine sinks into the wall; the stamp, its paper, its ink and the typeset plate are the same in both themes.
 - UX-DR167: Flows (E → Key Flows 1, 4, 9 and 18): Flow 1's 18 new outlined spines stand out among the faded ones; Flow 4's teal spine fills from 58% to the top, then fades to pale teal with the ring, and its re-read variant shows no re-ink at p.0, the spine and the Main book card's cover re-inked to 40% at p.96 of 240 under a thin dark line with the stamp still on, and "Finished Thinking in Systems again." with the meter unchanged; Flow 9's *Dune* spine stands faded and its tile gray and stamped; Flow 18's two finished Books are faded at the left of the bar, and on the finish the spine and its segment fill with ochre and fade with the ring to a pale ochre.
+- UX-DR168: When the phone layout applies (E → Phone layout → When it applies; D → Viewport): checked live by the browser alone, with no setting; held sideways it is the same layout, wider, and turning the phone keeps open sheets, panels and typed text. Amends the 1024px viewport rule for the phone only.
+- UX-DR169: Page and control sizes (D → Phone layout → Page, Control size): one column; `phone.page-padding`, `block-gap` and `card-padding` (16px each); long titles wrap; buttons and fields 48px tall; every other control of the four jobs at least 44px high; spines stay 28px wide; no new colors. Anything not named keeps its desktop look, in one column.
+- UX-DR170: Bottom bar (D → Bottom bar; E → Bottom bar and More): `nav` "Main", fixed, 64px, four equal items with an icon above a label: links Home, Catalog, Card notes, button More. Active: accent color, weight 600 and a 2px accent line on top; `aria-current="page"` on a link (Book detail marks Catalog); on Sequences, an open sequence, Stats and Backup, More is drawn active with `aria-current="true"`. After the page in Tab order; Skip to content stays first. Hidden on full-screen panels and under the Filters sheet.
+- UX-DR171: More sheet (D → Bottom sheets → More; E → More sheet): **More** has `aria-haspopup="dialog"` and `aria-expanded`; modal `dialog` "More", as tall as its content, above the bar: rows for Sequences, Stats, Backup (the current one `aria-current="page"`), then Theme with its toggle. A link closes it and focuses the new page's `h1`; a theme applies at once and leaves it open. The DEV pill follows its heading.
+- UX-DR172: Bottom sheet (D → `bottom-sheet`; E → Closing a sheet): heading left, 48px "×" ("Close") right, the desktop scrim. Closes by "×", a tap outside, Back or Esc, with focus back on its opener.
+- UX-DR173: Android's Back (E → Sheets and full-screen panels): closes the topmost sheet, panel, pile, dialog, menu or popover exactly as Esc does and leaves the page where it was, dropping typed text without asking; with nothing open it goes back a page.
+- UX-DR174: Page top (D → Page top): Home has the wordmark left and the date right on one line, with the DEV pill after the wordmark; other pages start with their `h1`, with no top bar; the update notice is a full-width band above.
+- UX-DR175: Home on the phone (D → Home; E → Home): Main book card, Up next, Waiting for you, Sequence pane, On the side, bookcase slice with its meter. The card: 88 × 132px cover beside "MAIN BOOK", title and author, "⋯" at the top right (**Pause**, **Open book**); percentage and "p.N of M"; gauge; page row on `surface-inset` (label, 88px field, "of M", **Update** right); re-entry line; **Add card note** and the card notes button side by side, equal widths. That button's text and name: "4 card notes", "1 card note", "See card notes" with none. The page row and Update are on the first screen at 412 × 760px.
+- UX-DR176: Full-screen panels (D → Add card note, New book; `full-screen-header`; E → Full-screen panels): full screen on `surface`, no scrim, no bar; a 64px header that stays put, with **Cancel** as plain text left, the heading in the middle and the save button (`button-primary`) right; no "×". Role, name, rules, messages and focus are the desktop panel's.
+- UX-DR177: Add and edit a card note (D, E, same sections): Note fills the height left above the keyboard, with Page and **Add another** on one line under it; in edit mode **Delete** comes after the fields.
+- UX-DR178: Card notes page (D → Card notes; E → Card notes): `h1`; Search card notes; the view toggle at full width; the count line; boxes one per row at the page's width, cards at 80% of the box, centered; box height, pile, pill, lift and fade unchanged. View remembered per browser, as on the desktop.
+- UX-DR179: Pile (D → Pile; E → Pile): fills the screen above the bar. Header "Card notes" with the Book's title under it in serif italic and a square "×" right; one card fills the height left; then Order; then **Previous**, "N of M", **Next**, the two buttons 56px tall. No swipe. The bar still works; Tab goes from the pile to the bar and back.
+- UX-DR180: Search fields (D → Search fields): Search titles and Search card notes have their visible label above the field, with no placeholder.
+- UX-DR181: Catalog (D → Catalog; E → Catalog view): `h1` with **New book** (`button-secondary`) right; Search titles with **Filters** beside it; the view toggle at full width, Tiles · List · Bookcase; the books; then the library meter and "How long until…?". With no stored view, or an unreadable one, it opens in Tiles and stores nothing; a stored choice always wins.
+- UX-DR182: Tiles and List (D → Tiles, List view; E → Favourite star): Tiles in three equal columns, 12px and 18px gaps, the caption the title alone on one line with an ellipsis; sideways as many columns as fit, never fewer than three. A List row stacks title, author, then the other facts in `meta`. A starred Book's star is a mark, not a button, and an unstarred Book shows none; the tile's name still ends ", favourite".
+- UX-DR183: Filters button and sheet (D → Bottom sheets → Filters; E → Filters): the button's name is its text, "Filters" or "Filters · 2" (each chip or checkbox on counts one, Sort doesn't), with a filter glyph, `aria-haspopup="dialog"` and `aria-expanded`. The sheet covers the bar and stops 70px below the top. Sort with its direction toggle; Favourites; Status and Type as chips; Language, Tag and Publisher as `aria-expanded` rows that unfold 44px checkbox rows in place, no inner scroll; a closed row with picks shows the count, "Publisher, 1 selected". Values, order, counts and AND/OR rules are the desktop's.
+- UX-DR184: Filters sheet behavior (E → Filters): each tap applies at once and `status` says "N books match."; the fixed footer button "Show 18 books" ("Show 1 book", "Show 0 books") counts what matches, Search titles included, closes the sheet and is never disabled; **Clear filters** shows beside "×" when a filter is on, keeps the sheet open, leaves Sort alone and focuses **Favourites**. The page's own "Clear filters" link, pressed with the sheet closed, clears the filters and focuses **Filters** (settled here on 2026-12-25; EXPERIENCE.md doesn't say it yet).
+- UX-DR185: New book and Edit book (D → New book; E → New book): labels above fields. First screen: Title; Author(s); Pages and Edition; Publisher; Language and Type. **More details** (`aria-expanded`, its field names in `meta`): Subtitle, ISBN, Year, Finished on, Tags, Cover, Spine color; closed in a new form, open in Edit book when any of them has a value; a failed check inside it opens it before focus moves there. Save buttons and Cancel per UX-DR176.
+- UX-DR186: Book detail (D → Book detail; E → Book detail): "‹ Catalog" link; first card with a 112 × 168px cover beside title, author, status and star, the `button-primary` at full width when there is one, then **Add card note** with a square "⋯" ("More actions") beside it; then the desktop's right column, one card each, "Details" first with one fact per row; card notes one per row. The menu holds every other action that applies, in the desktop's order, **Delete** last, with the same hints and dialogs. **Edit** closes the menu; when the panel closes, focus goes to "⋯".
+- UX-DR187: Sequences (D → Sequences, Stats, Backup; E → Sequences): one column; the open sequence's side column under the list; a row's buttons under its text; no drag handle; **Move up** and **Move down** reorder.
+- UX-DR188: Stats and Backup (same sections): one column. Bars that don't fit scroll inside their own box, which opens at the latest bar and scrolls a focused bar into view; the page doesn't scroll sideways. Everything on Backup works, Export and Restore included.
+- UX-DR189: Other dialogs, menus and the Spine popover (D → same heading): at most the window's width minus 32px and never taller than the window; the content scrolls and the buttons stay in view.
+- UX-DR190: Accessibility, forced colors and dark theme (E → Accessibility on the phone; D → Forced colors): the Accessibility Floor holds in full; no Reflow deviation on the phone; the bar and sheets get a `CanvasText` edge and the active item keeps its line; dark theme uses the existing dark tokens.
+- UX-DR191: Flow 19, "The nightly page, on the phone" (E → Key Flows): 246 to 271 with one field and one button, nothing scrolled; a two-line card note with Page at 271, and Home's button then reads "5 card notes"; *Release It!* found in Tiles, 376 pages. Failure: 2711 shows "Page must be between 0 and 616." and nothing is saved. Variant: Filters, **Unread**, **Publisher**, Manning, "Show 18 books".
 
 ### FR Coverage Map
 
@@ -538,12 +587,12 @@ FR-16: Epic 6 - Stats; Epic 17 - The finished list (`StatsView.finishes`), the b
 FR-17: Epic 5 - Add/edit/delete Card notes; Epic 9 - Keyboard save and Add another
 FR-18: Epic 5 - Card notes pile
 FR-19: Epic 5 - Card notes view and search; Epic 14 - Boxes · List, the Card note boxes and the open box strip, the shelf search, and the search carried into a box and back
-FR-20: Epic 7 - Filter and sort; Epic 10 - Sort direction; Epic 15 - Publisher filter; Epic 16 - Favourites chip; Epic 18 - Home's slice no longer follows the sort
+FR-20: Epic 7 - Filter and sort; Epic 10 - Sort direction; Epic 15 - Publisher filter; Epic 16 - Favourites chip; Epic 18 - Home's slice no longer follows the sort; Epic 21 - the phone's Filters sheet
 FR-21: Epic 3 - Cover on the main screen; Epic 20 - a finished Main book's cover gray, stamped and re-inked
 FR-22: Epic 2 - Export; Epic 3 - Last export on Home; Epic 19 - sequences and the chosen-by-hand flag in the export
 FR-23: Epic 2 - Restore; Epic 19 - they come back with a restore, and an older backup restores with no sequences
 FR-24: Epic 1 - Catalog bookcase (spines, colors, meter, popover, keyboard); Epic 3 - Home slice and Main-book fill; Epic 4 - Up next / Waiting markers; Epic 18 - Home slice by recent use: the run, `lastTouched`, the `recentEdits` stamps and recently viewed; Epic 19 - planning a sequence and the Up next fill aren't touches; Epic 20 - finished spines faded, a re-read re-inked, the glyphs and the legend
-FR-25: Epic 8 - Tiles view: grid, covers, ribbon, reading bar, typeset covers; Epic 20 - the ribbon retired; finished covers gray and stamped, typeset covers faded
+FR-25: Epic 8 - Tiles view: grid, covers, ribbon, reading bar, typeset covers; Epic 20 - the ribbon retired; finished covers gray and stamped, typeset covers faded; Epic 21 - the default view on the phone, three tiles across, the star as a mark
 FR-26: Epic 11 - Dev defaults and the real-library refusal, `app-info` mode, the amber favicon, the DEV pill and the `DEV · ` title
 FR-27: Epic 11 - About this copy on Backup, the update notice and the one version
 FR-28: Epic 12 - The agent tools at `/mcp`: read tools and `find_book`, daily-loop write tools, add and edit a Book with a cover URL, `export_backup`, and the two bookvie skills moved onto them; Epic 13 - restore through `restore_backup`, and `export_backup`'s `forUpload`; Epic 16 - `favourite` in `get_book`, `list_catalog` and `get_home`, with no tool to set it; Epic 17 - `finishes` in `get_stats`, with its new description; Epic 19 - six sequence tools, none that removes a sequence, and four changed descriptions
@@ -552,6 +601,7 @@ FR-30: Epic 13 - `list_local_backups`, `preview_restore`, `restore_backup` with 
 FR-31: Epic 16 - The `favourite` field and its migration, the `set-favourite` intent, the star on Book detail, the Spine popover, tiles and List rows, the spine mark, and the Favourites chip; Epic 18 - starring or unstarring is a touch that moves the Book in Home's slice
 FR-32: Epic 19 - Sequences: the stored list, its six intents, the Sequences and open sequence pages, adding from Book detail, the bar, Home's Sequence pane, the pace, the Up next fill and the agent tools; Epic 20 - finished segments faded and re-inked, sequence rows' covers stamped
 FR-33: Epic 20 - Finished Books fade: the view facts, faded spines and segments, gray and stamped covers, the re-ink, the finish fill and fade, and the ribbon retired
+FR-34: Epic 21 - Phone layout: the condition and shell, Home, card notes and the pile, Catalog and Book detail, and every other page and panel
 
 ## Conventions for every story
 
@@ -5182,3 +5232,385 @@ So that finished Books look the same everywhere they appear, down to the smalles
 **Given** the changes above
 **When** `npm run check` runs
 **Then** it passes, and the existing tests the Epic 20 gate names for Story 20.3 change as it says, and no others.
+
+## Epic 21: Use bookvie on my phone
+
+Oleg wants bookvie on his Galaxy A34: "i will host bookvie and want to access it using my samsung galaxy a34 mostly; so ui need a correct render" (2026-12-24). Four jobs come first there: log a page, make a note, read notes, look up a Book. Every other page is usable, not optimized. The desktop doesn't change. This reverses a founding Won't, on purpose. There is one set of pages and one condition, `(width < 1024px) and (pointer: coarse)`; CSS does the rearranging, and nothing on the server changes (AR111, AR112, AR125). Story 21.1 brings the condition, the bottom bar and More, Home, one column on every page, and Back for "⋯" and the Spine popover. Story 21.2 makes the card note and the pile full screen. Story 21.3 opens Catalog in Tiles, puts the filters in a sheet and rearranges Book detail. Story 21.4 makes New book and Edit book full screen and finishes Sequences, Stats and Backup. They come in this order, and bookvie is complete and releasable after each (AR124): until its story lands, a panel, the pile or the filter row works on the phone in its desktop form. The split is four stories, not the plan's three (Oleg, 2026-12-25), so AD-25's "with Catalog" for New book, Edit book and Tags reads as Story 21.4.
+
+**Gate:** per-epic quality gates (TR7), plus: no page scrolls sideways at 360px, 412px or held sideways (860 × 340), on a library with long titles; each of the four jobs is done from start to finish by tapping at 412 × 760; dark theme and forced colors hold; no overlay adds a history entry; a flip of the condition loses no typed text; every `@media` rule under `src/` about width or pointer uses the one condition (AR111); and each story's check on the A34 is done and recorded in its spec. Existing tests, meaning those from before Story 21.1 (Epic 17 retro item 113), pass unchanged with one exception (grepped on 2026-12-25; Epic 15 retro item 104, Epic 16 retro item 110):
+- **Story 21.3, the Catalog view's default** (AR121): `frontend/src/lib/catalogView.test.ts:23`, `:25`, `:33` and `:56`, in three tests, expect `'bookcase'` for a missing value, junk and a storage that throws; they expect `null`, and the test names and comments that say "falls back to Bookcase" follow. The stored-choice, write and order assertions stay. The desktop's fallback to Bookcase stays pinned in e2e by `bookcase.spec.ts:503` and `catalog-tiles-automate.spec.ts:248` and `:259`, unedited.
+- **No existing e2e spec is edited.** The suite runs with a mouse, and no spec sets `hasTouch` or `isMobile`, so the condition never matches there, not even in the leaves that narrow the window: `app-shell.spec.ts:312` (800px, sideways scroll), `home-slice.spec.ts:145`, `:398`, `:443`, `:506` and `home-recency.spec.ts:140` (900px), `update-notice-automate.spec.ts:87` and `card-notes-pile-keys.spec.ts:414` (360px). No spec looks for the pile inside `main`, so its new host is free to be outside it. A story that finds it must edit an e2e spec is changing the desktop: it stops for Oleg's decision.
+- **Config, not a test:** `playwright.config.ts` gains the `phone` project, and `chromium` ignores `e2e/phone-*.spec.ts` (AR122).
+
+**Guards checked** (Epic 16 retro item 110): no new color, so `copy.test.mjs`'s red-hue rule has nothing new to judge; drag code stays only in `components/SequenceList.tsx`, hidden on the phone by CSS; no hover-only rule; `app-shell.spec.ts:40` reads only `colors`, `typography`, `rounded` and `spacing`, so the new `--phone-*`, `--bottom-bar-*`, `--bottom-sheet-*` and `--full-screen-header-*` lines don't move it, and Story 21.1 adds a leaf that pins them. `boundaries.test.mjs` still holds (no `data-testid`, no native-disabled control). No stored field: `SCHEMA_VERSION`, the golden bytes, the Hypothesis strategies, `schema.d.ts` and the agent tools don't move.
+
+**Results an earlier story asserts and a later one feeds** (Epic 18 retro item 120):
+- **Which view Catalog shows on the phone** (21.1's sideways-scroll sweep, fed by 21.3's Tiles default): with no stored view, 21.1's Catalog leaf would check Bookcase before 21.3 and Tiles after it. So 21.1's sweep stores each of the three views itself, and only 21.3's own leaves start with nothing stored.
+- **What a press opens on the phone** (fed by 21.2, 21.3 and 21.4): 21.1's leaves that open a card note, the pile, New book or Book detail's actions assert only that they open, fit the window and close, never their desktop form.
+- Each later story's ATDD re-reads the earlier `phone-*.spec.ts` leaves for the results it feeds (`bmad-testarch-atdd`'s "Name the earlier leaves" fact).
+
+**Before Story 21.1:** done. No "spine drift" entry in `deferred-work.md` is open, every Epic 20 retro item is done, and AGENTS.md, the README, NFR2 and NFR3 name Chrome for Android on the phone (commit `959ee38`).
+
+**Mac checks:** none (Oleg, 2026-12-25). The checks on the A34 use Chrome's USB port forwarding (AR123). If it doesn't work when Story 21.1 is checked, that story stops for Oleg's decision; nothing is worked around, and no server listens on a network.
+
+**Out of scope:** hosting, login and any public address (their own plan, D9); Samsung Internet, other phones and tablets; swiping in the pile; dragging on the phone; wider spines; a setting for the layout; behavior only Safari or Firefox shows (AGENTS.md → Supported browser). Plan: `phone-layout-plan-2026-12-24.md`.
+
+### Story 21.1: Log a page from my phone
+
+As Oleg,
+I want bookvie to fit my phone, with a bottom bar and the page field on Home's first screen,
+So that I can log the night's page in bed with one hand.
+
+**Requirements:** FR-34, FR-10, NFR2, NFR3, NFR4, AR111, AR112, AR113, AR114 (the links), AR115, AR116, AR117 ("⋯", Spine popover), AR118 (the host), AR119 (the viewport), AR120, AR122, AR123, AR124, AR125, UX-DR168, UX-DR169, UX-DR170, UX-DR171, UX-DR172, UX-DR173, UX-DR174, UX-DR175, UX-DR189, UX-DR190, UX-DR191 (steps 1 to 3)
+
+**Accessible names (Epic 17 retro item 116; probed with axe `label-content-name-mismatch` on 2026-12-25):** the bar's items (hidden icon, visible label), "⋯" ("More actions") and "×" ("Close") pass. The card notes button's name is its text.
+
+**Acceptance Criteria:**
+
+*When the layout applies*
+
+**Given** `lib/phoneLayout`
+**When** the window is 412px or 860px wide with touch as the main pointer, 800px wide with a mouse, or 1100px wide with touch
+**Then** the phone layout applies in the first two only, live as the window changes, with no setting, user-agent check or server field (AR111, UX-DR168)
+**And** a `check:api` test fails on an `@media` rule under `src/` with any other width or pointer condition, and on other code that asks `matchMedia` about either; `SequenceList.module.css`'s container query passes.
+
+**Given** `tokens.css`
+**When** it is compared with DESIGN.md's `components.phone`, `bottom-bar`, `bottom-sheet` and `full-screen-header`
+**Then** every property is there under its `--` prefix, all in this story, and a new leaf pins them (AR113).
+
+**Given** the built `index.html` and the shell's markup, in either layout
+**When** they are read
+**Then** the viewport tag keeps `width=device-width, initial-scale=1.0` and adds `interactive-widget=resizes-content`, so the page shrinks above the phone's keyboard (AR119)
+**And** each page has one version of its content in the DOM: only one `nav` "Main" is rendered, and nothing is drawn twice with one copy hidden (AR112).
+
+**Given** a card note half typed on Home and an unsaved page number
+**When** the window grows past the condition and shrinks back
+**Then** the panel is still open, both texts are there, and nothing was remounted; an open More sheet closes (AR115).
+
+*Every page fits*
+
+**Given** a library with long titles, authors, tags, sequence names and a Purpose
+**When** Home, Catalog (each of its three views stored in turn), Book detail, Card notes (Boxes, List and one Book), Sequences, an open sequence, Stats, Backup and the not-found page render at 360px, 412px and 860 × 340
+**Then** none scrolls sideways, each is one column with 16px page padding, long titles wrap, and a chart that doesn't fit scrolls inside its own box (UX-DR169, FR-34)
+**And** buttons and fields are 48px tall, every other control on Home used to log a page is at least 44px high, and spines are still 28px wide.
+
+**Given** any dialog, menu, panel or the Spine popover, still in its desktop form
+**When** it opens at 360 × 640
+**Then** it is at most the window's width minus 32px, or the window's width for a side panel, never taller than the window; its content scrolls and its buttons can be reached (UX-DR189).
+
+*The bottom bar and More*
+
+**Given** any page on the phone
+**When** it renders
+**Then** the `nav` "Main" is a fixed 64px bar with Home, Catalog, Card notes and the button More, each an icon over its label, in place of the top nav; it comes after the page in Tab order, and Skip to content is still first (UX-DR170)
+**And** the current link has `aria-current="page"` and the accent color, weight and top line; Book detail marks Catalog; on Sequences, an open sequence, Stats and Backup, More looks active with `aria-current="true"`.
+
+**Given** the bar
+**When** Oleg taps More
+**Then** a modal `dialog` "More" rises above the bar with Sequences, Stats, Backup and the Theme toggle, More has `aria-expanded="true"`, and the current page's link has `aria-current="page"` (UX-DR171)
+**And** a link closes the sheet, opens its page and focuses its `h1`; a theme applies at once and leaves the sheet open; "×", a tap outside or Esc closes it with focus back on More (UX-DR172).
+
+**Given** the top nav, the bar and the More sheet
+**When** their code is read
+**Then** all three render one list of links in `components/AppShell`, with `StatsNavLink`'s rule kept in each, and More is built on `components/BottomSheet`, which adopts the live regions while open (AR114, AR116).
+
+**Given** a page scrolled to its end, with Back to top shown
+**When** Oleg looks at the last control
+**Then** the bar covers neither; Back to top sits above the bar, a focused field scrolls clear of it, the Spine popover places itself above it, and the finish moment counts a spine behind it as out of view (AR120).
+
+**Given** the phone's page top
+**When** Home and any other page render, on the real app and on a development server, with and without the update notice
+**Then** Home shows the wordmark at the left and the date at the right on one line; other pages start with their `h1`; the notice is a full-width band above; and the DEV pill follows the wordmark on Home and the heading in More (UX-DR174).
+
+*Home*
+
+**Given** a Main book at p.246 of 616 with 4 card notes, an Up next, two waiting Books, a sequence and a Side read
+**When** Home renders at 412 × 760
+**Then** the page field and Update are on the first screen, and the order, in the DOM too, is Main book card, Up next, Waiting for you, Sequence pane, On the side, bookcase slice with its meter (UX-DR175)
+**And** the card shows the 88 × 132px cover beside "Main book", the title and author, "⋯" at the top right, the percentage and "p.246 of 616", the gauge, the page row, the re-entry line, then **Add card note** and "4 card notes" side by side; that button reads "1 card note" for one and "See card notes" for none, and its name is its text.
+
+**Given** that Home
+**When** Oleg taps the field, types 271 and taps Update
+**Then** the gauge moves to 44% and the card reads "p.271 of 616", with nothing scrolled (UX-DR191, NFR4)
+**And** the field has `inputMode` numeric, so the number keyboard opens; 2711 shows "Page must be between 0 and 616." under the field, keeps the typed value and saves nothing.
+
+**Given** no Main book, and separately an empty library
+**When** Home renders
+**Then** the empty card with its Up next suggestion, "Last export", and the empty shelf with **New book** each fit the one column.
+
+*Back*
+
+**Given** the "⋯" menu or the Spine popover open on the phone
+**When** Esc is pressed (the emulated Back)
+**Then** it closes through its `CloseWatcher`, by the same function the desktop's Esc runs, focus goes back to its opener, the page stays, and no history entry was added or used; its own Escape handler does nothing meanwhile (AR117, AR116)
+**And** on the desktop no `CloseWatcher` is created and Esc works as before.
+
+**Given** a flow that ends with a finish on Home
+**When** the finish moment plays on the phone
+**Then** it plays once, as on the desktop, and opening and closing More or "⋯" never replays it (AR116).
+
+*Look and tests*
+
+**Given** dark theme, and separately forced colors
+**When** Home, the bar and the More sheet render
+**Then** they use the existing dark tokens; under forced colors the bar and sheet have a `CanvasText` edge and the active item keeps its line; axe finds nothing new (UX-DR190).
+
+**Given** the pile's host
+**When** the shell renders, in either layout
+**Then** it is always there, outside `main` and before the bar, and the desktop pile looks and behaves as before (AR118).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** it passes with the new `phone` project (412 × 760, touch) running only `e2e/phone-*.spec.ts`, and no existing test is edited (AR122).
+
+**Check on the A34, by hand (AR123), recorded in the story's spec:** the phone opens the `--dev` server over USB; the phone layout applies upright and sideways (write down both CSS widths and the display-size setting); the page row and Update are on the first screen; the number keyboard opens and covers neither the field nor Update; the bar sits above the keyboard, with room left when sideways; Back closes More, "⋯", the Spine popover and a dialog, and with nothing open goes back a page.
+
+### Story 21.2: Make and read card notes on my phone
+
+As Oleg,
+I want a card note and the pile to fill the phone's screen, with their buttons clear of the keyboard,
+So that I can keep an idea the moment I have it, and read my notes anywhere.
+
+**Requirements:** FR-34, FR-17, FR-18, FR-19, AR115, AR116, AR118, AR119, UX-DR169, UX-DR173, UX-DR176, UX-DR177, UX-DR178, UX-DR179, UX-DR180 (Search card notes), UX-DR190, UX-DR191 (step 4)
+
+**Accessible names (Epic 17 retro item 116):** "×" ("Close") passed the probe of 2026-12-25; **Cancel**, **Save note**, **Previous** and **Next** are named by their text. The pile's `dialog` keeps the desktop's name, "Card notes pile, *Title*", though its header shows "Card notes" over the title; a dialog's name isn't covered by the rule.
+
+**Acceptance Criteria:**
+
+*The card note*
+
+**Given** Home with the Main book at p.271
+**When** Oleg taps **Add card note**
+**Then** the panel fills the screen with no scrim and no bottom bar: a 64px header that stays put with **Cancel** left, "Card note" in the middle and **Save note** right; Note fills the height left, with Page (271) and **Add another** on one line under it, and the cursor in Note (UX-DR176, UX-DR177)
+**And** it is the desktop's component with the same role, name, rules, messages and focus; only its buttons moved, and **Save note** submits its one form (AR119).
+
+**Given** two typed lines
+**When** Oleg taps **Save note**
+**Then** the note is saved, Home is back with focus on **Add card note**, `status` says "Card note saved.", and the card notes button reads one more, "5 card notes" (UX-DR191)
+**And** with **Add another** on, the panel stays open, as on the desktop, with the count of notes saved shown.
+
+**Given** a save that fails, and separately a missing Note or a bad Page
+**When** Oleg taps **Save note**
+**Then** "Couldn't save. Your data wasn't changed." shows directly under the header and is announced, from the live-region slot still inside the dialog, and the text stays; a field error shows at its field, which takes focus (AR119, NFR5).
+
+**Given** a card note opened with **Edit**
+**When** the panel shows
+**Then** it has the same header with "Edit card note", no **Add another**, and **Delete** after the fields, which asks to confirm as on the desktop (UX-DR177).
+
+**Given** typed text in the panel
+**When** Oleg presses Back (Esc in emulation) or **Cancel**
+**Then** the panel closes without asking and the page is where it was (UX-DR173)
+**And** when the window flips past the condition and back instead, the text is still there (AR115).
+
+**Given** the Page field
+**When** it takes focus
+**Then** the full keyboard opens, since Page also takes a range such as 12-14 (AR119).
+
+*The Card notes page*
+
+**Given** several Books with notes
+**When** Card notes renders at 360px and 412px
+**Then** in order come the `h1`, Search card notes with its label above the field and no placeholder, the view toggle at full width, the count line, and the boxes one per row at the page's width, with cards at 80% of the box, centered; the box's height, pile, pill, lift and fade are the desktop's (UX-DR178, UX-DR180)
+**And** the search, the box links, the page-ref chips, **Edit** and "Go through as a pile" are at least 44px high.
+
+**Given** a search on the shelf
+**When** Oleg opens a box with matches and goes back
+**Then** the search text goes into the box and comes back, as on the desktop, and the chosen view is remembered in this browser.
+
+*The pile*
+
+**Given** a Book with 12 notes
+**When** Oleg opens its pile
+**Then** it fills the screen above the bar: "Card notes" with the title under it, "×", one card filling the height left, Order, then **Previous**, "1 of 12" and **Next**, the two buttons 56px tall; a long note scrolls inside its card (UX-DR179)
+**And** the content, order and announcements are the desktop's, and a swipe does nothing.
+
+**Given** the open pile
+**When** its element is examined
+**Then** it is the desktop's component in the shell's host, opened with `show()` and `closedby="closerequest"`, with no `aria-modal`; `main` and the header are `inert` and don't scroll; it and the bar stack above everything in `main`; and Tab goes from the pile to the bar and back (AR118).
+
+**Given** the open pile
+**When** Oleg closes it with "×" or Back (Esc)
+**Then** the page is where it was and focus goes to the last viewed note's **Edit** if shown, else "Go through as a pile", never to `body` (AR118)
+**And** the desktop still opens the pile with `showModal()`.
+
+**Given** the open pile
+**When** Oleg taps Home, Catalog or Card notes in the bar, or More
+**Then** the pile closes first, without its focus return or scroll; then the page opens with focus on its `h1`, or the More sheet opens; `main` and the header are no longer `inert` (AR118).
+
+**Given** the pile open while the window flips past the condition
+**When** it is then closed
+**Then** it stays as it was opened until then, and nothing is left `inert` (AR118).
+
+*Look and tests*
+
+**Given** dark theme, forced colors and the window held sideways
+**When** the panel, the pile and Card notes render
+**Then** nothing scrolls sideways, the panel's fields scroll under its header, and axe finds nothing new (UX-DR190).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** it passes, with a phone leaf for each of the two jobs from start to finish (make a note, read notes), and no test from before Story 21.1 is edited.
+
+**Check on the A34, by hand (AR123), recorded in the story's spec:** with the keyboard open, the cursor line, **Cancel** and **Save note** are visible, upright and sideways; Back closes the keyboard first, then the panel; Back closes the pile and leaves the page; the bar works while the pile is open.
+
+### Story 21.3: Find a Book on my phone
+
+As Oleg,
+I want Catalog to open as covers, with one Filters button, and a Book's page in one column,
+So that I can find a Book by its cover and check its details in a few taps.
+
+**Requirements:** FR-34, FR-4, FR-20, FR-25, FR-31, AR114, AR115, AR116, AR121, UX-DR169, UX-DR172, UX-DR180 (Search titles), UX-DR181, UX-DR182, UX-DR183, UX-DR184, UX-DR186, UX-DR190, UX-DR191 (step 5 and the variant)
+
+**Accessible names (Epic 17 retro item 116; probed on 2026-12-25):** "Filters · 2" is its own text; "Publisher, 1 selected" over the visible "Publisher" and "1" passes; the "‹ Catalog" link, named "Catalog" with "‹" hidden, passes; "⋯" passes. A tile's name keeps the desktop's builder ("*Dune*, finished, favourite") over a caption that is now the title alone, so the name still starts with its visible text; typeset covers keep the exclusion the Catalog specs already have.
+
+**Acceptance Criteria:**
+
+*Catalog*
+
+**Given** a browser with no stored Catalog view, with junk stored, and with storage that throws
+**When** Catalog opens on the phone and on the desktop
+**Then** the phone shows Tiles and the desktop Bookcase, and nothing is written; `readCatalogView` returned `null` (AR121, UX-DR181)
+**And** a stored Bookcase or List wins on the phone, and only a view Oleg picks is written.
+
+**Given** Catalog on the phone
+**When** it renders
+**Then** in order, in the DOM too, come the `h1` with **New book** at its right, Search titles (label above, no placeholder) with **Filters** beside it, the view toggle at full width as Tiles · List · Bookcase, the books, then the library meter and "How long until…?" (UX-DR181, UX-DR180)
+**And** the filter row and the Sort select aren't on the page.
+
+**Given** Tiles at 360px, 412px and 860px wide
+**When** it renders
+**Then** there are three equal columns upright and as many as fit sideways, never fewer than three, 12px and 18px apart; the caption is the title alone on one line, cut with an ellipsis; the gray, the stamp, the re-ink and the reading bar are the desktop's (UX-DR182).
+
+**Given** a starred and an unstarred Book in Tiles and in List
+**When** they render on the phone
+**Then** the starred one shows its star as a mark, not a button, the other shows none, a tap on the cover or row title opens the Book, and the tile's name still ends ", favourite"; a List row stacks title, author, then the rest (UX-DR182).
+
+*Filters*
+
+**Given** Catalog with no filter on, and separately with Unread and Manning on
+**When** the button renders
+**Then** it reads and is named "Filters", and "Filters · 2"; Sort doesn't count (UX-DR183).
+
+**Given** Oleg taps **Filters**
+**When** the sheet opens
+**Then** a modal `dialog` "Filters" covers the bar and stops 70px below the top, with Sort and its direction toggle, Favourites, Status, Type, then Language, Tag and Publisher as rows with `aria-expanded` that unfold 44px checkbox rows in place, with no scroll inside them (UX-DR183)
+**And** the values, their order and counts and the AND/OR rules come from the desktop's `lib/catalogFilter` lists and `CatalogPage`'s one state; a closed row with a value picked is named "Publisher, 1 selected".
+
+**Given** the open sheet
+**When** Oleg taps **Unread**, opens **Publisher** and ticks Manning
+**Then** the page behind filters at each tap, `status` says "N books match.", and the fixed button at the bottom reads "Show 18 books", or "Show 1 book" or "Show 0 books", counting Search titles too (UX-DR184, UX-DR191)
+**And** that button is never disabled; it closes the sheet, focus goes to **Filters**, and 18 covers show.
+
+**Given** filters on
+**When** Oleg taps **Clear filters** in the sheet
+**Then** every filter goes off, Sort stays, the sheet stays open and focus goes to **Favourites** (UX-DR184)
+**And** when Oleg closes the sheet on "Show 0 books" and taps "Clear filters" beside "No books match these filters.", the books come back and focus goes to **Filters**.
+
+**Given** the open sheet
+**When** it is closed by "×", a tap outside or Back (Esc), or the window flips past the condition
+**Then** the sheet closes and the filters stay on (AR115, UX-DR172).
+
+*Book detail*
+
+**Given** an unread Book, the Main book, a paused Book and a finished Book, each with card notes
+**When** Book detail renders at 412px
+**Then** a "‹ Catalog" link comes first, then one column of cards: the first with a 112 × 168px cover beside the title, author, status and star, the state's primary at full width when there is one, and **Add card note** with a square "⋯" beside it; then the desktop's right column, one card each, "Details" first with one fact per row, and card notes one per row (UX-DR186)
+**And** the star, those buttons and the link are at least 44px high.
+
+**Given** "⋯" on Book detail
+**When** it opens
+**Then** it lists every other action that applies, in the desktop's order, **Delete** last, from the same list the desktop's buttons read, each with its label, hint and disabled reason: at three Side reads, **Mark as Side read** is `aria-disabled` with "Up to 3 side reads." (AR114, UX-DR186).
+
+**Given** each action in that menu
+**When** its dialog or panel is cancelled
+**Then** focus goes to "⋯" (AR114)
+**And** when a one-tap action fails, its line shows in the one slot under that row and is announced, focus stays on "⋯", and nothing changed; when it succeeds, focus and `status` are the desktop's.
+
+*Look and tests*
+
+**Given** Catalog in Tiles on the phone
+**When** Oleg types "release" and taps the cover of *Release It!*
+**Then** Book detail shows 376 pages and the 2018 edition, and Back returns to Catalog (UX-DR191).
+
+**Given** dark theme, forced colors and the window held sideways
+**When** Catalog, the Filters sheet and Book detail render
+**Then** nothing scrolls sideways, the sheet has a `CanvasText` edge under forced colors, and axe finds nothing new (UX-DR190).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** it passes; `catalogView.test.ts` changes as the Epic 21 gate says, and no other test from before Story 21.1 is edited.
+
+**Check on the A34, by hand (AR123), recorded in the story's spec:** three tiles across at the phone's real width; the Filters sheet scrolls, and its button stays in view; Back closes the sheet and "⋯" and leaves the page; Search titles isn't covered by the keyboard.
+
+### Story 21.4: Do everything else on my phone
+
+As Oleg,
+I want to add and edit a Book, and use Sequences, Stats and Backup, on my phone,
+So that I never have to wait for the desktop to finish something.
+
+**Requirements:** FR-34, FR-1, FR-16, FR-22, FR-23, FR-32, AR115, AR116, AR117 (Tags), AR119, UX-DR173, UX-DR176, UX-DR185, UX-DR187, UX-DR188, UX-DR190
+
+**Accessible names (Epic 17 retro item 116; probed on 2026-12-25):** **More details** is named by its text. Its field names stand on a line outside the button, tied to it with `aria-describedby`: with them inside a button labeled "More details", axe reports `label-content-name-mismatch`. **Move up** and **Move down** keep the desktop's names ("Move up *Dune*") on icon buttons with no visible text.
+
+**Acceptance Criteria:**
+
+*New book and Edit book*
+
+**Given** Catalog on the phone
+**When** Oleg taps **New book**
+**Then** the panel fills the screen with **Cancel**, "New book" and the save button in a 64px header that stays put, no "×", no scrim and no bar; the first screen has Title, Author(s), Pages and Edition side by side, Publisher, then Language and Type side by side, labels above fields; then **More details**, closed, with its field names under it (UX-DR176, UX-DR185)
+**And** Tab order follows what is seen, number fields open the number keyboard, and it is the desktop's `SidePanel` with only its buttons moved (AR119).
+
+**Given** the form
+**When** Oleg taps **More details**
+**Then** Subtitle, ISBN, Year, Finished on, Tags, Cover and Spine color unfold with `aria-expanded="true"`; closing it hides them with `hidden`, so a chosen Cover file is still shown when it opens again (AR115)
+**And** in Edit book it starts open when any of those fields has a value, else closed.
+
+**Given** a save with a bad ISBN while **More details** is closed
+**When** the check fails
+**Then** **More details** opens, then focus goes to ISBN with its message (UX-DR185)
+**And** a save that fails shows its line directly under the header and announces it, keeping every value; a likely duplicate opens the same dialog as on the desktop (AR119, NFR5).
+
+**Given** the Tags suggestions open
+**When** Oleg presses Back (Esc in emulation)
+**Then** only the suggestions close, through their `CloseWatcher`, and the panel and its text stay; a second Back closes the panel without asking (AR117, UX-DR173).
+
+**Given** Book detail
+**When** Oleg chooses **Edit** in "⋯", then saves or cancels
+**Then** the menu closed before the panel opened, and focus goes to "⋯" when the panel closes (UX-DR186).
+
+**Given** a half-filled form with a Cover chosen
+**When** the window flips past the condition and back
+**Then** every value and the Cover are still there (AR115).
+
+*Sequences*
+
+**Given** an open sequence of five Books
+**When** it renders at 360px and 412px
+**Then** its side column is under the list, each row's buttons are under its text, no drag handle shows, and nothing can be dragged (UX-DR187)
+**And** **Move up** and **Move down** reorder with the desktop's announcements and focus; adding, starting and removing a Book, and creating, renaming and removing a sequence, all work by tapping.
+
+*Stats*
+
+**Given** 24 months of finishes
+**When** Stats renders at 412px
+**Then** the bars scroll inside their own box, which opens at the latest bar, and the page doesn't scroll sideways; a bar that takes focus scrolls into view (UX-DR188)
+**And** tapping a bar narrows the finished list as on the desktop, and Custom dates, the range picker and the list fit the column.
+
+*Backup*
+
+**Given** Backup on the phone
+**When** Oleg exports, and separately restores a file through its dialog
+**Then** both work in one column, with the same warnings, confirmation and messages as on the desktop (UX-DR188).
+
+*Look and tests*
+
+**Given** dark theme, forced colors and the window held sideways
+**When** both panels and the three pages render
+**Then** nothing scrolls sideways, the panels' fields scroll under their header, and axe finds nothing new (UX-DR190).
+
+**Given** the changes above
+**When** `npm run check` runs
+**Then** it passes, and no test from before Story 21.1 is edited beyond the one the Epic 21 gate names.
+
+**Check on the A34, by hand (AR123), recorded in the story's spec:** a Book added with a photo as its Cover; the save button and the focused field clear of the keyboard; Back closes the Tags suggestions, then the panel; a file chosen for Restore and an Export downloaded on the phone, both with the development library.
