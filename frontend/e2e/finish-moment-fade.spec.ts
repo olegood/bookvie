@@ -883,3 +883,99 @@ test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink un
     expect((await spineLevels(page)).at(-1)).toEqual({ level: 0, line: 0, dialog: true, name: ASYNC_SPINE })
   })
 })
+
+// Paths that share the hold's code with the leaves above, but had no spine read of their own.
+test.describe("Epic 20 retro item 135: a re-read's spine holds its old re-ink until it fills (automate)", () => {
+  test("[P1] a couldn't-save on the first Done keeps a re-read held at 40% behind the dialog, and the retry fills from there", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await recordSpineLevels(page, TIS.title, FULL)
+    await savePage(page, TIS.pages)
+    const dialog = finishDialog(page, TIS.title)
+    await expect(dialog).toBeVisible()
+    await routeCouldntSave(page, FINISH_READING)
+    await dialog.getByRole('button', { name: 'Done', exact: true }).click()
+    await expect(dialog.getByText(COULDNT_SAVE, { exact: true })).toBeVisible()
+    await expect(spine).toHaveAccessibleName(TIS_AT_LAST)
+    await twoFrames(page)
+    // The criterion: the finish is still on the way, so the hold stays.
+    expect(levelsOf(await spineLevels(page)), 'after the failed Done').toEqual([40])
+
+    await page.unrouteAll({ behavior: 'wait' })
+    const [{ from, body }] = await Promise.all([
+      fillStart(page, TIS_SPINE),
+      dialog.getByRole('button', { name: 'Done', exact: true }).click(),
+    ])
+    expect(Math.abs(from - 0.4 * body), `the fill starts at ${from} of ${body}`).toBeLessThanOrEqual(3)
+    await expect.poll(() => ringed(spine)).toBe(true)
+    await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+    await expect(spine).toHaveCSS('background-color', await fadedFill(page, HEX, 'light'))
+    await twoFrames(page)
+    const levels = levelsOf(await spineLevels(page))
+    expect(
+      levels.filter((level, n) => n > 0 && level < levels[n - 1]),
+      JSON.stringify(levels),
+    ).toEqual([0])
+  })
+
+  test("[P2] a Finish dialog that can't open ends the hold: the re-ink goes to 100% at once", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(REREAD_AT_96)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, TIS.title)
+    await expect(spine).toHaveAccessibleName(`${TIS_SPINE}, re-reading, 40%`)
+    await recordSpineLevels(page, TIS.title, FULL)
+    await failView(page, '**/api/views/book?*')
+    await savePage(page, TIS.pages)
+    await expect(spine).toHaveAccessibleName(TIS_AT_LAST)
+    // The criterion: one step from 40% to the full re-ink, with its line and no motion.
+    await expect.poll(async () => (await spineLevels(page)).at(-1)!.level).toBeGreaterThan(90)
+    await expect(finishDialog(page, TIS.title)).toHaveCount(0)
+    const record = await spineLevels(page)
+    expect(levelsOf(record)).toHaveLength(2)
+    expect(record[0].level).toBe(40)
+    expect(record.at(-1)).toMatchObject({ line: 2, dialog: false, name: TIS_AT_LAST })
+    expect(await motions(page)).toEqual([])
+    await page.unrouteAll({ behavior: 'wait' })
+  })
+
+  test('[P2] in no sequence, Cancel lets a held re-read go to its re-ink at 100% at once, and a failed save leaves it at 40%', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(ALONE_AT_132)
+    await page.goto(server.url)
+    const spine = sliceSpine(page, LEFT_HAND.title)
+    await expect(spine).toHaveAccessibleName(/, finished, re-reading, 40%$/)
+    await expect(sequencePane(page)).toHaveCount(0)
+    await recordSpineLevels(page, LEFT_HAND.title, SPINE_COLOR.rgb)
+    await routeCouldntSave(page, UPDATE_PAGE)
+    await savePage(page, 330)
+    await expect(mainBookCard(page).getByText(COULDNT_SAVE, { exact: true })).toBeVisible()
+    await twoFrames(page)
+    expect(levelsOf(await spineLevels(page)), 'a failed save').toEqual([40])
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await savePage(page, 330)
+    const dialog = finishDialog(page, LEFT_HAND.title)
+    await expect(dialog).toBeVisible()
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await expect(dialog).toHaveCount(0)
+    await expect(spine).toHaveAccessibleName(/, finished, re-reading, 100%$/)
+    await twoFrames(page)
+    // The criterion: held while the dialog is open, then one step to the full re-ink, with no motion.
+    const record = await spineLevels(page)
+    expect(levelsOf(record.filter((entry) => entry.dialog))).toEqual([40])
+    expect(levelsOf(record)).toHaveLength(2)
+    expect(record.at(-1)!.level).toBeGreaterThan(90)
+    expect(record.at(-1)).toMatchObject({ line: 2, dialog: false })
+    expect(await motions(page)).toEqual([])
+  })
+})

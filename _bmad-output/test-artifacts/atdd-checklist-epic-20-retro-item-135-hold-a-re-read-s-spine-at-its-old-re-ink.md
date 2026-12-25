@@ -88,3 +88,7 @@ Storage keys: no new localStorage key.
 1. Commit the red phase: `test: add red-phase acceptance tests for holding a re-read's spine at its old re-ink (epic 20 retro item 135)`.
 2. `bmad-build-auto` with the spec: fix it, un-skip the four leaves, update item 134's AC-4 re-read branch, handle the two `deferred-work.md` entries, run the three probes and record them in the spec, and run the full check.
 3. `bmad-code-review` in a new session, then `bmad-testarch-automate`.
+
+## Automate
+
+- 2026-12-25, `bmad-testarch-automate`: three leaves were added in `finish-moment-fade.spec.ts`'s item 135 automate describe; no helper was added. The cases left to the build or this step are all covered by the build's leaves. See `automation-summary.md`.
