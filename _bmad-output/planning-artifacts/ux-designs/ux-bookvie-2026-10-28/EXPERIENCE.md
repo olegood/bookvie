@@ -1,7 +1,7 @@
 ---
 name: bookvie
 status: final
-updated: 2026-12-24
+updated: 2026-12-25
 design: ./DESIGN.md
 sources:
   - _bmad-output/planning-artifacts/prds/prd-bookvie-2026-10-28/prd.md
@@ -588,7 +588,7 @@ A `section` with the `h2` "Sequence", under the Main book card (D12): the sequen
 
 - **Hidden** when the Book the table picks is in no sequence, or when there is neither a Main book nor an Up next Book (except right after a finish, below). There is no placeholder and no hint to make a sequence.
 - **After a finish** the pane stays with the finished Book's sequence for that visit to Home, even when Up next belongs elsewhere or that was the last Book, so the bar is seen filling. The visit ends when Oleg leaves Home, reloads, or starts a Book.
-- **The fill.** Entering the last page saves it before the Finish dialog opens. While that dialog is open, the Book's segment keeps showing the page saved before it (p.160, say); only the segment waits, and every number already counts the saved page. **Done** fills it from there to full, then fades it, both in step with the spine (Finish moment). Cancel or Esc shows it full at once, still with its unread outline, because the last page is saved. When the Finish dialog was opened another way (**Mark finished**, or **Update** with the last page already saved), the fill starts at the saved page; if that is the last page, only the segment's edge changes (Oleg).
+- **The fill.** Entering the last page saves it before the Finish dialog opens. While that dialog is open, the Book's segment keeps showing the page saved before it (p.160, say); only the segment waits (on a re-read, so does its spine in the shelf slice), and every number already counts the saved page. **Done** fills it from there to full, then fades it, both in step with the spine (Finish moment). Cancel or Esc shows it full at once, still with its unread outline, because the last page is saved. When the Finish dialog was opened another way (**Mark finished**, or **Update** with the last page already saved), the fill starts at the saved page; if that is the last page, only the segment's edge changes (Oleg).
 
 ### Changed while you looked
 
@@ -656,7 +656,7 @@ Agents can list, create and rename sequences, and add, remove and reorder Books 
 | Dropbox backup none, failed, uploaded, skipped | Backup | See Component Patterns → Dropbox backup line. |
 | Restore done | Backup → Home | `status` "Restored." The app goes to Home with the restored data; focus on Home's `h1`. |
 | Finish moment | Home shelf slice | After **Done** in the Finish dialog for the Main book, the slice is redrawn in its new order: the finished Book is no longer the Main book, so it stands right after the Up next Book (first if there is none), as the most recent touch. The moment plays there. The slice first scrolls the finished spine into view if needed, then the spine fills with its full color from its current fill to the top, **about 600 ms ease-out**, with the highlight ring. The ring holds about 600 ms at full fill; then it fades out (about 600 ms) and the spine's color fades with it to the finished fade, where it stays (Oleg, 2026-12-21; DESIGN.md → Finish fill). Under reduced motion the spine lands faded at once. It **never replays** (not on reload, not on revisit). When the Book is in a sequence, its segment in Home's Sequence pane fills to full at the same time, over the same 600 ms, and its color fades in step with the spine's, with the same rules: instant under reduced motion, never replayed ([Home's Sequence pane](#homes-sequence-pane) → The fill). The library meter updates, and one quiet line "Finished *X*." appears in the bookcase header; it is gone on the next visit to Home. Once focus has settled (see Focus after close), the `status` region announces "Finished *X*. 25 of 73 finished.", and for a Book in a sequence adds "*Learn Rust*: 3 of 5 Books." The Main book card switches to the no-Main-book state with Up next suggested. Covers of the finished Book show gray and stamped wherever they are next drawn, at once, with no motion. No sound, no confetti. |
-| Finish moment, re-read | Home shelf slice | The spine is faded and re-inked to its percentage: the re-ink fills to the top in full color with the highlight ring, over the same 600 ms, then fades with the ring, as on a first finish. Its segment in a sequence, already counted full, does the same with its re-ink. The stamp was already there. Header line "Finished *X* again."; the meter count does not change. |
+| Finish moment, re-read | Home shelf slice | The spine is faded and re-inked to its percentage: the re-ink fills to the top in full color with the highlight ring, over the same 600 ms, then fades with the ring, as on a first finish. From the save of the last page until **Done**, the spine keeps the re-ink it had before that save, in a sequence or in none, so it fills from there with no drop; Cancel or Esc shows it re-inked to 100% at once (Oleg, 2026-12-22). Its segment in a sequence, already counted full, does the same with its re-ink. The stamp was already there. Header line "Finished *X* again."; the meter count does not change. |
 
 ### Validation messages (other forms)
 

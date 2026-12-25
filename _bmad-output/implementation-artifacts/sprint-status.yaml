@@ -1724,7 +1724,7 @@ action_items:
       `frontend/e2e/finish-moment-fade.spec.ts`, `_bmad-output/planning-artifacts/architecture/architecture-bookvie-2026-10-29/ARCHITECTURE-SPINE.md`.
       Due: before Epic 21's first story."
     owner: "Amelia (Dev)"
-    status: open
+    status: done
     ref: "_bmad-output/implementation-artifacts/epic-20-retro-2026-12-22.md"
   - id: "epic-20-retro-item-136-close-epic-20-s-two-test-gaps-e20-v1-v2"
     epic: 20
