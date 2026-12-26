@@ -4,12 +4,15 @@
 // everywhere), and the measures: how far a page scrolls sideways, the margins
 // its content keeps, whether an overlay fits the window, how many pixel rows of
 // a color an element starts with, the texts an overlay shows, what is on top at
-// a spread of points, a full-screen panel's header, what is inert, a swipe, and the `CloseWatcher`s a page makes.
+// a spread of points, a full-screen panel's header, what is inert, and the
+// `CloseWatcher`s a page makes. Two more behave the same on every machine: a
+// swipe, made of touch events, and the sans font, pinned.
 
 import type { Browser, Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
+import { twoFrames } from './finish-moment.ts'
 import { expect } from './fixtures.ts'
-import { bookId, type Box } from './library.ts'
+import { bookId, designTokens, type Box } from './library.ts'
 import { sequence, sequenceId } from './sequences.ts'
 import type { Rgb } from './tile-marks.ts'
 
@@ -339,20 +342,83 @@ export function inertParts(page: Page): Promise<{ main: boolean; header: boolean
   })
 }
 
-/** `times` touch swipes from the middle of `target`, each `x` and `y` px long (up and left are negative). */
+/**
+ * `times` touch swipes from the middle of `target`, each about `x` and `y` px long (up and left are negative),
+ * with no fling, so nothing still scrolls when it returns. A short swipe scrolls up to about 20px less than asked:
+ * 190px for 200, 85 for 100, 22 for 40.
+ * It sends the touch events itself, since Chromium's `Input.synthesizeScrollGesture` sends no `touchmove` on Linux,
+ * and throws when a swipe's moves don't reach the page, so a test that expects no scroll can't pass without them.
+ */
 export async function swipe(target: Locator, { x = 0, y = 0, times = 1 }): Promise<void> {
+  const page = target.page()
   const box = (await target.boundingBox())!
-  const session = await target.page().context().newCDPSession(target.page())
-  for (let n = 0; n < times; n++)
-    await session.send('Input.synthesizeScrollGesture', {
-      x: box.x + box.width / 2,
-      y: box.y + box.height / 2,
-      xDistance: x,
-      yDistance: y,
-      gestureSourceType: 'touch',
-      speed: 2000,
-    })
-  await session.detach()
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  // Chromium takes the first px of a touch as slop, before it scrolls.
+  const slop = 16 / Math.hypot(x, y)
+  const steps = 10
+  // How far from its start each move of the last touch was, as the page saw it.
+  const seen = await page.evaluateHandle(() => {
+    const moves: { x: number; y: number }[] = []
+    let start = { x: 0, y: 0 }
+    const record = (event: TouchEvent) => {
+      if (!event.isTrusted) return
+      const { clientX, clientY } = event.touches[0]
+      if (event.type === 'touchmove') moves.push({ x: clientX - start.x, y: clientY - start.y })
+      else {
+        start = { x: clientX, y: clientY }
+        moves.length = 0
+      }
+    }
+    const types = ['touchstart', 'touchmove'] as const
+    for (const type of types) window.addEventListener(type, record, { capture: true, passive: true })
+    const stop = () => types.forEach((type) => window.removeEventListener(type, record, { capture: true }))
+    return { moves, stop }
+  })
+  const session = await page.context().newCDPSession(page)
+  try {
+    for (let n = 0; n < times; n++) {
+      // The events' own times set the speed, so a slow machine can't turn a swipe into a fling. They span less than
+      // sending them takes, so the next swipe starts after this one's last event.
+      let timestamp = Date.now() / 1000
+      const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', part: number | null, after: number) =>
+        session.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: part === null ? [] : [{ x: from.x + x * part, y: from.y + y * part }],
+          timestamp: (timestamp += after),
+        })
+      await send('touchStart', 0, 0)
+      for (let step = 0; step <= steps; step++) await send('touchMove', slop + step / steps, 0.008)
+      // At rest before it lifts: no fling.
+      await send('touchEnd', null, 0.1)
+      await twoFrames(page)
+      const moves = await seen.evaluate(({ moves }) => moves)
+      const last = moves.at(-1)
+      if (last === undefined || Math.sign(last.x) !== Math.sign(x) || Math.sign(last.y) !== Math.sign(y))
+        throw new Error(`swipe: asked for ${x}, ${y} px, but the page saw the touch moves ${JSON.stringify(moves)}`)
+    }
+  } finally {
+    await seen.evaluate(({ stop }) => stop())
+    await session.detach()
+  }
+}
+
+/**
+ * Makes every sans token (`system-ui` in DESIGN.md's typography) Arial, in each page loaded after it, for a test whose
+ * layout depends on how wide the text is: `system-ui` is another font on each machine, and about a quarter wider on
+ * CI's than on the A34. Arial, and Liberation Sans, which Linux uses for it, have the same widths, a little wider than
+ * the A34's Roboto.
+ */
+export async function pinSans(page: Page): Promise<void> {
+  const sans = [...designTokens().light].filter(([, value]) => value.startsWith('system-ui'))
+  if (sans.length === 0) throw new Error('pinSans: DESIGN.md has no system-ui token')
+  await page.addInitScript(
+    (css) => {
+      const sheet = new CSSStyleSheet()
+      sheet.replaceSync(css)
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet]
+    },
+    `:root { ${sans.map(([name]) => `${name}: Arial;`).join(' ')} }`,
+  )
 }
 
 // ---- Close requests

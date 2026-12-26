@@ -45,6 +45,7 @@ import {
   fitOf,
   historyPlace,
   LONG_LIBRARY,
+  LONG_MAIN,
   LONG_SEQUENCE_NAME,
   LONG_STATS,
   mainBar,
@@ -55,6 +56,7 @@ import {
   nightly,
   onDesktop,
   openMore,
+  pinSans,
   SIDEWAYS,
   sidewaysOverflow,
   swipe,
@@ -135,6 +137,7 @@ test.describe('Story 21.1 phone follow-ups', () => {
     page,
     seededServer,
   }) => {
+    await pinSans(page)
     for (const [currentPage, percent] of [
       [7, 1],
       [616, 100],
@@ -230,7 +233,10 @@ test.describe('Story 21.1 phone follow-ups', () => {
     page,
     seededServer,
   }) => {
-    const server = await seededServer(nightly())
+    const library = nightly()
+    // A title of several lines in any font, so Finish is tall enough for Rating to start behind the buttons.
+    library.books[0] = { ...library.books[0], title: LONG_MAIN.title }
+    const server = await seededServer(library)
     await page.setViewportSize(SIDEWAYS)
     // The primary button is there as each opens, with no tap or scroll in it first.
     const primaryOf = (dialog: Locator) => dialog.locator('button[type="submit"]')

@@ -46,6 +46,7 @@ import {
   nightly,
   notOnTop,
   openMore,
+  pinSans,
   SIDEWAYS,
   sidewaysOverflow,
   swipe,
@@ -307,6 +308,7 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
     page,
     seededServer,
   }) => {
+    await pinSans(page)
     const server = await seededServer(nightly(1))
     const panel = editPanel(page)
     for (const size of [NARROW, SIDEWAYS]) {
