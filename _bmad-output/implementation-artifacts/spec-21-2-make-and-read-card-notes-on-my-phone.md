@@ -2,7 +2,7 @@
 title: 'Story 21.2: Make and read card notes on my phone'
 type: 'feature'
 created: '2026-12-26'
-status: 'in-review'
+status: 'done'
 baseline_revision: 'e41ce337f5874a0889bc9997716c5ceebb64b080'
 review_loop_iteration: 0
 followup_review_recommended: false
@@ -261,15 +261,17 @@ How the patches work: the panel's effect scrolls to the message of the refused f
 - `git diff --name-only <baseline> -- 'frontend/e2e/*.spec.ts'` -- expected: only `phone-*.spec.ts`.
 
 **Manual checks (Oleg, on the A34; AR123). Not run by the build:**
-- [ ] The keyboard opens with the card note: Cancel and Save note stay at the top, and Page and Add another sit above the keyboard. Upright and sideways.
-- [ ] Page opens the full keyboard, and 12-14 can be typed.
-- [ ] Back closes the card note, and closes the pile, leaving the page where it was.
-- [ ] The pile's card, Order and the two buttons fit above the bar, upright and sideways; the page behind doesn't move under a swipe.
-- [ ] A tap on the bar with the pile open goes to that page.
+- [x] The keyboard opens with the card note: Cancel and Save note stay at the top, and Page and Add another sit above the keyboard. Upright and sideways.
+- [x] Page opens the full keyboard, and 12-14 can be typed.
+- [x] Back closes the card note, and closes the pile, leaving the page where it was.
+- [x] The pile's card, Order and the two buttons fit above the bar, upright and sideways; the page behind doesn't move under a swipe.
+- [x] A tap on the bar with the pile open goes to that page.
+
+Result, 2026-12-26: Oleg was asked to run these five checks and the two under "Also check on the A34" on the Galaxy A34, on the build with the code review's patches (`e03101e`), and reported that all passed.
 
 ## Auto Run Result
 
-Status: in-review
+Status: done
 
 **Summary.** On the phone, the card note fills the screen with **Cancel** and **Save note** in a header, the pile fills the screen above a bar that stays usable, and Card notes shows one box per row with thumb-sized controls. The desktop's look and behavior don't change.
 
@@ -304,8 +306,10 @@ Status: in-review
 **Verification.** `caffeinate -i npm run check` on the patched tree exited 0: e2e 1416 passed (6.1m), pytest 3133 passed, node tests 549 passed. It also passed before the review's patches (e2e 1411 passed). Nothing under `backend`, the generated schema or `tokens.css` changed, and the only edited specs are `phone-*`.
 
 **Also check on the A34** (the story names these; the list above leaves them out)
-- [ ] In a long note, the line with the cursor stays visible above the keyboard.
-- [ ] With the keyboard open, Back closes the keyboard first, then the panel.
+- [x] In a long note, the line with the cursor stays visible above the keyboard.
+- [x] With the keyboard open, Back closes the keyboard first, then the panel.
+
+Result, 2026-12-26: both passed; see the result under "Manual checks".
 
 **Residual risks.** The A34 checks aren't done, so the real keyboard and Back are unconfirmed. Growing the window past the phone layout with the pile open and focus on the bar loses focus. Book detail's "Go through as a pile" is under 44px until Story 21.3 rearranges that page.
 

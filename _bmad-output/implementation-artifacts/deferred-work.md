@@ -2621,6 +2621,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity medium (unverified). Story 21.2 hasn't been checked on Oleg's Galaxy A34; the keyboard and Android's Back are only emulated.
   evidence: What would settle it: the A34 checks at the end of the spec, and the two under "Also check on the A34" in its Auto Run Result. Only Oleg can do them.
+  resolved: 2026-12-26. Oleg ran the seven checks on the A34 after the code review's patches and reported that all passed; recorded in the spec.
 
 ## Deferred from: code review of spec-21-2-make-and-read-card-notes-on-my-phone (2026-12-26)
 
