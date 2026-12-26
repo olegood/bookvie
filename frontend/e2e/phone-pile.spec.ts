@@ -67,7 +67,7 @@ async function openFrom(page: Page, opener: Locator): Promise<Locator> {
 }
 
 test.describe('Story 21.2 the pile on the phone (ATDD)', () => {
-  test.skip('[P0] AC-9 the pile fills the screen above the bar: its title, one card as tall as the room left, Order, then Previous, N of M and Next', async ({
+  test('[P0] AC-9 the pile fills the screen above the bar: its title, one card as tall as the room left, Order, then Previous, N of M and Next', async ({
     page,
     seededServer,
   }) => {
@@ -156,7 +156,7 @@ test.describe('Story 21.2 the pile on the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-10 the open pile asks for close requests without being modal: main and the header are inert and still, it and the bar are on top, and Tab reaches both', async ({
+  test('[P0] AC-10 the open pile asks for close requests without being modal: main and the header are inert and still, it and the bar are on top, and Tab reaches both', async ({
     page,
     seededServer,
   }) => {
@@ -201,7 +201,7 @@ test.describe('Story 21.2 the pile on the phone (ATDD)', () => {
     await expect(position(dialog)).toHaveText('2 of 30')
   })
 
-  test.skip('[P0] AC-11 "×" and Back close the pile where the page was, with focus on the last viewed note\'s Edit, else Go through as a pile; the desktop\'s pile is still modal', async ({
+  test('[P0] AC-11 "×" and Back close the pile where the page was, with focus on the last viewed note\'s Edit, else Go through as a pile; the desktop\'s pile is still modal', async ({
     page,
     browser,
     seededServer,
@@ -262,7 +262,7 @@ test.describe('Story 21.2 the pile on the phone (ATDD)', () => {
     })
   })
 
-  test.skip('[P0] AC-12 a tap on Home, Catalog, Card notes or More closes the pile first, moving neither focus nor the page back to the note', async ({
+  test('[P0] AC-12 a tap on Home, Catalog, Card notes or More closes the pile first, moving neither focus nor the page back to the note', async ({
     page,
     seededServer,
   }) => {
@@ -314,7 +314,7 @@ test.describe('Story 21.2 the pile on the phone (ATDD)', () => {
     expect(await historyPlace(page)).toEqual(place)
   })
 
-  test.skip('[P1] AC-13 a pile open while the layout flips stays as it was opened until it is closed, and leaves nothing inert', async ({
+  test('[P1] AC-13 a pile open while the layout flips stays as it was opened until it is closed, and leaves nothing inert', async ({
     page,
     seededServer,
   }) => {

@@ -147,3 +147,9 @@ select {
     scroll-padding-bottom: calc(var(--button-height) + var(--space-6) + 2 * var(--space-2));
   }
 }
+
+/* A full-screen card note, or a pile opened on the phone, holds the page behind it still, even
+   under a swipe over the bottom bar. The page keeps its place, and there is nothing to undo. */
+:root:has(dialog[open][data-holds-page]) {
+  overflow: hidden;
+}

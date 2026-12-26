@@ -177,5 +177,16 @@
 
   .chipRemove {
     flex: none;
+    width: var(--phone-control-min-height);
+    height: var(--phone-control-min-height);
+  }
+
+  .pileLink button {
+    min-height: var(--phone-control-min-height);
+  }
+
+  /* A box per row, as wide as the page. */
+  .shelf {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

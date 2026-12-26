@@ -72,7 +72,7 @@ test.describe('Story 21.1 messages and short windows on the phone', () => {
     }
   })
 
-  test("[P1] a refused Page in a short Card note dialog shows its message above the buttons and keeps what's typed", async ({
+  test("[P1] a refused Page in a short window shows its message under the field, in view, and keeps what's typed", async ({
     page,
     seededServer,
   }) => {
@@ -90,15 +90,13 @@ test.describe('Story 21.1 messages and short windows on the phone', () => {
       await field.fill('9999')
       const save = panel.getByRole('button', { name: 'Save note', exact: true })
       await panel.evaluate((dialog) => dialog.scrollTo({ top: 0, behavior: 'instant' }))
-      // The message's place is out of view, and a touch at a point scrolls nothing by itself, as `tap()` can.
-      expect(await bottomOf(field), at).toBeGreaterThan((await topOf(save)) - 8)
+      // A touch at a point scrolls nothing by itself, as `tap()` can.
       const { x, y, width, height } = (await save.boundingBox())!
       await page.touchscreen.tap(x + width / 2, y + height / 2)
       await expect(field, at).toBeFocused()
       const message = panel.getByText('Page must be between 1 and 616.', { exact: true }).and(panel.locator('p'))
       await expect(message, at).toBeInViewport({ ratio: 1 })
-      // The row's own top is 8px above its buttons.
-      expect(await bottomOf(message), at).toBeLessThanOrEqual((await topOf(save)) - 8)
+      expect(await topOf(message), at).toBeGreaterThanOrEqual(await bottomOf(field))
       await expect(note, at).toHaveValue('An idea')
       await expect(field, at).toHaveValue('9999')
     }

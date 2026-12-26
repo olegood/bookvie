@@ -64,3 +64,11 @@
   align-self: flex-start;
   margin-top: auto;
 }
+
+/* The phone layout. */
+@media (width < 1024px) and (pointer: coarse) {
+  .pageRef {
+    min-height: var(--phone-control-min-height);
+    padding: 0 var(--space-4);
+  }
+}

@@ -10,9 +10,12 @@ import {
   pageField as pageFieldValue,
   SAVING_CARD_NOTE,
 } from '../lib/cardNotes.ts'
+import { usePhoneLayout } from '../lib/phoneLayout.ts'
 import { useAlertDialog } from '../lib/useAlertDialog.ts'
+import { bringIntoView } from '../lib/usableWindow.ts'
 import Button from './Button.tsx'
 import ConfirmDialog from './ConfirmDialog.tsx'
+import FullScreenHeader from './FullScreenHeader.tsx'
 import TextField from './TextField.tsx'
 import fieldStyles from './TextField.module.css'
 import styles from './CardNotePanel.module.css'
@@ -87,6 +90,15 @@ type FieldErrors = Partial<Record<FieldKey, string>>
  * dialog, and focus returns to **Delete** once it has unmounted; **Delete
  * card note** sends `delete-card-note`, and a failure (`card_note_not_found`
  * included) shows its line inside the dialog.
+ *
+ * In the phone layout (Story 21.2; EXPERIENCE.md → Phone layout) it is the
+ * same dialog and form, filling the window, with the page behind held still
+ * (`data-holds-page`, base.css). **Cancel** and **Save note** move up into
+ * `FullScreenHeader`, beside the heading; Note fills the height left, and Page
+ * shares a line with Add another, or with Delete. The couldn't-save line shows
+ * under the header: its slot keeps its place in the DOM and moves with CSS
+ * `order`, so a change of layout remounts neither it nor the fields. A refused
+ * field's message is scrolled into view.
  */
 export default function CardNotePanel({ bookId, initialPage, note, onCancel, onSaved, onDeleted }: Props) {
   const headingId = useId()
@@ -139,6 +151,27 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
     role: 'dialog',
   })
 
+  const phone = usePhoneLayout()
+  // A change of layout moves the buttons, so one that had focus is gone: Note takes it.
+  useLayoutEffect(() => {
+    if (document.activeElement === document.body) noteField.current?.focus()
+  }, [phone])
+
+  // On the phone, a refused field's message can start below the window's end, and focusing the field can open
+  // the keyboard, which shortens the window afterwards. Once the user has left the field, nothing scrolls.
+  useEffect(() => {
+    const field = errors.text !== undefined ? noteField.current : errors.page !== undefined ? pageField.current : null
+    const messageId = field?.getAttribute('aria-describedby')
+    if (!messageId) return
+    const show = () => bringIntoView(document.getElementById(messageId))
+    const showAgain = () => {
+      if (document.activeElement === field) show()
+    }
+    show()
+    window.addEventListener('resize', showAgain)
+    return () => window.removeEventListener('resize', showAgain)
+  }, [errors])
+
   const save = async () => {
     if (inFlight.current) return
     clearAnnouncements()
@@ -176,7 +209,7 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
       // The prefill may have come while the save was out, before Page had focus.
       if (!pageChanged.current) pageField.current?.select()
     }
-    // Couldn't save, a gone Book, or anything else: the line shows above the buttons.
+    // Couldn't save, a gone Book, or anything else: the line shows in the slot.
     else setShowAlert(true)
     announce('alert', result.message)
   }
@@ -243,15 +276,38 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
   }
 
   const reason = busy ? SAVING_CARD_NOTE : undefined
+  const heading = note ? 'Edit card note' : 'Card note'
+  const saveButton = (
+    <Button type="submit" variant="primary" disabledReason={reason} aria-keyshortcuts="Meta+Enter Control+Enter">
+      Save note
+    </Button>
+  )
+  const deleteNote = note && (
+    <Button ref={deleteButton} className={styles.delete} disabledReason={reason} onClick={openConfirm}>
+      Delete
+    </Button>
+  )
 
   return (
     <>
-      <dialog ref={dialog} {...dialogProps} className={styles.panel} aria-labelledby={headingId}>
-        <form onSubmit={submit} onKeyDown={saveFromKeys} noValidate>
-          <h2 id={headingId} className={styles.heading}>
-            {note ? 'Edit card note' : 'Card note'}
-          </h2>
-          <div className={`${fieldStyles.field} ${styles.field}`}>
+      <dialog
+        ref={dialog}
+        {...dialogProps}
+        className={styles.panel}
+        aria-labelledby={headingId}
+        data-holds-page={phone ? '' : undefined}
+      >
+        <form className={styles.form} onSubmit={submit} onKeyDown={saveFromKeys} noValidate>
+          {phone ? (
+            <FullScreenHeader heading={heading} headingId={headingId} onCancel={dismiss}>
+              {saveButton}
+            </FullScreenHeader>
+          ) : (
+            <h2 id={headingId} className={styles.heading}>
+              {heading}
+            </h2>
+          )}
+          <div className={`${fieldStyles.field} ${styles.field} ${styles.noteField}`}>
             <div className={fieldStyles.labelRow}>
               <label htmlFor={noteId} className={fieldStyles.label}>
                 Note
@@ -275,57 +331,51 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
               </p>
             )}
           </div>
-          <TextField
-            ref={pageField}
-            className={`${styles.field} ${styles.pageField}`}
-            label="Page"
-            required
-            value={page}
-            autoComplete="off"
-            error={errors.page}
-            onChange={(event) => {
-              pageChanged.current = true
-              setTypedPage(event.target.value)
-            }}
-          />
-          {!note && (
-            <div className={styles.addAnotherRow}>
-              <label className={styles.addAnother}>
-                <input
-                  type="checkbox"
-                  className={styles.addAnotherBox}
-                  checked={addAnother}
-                  onChange={(event) => {
-                    setAddAnother(event.target.checked)
-                    writeAddAnother(event.target.checked)
-                  }}
-                />
-                <span>Add another</span>
-              </label>
-              {savedCount > 0 && (
-                <span className={styles.savedCount}>
-                  {savedCount} {savedCount === 1 ? 'note' : 'notes'} saved
-                </span>
-              )}
+          <div className={styles.line}>
+            <TextField
+              ref={pageField}
+              className={`${styles.field} ${styles.pageField}`}
+              label="Page"
+              required
+              value={page}
+              autoComplete="off"
+              error={errors.page}
+              onChange={(event) => {
+                pageChanged.current = true
+                setTypedPage(event.target.value)
+              }}
+            />
+            {!note && (
+              <div className={styles.addAnotherRow}>
+                <label className={styles.addAnother}>
+                  <input
+                    type="checkbox"
+                    className={styles.addAnotherBox}
+                    checked={addAnother}
+                    onChange={(event) => {
+                      setAddAnother(event.target.checked)
+                      writeAddAnother(event.target.checked)
+                    }}
+                  />
+                  <span>Add another</span>
+                </label>
+                {savedCount > 0 && (
+                  <span className={styles.savedCount}>
+                    {savedCount} {savedCount === 1 ? 'note' : 'notes'} saved
+                  </span>
+                )}
+              </div>
+            )}
+            {phone && deleteNote}
+          </div>
+          <div ref={regionSlot} className={styles.regions} data-show-alert={showAlert ? 'true' : undefined} />
+          {!phone && (
+            <div className={styles.actions}>
+              {deleteNote}
+              {saveButton}
+              <Button onClick={dismiss}>Cancel</Button>
             </div>
           )}
-          <div ref={regionSlot} className={styles.regions} data-show-alert={showAlert ? 'true' : undefined} />
-          <div className={styles.actions}>
-            {note && (
-              <Button ref={deleteButton} className={styles.delete} disabledReason={reason} onClick={openConfirm}>
-                Delete
-              </Button>
-            )}
-            <Button
-              type="submit"
-              variant="primary"
-              disabledReason={reason}
-              aria-keyshortcuts="Meta+Enter Control+Enter"
-            >
-              Save note
-            </Button>
-            <Button onClick={dismiss}>Cancel</Button>
-          </div>
         </form>
       </dialog>
       {confirming && (

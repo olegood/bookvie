@@ -195,3 +195,109 @@
     overflow-y: auto;
   }
 }
+
+/* Opened in the phone layout (DESIGN.md → Phone layout → Pile): the screen
+   above the bottom bar. These rules hang on a class set as it opens, since it
+   keeps this form until it closes; only the bar's space goes when the bar does. */
+.fullScreen {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: var(--phone-page-padding);
+  border: 0;
+  background: var(--color-page);
+  color: var(--color-ink);
+  overscroll-behavior: contain;
+  container: pile / size;
+}
+
+@media (width < 1024px) and (pointer: coarse) {
+  .fullScreen {
+    bottom: var(--bottom-bar-height);
+  }
+}
+
+.fullScreen[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fullScreen .header {
+  flex: none;
+  align-items: center;
+  margin: 0;
+}
+
+.fullScreen .title {
+  display: block;
+  font-size: var(--font-book-title-sm-size);
+  font-weight: var(--font-book-title-sm-weight);
+  line-height: var(--font-book-title-sm-line-height);
+}
+
+.close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--phone-button-height);
+  height: var(--phone-button-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink-secondary);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+/* The height left, whatever the note's length; a long note scrolls inside. */
+.fullScreen .card {
+  flex: 1 1 0;
+  min-height: 64px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.foot .order,
+.foot .controls {
+  margin: 0;
+}
+
+.foot .segment {
+  min-height: var(--phone-control-min-height);
+}
+
+.foot .step {
+  flex: 1 1 0;
+  height: var(--phone-pile-button-height);
+}
+
+/* Held sideways: Order shares the buttons' line, so the card keeps some height. */
+@container pile (width >= 640px) and (height < 480px) {
+  .foot {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-6);
+  }
+
+  .foot .controls {
+    flex: 1;
+  }
+}

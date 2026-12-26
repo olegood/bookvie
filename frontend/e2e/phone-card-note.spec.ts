@@ -65,7 +65,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
   // Nothing stored, so Card notes opens in Boxes: the fixture's default stores List.
   test.use({ cardNotesView: null })
 
-  test.skip('[P0] AC-1 Add card note fills the screen: a 64px header with Cancel, the heading and Save note, and Note over one line of Page and Add another', async ({
+  test('[P0] AC-1 Add card note fills the screen: a 64px header with Cancel, the heading and Save note, and Note over one line of Page and Add another', async ({
     page,
     seededServer,
   }) => {
@@ -132,7 +132,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P0] AC-2 Save note in the header saves two typed lines and returns to Home, now 5 card notes; Add another keeps the panel open with its count', async ({
+  test('[P0] AC-2 Save note in the header saves two typed lines and returns to Home, now 5 card notes; Add another keeps the panel open with its count', async ({
     page,
     seededServer,
   }) => {
@@ -178,7 +178,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     await expect(notesLink(page, '7 card notes')).toBeVisible()
   })
 
-  test.skip("[P0] AC-3 a save that fails says so directly under the header, and a missing Note or a bad Page says so at its field, with what's typed kept", async ({
+  test("[P0] AC-3 a save that fails says so directly under the header, and a missing Note or a bad Page says so at its field, with what's typed kept", async ({
     page,
     seededServer,
   }) => {
@@ -233,7 +233,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     await couldntSave('short')
   })
 
-  test.skip('[P1] AC-4 Edit opens the same full screen as "Edit card note", with Delete after the fields asking to confirm', async ({
+  test('[P1] AC-4 Edit opens the same full screen as "Edit card note", with Delete after the fields asking to confirm', async ({
     page,
     seededServer,
   }) => {
@@ -276,7 +276,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     expect(storedBook(server, DDIA.id).cardNotes).toHaveLength(1)
   })
 
-  test.skip('[P0] AC-5 Back or Cancel drops the typed text without asking and leaves the page where it was; a flip of the layout keeps the text', async ({
+  test('[P0] AC-5 Back or Cancel drops the typed text without asking and leaves the page where it was; a flip of the layout keeps the text', async ({
     page,
     seededServer,
   }) => {
@@ -332,7 +332,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-6 Page, beside Add another, asks for the full keyboard and takes the range 12-14', async ({
+  test('[P1] AC-6 Page, beside Add another, asks for the full keyboard and takes the range 12-14', async ({
     page,
     seededServer,
   }) => {
@@ -361,7 +361,7 @@ test.describe('Story 21.2 the card note on the phone (ATDD)', () => {
     )
   })
 
-  test.skip('[P0] AC-15 by tapping alone, Oleg makes a note on Home, then reads his notes from the bar: box, pile, last note, close', async ({
+  test('[P0] AC-15 by tapping alone, Oleg makes a note on Home, then reads his notes from the bar: box, pile, last note, close', async ({
     page,
     seededServer,
   }) => {

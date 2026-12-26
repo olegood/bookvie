@@ -49,4 +49,15 @@
   .option {
     min-height: var(--phone-control-min-height);
   }
+
+  .wide {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+  }
+
+  .wide .option {
+    flex: 1 1 0;
+    justify-content: center;
+  }
 }

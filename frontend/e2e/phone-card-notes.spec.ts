@@ -54,7 +54,7 @@ test.describe('Story 21.2 the Card notes page on the phone (ATDD)', () => {
   // Nothing stored, so Card notes opens in Boxes: the fixture's default stores List.
   test.use({ cardNotesView: null })
 
-  test.skip('[P0] AC-7 Card notes is one column at 360px and 412px: search, toggle, count line, then a box per row drawn as on the desktop, with thumb-sized controls', async ({
+  test('[P0] AC-7 Card notes is one column at 360px and 412px: search, toggle, count line, then a box per row drawn as on the desktop, with thumb-sized controls', async ({
     page,
     browser,
     seededServer,
@@ -130,7 +130,7 @@ test.describe('Story 21.2 the Card notes page on the phone (ATDD)', () => {
     }
   })
 
-  test.skip('[P1] AC-8 the search goes into the box and comes back, and the view picked on the full-width toggle is remembered', async ({
+  test('[P1] AC-8 the search goes into the box and comes back, and the view picked on the full-width toggle is remembered', async ({
     page,
     seededServer,
   }) => {
@@ -161,7 +161,7 @@ test.describe('Story 21.2 the Card notes page on the phone (ATDD)', () => {
     await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toHaveCount(HABIT_BOXES.length)
   })
 
-  test.skip('[P1] AC-14 held sideways, in dark theme and under forced colors, the panel, the pile and Card notes fit, the fields scroll under the header, and axe finds nothing', async ({
+  test('[P1] AC-14 held sideways, in dark theme and under forced colors, the panel, the pile and Card notes fit, the fields scroll under the header, and axe finds nothing', async ({
     page,
     seededServer,
   }) => {

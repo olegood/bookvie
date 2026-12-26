@@ -14,7 +14,7 @@
     background: var(--color-surface);
   }
 
-  /* Tight enough for Edit card note's three buttons on one row at 360px. Over the module's own gap. */
+  /* Tight, so the buttons stay on one row at 360px where they can. Over the module's own gap. */
   .stuck.stuck {
     gap: var(--space-2);
   }

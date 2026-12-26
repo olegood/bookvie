@@ -1,0 +1,45 @@
+/* DESIGN.md → Phone layout: {components.full-screen-header}. Only the phone
+   layout renders it, so nothing here needs the condition. The panel that holds
+   it is the scroller, and keeps this height free with `scroll-padding-top`. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  /* First, also before what a panel's form moves up from its place in the DOM. */
+  order: -2;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--full-screen-header-height);
+  padding: 0 var(--full-screen-header-padding-x);
+  border-bottom: var(--full-screen-header-border-bottom);
+  background: var(--full-screen-header-background);
+}
+
+/* Plain text in line with the fields, on a target that reaches past it. */
+.cancel {
+  justify-self: start;
+  height: var(--phone-button-height);
+  margin-left: calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body-family);
+  font-size: var(--font-body-size);
+  cursor: pointer;
+}
+
+.heading {
+  margin: 0;
+  font: var(--full-screen-header-heading);
+  text-align: center;
+}
+
+.save {
+  justify-self: end;
+}

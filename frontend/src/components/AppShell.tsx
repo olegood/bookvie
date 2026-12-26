@@ -4,7 +4,7 @@ import { Link, matchPath, Outlet, useLocation } from 'react-router'
 import { useAppInfo } from '../api/views.ts'
 import { regionHost, registerRegion } from '../lib/announce.ts'
 import { usePhoneLayout } from '../lib/phoneLayout.ts'
-import { registerPileHost } from '../lib/pileHost.ts'
+import { leavePile, registerPileHost } from '../lib/pileHost.ts'
 import BottomSheet from './BottomSheet.tsx'
 import DevPill from './DevPill.tsx'
 import ThemeToggle from './ThemeToggle.tsx'
@@ -82,6 +82,9 @@ function PageLink({
   )
 }
 
+/** A press on a link that opens another tab, which leaves this one as it is. */
+const opensElsewhere = (event: MouseEvent) => event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+
 function BarIcon({ path }: { path: string }) {
   return (
     <svg className={styles.barIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -98,6 +101,8 @@ function BarIcon({ path }: { path: string }) {
  * closes it before its page renders, since the page's `h1` can't take focus
  * while a modal dialog is open. Growing past the phone layout unmounts the bar
  * and the open sheet with it; focus then goes to `main`, as **More** is gone.
+ * The bar stays usable under an open Card notes pile, so each press closes the
+ * pile first: with `main` no longer inert, the page's `h1` can take focus.
  */
 function BottomBar() {
   const { pathname } = useLocation()
@@ -124,7 +129,14 @@ function BottomBar() {
         <ul className={styles.barItems}>
           {BAR_PAGES.map((page) => (
             <li key={page.to} className={styles.barItem}>
-              <PageLink page={page} className={styles.barLink} phone>
+              <PageLink
+                page={page}
+                className={styles.barLink}
+                phone
+                onFollow={(event) => {
+                  if (!opensElsewhere(event)) leavePile()
+                }}
+              >
                 <BarIcon path={page.icon!} />
                 <span>{page.label}</span>
               </PageLink>
@@ -138,7 +150,10 @@ function BottomBar() {
               aria-haspopup="dialog"
               aria-expanded={open}
               aria-current={MORE_PAGES.some((page) => isAt(page, pathname)) ? 'true' : undefined}
-              onClick={() => setOpen(true)}
+              onClick={() => {
+                leavePile()
+                setOpen(true)
+              }}
             >
               <BarIcon path={MORE_ICON} />
               <span>More</span>
@@ -155,9 +170,7 @@ function BottomBar() {
                   page={page}
                   className={styles.moreLink}
                   onFollow={(event) => {
-                    // A press that opens another tab leaves this one as it is.
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                    flushSync(() => setOpen(false))
+                    if (!opensElsewhere(event)) flushSync(() => setOpen(false))
                   }}
                 >
                   {page.label}

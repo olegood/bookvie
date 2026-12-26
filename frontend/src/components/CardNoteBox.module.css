@@ -179,3 +179,15 @@
     background: CanvasText;
   }
 }
+
+/* The phone layout: the box is as wide as its row, its cards 80% of that and centered. */
+@media (width < 1024px) and (pointer: coarse) {
+  .box {
+    width: 100%;
+  }
+
+  .card {
+    left: 10%;
+    width: 80%;
+  }
+}

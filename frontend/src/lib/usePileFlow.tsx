@@ -4,14 +4,15 @@
 // viewed note's **Edit** if it is shown, else that Book's "Go through as a
 // pile", else the `h1`, and the target is scrolled into view (instantly
 // under reduced motion). The pile renders into the shell's host, outside
-// `main` (AR118; `lib/pileHost`).
+// `main` (AR118; `lib/pileHost`). A press on the phone's bottom bar leaves it
+// instead: it unmounts at once, and neither focus nor the page moves.
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { createPortal } from 'react-dom'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal, flushSync } from 'react-dom'
 import type { BookCardNote } from '../api/index.ts'
 import CardNotesPile from '../components/CardNotesPile.tsx'
 import { prefersReducedMotion } from './motion.ts'
-import { pileHost } from './pileHost.ts'
+import { pileHost, registerPileLeave } from './pileHost.ts'
 
 type Options = {
   /** A shown note's Edit, if it is rendered now (after the search filter and any first-three cut). */
@@ -74,6 +75,13 @@ export function usePileFlow({ editButton, fallback }: Options): PileFlow {
     setOpened(null)
     setRefocus((count) => count + 1)
   }, [])
+
+  const isOpen = opened !== null
+  useLayoutEffect(() => {
+    if (!isOpen) return
+    registerPileLeave(() => flushSync(() => setOpened(null)))
+    return () => registerPileLeave(null)
+  }, [isOpen])
 
   // Opened by a press, so long after the shell has registered its host.
   const host = opened === null ? null : pileHost()

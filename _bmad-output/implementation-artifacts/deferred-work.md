@@ -2591,3 +2591,33 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-1-log-a-page-from-my-phone.md`
   summary: Severity low. DESIGN.md's Phone layout doesn't give three sizes that Oleg decided to keep (2026-12-25). Add them with the spine reconciliation before the next epic.
   evidence: On the phone, the Main book title is 22px, the gauge figure is 40px (Book detail's too) and the FINISHED stamp on Home's 88px cover is at 66%. DESIGN.md says that type is the desktop's (34px and 44px) and names no third stamp size.
+
+## Deferred from: build-auto review of spec-21-2-make-and-read-card-notes-on-my-phone (2026-12-26)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: a bar link pressed with Ctrl, Cmd, Shift or Alt leaves the pile open.
+  evidence: AD-25 says that a press on any bar item first closes the pile. Such a press opens another tab or window, so this page stays as it is; More's links already work that way. `opensElsewhere` in `AppShell.tsx`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the card note's live-region slot is after the fields in the DOM and shows above them on the phone.
+  evidence: AD-25 says that DOM order follows what is seen. The slot moves with CSS `order`, because moving the element would remount or refocus the fields on a flip, which AD-25 also forbids. It holds nothing focusable.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the pile's phone styles hang on a class chosen as it opens, not on the media condition.
+  evidence: This follows from "How it was opened holds until it closes", but AD-25 also says that CSS under the condition does the rearranging. `FullScreenHeader.module.css`, like `BottomSheet`'s module, has phone rules outside the condition because only the phone renders it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: a second container query, and it asks about height too.
+  evidence: AD-25 describes container queries as following a component's own width, with `SequenceList` as the one example. `CardNotesPile.module.css` has `@container pile (width >= 640px) and (height < 480px)`, which puts Order on the buttons' line. It doesn't choose a layout.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: more phone sizes are literals, not DESIGN.md's phone tokens.
+  evidence: `CardNotePanel` (Note's 112px minimum, Page's 140px column), `CardNotesPile` (the card's 64px minimum and the 24px "×" in its full-screen form) and `CardNoteBox` (cards at 80%, 10% in; DESIGN.md's prose gives the 80%).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the FR-34 row and the Structural Seed don't list what Story 21.2 added.
+  evidence: Missing: `components/FullScreenHeader` (Story 21.4 reuses it), `lib/useAlertDialog` (its `modal` option decides between `show()` and `showModal()`), `components/ViewToggle`, `CardNoteBox` and `CardNoteItem`, and `styles/base.css`, whose `data-holds-page` rule holds the page still.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity medium (unverified). Story 21.2 hasn't been checked on Oleg's Galaxy A34; the keyboard and Android's Back are only emulated.
+  evidence: What would settle it: the A34 checks at the end of the spec, and the two under "Also check on the A34" in its Auto Run Result. Only Oleg can do them.

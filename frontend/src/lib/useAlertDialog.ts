@@ -6,7 +6,8 @@
 // between its buttons and fields; Esc and any native close routed to
 // `onDismiss`. An `alertdialog` by default; the Start dialog, which holds a
 // field, is a plain `dialog`. The Card notes pile keeps its own `status`, so
-// it opts out of adopting the shell's regions.
+// it opts out of adopting the shell's regions. On the phone the pile also opens
+// with `show()`: the page isn't made inert here, and Tab goes on to the bar.
 
 import { useLayoutEffect, useRef, type KeyboardEvent, type RefObject, type SyntheticEvent } from 'react'
 import { adoptRegions, clearAnnouncements, releaseRegions } from './announce.ts'
@@ -20,6 +21,8 @@ type Options = {
   role?: 'alertdialog' | 'dialog'
   /** Move the shell's live regions into `regionSlot` and empty them on open (the default). */
   adoptRegions?: boolean
+  /** Open with `showModal()` and keep Tab inside (the default), or with `show()` and leave Tab alone. */
+  modal?: boolean
 }
 
 type AlertDialog = {
@@ -70,17 +73,22 @@ export function useAlertDialog({
   initialFocus,
   role = 'alertdialog',
   adoptRegions: adopt = true,
+  modal = true,
 }: Options): AlertDialog {
   const dialog = useRef<HTMLDialogElement>(null)
   const regionSlot = useRef<HTMLDivElement>(null)
   // Read at open only: the default focus never moves while the dialog is up.
   const focusTarget = useRef(initialFocus)
   const adopting = useRef(adopt)
+  const asModal = useRef(modal)
 
   useLayoutEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (!element.open) element.showModal()
+    if (!element.open) {
+      if (asModal.current) element.showModal()
+      else element.show()
+    }
     const slot = adopting.current ? regionSlot.current : null
     if (slot) adoptRegions(slot)
     if (adopting.current) clearAnnouncements()
@@ -97,7 +105,9 @@ export function useAlertDialog({
     regionSlot,
     dialogProps: {
       role,
-      onKeyDown: keepFocusInside,
+      onKeyDown: (event) => {
+        if (asModal.current) keepFocusInside(event)
+      },
       onCancel: (event) => {
         // Esc goes to the owner; whatever is behind (a panel) stays open.
         event.preventDefault()

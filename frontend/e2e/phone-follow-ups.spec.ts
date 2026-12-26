@@ -10,7 +10,6 @@
 
 import type { Locator } from '@playwright/test'
 import { finished, popover } from './bookcase.ts'
-import { addCardNote, cardNotePanel, editPanel as editCardNote } from './card-note-keys.ts'
 import { listChip, listPopup } from './catalog-filter.ts'
 import {
   fillScrollY,
@@ -233,21 +232,7 @@ test.describe('Story 21.1 phone follow-ups', () => {
   }) => {
     const server = await seededServer(nightly())
     await page.setViewportSize(SIDEWAYS)
-    await page.goto(server.url)
-    await addCardNote(page).tap()
-    const panel = cardNotePanel(page)
-    await settled(panel)
-    expect(await panel.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight)).toBeGreaterThan(0)
-    const save = panel.getByRole('button', { name: 'Save note', exact: true })
-    await expect(save).toBeInViewport({ ratio: 1 })
-    // Scrolled to the end, the last field is clear of them.
-    await panel.evaluate((dialog) => dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'instant' }))
-    await expect(save).toBeInViewport({ ratio: 1 })
-    expect(await bottomOf(panel.getByRole('checkbox', { name: 'Add another', exact: true }))).toBeLessThanOrEqual(
-      await topOf(save),
-    )
-
-    // The other dialogs: the primary button is there as each opens, with no tap or scroll in it first.
+    // The primary button is there as each opens, with no tap or scroll in it first.
     const primaryOf = (dialog: Locator) => dialog.locator('button[type="submit"]')
     const detail = `${server.url}/book/${DDIA.id}`
     for (const [name, url, opener] of [
@@ -262,6 +247,24 @@ test.describe('Story 21.1 phone follow-ups', () => {
       await expect(primaryOf(dialog), name).toBeInViewport({ ratio: 1 })
     }
 
+    // Finish is taller than the window: its last field, Rating, starts behind the buttons.
+    await page.goto(detail)
+    await detailButton(page, 'Mark finished').tap()
+    const finish = page.getByRole('dialog')
+    await settled(finish)
+    const done = primaryOf(finish)
+    const rating = finish.getByRole('radiogroup', { name: 'Rating', exact: true })
+    expect(await finish.evaluate((dialog) => dialog.scrollHeight - dialog.clientHeight)).toBeGreaterThan(0)
+    expect(await bottomOf(rating)).toBeGreaterThan(await topOf(done))
+    // Brought into view by the least scroll, it ends, with a 4px ring, above the row, whose top is 8px above its buttons.
+    await rating.evaluate((field) => field.scrollIntoView({ block: 'nearest', behavior: 'instant' }))
+    await expect(rating).toBeInViewport({ ratio: 1 })
+    expect((await bottomOf(rating)) + 4).toBeLessThanOrEqual((await topOf(done)) - 8)
+    // Scrolled to the end, the buttons are still there, below it.
+    await finish.evaluate((dialog) => dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'instant' }))
+    await expect(done).toBeInViewport({ ratio: 1 })
+    expect(await bottomOf(rating)).toBeLessThanOrEqual((await topOf(done)) - 8)
+
     // Kindred retitled onto Dune: the Duplicate dialog.
     await page.goto(`${server.url}/book/${bookId(3)}`)
     const edit = await openEdit(page)
@@ -270,34 +273,6 @@ test.describe('Story 21.1 phone follow-ups', () => {
     const duplicate = page.getByRole('alertdialog', { name: 'Possible duplicate', exact: true })
     await settled(duplicate)
     await expect(duplicate.getByRole('button', { name: 'Save anyway', exact: true })).toBeInViewport({ ratio: 1 })
-  })
-
-  test('[P1] Edit card note keeps Delete, Save note and Cancel on one row at 360px, and a focused field is clear of them', async ({
-    page,
-    seededServer,
-  }) => {
-    const server = await seededServer(nightly(1))
-    await page.setViewportSize(NARROW)
-    await page.goto(cardNotesPage(server, DDIA.id))
-    await page.getByRole('main').getByRole('button', { name: /^Edit/ }).tap()
-    const panel = editCardNote(page)
-    await settled(panel)
-    const buttons = ['Delete', 'Save note', 'Cancel'].map((name) => panel.getByRole('button', { name, exact: true }))
-    const tops = await Promise.all(buttons.map(topOf))
-    expect(new Set(tops).size, `${tops}`).toBe(1)
-
-    // Held sideways the panel scrolls: the last field and its 4px focus ring end above the row.
-    await page.setViewportSize(SIDEWAYS)
-    await panel.evaluate((dialog) => dialog.scrollTo({ top: 0, behavior: 'instant' }))
-    const pageField = panel.getByLabel('Page', { exact: true })
-    // The least scroll that shows it, which is what the reserved space bounds; a plain focus may center it.
-    await pageField.evaluate((field) => {
-      field.focus({ preventScroll: true })
-      field.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-    })
-    await expect(pageField).toBeInViewport({ ratio: 1 })
-    // The row's own top is 8px above its buttons.
-    expect((await bottomOf(pageField)) + 4).toBeLessThanOrEqual((await topOf(buttons[1])) - 8)
   })
 
   test('[P1] a focused field of Edit book, brought into view by the least scroll, ends with its ring above the footer', async ({
@@ -491,13 +466,11 @@ test.describe('Story 21.1 phone follow-ups', () => {
 
   test("[P1] a failed save's line shows above a short dialog's buttons", async ({ page, seededServer }) => {
     const server = await seededServer(nightly())
-    for (const intent of ['add-card-note', 'start-reading', 'finish-reading'])
-      await routeCouldntSave(page, `/api/intents/${intent}`)
+    for (const intent of ['start-reading', 'finish-reading']) await routeCouldntSave(page, `/api/intents/${intent}`)
     const detail = `${server.url}/book/${DDIA.id}`
     for (const size of [SIDEWAYS, { width: UPRIGHT.width, height: 380 }]) {
       await page.setViewportSize(size)
       for (const [name, url, opener] of [
-        ['Card note', server.url, addCardNote(page)],
         ['Start', server.url, waitingPane(page).getByRole('button').first()],
         ['Finish', detail, detailButton(page, 'Mark finished')],
       ] as const) {
@@ -506,7 +479,6 @@ test.describe('Story 21.1 phone follow-ups', () => {
         await opener.tap()
         const dialog = page.getByRole('dialog')
         await settled(dialog)
-        if (name === 'Card note') await dialog.getByLabel('Note').fill('An idea')
         await dialog.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }))
         const save = dialog.locator('button[type="submit"]')
         await save.tap()

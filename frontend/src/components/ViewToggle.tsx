@@ -7,15 +7,23 @@ type Props<T extends string> = {
   options: readonly { value: T; label: string }[]
   value: T
   onChange: (value: T) => void
+  /** On the phone, as wide as its container, the options sharing the width equally. */
+  wideOnPhone?: boolean
 }
 
 /**
  * A segmented view control (Catalog's Bookcase · List · Tiles, Card notes'
  * Boxes · List), with the theme toggle's look: text only, `aria-pressed`.
  */
-export default function ViewToggle<T extends string>({ label, options, value, onChange }: Props<T>) {
+export default function ViewToggle<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  wideOnPhone = false,
+}: Props<T>) {
   return (
-    <div role="group" aria-label={label} className={styles.group}>
+    <div role="group" aria-label={label} className={wideOnPhone ? `${styles.group} ${styles.wide}` : styles.group}>
       {options.map((option) => (
         <button
           key={option.value}

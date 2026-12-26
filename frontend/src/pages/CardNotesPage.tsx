@@ -430,6 +430,7 @@ function CardNotesBody({
                   options={CARD_NOTES_VIEW_OPTIONS}
                   value={shelfView}
                   onChange={chooseView}
+                  wideOnPhone
                 />
               )}
               {boxesShown && <p className={styles.countLine}>{shelfCountLine(groups, shownQuery)}</p>}
