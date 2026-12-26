@@ -2612,7 +2612,7 @@
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity low. Spine drift (AD-25), reconciled before the next epic: more phone sizes are literals, not DESIGN.md's phone tokens.
-  evidence: `CardNotePanel` (Note's 112px minimum, Page's 140px column), `CardNotesPile` (the card's 64px minimum and the 24px "×" in its full-screen form) and `CardNoteBox` (cards at 80%, 10% in; DESIGN.md's prose gives the 80%).
+  evidence: `CardNotePanel` (Note's 112px minimum, Page's 140px column), `CardNotesPile` (the card's 48px minimum and the 24px "×" in its full-screen form) and `CardNoteBox` (cards at 80%, 10% in; DESIGN.md's prose gives the 80%).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity low. Spine drift (AD-25), reconciled before the next epic: the FR-34 row and the Structural Seed don't list what Story 21.2 added.
@@ -2621,3 +2621,17 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity medium (unverified). Story 21.2 hasn't been checked on Oleg's Galaxy A34; the keyboard and Android's Back are only emulated.
   evidence: What would settle it: the A34 checks at the end of the spec, and the two under "Also check on the A34" in its Auto Run Result. Only Oleg can do them.
+
+## Deferred from: code review of spec-21-2-make-and-read-card-notes-on-my-phone (2026-12-26)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Spine drift (AD-25), reconciled before the next epic: a second place where the card note's DOM order differs from what is seen, and a phone rule outside the condition.
+  evidence: On the phone a refused Page's message is inside `TextField`, so before Add another and its count, or Delete, and shows on the row under them (`CardNotePanel.module.css`, `grid-row`). It holds nothing focusable. In `styles/base.css`, `:root:has(dialog[open][data-holds-page])` is keyed to an attribute and not under the media condition.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity low. Test gap: no leaf presses a link in the More sheet with Ctrl or Cmd, which should open another tab and leave the sheet open.
+  evidence: `opensElsewhere` in `AppShell.tsx` replaced the inline check in Story 21.2 with no change of behavior. The only modifier leaf presses a bar link with the pile open (`phone-card-note-follow-ups.spec.ts`).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
+  summary: Severity medium. Three leaves of Story 21.1 fail in CI on Linux on every attempt, so master stays red until they are fixed: `phone-follow-ups.spec.ts` "the re-entry line stays under the page row", "held sideways, the Spine popover opens at its title, scrolls inside" and "held sideways, More fits above the bar and scrolls to Theme".
+  evidence: Run 51854515158 on `2aca87d` (2026-12-25), before Story 21.2; they pass on the Mac. The first is 56px off at 360px, as if a row wrapped. In the other two a swipe leaves the inner scroller at 0, or short of its end. A fourth, "Edit card note keeps Delete, Save note and Cancel on one row", went with Story 21.2. Whether the page or only the tests are at fault on Linux isn't known.

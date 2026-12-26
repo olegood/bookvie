@@ -1,6 +1,7 @@
-// The lifecycle every modal dialog shares (the Duplicate dialog, the Confirm
-// dialog, the Start dialog): a native `<dialog>` opened with `showModal()`
-// for as long as it is mounted, so the page or panel behind is inert; the
+// The lifecycle every dialog shares (the Duplicate dialog, the Confirm
+// dialog, the Start dialog): a native `<dialog>`, opened with `showModal()`
+// unless `modal` is false, for as long as it is mounted, so the page or panel
+// behind a modal one is inert; the
 // shell's live regions adopted into the dialog's region slot while it is
 // open, and emptied on open; the default focus; Tab and Shift+Tab cycling
 // between its buttons and fields; Esc and any native close routed to
@@ -21,7 +22,11 @@ type Options = {
   role?: 'alertdialog' | 'dialog'
   /** Move the shell's live regions into `regionSlot` and empty them on open (the default). */
   adoptRegions?: boolean
-  /** Open with `showModal()` and keep Tab inside (the default), or with `show()` and leave Tab alone. */
+  /**
+   * Open with `showModal()` and keep Tab inside (the default), or with `show()` and leave Tab alone. With
+   * `false` the owner makes what is behind `inert` and sets `closedby="closerequest"`: without it, Esc and
+   * Back don't close the dialog.
+   */
   modal?: boolean
 }
 

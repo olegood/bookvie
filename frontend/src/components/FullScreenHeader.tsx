@@ -15,6 +15,12 @@ type Props = {
  * layout → `full-screen-header`): **Cancel** as plain text, the heading, then
  * the save button. It stays at the top while the panel's fields scroll under
  * it, so the keyboard never covers its buttons.
+ *
+ * What the panel has to do (CardNotePanel does): lay out this header's parent,
+ * the form, as a flex column, since the header puts itself first with `order`;
+ * scroll on the `dialog` itself, with a `scroll-padding-top` of the header's
+ * height and base.css's `scroll-padding-bottom` for stuck buttons reset; and
+ * set `data-holds-page` on the `dialog`, so the page behind stays still.
  */
 export default function FullScreenHeader({ heading, headingId, onCancel, children }: Props) {
   return (

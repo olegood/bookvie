@@ -1,10 +1,10 @@
 // Story 21.2's follow-ups on the phone, what its ATDD leaves leave open: the
 // card note opened from Book detail and from an open box with no notes, edit
 // mode's refusals and failures and its fit, a press while a save is out, a
-// refusal as the keyboard opens, and focus and the couldn't-save line over a
+// refusal as the keyboard opens, one or both fields, and focus and the couldn't-save line over a
 // change of layout; the pile opened from Book detail, Tab from the bar back to
-// it, a bar link pressed with a modifier key, a long title and the pile held
-// sideways; the look in light theme, and the toggles that keep their width.
+// it, a bar link pressed with a modifier key, a long title, a long note,
+// and the pile held sideways or in a shorter window still; the look in light theme, and the toggles that keep their width.
 // The `phone` project runs these (412 × 760, touch).
 
 import AxeBuilder from '@axe-core/playwright'
@@ -52,6 +52,7 @@ import { rangePicker } from './stats.ts'
 const button = (scope: Locator, name: string) => scope.getByRole('button', { name, exact: true })
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 const middle = async (part: Locator) => ((await topOf(part)) + (await bottomOf(part))) / 2
+const NOTE_REFUSED = 'Note is required.'
 const PAGE_REFUSED = 'Page must be between 1 and 616.'
 /** A refused field's message in the panel, not the same text in `alert`. */
 const messageOf = (panel: Locator, text: string) => panel.locator('p').getByText(text, { exact: true })
@@ -134,11 +135,15 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
     page,
     seededServer,
   }) => {
-    const server = await seededServer(nightly())
-    await page.goto(server.url)
+    const server = await seededServer(nightly(12))
+    // Book detail, since Home has nothing to scroll here.
+    await page.goto(`${server.url}/book/${DDIA.id}`)
     const release = await holdRoute(page, `**${ADD_CARD_NOTE}`)
     const panel = cardNotePanel(page)
-    await openWith(addCardNote(page), panel)
+    await openWith(detailButton(page, 'Add card note'), panel)
+    const root = page.locator('html')
+    expect(await root.evaluate((html) => html.scrollHeight - html.clientHeight)).toBeGreaterThan(300)
+    await expect(root).toHaveCSS('overflow-y', 'hidden')
     const before = await scrollY(page)
     await swipe(panel, { y: -300, times: 2 })
     expect(await scrollY(page)).toBe(before)
@@ -188,6 +193,45 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
     await expect.poll(async () => (await sizeOf(panel)).height).toBe(short.height)
     await twoFrames(page)
     await expect(message).not.toBeInViewport()
+  })
+
+  test('[P1] an empty Note stays explained in a window as short as sideways over the keyboard, and Page too when both are refused', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly())
+    const panel = cardNotePanel(page)
+    const [note, field, save] = [noteField(panel), pageField(panel), button(panel, 'Save note')]
+    const noteMessage = messageOf(panel, NOTE_REFUSED)
+    const refuseBoth = async () => {
+      await page.goto(server.url)
+      await openWith(addCardNote(page), panel)
+      await field.fill('9999')
+      await save.tap()
+      await expect(note).toBeFocused()
+    }
+    // Refused in the short window, then refused before it gets short.
+    const short = { width: SIDEWAYS.width, height: 160 }
+    await page.setViewportSize(short)
+    await refuseBoth()
+    await expect(noteMessage).toBeInViewport({ ratio: 1 })
+    await page.setViewportSize(SIDEWAYS)
+    await refuseBoth()
+    await page.setViewportSize(short)
+    await expect(noteMessage).toBeInViewport({ ratio: 1 })
+
+    await field.focus()
+    await expect(messageOf(panel, PAGE_REFUSED)).toBeInViewport({ ratio: 1 })
+
+    // Corrected: a resize no longer moves the line being typed under the header.
+    await note.focus()
+    await page.keyboard.type('An idea')
+    await panel.evaluate((dialog) => dialog.scrollTo({ top: 0, behavior: 'instant' }))
+    const before = await topOf(note)
+    await page.setViewportSize({ width: short.width, height: 150 })
+    await expect.poll(async () => (await sizeOf(panel)).height).toBe(150)
+    await twoFrames(page)
+    expect(await topOf(note)).toBe(before)
   })
 
   test('[P1] at 360px a refused Page says so on one line, with Add another or Delete still level with the field', async ({
@@ -329,6 +373,8 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
     await page.goto(`${server.url}/book/${DDIA.id}`)
     const block = cardNotesBlock(page, 12)
     const dialog = pile(page, DDIA.title)
+    for (const opener of [pileOpener(block), block.getByRole('link', { name: 'See all card notes', exact: true })])
+      expect((await sizeOf(opener)).height).toBeGreaterThanOrEqual(44)
     await openWith(pileOpener(block), dialog)
     expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, width: UPRIGHT.width, height: UPRIGHT.height - 64 })
     await page.keyboard.press('Escape')
@@ -347,6 +393,57 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
     await expect(dialog).toHaveCount(0)
     await expect(page.getByRole('heading', { level: 1, name: 'Catalog', exact: true })).toBeFocused()
     expect(await inertParts(page)).toEqual({ main: false, header: false })
+  })
+
+  test('[P1] in a window too short for it the pile scrolls to Next and back to "×", clear of the bar', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly(12))
+    const short = { width: 800, height: 280 }
+    await page.setViewportSize(short)
+    await page.goto(cardNotesPage(server, DDIA.id))
+    const dialog = pile(page, DDIA.title)
+    await openWith(pileOpener(page.getByRole('main')), dialog)
+    const next = nextButton(dialog)
+    await expect(next).toBeFocused()
+    await expect.poll(() => bottomOf(next)).toBeLessThanOrEqual(short.height - 64)
+    await swipe(dialog, { y: 200 })
+    await expect.poll(() => topOf(button(dialog, 'Close'))).toBeGreaterThanOrEqual(0)
+    // The card may take the first swipe for itself.
+    await swipe(dialog, { y: -200, times: 2 })
+    await expect.poll(() => bottomOf(next)).toBeLessThanOrEqual(short.height - 64)
+  })
+
+  test("[P2] a long note's card keeps the pile's keys working from inside it, and starts at its top after a change of Order", async ({
+    page,
+    seededServer,
+  }) => {
+    // Shuffled keeps Page order, so the same note comes first.
+    await page.addInitScript(() => (Math.random = () => 0.999999))
+    const cardNotes = [10, 20, 30].map((pageStart) => ({
+      text: `Idea ${pageStart}${' and why it matters'.repeat(100)}`,
+      pageStart,
+    }))
+    const server = await seededServer({ mainBookId: DDIA.id, books: [{ ...nightly().books[0], cardNotes }] })
+    await page.goto(cardNotesPage(server, DDIA.id))
+    const dialog = pile(page, DDIA.title)
+    await openWith(pileOpener(page.getByRole('main')), dialog)
+    const card = dialog.getByText(/^Idea \d+ and/).locator('..')
+    await button(dialog, 'Close').focus()
+    await page.keyboard.press('Tab')
+    await expect(card).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await expect(position(dialog)).toHaveText('2 of 3')
+    await expect(nextButton(dialog)).toBeFocused()
+    await page.keyboard.press('ArrowLeft')
+    await expect(position(dialog)).toHaveText('1 of 3')
+
+    await card.evaluate((element) => element.scrollTo({ top: 300, behavior: 'instant' }))
+    await orderGroup(dialog).getByText('Shuffled', { exact: true }).tap()
+    await expect(orderGroup(dialog).getByRole('radio', { name: 'Shuffled', exact: true })).toBeChecked()
+    await expect(card).toHaveText(/^Idea 10 /)
+    expect(await card.evaluate((element) => element.scrollTop)).toBe(0)
   })
 
   test('[P1] Tab goes from More on to the pile, and a bar link pressed with a modifier key leaves the pile open', async ({

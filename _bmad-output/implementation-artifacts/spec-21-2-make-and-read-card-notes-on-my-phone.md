@@ -5,7 +5,7 @@ created: '2026-12-26'
 status: 'in-review'
 baseline_revision: 'e41ce337f5874a0889bc9997716c5ceebb64b080'
 review_loop_iteration: 0
-followup_review_recommended: true
+followup_review_recommended: false
 context:
   - '{project-root}/AGENTS.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-21-context.md'
@@ -195,6 +195,49 @@ All paths are under `frontend/` unless they start with `_bmad-output/`.
   - `[low]` `[patch]` The header is picked by `:first-child` (Blind) — FullScreenHeader sets its own order.
   - `[low]` `[reject]` The "×" button's styles are copied from BottomSheet (Blind) — about ten lines in two places; a shared component is more than a direct correction.
   - `[low]` `[reject]` Cancel looks active while a save is out (Blind) — the desktop's rule, which the story keeps; a prop for it would be new behavior.
+
+### Review Findings
+
+Code review, 2026-12-26 (`bmad-code-review`, new session; five reviewers, diff `e41ce33..7a91011`). Sizes were measured in this session with a temporary probe spec, now removed.
+
+- [x] [Review][Patch] Medium. The full-screen pile can't scroll when the window is too short for it. Its content needs about 330px of window: at 860 × 320 **Next** ends at y 266 with the bar at 256, at 800 × 280 at 266 with the bar at 216, and `overflow-y` is `visible`, so the buttons' lower part can't be reached. The epic's 860 × 340 leaves 10px, and DESIGN.md says that full-screen panels scroll when held sideways [frontend/src/components/CardNotesPile.module.css, `.fullScreen`]
+- [x] [Review][Patch] Medium. With Note and Page both refused, only Note's message is tracked. On moving to Page at 412 × 300 its message starts at y 300, wholly out of view, and a further resize doesn't bring it back [frontend/src/components/CardNotePanel.tsx:161]
+- [x] [Review][Patch] Medium. A resize still scrolls to a refused field's message after the user has corrected the field. At 860 × 160 the first line of Note, with the cursor in it, goes from y 101 to y 9, under the 64px header [frontend/src/components/CardNotePanel.tsx:161]
+- [x] [Review][Patch] Medium, test gap (follow-up risk). No leaf refuses an empty Note in a window short enough to scroll, or one that shrinks afterwards; removing that half of the effect fails nothing. It works: measured at 860 × 160, 860 × 200 and 412 × 300 [frontend/e2e/phone-card-note-follow-ups.spec.ts]
+- [x] [Review][Patch] Low. A long note's card can hold focus (Tab reaches it, as it scrolls). Moving to another note then replaces it: focus drops to `body` and the pile's keys stop working [frontend/src/components/CardNotesPile.tsx:228]
+- [x] [Review][Patch] Low. Changing Order while the same note comes first keeps its card scrolled (300px in the probe), though the pile starts over at "1 of 3" [frontend/src/components/CardNotesPile.tsx:228]
+- [x] [Review][Patch] Low. On Book detail, "Go through as a pile" and "See all card notes" are 21px high on the phone. UX-DR169 wants 44px for every control of the four jobs, and no criterion of Story 21.3 covers them [frontend/src/pages/BookDetailPage.module.css, `.seeAll`]
+- [x] [Review][Patch] Low, test gap. The leaf for "the page behind stays still" opens the card note on Home, which has nothing to scroll at 412 × 760, so its check can't fail; the page also stays still with `data-holds-page` removed [frontend/e2e/phone-card-note-follow-ups.spec.ts, "while a save is out"]
+- [x] [Review][Patch] Low. Two comments leave out what a caller must do: `useAlertDialog`'s `modal: false` (the caller sets `closedby` and `inert`), and `FullScreenHeader` (a flex-column parent, the scroll paddings, `data-holds-page`), which Story 21.4 reuses [frontend/src/lib/useAlertDialog.ts:1, frontend/src/components/FullScreenHeader.tsx:13]
+- [x] [Review][Defer] Low. Spine drift (AD-25): a refused Page's message comes before Add another or Delete in the DOM and shows under them; the page-hold rule in `base.css` is outside the media condition [frontend/src/components/CardNotePanel.module.css] — deferred: reconciled before the next epic
+- [x] [Review][Defer] Low, test gap. No leaf presses a link in More with Ctrl or Cmd [frontend/src/components/AppShell.tsx:172] — deferred: pre-existing behavior, rewritten here with no change
+- [x] [Review][Defer] Medium. Three leaves of Story 21.1 fail in CI on Linux [frontend/e2e/phone-follow-ups.spec.ts] — deferred: pre-existing (see the CI lines)
+
+The six spine drift entries that the build logged were checked against the code and are right; so is its entry for the A34 check.
+
+How the patches work: the panel's effect scrolls to the message of the refused field that has focus, on focus and on resize, while the field still holds the refused text. The full-screen pile has `overflow-y: auto`, its card's minimum is 48px instead of 64px so that everything fits at 860 × 340 (it was 6px too tall there, hidden by the padding), and a swipe on the card goes on to the pile. The card is a new element per note and Order, and focus inside it goes to **Next** before the note changes.
+
+- Follow-up risk: the refused message's scroll on `resize`; covered by `frontend/e2e/phone-card-note-follow-ups.spec.ts:170` (Page; existing, failed with the `resize` listener removed) and `:198` (Note, and both fields; added, failed with the Note half, the listener, the focus listener and the corrected-text guard each removed). The real keyboard is still for the A34 check.
+- Follow-up risk: Page's line as a grid with `display: contents`; covered by `frontend/e2e/phone-card-note-follow-ups.spec.ts:237`; existing, failed with `display: contents` removed and with the message's full-width rule removed.
+- The other patches' leaves (`:134`, `:368`, `:398`, `:418`) also failed with their code removed.
+- Full check, 2026-12-26, after the last patch: `caffeinate -i npm run check` exited 0. pytest 3133 passed, unit 549 passed, e2e 1419 passed.
+
+**CI:** no run includes this story yet. The latest completed run, 51854515158 on `2aca87d` (2026-12-25), is older than this story's first commit, `e41ce33`:
+- CI: run 51854515158 on 2aca87d failed phone-follow-ups.spec.ts:134 (the re-entry line stays under the page row); not caused by this story: the run is older.
+- CI: run 51854515158 on 2aca87d failed phone-follow-ups.spec.ts:274 (Edit card note keeps its buttons on one row at 360px); not caused by this story, which removed the leaf with the row.
+- CI: run 51854515158 on 2aca87d failed phone-follow-ups.spec.ts:588 (held sideways, the Spine popover scrolls inside); not caused by this story: the run is older.
+- CI: run 51854515158 on 2aca87d failed phone-follow-ups.spec.ts:615 (held sideways, More scrolls to Theme); not caused by this story: the run is older.
+
+**Rejected**
+- `low` Growing past the phone layout with the pile open and focus on the bar drops focus to `body` (Edge, Blind, Auditor): confirmed, but turning the A34 never flips the layout, so only a resized window does it, and the fix adds focus handling. Story 21.1 rejected the same class.
+- `false` The pile inherits scroll padding for buttons that it doesn't have, so focus scrolls too far (Blind): nothing scrolls, since the pile's `overflow-y` is `visible`. That is the first patch above, which resets the padding too.
+- `false` A tap on **Card notes** from the same address may leave focus or `inert` behind (Blind): probed from unscoped List; the `h1` had focus and nothing was inert.
+- `low` The panel's CSS depends on `TextField`'s markup (Blind): a change there would fail the 360px leaf, which checks the message's line and that the row is level.
+- `low` No leaf presses Shift+Tab from "×" to the bar (Blind): probed; it reaches **More** after the browser's own stop. No code of ours takes part.
+- `low` "×" is styled twice (Blind): about ten lines in two places; a shared component is more than a direct correction.
+- `low` Cancel looks active while a save is out (Blind): the desktop's rule, which the story keeps.
+- `low` Two accepted gaps are missing from `deferred-work.md` (Blind): one is patched here, the other is the first rejected line.
+- `low` The A34 checks are in two lists (Blind, Auditor): the fix edits this spec; the review asks for all seven results.
 
 ## Design Notes
 

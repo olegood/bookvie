@@ -213,7 +213,10 @@
   border: 0;
   background: var(--color-page);
   color: var(--color-ink);
+  /* A window too short for the smallest card scrolls, or the buttons would end behind the bar. */
+  overflow-y: auto;
   overscroll-behavior: contain;
+  scroll-padding-bottom: var(--space-1);
   container: pile / size;
 }
 
@@ -260,12 +263,12 @@
   cursor: pointer;
 }
 
-/* The height left, whatever the note's length; a long note scrolls inside. */
+/* The height left, whatever the note's length; a long note scrolls inside, and past its end the pile does,
+   when it has to. */
 .fullScreen .card {
   flex: 1 1 0;
-  min-height: 64px;
+  min-height: 48px;
   overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 .foot {

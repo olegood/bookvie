@@ -119,6 +119,8 @@ export default function CardNotesPile({ title, notes, startNoteId, onClose }: Pr
   const move = (to: number) => {
     const target = sequence[to]
     if (!target) return
+    // A long note's card scrolls on the phone, so Tab can stop on it; the next note's card is a new element.
+    if (document.getElementById(noteId)?.contains(document.activeElement)) nextButton.current?.focus()
     setIndex(to)
     setSpoken(pileAnnouncement(to + 1, total, target))
   }
@@ -223,8 +225,8 @@ export default function CardNotesPile({ title, notes, startNoteId, onClose }: Pr
         )}
       </div>
       {note && (
-        // Its own element per note: on the phone the card scrolls, and each note starts at its top.
-        <div key={note.id} id={noteId} className={styles.card}>
+        // Its own element per note and Order: on the phone the card scrolls, and each note starts at its top.
+        <div key={`${order} ${note.id}`} id={noteId} className={styles.card}>
           <p className={styles.text}>{note.text}</p>
           <p className={styles.ref}>{pageRef(note.pageStart, note.pageEnd)}</p>
         </div>

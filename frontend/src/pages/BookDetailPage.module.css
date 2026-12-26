@@ -265,6 +265,12 @@
 
 /* The phone layout: one column. */
 @media (width < 1024px) and (pointer: coarse) {
+  .seeAll > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--phone-control-min-height);
+  }
+
   .card {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-5);

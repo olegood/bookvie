@@ -158,18 +158,25 @@ export default function CardNotePanel({ bookId, initialPage, note, onCancel, onS
   }, [phone])
 
   // On the phone, a refused field's message can start below the window's end, and focusing the field can open
-  // the keyboard, which shortens the window afterwards. Once the user has left the field, nothing scrolls.
+  // the keyboard, which shortens the window afterwards. It is brought into view while its field has focus and
+  // still holds the refused text: once the user types there, only the line with the cursor matters.
   useEffect(() => {
-    const field = errors.text !== undefined ? noteField.current : errors.page !== undefined ? pageField.current : null
-    const messageId = field?.getAttribute('aria-describedby')
-    if (!messageId) return
-    const show = () => bringIntoView(document.getElementById(messageId))
-    const showAgain = () => {
-      if (document.activeElement === field) show()
+    const refused = [errors.text !== undefined && noteField.current, errors.page !== undefined && pageField.current]
+      .filter((field) => field instanceof HTMLElement)
+      .map((field) => ({ field, value: field.value }))
+    if (refused.length === 0) return
+    const show = () => {
+      const current = refused.find(({ field }) => field === document.activeElement)
+      if (!current || current.field.value !== current.value) return
+      bringIntoView(document.getElementById(current.field.getAttribute('aria-describedby') ?? ''))
     }
     show()
-    window.addEventListener('resize', showAgain)
-    return () => window.removeEventListener('resize', showAgain)
+    window.addEventListener('resize', show)
+    for (const { field } of refused) field.addEventListener('focus', show)
+    return () => {
+      window.removeEventListener('resize', show)
+      for (const { field } of refused) field.removeEventListener('focus', show)
+    }
   }, [errors])
 
   const save = async () => {
