@@ -176,7 +176,7 @@ test.describe('Story 21.1 every page fits the phone (ATDD)', () => {
     const detail = `/book/${LONG_MAIN.id}`
     const sequence = `/sequences/${LONG_SEQUENCE}`
 
-    // Each overlay: the page, the controls that open it in turn, and the space it leaves (none for a side panel).
+    // Each overlay: the page, the controls that open it in turn, and the space it leaves (none for a side panel or a full-screen one).
     const overlays: { name: string; path: string; open: Locator[]; gap?: number; role?: 'menu' }[] = [
       {
         name: 'Start',
@@ -189,14 +189,14 @@ test.describe('Story 21.1 every page fits the phone (ATDD)', () => {
       },
       { name: '⋯', path: '/', open: [button(card, 'More actions')], role: 'menu' },
       { name: 'Pause', path: '/', open: [button(card, 'More actions'), inMenu('Pause')] },
-      { name: 'Card note', path: '/', open: [button(card, 'Add card note')] },
+      { name: 'Card note', path: '/', open: [button(card, 'Add card note')], gap: 0 },
       { name: 'Spine popover', path: '/', open: [sliceSpines(page).nth(1)] },
       { name: 'Finish', path: detail, open: [detailButton(page, 'Mark finished')] },
       { name: 'Edit book', path: detail, open: [detailButton(page, 'Edit')], gap: 0 },
       { name: 'Delete', path: detail, open: [detailButton(page, 'Delete')] },
       { name: 'Move to a sequence', path: detail, open: [detailButton(page, 'Move to another sequence')] },
       { name: 'New book', path: '/catalog', open: [button(page, 'New book')], gap: 0 },
-      { name: 'Pile', path: '/card-notes', open: [button(page, 'Go through as a pile').first()] },
+      { name: 'Pile', path: '/card-notes', open: [button(page, 'Go through as a pile').first()], gap: 0 },
       { name: 'New sequence', path: '/sequences', open: [mainButton(page, 'New sequence')] },
       { name: 'Rename sequence', path: sequence, open: [mainButton(page, 'Rename')] },
       { name: 'Remove sequence', path: sequence, open: [mainButton(page, 'Remove sequence')] },

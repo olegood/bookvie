@@ -58,6 +58,7 @@ import {
   openMore,
   SIDEWAYS,
   sidewaysOverflow,
+  swipe,
   TOO_WIDE,
   UPRIGHT,
   watchClosers,
@@ -485,19 +486,7 @@ test.describe('Story 21.1 phone follow-ups', () => {
   // ---- Story 21.1's code review
 
   /** Two swipes up inside `target`: the first reaches its end, the second goes past it. */
-  const swipePastEnd = async (target: Locator) => {
-    const box = (await target.boundingBox())!
-    const session = await target.page().context().newCDPSession(target.page())
-    for (let times = 0; times < 2; times++)
-      await session.send('Input.synthesizeScrollGesture', {
-        x: box.x + box.width / 2,
-        y: box.y + box.height / 2,
-        yDistance: -400,
-        gestureSourceType: 'touch',
-        speed: 2000,
-      })
-    await session.detach()
-  }
+  const swipePastEnd = (target: Locator) => swipe(target, { y: -400, times: 2 })
   const overflowOf = (scroller: Locator) => scroller.evaluate((box) => box.scrollHeight - box.clientHeight)
 
   test("[P1] a failed save's line shows above a short dialog's buttons", async ({ page, seededServer }) => {

@@ -3,7 +3,8 @@
 // and the More sheet, the seeded libraries (Flow 19's, and one with long names
 // everywhere), and the measures: how far a page scrolls sideways, the margins
 // its content keeps, whether an overlay fits the window, how many pixel rows of
-// a color an element starts with, and the `CloseWatcher`s a page makes.
+// a color an element starts with, the texts an overlay shows, what is on top at
+// a spread of points, a full-screen panel's header, what is inert, a swipe, and the `CloseWatcher`s a page makes.
 
 import type { Browser, Locator, Page } from '@playwright/test'
 import { finished } from './bookcase.ts'
@@ -73,10 +74,10 @@ export const DDIA = {
 }
 
 /**
- * Flow 19's evening: DDIA is Main at p.246 of 616 with `notes` card notes, one
+ * Flow 19's evening: DDIA is Main at p.246 of 616 (or `currentPage`) with `notes` card notes, one
  * Book is Up next, two wait, one is a Side read, and DDIA's sequence is Home's pane.
  */
-export function nightly(notes = 4) {
+export function nightly(notes = 4, currentPage = 246) {
   return {
     mainBookId: DDIA.id,
     upNextBookId: bookId(2),
@@ -84,7 +85,7 @@ export function nightly(notes = 4) {
     books: [
       {
         ...DDIA,
-        readings: [{ startDate: '2026-10-01', currentPage: 246 }],
+        readings: [{ startDate: '2026-10-01', currentPage }],
         cardNotes: Array.from({ length: notes }, (_, n) => ({ text: `Idea ${n + 1}`, pageStart: 10 * (n + 1) })),
       },
       { id: bookId(2), title: 'Release It!', authors: ['Michael T. Nygard'], pages: 376, edition: 2, year: 2018 },
@@ -253,6 +254,105 @@ export function paintedOver(css: string, under: Rgb): Rgb {
   if (parts === null) throw new Error(`not an rgb color: ${css}`)
   const alpha = Number(parts[4] ?? 1)
   return under.map((part, at) => Math.round(Number(parts[at + 1]) * alpha + part * (1 - alpha))) as Rgb
+}
+
+export type TextRun = { text: string; left: number; right: number; top: number; fontStyle: string; fontFamily: string }
+
+/**
+ * Every text `scope` shows, in DOM order: one entry per text node, its spaces
+ * trimmed, with the edges of its glyphs. Text that isn't rendered, is in a
+ * `.visuallyHidden` element or is blank is left out.
+ */
+export function textRuns(scope: Locator): Promise<TextRun[]> {
+  return scope.evaluate((root) => {
+    const runs = []
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = (node.textContent ?? '').trim()
+      if (text === '') continue
+      let hidden = false
+      for (let element = node.parentElement; element !== null; element = element.parentElement)
+        if (getComputedStyle(element).clipPath === 'inset(50%)') hidden = true
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 0)
+      const style = getComputedStyle(node.parentElement!)
+      if (hidden || rects.length === 0 || style.visibility === 'hidden') continue
+      runs.push({
+        text,
+        left: Math.min(...rects.map((rect) => rect.left)),
+        right: Math.max(...rects.map((rect) => rect.right)),
+        top: Math.min(...rects.map((rect) => rect.top)),
+        fontStyle: style.fontStyle,
+        fontFamily: style.fontFamily,
+      })
+    }
+    return runs
+  })
+}
+
+/**
+ * The points of a 9 × 9 spread over `area` where the topmost element isn't
+ * `owner` or inside it, as "x,y: tag", or `[]` when `owner` is on top at all of them.
+ */
+export function notOnTop(owner: Locator, area: Box): Promise<string[]> {
+  return owner.evaluate((element, { x, y, width, height }) => {
+    const points = 9
+    const misses: string[] = []
+    for (let row = 0; row < points; row++)
+      for (let column = 0; column < points; column++) {
+        const at = [x + ((column + 0.5) * width) / points, y + ((row + 0.5) * height) / points] as const
+        const top = document.elementFromPoint(...at)
+        if (top === null || !element.contains(top))
+          misses.push(`${Math.round(at[0])},${Math.round(at[1])}: ${top?.localName ?? 'nothing'}`)
+      }
+    return misses
+  }, area)
+}
+
+/** A full-screen panel's header: the smallest element that holds its heading and **Cancel**. */
+export function headerOf(panel: Locator) {
+  return panel.evaluate((dialog) => {
+    const cancel = Array.from(dialog.querySelectorAll('button')).find((each) => each.textContent?.trim() === 'Cancel')!
+    let header = dialog.querySelector('h2')!.parentElement!
+    while (!header.contains(cancel)) header = header.parentElement!
+    const { x, y, width, height } = header.getBoundingClientRect()
+    const { backgroundColor, borderBottomWidth, borderBottomStyle } = getComputedStyle(header)
+    return { box: { x, y, width, height }, backgroundColor, borderBottom: `${borderBottomWidth} ${borderBottomStyle}` }
+  })
+}
+
+/** Whether `first` comes before `second` in the DOM. */
+export async function precedes(first: Locator, second: Locator): Promise<boolean> {
+  const other = await second.elementHandle()
+  return first.evaluate(
+    (element, next) => Boolean(element.compareDocumentPosition(next!) & Node.DOCUMENT_POSITION_FOLLOWING),
+    other,
+  )
+}
+
+/** Whether `main` and the shell's header, beside it, are inert. */
+export function inertParts(page: Page): Promise<{ main: boolean; header: boolean }> {
+  return page.evaluate(() => {
+    const main = document.querySelector('main')!
+    return { main: main.inert, header: main.parentElement!.querySelector<HTMLElement>(':scope > header')!.inert }
+  })
+}
+
+/** `times` touch swipes from the middle of `target`, each `x` and `y` px long (up and left are negative). */
+export async function swipe(target: Locator, { x = 0, y = 0, times = 1 }): Promise<void> {
+  const box = (await target.boundingBox())!
+  const session = await target.page().context().newCDPSession(target.page())
+  for (let n = 0; n < times; n++)
+    await session.send('Input.synthesizeScrollGesture', {
+      x: box.x + box.width / 2,
+      y: box.y + box.height / 2,
+      xDistance: x,
+      yDistance: y,
+      gestureSourceType: 'touch',
+      speed: 2000,
+    })
+  await session.detach()
 }
 
 // ---- Close requests
