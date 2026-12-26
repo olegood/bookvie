@@ -2632,6 +2632,7 @@
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity low. Test gap: no leaf presses a link in the More sheet with Ctrl or Cmd, which should open another tab and leave the sheet open.
   evidence: `opensElsewhere` in `AppShell.tsx` replaced the inline check in Story 21.2 with no change of behavior. The only modifier leaf presses a bar link with the pile open (`phone-card-note-follow-ups.spec.ts`).
+  resolved: 2026-12-26. Story 21.2's automate added the leaf: `phone-card-note-follow-ups.spec.ts`, "a link in More pressed with a modifier key opens another tab and leaves the sheet open". It fails when the modifier check is removed.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-21-2-make-and-read-card-notes-on-my-phone.md`
   summary: Severity medium. Three leaves of Story 21.1 fail in CI on Linux on every attempt, so master stays red until they are fixed: `phone-follow-ups.spec.ts` "the re-entry line stays under the page row", "held sideways, the Spine popover opens at its title, scrolls inside" and "held sideways, More fits above the bar and scrolls to Theme".

@@ -5,12 +5,15 @@
 // change of layout; the pile opened from Book detail, Tab from the bar back to
 // it, a bar link pressed with a modifier key, a long title, a long note,
 // and the pile held sideways or in a shorter window still; the look in light theme, and the toggles that keep their width.
+// Then what automate added: Enter in Page, Back over the delete dialog, a save in edit mode, Card notes tapped where it
+// already is, leaving through the history with an overlay open, a desktop pile in a shrunk window, and More's links with a
+// modifier key.
 // The `phone` project runs these (412 × 760, touch).
 
 import AxeBuilder from '@axe-core/playwright'
 import type { Locator, Page } from '@playwright/test'
 import { addAnother, isModal, noteField, pageField } from './card-note-add-another.ts'
-import { boxLinks } from './card-note-boxes.ts'
+import { boxLinks, viewButton } from './card-note-boxes.ts'
 import { addCardNote, cardNotePanel, cardNotesBlock, editPanel, SAVED } from './card-note-keys.ts'
 import { twoFrames } from './finish-moment.ts'
 import { expect, test } from './fixtures.ts'
@@ -31,15 +34,18 @@ import {
   DDIA,
   fitOf,
   headerOf,
+  historyPlace,
   inertParts,
   LONG_LIBRARY,
   LONG_MAIN,
   mainBar,
   misfits,
   moreButton,
+  moreSheet,
   NARROW,
   nightly,
   notOnTop,
+  openMore,
   SIDEWAYS,
   sidewaysOverflow,
   swipe,
@@ -546,5 +552,156 @@ test.describe('Story 21.2 follow-ups on the phone', () => {
       expect(drawn, path).toBeCloseTo(needed, 0)
       expect(drawn, path).toBeLessThan(SIDEWAYS.width - 32)
     }
+  })
+
+  test("[P1] Enter in Page, the keyboard's Go, saves the note once, though Cancel is the form's first button", async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly(1))
+    await page.goto(server.url)
+    const panel = cardNotePanel(page)
+    await openWith(addCardNote(page), panel)
+
+    // Refused first: the panel stays, as from Save note.
+    await pageField(panel).press('Enter')
+    await expect(messageOf(panel, NOTE_REFUSED)).toBeInViewport({ ratio: 1 })
+    await expect(noteField(panel)).toBeFocused()
+
+    await noteField(panel).fill('From the keyboard')
+    await pageField(panel).fill('12-14')
+    await pageField(panel).press('Enter')
+    await expect(panel).toHaveCount(0)
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    await expect(addCardNote(page)).toBeFocused()
+    const saved = storedBook(server, DDIA.id).cardNotes
+    expect(saved).toHaveLength(2)
+    expect(saved).toContainEqual(expect.objectContaining({ text: 'From the keyboard', pageStart: 12, pageEnd: 14 }))
+  })
+
+  test('[P1] Back over the delete dialog closes only that dialog; Save note then stores the edit and gives focus back to Edit', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly(3))
+    await page.goto(cardNotesPage(server, DDIA.id))
+    const panel = editPanel(page)
+    const confirm = page.getByRole('alertdialog', { name: 'Delete this card note?', exact: true })
+    await openWith(detailButton(page, 'Edit p.20'), panel)
+    await noteField(panel).fill('A better idea')
+    await openWith(button(panel, 'Delete'), confirm)
+    await page.keyboard.press('Escape')
+    await expect(confirm).toHaveCount(0)
+    await expect(button(panel, 'Delete')).toBeFocused()
+    await expect(noteField(panel)).toHaveValue('A better idea')
+
+    await button(panel, 'Save note').tap()
+    await expect(panel).toHaveCount(0)
+    await expect(detailButton(page, 'Edit p.20')).toBeFocused()
+    await expect(page.getByRole('status')).toHaveText(SAVED)
+    const { cardNotes } = storedBook(server, DDIA.id)
+    expect(cardNotes).toHaveLength(3)
+    expect(cardNotes).toContainEqual(expect.objectContaining({ text: 'A better idea', pageStart: 20 }))
+  })
+
+  test('[P1] Card notes tapped in the bar where it already is closes the pile, with focus on the h1 and no new history entry', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly(12))
+    await page.goto(cardNotesPage(server))
+    await viewButton(page, 'List').tap()
+    const opener = detailButton(page, 'Open p.120 in the pile')
+    const dialog = pile(page, DDIA.title)
+    await openWith(opener, dialog)
+    await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
+    const place = await historyPlace(page)
+    await mainBar(page).getByRole('link', { name: 'Card notes', exact: true }).tap()
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'Card notes', exact: true })).toBeFocused()
+    expect(await inertParts(page)).toEqual({ main: false, header: false })
+    await expect(page.locator('html')).not.toHaveCSS('overflow-y', 'hidden')
+    expect(await historyPlace(page)).toEqual(place)
+  })
+
+  test('[P1] leaving through the history with the pile or the card note open leaves a page that scrolls, with nothing inert', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly(12))
+    const url = `${server.url}/book/${DDIA.id}`
+    for (const [name, opener, overlay] of [
+      ['the pile', pileOpener(cardNotesBlock(page, 12)), pile(page, DDIA.title)],
+      ['the card note', detailButton(page, 'Add card note'), cardNotePanel(page)],
+    ] as const) {
+      await page.goto(url)
+      // Within the app, so the shell stays and has to be left as it was.
+      await cardNotesBlock(page, 12).getByRole('link', { name: 'See all card notes', exact: true }).tap()
+      await expect(page).toHaveURL(cardNotesPage(server, DDIA.id))
+      await page.goBack()
+      await expect(page).toHaveURL(url)
+      await openWith(opener, overlay)
+      await expect(page.locator('html')).toHaveCSS('overflow-y', 'hidden')
+      await page.goForward()
+      await expect(page).toHaveURL(cardNotesPage(server, DDIA.id))
+      await expect(overlay, name).toHaveCount(0)
+      expect(await inertParts(page), name).toEqual({ main: false, header: false })
+      await expect(page.getByRole('heading', { level: 1, name: 'Card notes', exact: true }), name).toBeVisible()
+      const before = await scrollY(page)
+      await swipe(mainBar(page), { y: -300 })
+      expect(await scrollY(page), name).toBeGreaterThan(before)
+    }
+  })
+
+  test('[P2] a pile opened on the desktop layout keeps its controls in view in a shrunk window, a long note scrolling in its card', async ({
+    page,
+    seededServer,
+  }) => {
+    const cardNotes = [10, 20].map((pageStart) => ({
+      text: `Idea ${pageStart}${' and why it matters'.repeat(200)}`,
+      pageStart,
+    }))
+    const server = await seededServer({ mainBookId: DDIA.id, books: [{ ...nightly().books[0], cardNotes }] })
+    await page.setViewportSize(TOO_WIDE)
+    await page.goto(cardNotesPage(server, DDIA.id))
+    const dialog = pile(page, DDIA.title)
+    await openWith(pileOpener(page.getByRole('main')), dialog)
+    const card = dialog.getByText(/^Idea \d+ and/).locator('..')
+    for (const size of [UPRIGHT, NARROW]) {
+      const at = `${size.width}px`
+      await page.setViewportSize(size)
+      for (const part of [button(dialog, 'Close'), previousButton(dialog), nextButton(dialog), orderGroup(dialog)])
+        await expect(part, at).toBeInViewport({ ratio: 1 })
+      await card.evaluate((element) => element.scrollTo({ top: 0, behavior: 'instant' }))
+      await swipe(card, { y: -40 })
+      expect(await card.evaluate((element) => element.scrollTop), at).toBeGreaterThan(0)
+    }
+    // Sideways it is taller than the window, and scrolls down to Order.
+    await page.setViewportSize(SIDEWAYS)
+    await expect(orderGroup(dialog)).not.toBeInViewport({ ratio: 1 })
+    await swipe(button(dialog, 'Close'), { y: -200 })
+    await expect(orderGroup(dialog)).toBeInViewport({ ratio: 1 })
+    // Still the modal it was opened as: Tab stays inside.
+    expect(await isModal(dialog)).toBe(true)
+    await orderGroup(dialog).getByRole('radio', { name: 'Page order', exact: true }).focus()
+    await page.keyboard.press('Tab')
+    await expect(button(dialog, 'Close')).toBeFocused()
+  })
+
+  test('[P2] a link in More pressed with a modifier key opens another tab and leaves the sheet open', async ({
+    page,
+    seededServer,
+  }) => {
+    const server = await seededServer(nightly())
+    await page.goto(server.url)
+    const sheet = await openMore(page)
+    await settled(sheet)
+    const opened = page.context().waitForEvent('page')
+    await sheet.getByRole('link', { name: 'Stats', exact: true }).click({ modifiers: ['ControlOrMeta'] })
+    const tab = await opened
+    await expect(tab).toHaveURL(`${server.url}/stats`)
+    await tab.close()
+    await expect(moreSheet(page)).toBeVisible()
+    await expect(page).toHaveURL(`${server.url}/`)
   })
 })

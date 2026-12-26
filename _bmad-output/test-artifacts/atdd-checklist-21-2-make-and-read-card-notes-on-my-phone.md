@@ -86,14 +86,14 @@ One skipped leaf per criterion, all E2E. Its first assertion is the first that c
 
 ## Green-phase follow-ups
 
-Parts that no leaf covers:
+Parts that no ATDD leaf covers. The build, the review and automate covered each one; all ran green on 2026-12-26:
 
-- **AC-1, AC-5:** the card note opened from Book detail, and from an open box with no notes.
-- **AC-9, AC-11:** the pile opened from Book detail's Card notes block.
-- **AC-3:** a refused or failed save in edit mode, and a failed delete, on the phone.
-- **AC-10:** Tab from **More** on to the pile's first control. The leaf checks Tab from the pile to the bar and Shift+Tab back.
-- **AC-12:** a tap on the bar with a modifier key, which opens another tab and shouldn't close the pile.
-- **AC-14:** the three surfaces in light theme with axe, and long titles in the pile's header (`LONG_LIBRARY`).
+- **AC-1, AC-5:** the card note opened from Book detail, and from an open box with no notes. (done: `phone-card-note-follow-ups.spec.ts`, "the card note opened from Book detail, and from an open box with no notes")
+- **AC-9, AC-11:** the pile opened from Book detail's Card notes block. (done: `phone-card-note-follow-ups.spec.ts`, "Book detail's pile has the phone's form")
+- **AC-3:** a refused or failed save in edit mode, and a failed delete, on the phone. (done: `phone-card-note-follow-ups.spec.ts`, "in Edit card note a refusal shows at its field")
+- **AC-10:** Tab from **More** on to the pile's first control. The leaf checks Tab from the pile to the bar and Shift+Tab back. (done: `phone-card-note-follow-ups.spec.ts`, "Tab goes from More on to the pile")
+- **AC-12:** a tap on the bar with a modifier key, which opens another tab and shouldn't close the pile. (done: `phone-card-note-follow-ups.spec.ts`, "a bar link pressed with a modifier key leaves the pile open")
+- **AC-14:** the three surfaces in light theme with axe, and long titles in the pile's header (`LONG_LIBRARY`). (done: `phone-card-note-follow-ups.spec.ts`, "in light theme axe finds nothing" and "a long title wraps in the pile at 360px")
 
 ## Earlier leaves
 
