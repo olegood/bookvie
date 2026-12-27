@@ -25,11 +25,15 @@ const JUNIT = 'frontend/test-results/junit.xml'
 const args = process.argv.slice(2)
 const dir = mkdtempSync(join(tmpdir(), 'e2e-count-'))
 const listFile = join(dir, 'list.json')
-const list = spawnSync(
-  'npm',
-  ['--prefix', 'frontend', 'exec', '--', 'playwright', 'test', '--list', '--reporter=json', ...args],
-  { cwd: REPO, encoding: 'utf8', env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: listFile } },
-)
+// The run's own script, not `npm --prefix frontend exec`: exec stays in the repo
+// root, where Playwright finds no config, so it lists without the projects and
+// splits the shards differently from the run.
+const list = spawnSync('npm', ['--prefix', 'frontend', 'run', 'e2e', '--', '--list', '--reporter=json', ...args], {
+  cwd: REPO,
+  encoding: 'utf8',
+  maxBuffer: Infinity, // burn-in's listing (--repeat-each=10) is over the 1 MiB default
+  env: { ...process.env, PLAYWRIGHT_JSON_OUTPUT_FILE: listFile },
+})
 let report
 try {
   report = JSON.parse(readFileSync(listFile, 'utf8'))

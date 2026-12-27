@@ -18,6 +18,10 @@ deferred:
     location: >-
       scripts/e2e-count.mjs
     severity: medium
+    resolved: >-
+      2026-12-27, `scripts/e2e-count.mjs`. It listed through `npm --prefix frontend exec`, which stays in the repo root,
+      where Playwright finds no config; without the `phone` project the shards split differently (shard 3 too, 465
+      against 475). It now lists through `npm run e2e`, as the run does.
 ---
 
 <intent-contract>
