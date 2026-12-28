@@ -534,7 +534,8 @@ test.describe('Story 18.1 Home puts the recently used Books first (ATDD)', () =>
       await expect.poll(() => sliceTitles(page)).toEqual(['Dune', title, 'Noted Today', 'Noted Monday'])
 
       const finished = slice(page).getByRole('button', { name: `${title} by Ursula K. Le Guin, finished`, exact: true })
-      await expect(finished).toBeInViewport()
+      // All of it: for a frame before the page scrolls, its top edge can already show, and then the page is at 0.
+      await expect(finished).toBeInViewport({ ratio: 0.99 })
       expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0)
       await expect(homeBookcase(page).getByText(`Finished ${title}.`, { exact: true })).toBeVisible()
       await expect(page.getByRole('status')).toHaveText(`Finished ${title}. 1 of 4 finished.`)

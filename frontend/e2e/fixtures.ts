@@ -38,16 +38,44 @@ export type Server = {
  */
 export type Seams = { failRemove?: boolean; maxUploadBytes?: number }
 
-export function freePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const probe = net.createServer()
-    probe.unref()
-    probe.on('error', reject)
-    probe.listen(0, '127.0.0.1', () => {
-      const { port } = probe.address() as net.AddressInfo
-      probe.close(() => resolve(port))
-    })
+// Each parallel worker takes ports from its own block, below the ports the OS
+// hands out itself (from 32768 on Linux, 49152 on macOS). A port the OS picks
+// (`listen(0)`) is free again until the server binds it, so two workers could
+// get the same one.
+const FIRST_PORT = 20_000
+const PORTS_PER_WORKER = 400
+const WORKER_BLOCKS = 31
+const portBlock = FIRST_PORT + (Number(process.env.TEST_PARALLEL_INDEX ?? 0) % WORKER_BLOCKS) * PORTS_PER_WORKER
+// A random start keeps two runs at once (another checkout) mostly apart.
+let nextPort = Math.floor(Math.random() * PORTS_PER_WORKER)
+
+/** Whether nothing answers on `port` and it can be bound. (On macOS a bind can succeed beside a 0.0.0.0 listener.) */
+async function isFree(port: number): Promise<boolean> {
+  const answers = await new Promise<boolean>((resolve) => {
+    const socket = net.connect(port, '127.0.0.1')
+    const done = (answered: boolean) => {
+      socket.destroy()
+      resolve(answered)
+    }
+    socket.once('connect', () => done(true))
+    socket.once('error', () => done(false))
   })
+  if (answers) return false
+  return new Promise((resolve) => {
+    const probe = net.createServer()
+    probe.once('error', () => resolve(false))
+    probe.listen(port, '127.0.0.1', () => probe.close(() => resolve(true)))
+  })
+}
+
+/** A free port that no other worker of this run is given. */
+export async function freePort(): Promise<number> {
+  for (let tried = 0; tried < PORTS_PER_WORKER; tried += 1) {
+    const port = portBlock + nextPort
+    nextPort = (nextPort + 1) % PORTS_PER_WORKER
+    if (await isFree(port)) return port
+  }
+  throw new Error(`no free port in ${portBlock}-${portBlock + PORTS_PER_WORKER - 1}`)
 }
 
 let uvDirs: Record<string, string> | undefined

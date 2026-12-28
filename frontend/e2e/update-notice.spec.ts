@@ -54,6 +54,14 @@ function exportButton(page: Page) {
   return page.getByRole('main').getByRole('button', { name: 'Export all data', exact: true })
 }
 
+/**
+ * Backup shows the version of the first `app-info`. `seen` counts a response once its headers are in, and a
+ * focus while its body is still loading refetches nothing.
+ */
+async function firstInfoShown(page: Page): Promise<void> {
+  await expect(page.getByRole('main').getByText(`bookvie ${BUNDLE_VERSION}`, { exact: true })).toBeVisible()
+}
+
 test.describe('Story 11.4 Tell me when a tab is older than the app (ATDD)', () => {
   test('[P0] AC-2 a tab whose bundle version equals app-info.version shows no notice and announces nothing on any page, at load and after a refetch', async ({
     page,
@@ -109,6 +117,7 @@ test.describe('Story 11.4 Tell me when a tab is older than the app (ATDD)', () =
     await page.goto(`${server.url}/backup`)
     await expect(exportButton(page)).toBeVisible()
     await expect.poll(() => seen.length).toBeGreaterThan(0)
+    await firstInfoShown(page)
     const main = page.getByRole('main')
     const mainTopBefore = (await main.boundingBox())!.y
 
@@ -277,6 +286,7 @@ test.describe('Story 11.4 Tell me when a tab is older than the app (ATDD)', () =
     await page.goto(`${server.url}/backup`)
     await expect(exportButton(page)).toBeVisible()
     await expect.poll(() => seen.length).toBeGreaterThan(0)
+    await firstInfoShown(page)
     await recordStatus(page)
     const announced = async () => (await statusTexts(page)).filter((text) => text !== '')
 
@@ -377,6 +387,7 @@ test.describe('Story 11.4 Tell me when a tab is older than the app (ATDD)', () =
     const banner = page.getByRole('banner')
     const lastThemeButton = banner.getByRole('group', { name: 'Theme' }).getByRole('button').last()
     const reload = reloadButton(page)
+    await expect(reload).toBeVisible()
 
     // The criterion: Tab from the theme toggle lands on Reload.
     await lastThemeButton.focus()
@@ -451,7 +462,8 @@ test.describe('Story 11.4 Tell me when a tab is older than the app (ATDD)', () =
     await page.goto(server.url)
     const field = mainBookCard(page).getByRole('spinbutton', { name: 'Page', exact: true })
     await expect(field).toBeVisible()
-    await expect.poll(() => seen.length).toBeGreaterThan(0)
+    // Its body too, not just its headers: a first load still under way is not fetched again by the save.
+    await expect.poll(() => seen[0]?.body?.version).toBe(BUNDLE_VERSION)
 
     // The intent's invalidation refetches app-info, which is the first to find another version.
     answer = productionInfo(NEWER)
