@@ -361,6 +361,8 @@ test.describe('Story 19.1 The open sequence (ATDD)', () => {
     // Taken out again before the text changes, it can be added back.
     await remove(page, PROGRAMMING.title).click()
     await expect(mainButton(page, 'Add Systems Programming Basics')).toBeVisible()
+    // The button is back before the removal's refetch has settled, and a press until then is ignored (AR92).
+    await expect.poll(announced).toContain('Systems Programming Basics is out of Learn Rust.')
     // Other text that matches it too: **Added** goes, and the row has no button.
     await mainButton(page, 'Add Systems Programming Basics').click()
     await expect(added).toBeVisible()
@@ -560,6 +562,8 @@ test.describe('Story 19.1 Flow 18 (ATDD)', () => {
     await expect(listTitles(page)).toHaveCount(6)
     await remove(page, PROGRAMMING.title).click()
     await expect(listTitles(page)).toHaveCount(5)
+    // The row is gone before the removal's refetch has settled, and a drop until then is ignored (AR92).
+    await expect.poll(announced).toContain('Systems Programming Basics is out of Learn Rust.')
     // Oleg drags again.
     await toSecond()
     await page.mouse.up()
