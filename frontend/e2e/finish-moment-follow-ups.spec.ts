@@ -168,11 +168,12 @@ test.describe('Story 3.7 See the finish on the shelf (green-phase follow-ups)', 
       expect(Math.abs(from - 0.9 * body)).toBeLessThanOrEqual(3)
       const spine = finishedSpine(page)
       await expect.poll(() => ringed(spine)).toBe(true)
-      expect((await motions(page)).filter(isFill)).toHaveLength(1)
       await expect(meter(page)).toHaveAttribute('aria-valuenow', '1')
       await expect(noMainHeading(page)).toBeFocused()
       await expectQuietLines(page, `Finished ${TITLE} again.`, `Finished ${TITLE} again. 1 of 2 finished.`)
       await expect.poll(() => ringed(spine), { timeout: 4_000 }).toBe(false)
+      // One fill. Read once it is over: a fill can be running a frame before its `transitionrun` is recorded.
+      expect((await motions(page)).filter(isFill)).toHaveLength(1)
       await expect(spine).toHaveCSS('background-color', await fadedFill(page, SPINE_COLOR.hex, 'light'))
     } finally {
       await stopAndRemove(server)

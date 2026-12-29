@@ -244,6 +244,8 @@ test.describe('Story 3.4 See where I left off and how long is left (ATDD)', () =
       await main.getByRole('button', { name: 'Delete', exact: true }).click()
       await page.getByRole('alertdialog').getByRole('button', { name: 'Delete book', exact: true }).click()
       await expect(page.getByRole('alertdialog')).toBeHidden()
+      // The dialog goes before the app moves to Catalog: a Home press in between is overridden by that move.
+      await expect(page).toHaveURL(`${server.url}/catalog`)
       await page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true }).click()
 
       await expect(main.getByText(DATE_HEADER, { exact: true }).locator('..')).toContainText('Last export: 12 days ago')
